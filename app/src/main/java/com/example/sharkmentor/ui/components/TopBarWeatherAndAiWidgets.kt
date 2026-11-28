@@ -134,11 +134,11 @@ fun TopBarWeatherPill(
     } ?: if (weatherState.isLoading) "..." else "--"
 
     Surface(
-        modifier = modifier.clickable(onClick = onClick),
-        shape = RoundedCornerShape(50),
-        color = if (showBubble) MaterialTheme.colorScheme.surfaceVariant else Color.Transparent,
-        contentColor = MaterialTheme.colorScheme.onSurfaceVariant,
-        border = if (showBubble) BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant) else null
+        onClick = onClick,
+        modifier = modifier,
+        shape = RoundedCornerShape(999.dp),
+        color = if (showBubble) MaterialTheme.colorScheme.surfaceContainerHigh.copy(alpha = 0.75f) else Color.Transparent,
+        contentColor = MaterialTheme.colorScheme.onSurfaceVariant
     ) {
         Row(
             modifier = Modifier.padding(horizontal = if (showBubble) 10.dp else 4.dp, vertical = 6.dp),
@@ -149,13 +149,13 @@ fun TopBarWeatherPill(
                 imageVector = weatherIconForCode(weatherState.currentWeatherCode),
                 contentDescription = weatherConditionLabel(weatherState.currentWeatherCode),
                 tint = MaterialTheme.colorScheme.primary,
-                modifier = Modifier.size(16.dp)
+                modifier = Modifier.size(15.dp)
             )
             Text(
                 text = tempLabel,
-                style = MaterialTheme.typography.labelMedium,
+                style = MaterialTheme.typography.labelSmall,
                 fontWeight = FontWeight.SemiBold,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                color = MaterialTheme.colorScheme.onSurface,
                 maxLines = 1
             )
         }
@@ -749,25 +749,28 @@ fun TopBarDmShortcutButton(
 ) {
     Surface(
         onClick = onClick,
-        shape = RoundedCornerShape(12.dp),
-        color = if (showBubble) MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.55f) else Color.Transparent,
-        border = if (showBubble) BorderStroke(1.dp, MaterialTheme.colorScheme.primary.copy(alpha = 0.35f)) else null,
-        modifier = modifier
+        shape = CircleShape,
+        color = when {
+            !showBubble -> Color.Transparent
+            hasUnread -> MaterialTheme.colorScheme.primary.copy(alpha = 0.16f)
+            else -> MaterialTheme.colorScheme.surfaceContainerHigh.copy(alpha = 0.75f)
+        },
+        modifier = modifier.size(34.dp)
     ) {
         Box(
-            modifier = Modifier.padding(horizontal = if (showBubble) 8.dp else 4.dp, vertical = 6.dp),
             contentAlignment = Alignment.Center
         ) {
             Icon(
                 imageVector = Icons.Default.Email,
                 contentDescription = "DM Kutusu",
                 tint = if (hasUnread) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant,
-                modifier = Modifier.size(18.dp)
+                modifier = Modifier.size(17.dp)
             )
             if (hasUnread) {
                 Box(
                     modifier = Modifier
                         .align(Alignment.TopEnd)
+                        .padding(top = 6.dp, end = 6.dp)
                         .size(7.dp)
                         .background(Color(0xFFEF4444), CircleShape)
                 )

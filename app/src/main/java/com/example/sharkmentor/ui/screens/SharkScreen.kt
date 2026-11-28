@@ -9,21 +9,25 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.KeyboardArrowDown
-import androidx.compose.material.icons.filled.KeyboardArrowUp
+import androidx.compose.material.icons.automirrored.rounded.ArrowForward
+import androidx.compose.material.icons.rounded.AutoAwesome
+import androidx.compose.material.icons.rounded.EmojiEvents
+import androidx.compose.material.icons.rounded.KeyboardArrowDown
+import androidx.compose.material.icons.rounded.KeyboardArrowUp
 import androidx.compose.material3.*
-import androidx.compose.material3.TabRowDefaults.tabIndicatorOffset
 import androidx.compose.runtime.*
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.example.sharkmentor.core.analytics.SubjectMastery
+import com.example.sharkmentor.ui.components.ModernSegmentOption
+import com.example.sharkmentor.ui.components.ModernSegmentedBar
 import com.example.sharkmentor.ui.viewmodel.AnalyticsViewModel
 
 @Composable
@@ -34,7 +38,7 @@ fun SharkScreen(
     onNavigateToLeague: () -> Unit = {},
     onNavigateToPlans: (String) -> Unit = {}
 ) {
-    var selectedTab by rememberSaveable { mutableIntStateOf(0) } // 0: AI Sohbet Hub, 1: Shark Arena
+    var selectedTab by rememberSaveable { mutableIntStateOf(0) } // 0: Shark AI, 1: Arena
     val openInterviewRequested by com.example.sharkmentor.core.coaching.StudentDossierNavBus.openInterviewRequested.collectAsStateWithLifecycle()
     LaunchedEffect(openInterviewRequested) {
         if (openInterviewRequested) {
@@ -42,54 +46,33 @@ fun SharkScreen(
         }
     }
 
+    val segments = remember {
+        listOf(
+            ModernSegmentOption(0, "Shark AI", icon = Icons.Rounded.AutoAwesome),
+            ModernSegmentOption(1, "Arena & Lig", icon = Icons.Rounded.EmojiEvents)
+        )
+    }
+
     Column(
         modifier = modifier
             .fillMaxSize()
             .background(MaterialTheme.colorScheme.background)
     ) {
-        // Tab Selector Row
-        Surface(
-            color = MaterialTheme.colorScheme.background,
-            tonalElevation = 2.dp,
-            modifier = Modifier.fillMaxWidth()
+        // 2026 Floating Segmented Control (replaces legacy Material 2 full-width TabRow & divider)
+        Box(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(horizontal = 16.dp, vertical = 8.dp),
+            contentAlignment = Alignment.Center
         ) {
-            TabRow(
-                selectedTabIndex = selectedTab,
-                containerColor = MaterialTheme.colorScheme.background,
-                contentColor = MaterialTheme.colorScheme.primary,
-                indicator = { tabPositions ->
-                    TabRowDefaults.SecondaryIndicator(
-                        modifier = Modifier.tabIndicatorOffset(tabPositions[selectedTab]),
-                        color = MaterialTheme.colorScheme.primary // Adapts dynamically
-                    )
-                },
-                divider = { HorizontalDivider(color = MaterialTheme.colorScheme.outline.copy(alpha = 0.2f)) }
-            ) {
-                Tab(
-                    modifier = Modifier.height(40.dp),
-                    selected = selectedTab == 0,
-                    onClick = { selectedTab = 0 },
-                    text = {
-                        Text(
-                            "Shark AI",
-                            color = if (selectedTab == 0) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant,
-                            fontWeight = if (selectedTab == 0) FontWeight.Bold else FontWeight.Normal
-                        )
-                    }
-                )
-                Tab(
-                    modifier = Modifier.height(40.dp),
-                    selected = selectedTab == 1,
-                    onClick = { selectedTab = 1 },
-                    text = {
-                        Text(
-                            "Shark Arena",
-                            color = if (selectedTab == 1) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant,
-                            fontWeight = if (selectedTab == 1) FontWeight.Bold else FontWeight.Normal
-                        )
-                    }
-                )
-            }
+            ModernSegmentedBar(
+                options = segments,
+                selected = selectedTab,
+                onSelect = { selectedTab = it },
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .widthIn(max = 420.dp)
+            )
         }
 
         if (selectedTab == 0) {
@@ -114,57 +97,65 @@ fun SharkArenaContent(
     val masteryReport = uiState.masteryReport
     val configuration = LocalConfiguration.current
     val isLandscape = configuration.orientation == Configuration.ORIENTATION_LANDSCAPE
+    val colorScheme = MaterialTheme.colorScheme
 
     Column(
         modifier = Modifier
             .fillMaxSize()
             .verticalScroll(rememberScrollState())
-            .padding(if (isLandscape) 12.dp else 20.dp),
-        verticalArrangement = Arrangement.spacedBy(16.dp)
+            .padding(horizontal = if (isLandscape) 16.dp else 18.dp, vertical = 10.dp),
+        verticalArrangement = Arrangement.spacedBy(14.dp)
     ) {
-        // Header Banner
-        Surface(
-            color = MaterialTheme.colorScheme.surfaceVariant,
-            shape = RoundedCornerShape(16.dp),
-            modifier = Modifier.fillMaxWidth()
+        // Editorial Header
+        Column(
+            modifier = Modifier.padding(horizontal = 4.dp, vertical = 2.dp),
+            verticalArrangement = Arrangement.spacedBy(2.dp)
         ) {
-            Column(modifier = Modifier.padding(16.dp)) {
-                Text(
-                    text = "Shark Arena",
-                    style = MaterialTheme.typography.titleMedium,
-                    fontWeight = FontWeight.Bold,
-                    color = MaterialTheme.colorScheme.primary
-                )
-                Spacer(Modifier.height(2.dp))
-                Text(
-                    text = "Liderlik Kürsüsü & Sıralama",
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant
-                )
-            }
+            Text(
+                text = "USTALIK & REKABET",
+                style = MaterialTheme.typography.labelSmall,
+                color = colorScheme.onSurfaceVariant.copy(alpha = 0.75f)
+            )
+            Text(
+                text = "Shark Arena",
+                style = MaterialTheme.typography.headlineMedium,
+                color = colorScheme.onSurface
+            )
         }
 
         // Genel Ustalık Puanı
         if (masteryReport != null) {
-            Card(
+            Surface(
                 modifier = Modifier.fillMaxWidth(),
-                colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
-                shape = RoundedCornerShape(16.dp)
+                color = colorScheme.surfaceContainerLow,
+                shape = RoundedCornerShape(24.dp)
             ) {
                 Row(
-                    modifier = Modifier.padding(20.dp),
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(20.dp),
                     verticalAlignment = Alignment.CenterVertically,
                     horizontalArrangement = Arrangement.SpaceBetween
                 ) {
-                    Column {
-                        Text("Genel Ustalık Puanı", style = MaterialTheme.typography.titleMedium, color = MaterialTheme.colorScheme.onSurface)
-                        Spacer(Modifier.height(4.dp))
-                        Text("Tüm kaynaklar ve hedefler", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    Column(verticalArrangement = Arrangement.spacedBy(3.dp)) {
+                        Text(
+                            text = "Genel Ustalık Puanı",
+                            style = MaterialTheme.typography.titleMedium,
+                            color = colorScheme.onSurface
+                        )
+                        Text(
+                            text = "Tüm kaynaklar ve hedefler",
+                            style = MaterialTheme.typography.bodySmall,
+                            color = colorScheme.onSurfaceVariant
+                        )
                     }
                     Text(
                         text = "${masteryReport.overallScore.toInt()}/100",
-                        style = MaterialTheme.typography.headlineMedium.copy(fontWeight = FontWeight.Black),
-                        color = MaterialTheme.colorScheme.primary
+                        style = MaterialTheme.typography.headlineMedium.copy(
+                            fontWeight = FontWeight.Bold,
+                            fontFeatureSettings = "tnum"
+                        ),
+                        color = colorScheme.primary
                     )
                 }
             }
@@ -175,26 +166,12 @@ fun SharkArenaContent(
             SubjectCompetencyAccordion(subjects = masteryReport.subjectBreakdown)
         }
 
-        Spacer(Modifier.height(4.dp))
-
-        TextButton(
-            onClick = onNavigateToDetailed,
-            modifier = Modifier.align(Alignment.CenterHorizontally)
-        ) {
-            Text(
-                text = "Tüm İstatistikleri ve Raporları Gör →",
-                style = MaterialTheme.typography.labelLarge,
-                color = MaterialTheme.colorScheme.primary
-            )
-        }
-
-        // ── Shark League entry card ──────────────────────────────────────────
-        Card(
-            modifier = Modifier
-                .fillMaxWidth()
-                .clickable(onClick = onNavigateToLeague),
-            colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
-            shape = RoundedCornerShape(16.dp)
+        // Shark League entry card
+        Surface(
+            onClick = onNavigateToLeague,
+            modifier = Modifier.fillMaxWidth(),
+            color = colorScheme.surfaceContainerLow,
+            shape = RoundedCornerShape(24.dp)
         ) {
             Row(
                 modifier = Modifier
@@ -203,39 +180,68 @@ fun SharkArenaContent(
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.SpaceBetween
             ) {
-                Column(modifier = Modifier.weight(1f)) {
+                Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
                     Text(
-                        text = "Sıralama Ligi",
-                        style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold),
-                        color = MaterialTheme.colorScheme.primary
+                        text = "Sıralama Ligi & Gruplar",
+                        style = MaterialTheme.typography.titleMedium,
+                        color = colorScheme.primary
                     )
-                    Spacer(Modifier.height(2.dp))
                     Text(
-                        text = "Bireysel Genel Lig, Kodlu Çalışma Grupları & Arkadaş Rekabeti",
+                        text = "Bireysel genel lig, kodlu çalışma grupları ve arkadaş rekabeti",
                         style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                        color = colorScheme.onSurfaceVariant
                     )
                 }
-                Text(
-                    "→",
-                    style = MaterialTheme.typography.titleLarge,
-                    color = MaterialTheme.colorScheme.primary
+                Spacer(Modifier.width(12.dp))
+                Icon(
+                    imageVector = Icons.AutoMirrored.Rounded.ArrowForward,
+                    contentDescription = null,
+                    tint = colorScheme.primary
                 )
             }
         }
 
-        Spacer(Modifier.height(8.dp))
+        // Detailed Analytics CTA
+        Surface(
+            onClick = onNavigateToDetailed,
+            modifier = Modifier.fillMaxWidth(),
+            color = colorScheme.primary.copy(alpha = 0.11f),
+            shape = RoundedCornerShape(18.dp)
+        ) {
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(horizontal = 18.dp, vertical = 14.dp),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.SpaceBetween
+            ) {
+                Text(
+                    text = "Tüm İstatistik ve Raporları Gör",
+                    style = MaterialTheme.typography.labelLarge,
+                    color = colorScheme.primary
+                )
+                Icon(
+                    imageVector = Icons.AutoMirrored.Rounded.ArrowForward,
+                    contentDescription = null,
+                    tint = colorScheme.primary,
+                    modifier = Modifier.size(18.dp)
+                )
+            }
+        }
+
+        Spacer(Modifier.height(10.dp))
     }
 }
 
 @Composable
 fun SubjectCompetencyAccordion(subjects: List<SubjectMastery>) {
     var expanded by remember { mutableStateOf(false) }
+    val colorScheme = MaterialTheme.colorScheme
 
-    Card(
+    Surface(
         modifier = Modifier.fillMaxWidth(),
-        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
-        shape = RoundedCornerShape(16.dp)
+        color = colorScheme.surfaceContainerLow,
+        shape = RoundedCornerShape(24.dp)
     ) {
         Column {
             Row(
@@ -249,20 +255,19 @@ fun SubjectCompetencyAccordion(subjects: List<SubjectMastery>) {
                 Text(
                     text = "Ders Bazlı Yetkinlik",
                     style = MaterialTheme.typography.titleMedium,
-                    fontWeight = FontWeight.Bold,
-                    color = MaterialTheme.colorScheme.onSurface
+                    color = colorScheme.onSurface
                 )
                 Icon(
-                    imageVector = if (expanded) Icons.Default.KeyboardArrowUp else Icons.Default.KeyboardArrowDown,
+                    imageVector = if (expanded) Icons.Rounded.KeyboardArrowUp else Icons.Rounded.KeyboardArrowDown,
                     contentDescription = if (expanded) "Daralt" else "Genişlet",
-                    tint = MaterialTheme.colorScheme.onSurfaceVariant
+                    tint = colorScheme.onSurfaceVariant
                 )
             }
 
             AnimatedVisibility(visible = expanded) {
                 Column(modifier = Modifier.padding(start = 20.dp, end = 20.dp, bottom = 20.dp)) {
                     subjects.forEach { subject ->
-                        Column(modifier = Modifier.padding(bottom = 12.dp)) {
+                        Column(modifier = Modifier.padding(bottom = 14.dp)) {
                             Row(
                                 modifier = Modifier.fillMaxWidth(),
                                 horizontalArrangement = Arrangement.SpaceBetween
@@ -270,24 +275,24 @@ fun SubjectCompetencyAccordion(subjects: List<SubjectMastery>) {
                                 Text(
                                     text = subject.subjectName,
                                     style = MaterialTheme.typography.bodyMedium,
-                                    fontWeight = FontWeight.SemiBold,
-                                    color = MaterialTheme.colorScheme.onSurface
+                                    fontWeight = FontWeight.Medium,
+                                    color = colorScheme.onSurface
                                 )
                                 Text(
                                     text = "${subject.score.toInt()}/100",
-                                    style = MaterialTheme.typography.bodySmall,
-                                    fontWeight = FontWeight.Bold,
-                                    color = MaterialTheme.colorScheme.primary
+                                    style = MaterialTheme.typography.labelMedium,
+                                    color = colorScheme.primary
                                 )
                             }
-                            Spacer(Modifier.height(4.dp))
+                            Spacer(Modifier.height(6.dp))
                             LinearProgressIndicator(
                                 progress = { (subject.score / 100f).coerceIn(0f, 1f) },
                                 modifier = Modifier
                                     .fillMaxWidth()
-                                    .height(6.dp),
-                                color = MaterialTheme.colorScheme.primary,
-                                trackColor = MaterialTheme.colorScheme.surfaceVariant,
+                                    .height(6.dp)
+                                    .clip(RoundedCornerShape(999.dp)),
+                                color = colorScheme.primary,
+                                trackColor = colorScheme.outlineVariant.copy(alpha = 0.25f),
                             )
                         }
                     }

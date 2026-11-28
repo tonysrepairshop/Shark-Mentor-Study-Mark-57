@@ -1136,7 +1136,7 @@ fun SharkMentorTheme(
     }
 
     val statusBarBg = finalColors.background
-    val navBarBg    = finalColors.surface
+    val navBarBg    = finalColors.background
 
     if (!view.isInEditMode) {
         SideEffect {
@@ -1161,7 +1161,8 @@ fun SharkMentorTheme(
 
     MaterialTheme(
         colorScheme = finalColors,
-        typography = Typography
+        typography = Typography,
+        shapes = SharkShapes
     ) {
         if (alreadyFiltered) {
             content()

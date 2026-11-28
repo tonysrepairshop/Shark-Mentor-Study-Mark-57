@@ -1,4 +1,4 @@
-name: Build SharkMentor Mark 77 APK
+name: Build SharkMentor Mark 78 APK
 
 on:
   push:
@@ -24,6 +24,7 @@ on:
       - mark-75.9
       - mark-76
       - mark-77
+      - mark-78
   workflow_dispatch:
 
 permissions:
@@ -277,7 +278,7 @@ jobs:
       - name: Upload Debug APK Artifact
         uses: actions/upload-artifact@v4
         with:
-          name: SharkMentor-Mark77-debug-apk
+          name: SharkMentor-Mark78-debug-apk
           path: app/build/outputs/apk/debug/app-debug.apk
           if-no-files-found: error
           retention-days: 30
@@ -286,8 +287,8 @@ jobs:
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
-          cp app/build/outputs/apk/debug/app-debug.apk SharkMentor-Mark77-debug.apk
-          gh release delete mark77-apk --yes --cleanup-tag 2>/dev/null || true
-          gh release create mark77-apk SharkMentor-Mark77-debug.apk \
-            --title "Shark Mentor Study Mark 77 (Debug APK)" \
-            --notes "Mark 77: Tam sayfa boyutlandırılabilir & sıralanabilir Dashboard (Panel sekmesi, gömülü canlı Kronometre/Sayaç widget'ı, sol yan müzik oynatıcı bölünmüş ekran, tüm araçlar kataloğu), ayrı Masa sekmesi, sade alt bar (Panel/Masa/Planlar/Stüdyo/Shark/Hata), Mark 76.1 görsel tanıtım turu, akıllı şekil düzeltici ve karalama silgi düzeltmesi, ve 3 adımlı kişisel kalibrasyonlu El Yazısı → Metin dönüştürme motoru."
+          cp app/build/outputs/apk/debug/app-debug.apk SharkMentor-Mark78-debug.apk
+          gh release delete mark78-apk --yes --cleanup-tag 2>/dev/null || true
+          gh release create mark78-apk SharkMentor-Mark78-debug.apk \
+            --title "Shark Mentor Study Mark 78 (Debug APK)" \
+            --notes "Mark 78: Mark 77 açılış çökmesi (IntrinsicSize.Max + LazyRow) kalıcı olarak giderildi + 2026 Modern Study OS estetik ve mimari sadeleştirme (5 sekmeli yüzen tonal alt dock: Panel/Masa/Planlar/Stüdyo/Shark, kesintisiz tuval üst bar, çerçevesiz tonal bento kartlar, Stüdyo içinde birleştirilmiş Notlar/PDF/Kartlar/Hata segmenti, Shark/Planlar/Hata 2026 modern tipografi & yüzey dili). Tüm Mark 77 özellikleri (özelleştirilebilir Panel, gömülü kronometre, 3 adımlı El Yazısı→Metin, akıllı çizim & karalama düzeltmeleri, görsel tanıtım turu) eksiksiz korunmuştur."

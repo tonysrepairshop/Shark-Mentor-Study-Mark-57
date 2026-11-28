@@ -3,19 +3,20 @@ package com.example.sharkmentor.ui.navigation
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.AutoGraph
 import androidx.compose.material.icons.filled.BarChart
-import androidx.compose.material.icons.filled.CalendarMonth
 import androidx.compose.material.icons.filled.Explore
 import androidx.compose.material.icons.filled.FolderSpecial
 import androidx.compose.material.icons.filled.History
-import androidx.compose.material.icons.filled.Timer
-import androidx.compose.material.icons.filled.Draw
 import androidx.compose.material.icons.filled.Event
 import androidx.compose.material.icons.filled.LibraryBooks
 import androidx.compose.material.icons.filled.Assignment
 import androidx.compose.material.icons.filled.FitnessCenter
-import androidx.compose.material.icons.filled.Dashboard
 import androidx.compose.material.icons.filled.Person
 import androidx.compose.material.icons.filled.StickyNote2
+import androidx.compose.material.icons.rounded.AutoAwesome
+import androidx.compose.material.icons.rounded.CalendarMonth
+import androidx.compose.material.icons.rounded.Dashboard
+import androidx.compose.material.icons.rounded.Draw
+import androidx.compose.material.icons.rounded.Timer
 import androidx.compose.ui.graphics.vector.ImageVector
 
 /**
@@ -33,21 +34,21 @@ sealed class Screen(
     data object DashboardHome : Screen(
         route  = "dashboard_home",
         label  = "Panel",
-        icon   = Icons.Default.Dashboard,
+        icon   = Icons.Rounded.Dashboard,
     )
 
     /** Dashboard Hub (PlansScreen) */
     data object Dashboard : Screen(
         route  = "plans",
         label  = "Planlar",
-        icon   = Icons.Default.CalendarMonth,
+        icon   = Icons.Rounded.CalendarMonth,
     )
 
     /** Timer-based home / daily focus view. */
     data object Focus : Screen(
         route  = "home",
         label  = "Masa",
-        icon   = Icons.Default.Timer,
+        icon   = Icons.Rounded.Timer,
     )
 
     /** Resources & Topic Mastery (GoalsScreen) */
@@ -57,11 +58,11 @@ sealed class Screen(
         icon   = Icons.Default.LibraryBooks,
     )
 
-    /** Focus analytics and productivity metrics. */
+    /** Shark AI & Mastery Arena */
     data object Shark : Screen(
         route  = "analytics",
         label  = "Shark",
-        icon   = Icons.Default.AutoGraph,
+        icon   = Icons.Rounded.AutoAwesome,
     )
 
     /** Chronological focus-session history log. */
@@ -77,7 +78,7 @@ sealed class Screen(
         icon = Icons.Default.BarChart,
     )
 
-    /** Hata Kumbarası / Smart Error Bank */
+    /** Hata Kumbarası / Smart Error Bank (accessible directly & unified inside Stüdyo) */
     data object ErrorBank : Screen(
         route  = "error_bank",
         label  = "Hata",
@@ -138,18 +139,18 @@ sealed class Screen(
     data object Notes : Screen(
         route = "notes_screen",
         label = "Stüdyo",
-        icon = Icons.Default.Draw,
+        icon = Icons.Rounded.Draw,
     )
 
     data object PaceKeep : Screen(
         route = "pace_keep",
         label = "PACE / KEEP",
-        icon = Icons.Default.Timer,
+        icon = Icons.Rounded.Timer,
     )
 
     companion object {
-        /** Ordered list used to build the bottom navigation bar. */
+        /** Ordered 5-tab Material 3 / Apple HIG bottom navigation bar. */
         val bottomBarItems: List<Screen>
-            get() = listOf(DashboardHome, Focus, Dashboard, Notes, Shark, ErrorBank)
+            get() = listOf(DashboardHome, Focus, Dashboard, Notes, Shark)
     }
 }

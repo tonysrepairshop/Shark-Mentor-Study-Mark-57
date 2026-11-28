@@ -13,6 +13,7 @@ import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
@@ -28,42 +29,38 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.lazy.LazyRow
-import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.ArrowForward
-import androidx.compose.material.icons.filled.Add
-import androidx.compose.material.icons.filled.AutoAwesome
-import androidx.compose.material.icons.filled.BarChart
-import androidx.compose.material.icons.filled.Bolt
-import androidx.compose.material.icons.filled.CalendarMonth
-import androidx.compose.material.icons.filled.Check
-import androidx.compose.material.icons.filled.Close
-import androidx.compose.material.icons.filled.Dashboard
-import androidx.compose.material.icons.filled.Edit
-import androidx.compose.material.icons.filled.Event
-import androidx.compose.material.icons.filled.FitnessCenter
-import androidx.compose.material.icons.filled.History
-import androidx.compose.material.icons.filled.KeyboardArrowDown
-import androidx.compose.material.icons.filled.KeyboardArrowUp
-import androidx.compose.material.icons.filled.LibraryBooks
-import androidx.compose.material.icons.filled.MusicNote
-import androidx.compose.material.icons.filled.Pause
-import androidx.compose.material.icons.filled.PlayArrow
-import androidx.compose.material.icons.filled.Refresh
-import androidx.compose.material.icons.filled.SelfImprovement
-import androidx.compose.material.icons.filled.Speed
-import androidx.compose.material.icons.filled.Star
-import androidx.compose.material.icons.filled.StickyNote2
-import androidx.compose.material.icons.filled.Stop
-import androidx.compose.material.icons.filled.Timer
-import androidx.compose.material.icons.filled.WaterDrop
+import androidx.compose.material.icons.automirrored.rounded.ArrowForward
+import androidx.compose.material.icons.rounded.Add
+import androidx.compose.material.icons.rounded.AutoAwesome
+import androidx.compose.material.icons.rounded.BarChart
+import androidx.compose.material.icons.rounded.Bolt
+import androidx.compose.material.icons.rounded.CalendarMonth
+import androidx.compose.material.icons.rounded.Check
+import androidx.compose.material.icons.rounded.Close
+import androidx.compose.material.icons.rounded.Edit
+import androidx.compose.material.icons.rounded.Event
+import androidx.compose.material.icons.rounded.FitnessCenter
+import androidx.compose.material.icons.rounded.History
+import androidx.compose.material.icons.rounded.KeyboardArrowDown
+import androidx.compose.material.icons.rounded.KeyboardArrowUp
+import androidx.compose.material.icons.rounded.LibraryBooks
+import androidx.compose.material.icons.rounded.MusicNote
+import androidx.compose.material.icons.rounded.Pause
+import androidx.compose.material.icons.rounded.PlayArrow
+import androidx.compose.material.icons.rounded.Refresh
+import androidx.compose.material.icons.rounded.SelfImprovement
+import androidx.compose.material.icons.rounded.Speed
+import androidx.compose.material.icons.rounded.Star
+import androidx.compose.material.icons.rounded.StickyNote2
+import androidx.compose.material.icons.rounded.Stop
+import androidx.compose.material.icons.rounded.Timer
+import androidx.compose.material.icons.rounded.WaterDrop
 import androidx.compose.material3.Button
-import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -111,7 +108,6 @@ import com.example.sharkmentor.core.dashboard.HomeDashboardSnapshot
 import com.example.sharkmentor.core.timer.TimerMode
 import com.example.sharkmentor.core.timer.TimerPhase
 import com.example.sharkmentor.core.timer.TimerState
-import com.example.sharkmentor.domain.engine.DailyFocusEngine
 import com.example.sharkmentor.core.util.TimeUtils
 import com.example.sharkmentor.data.dashboard.DashboardLayoutPreferences
 import com.example.sharkmentor.data.dashboard.DashboardWidgetPlacement
@@ -120,6 +116,7 @@ import com.example.sharkmentor.data.dashboard.DashboardWidgetType
 import com.example.sharkmentor.data.local.SharkMentorDatabase
 import com.example.sharkmentor.data.local.preferences.UserPreferences
 import com.example.sharkmentor.data.repository.StreakRepository
+import com.example.sharkmentor.domain.engine.DailyFocusEngine
 import com.example.sharkmentor.ui.coaching.DailyGoalConfigDialog
 import com.example.sharkmentor.ui.components.ThemedMusicPlayerPage
 import com.example.sharkmentor.ui.navigation.Screen
@@ -128,6 +125,8 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import java.time.LocalDate
 import java.time.LocalTime
+import java.time.format.DateTimeFormatter
+import java.util.Locale
 
 private data class DashboardCatalogItem(
     val title: String,
@@ -138,13 +137,14 @@ private data class DashboardCatalogItem(
 )
 
 /**
- * Mark 77 Full-Page Customizable Study OS Dashboard (`Panel` tab).
+ * Mark 78 — 2026 Editorial Bento Study OS Dashboard (`Panel` tab).
  *
- * - Uses the full available page width cleanly (responsive multi-column packing for SMALL tiles).
- * - Inline Edit mode lets the student add/hide widgets, resize any widget (`K / O / B`),
- *   and reorder freely — including an embedded live Kronometre & Sayaç widget.
- * - Tapping Music slides the compact Music Player in from the left and smoothly shrinks & aligns
- *   the entire Dashboard to the right side (matching the Focus Desk split-pane behavior).
+ * Crash-hardened architecture:
+ * - ZERO SubcomposeLayouts (`LazyRow`, `BoxWithConstraints`, etc.) inside intrinsic-measured widget cards.
+ * - Single-column rows render directly without `IntrinsicSize.Max`; multi-column small-tile rows
+ *   match height cleanly with pure non-subcomposed children.
+ * - Borderless tonal layering, generous whitespace, tabular numerals, inline Edit Mode (`K/O/B`),
+ *   embedded live Kronometre/Pomodoro/90dk widget, and left split-pane Music Player.
  */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -220,6 +220,14 @@ fun DashboardScreen(
     val userPrefs = remember(context) { UserPreferences.getInstance(context) }
     val syncedStudentName by userPrefs.studentNameFlow.collectAsStateWithLifecycle()
     val quotaSnapshot by SharkTokenQuotaManager.snapshot.collectAsStateWithLifecycle()
+
+    val todayFormattedDate = remember {
+        runCatching {
+            val tr = Locale("tr", "TR")
+            LocalDate.now().format(DateTimeFormatter.ofPattern("d MMMM • EEEE", tr))
+                .replaceFirstChar { it.titlecase(tr) }
+        }.getOrDefault("Bugün")
+    }
 
     val isTimerActiveNow = timerState.timerPhase == TimerPhase.FOCUSING ||
         timerState.timerPhase == TimerPhase.PAUSED ||
@@ -314,18 +322,18 @@ fun DashboardScreen(
         val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
         val catalogItems = remember {
             listOf(
-                DashboardCatalogItem("Grafikli Çöz", "Fonksiyon & geometri SVG çözücü", Icons.Default.AutoAwesome, Screen.Shark.route, "/detayli "),
-                DashboardCatalogItem("Simülasyon Lab", "İnteraktif fizik, kimya, biyoloji", Icons.Default.Bolt, Screen.Shark.route, "/simulasyon "),
-                DashboardCatalogItem("Akıllı Plan Kur", "AI ile haftalık etüt programı", Icons.Default.CalendarMonth, Screen.Shark.route, "/plan "),
-                DashboardCatalogItem("Odak Masası", "Pomodoro, Kronometre & 90 dk", Icons.Default.Timer, Screen.Focus.route),
-                DashboardCatalogItem("Hata Bankası", "FSRS 1-3-7 tekrar & ikiz soru", Icons.Default.FitnessCenter, Screen.ErrorBank.route),
-                DashboardCatalogItem("Stüdyo & PDF", "Kalem, Kement AI & El Yazısı→Metin", Icons.Default.StickyNote2, Screen.Notes.route),
-                DashboardCatalogItem("Kütüphane", "Kitap filtreleme & video kampları", Icons.Default.LibraryBooks, Screen.Resources.route),
-                DashboardCatalogItem("Detaylı Analiz", "Net tahmin sihirbazı & grafikler", Icons.Default.BarChart, Screen.DetailedAnalytics.route),
-                DashboardCatalogItem("Shark Lig", "Haftalık lig ve arkadaş yarışı", Icons.Default.Star, Screen.SharkLeague.route),
-                DashboardCatalogItem("PACE / KEEP", "Soru başına süre & hız sayacı", Icons.Default.Speed, Screen.PaceKeep.route),
-                DashboardCatalogItem("Zen Odası", "Nefes, ambiyans & zihin tazeleyici", Icons.Default.SelfImprovement, "zen_room"),
-                DashboardCatalogItem("Ders Programı", "Haftalık sabit okul/kurs saatleri", Icons.Default.Event, Screen.Schedule.route)
+                DashboardCatalogItem("Grafikli Çöz", "Fonksiyon & geometri SVG çözücü", Icons.Rounded.AutoAwesome, Screen.Shark.route, "/detayli "),
+                DashboardCatalogItem("Simülasyon Lab", "İnteraktif fizik, kimya, biyoloji", Icons.Rounded.Bolt, Screen.Shark.route, "/simulasyon "),
+                DashboardCatalogItem("Akıllı Plan Kur", "AI ile haftalık etüt programı", Icons.Rounded.CalendarMonth, Screen.Shark.route, "/plan "),
+                DashboardCatalogItem("Odak Masası", "Pomodoro, Kronometre & 90 dk", Icons.Rounded.Timer, Screen.Focus.route),
+                DashboardCatalogItem("Hata Bankası", "FSRS 1-3-7 tekrar & ikiz soru", Icons.Rounded.FitnessCenter, Screen.ErrorBank.route),
+                DashboardCatalogItem("Stüdyo & PDF", "Kalem, Kement AI & El Yazısı→Metin", Icons.Rounded.StickyNote2, Screen.Notes.route),
+                DashboardCatalogItem("Kütüphane", "Kitap filtreleme & video kampları", Icons.Rounded.LibraryBooks, Screen.Resources.route),
+                DashboardCatalogItem("Detaylı Analiz", "Net tahmin sihirbazı & grafikler", Icons.Rounded.BarChart, Screen.DetailedAnalytics.route),
+                DashboardCatalogItem("Shark Lig", "Haftalık lig ve arkadaş yarışı", Icons.Rounded.Star, Screen.SharkLeague.route),
+                DashboardCatalogItem("PACE / KEEP", "Soru başına süre & hız sayacı", Icons.Rounded.Speed, Screen.PaceKeep.route),
+                DashboardCatalogItem("Zen Odası", "Nefes, ambiyans & zihin tazeleyici", Icons.Rounded.SelfImprovement, "zen_room"),
+                DashboardCatalogItem("Ders Programı", "Haftalık sabit okul/kurs saatleri", Icons.Rounded.Event, Screen.Schedule.route)
             )
         }
         ModalBottomSheet(
@@ -336,16 +344,22 @@ fun DashboardScreen(
             Column(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .padding(horizontal = 18.dp, vertical = 6.dp)
+                    .padding(horizontal = 20.dp, vertical = 6.dp)
                     .verticalScroll(rememberScrollState()),
-                verticalArrangement = Arrangement.spacedBy(10.dp)
+                verticalArrangement = Arrangement.spacedBy(12.dp)
             ) {
-                Text(
-                    text = "Tüm SharkMentor Araçları",
-                    style = MaterialTheme.typography.titleMedium,
-                    fontWeight = FontWeight.ExtraBold,
-                    color = colorScheme.onSurface
-                )
+                Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                    Text(
+                        text = "Tüm Araçlar",
+                        style = MaterialTheme.typography.titleLarge,
+                        color = colorScheme.onSurface
+                    )
+                    Text(
+                        text = "SharkMentor modüllerine tek dokunuşla geç.",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = colorScheme.onSurfaceVariant
+                    )
+                }
                 catalogItems.chunked(2).forEach { pair ->
                     Row(
                         modifier = Modifier.fillMaxWidth(),
@@ -361,43 +375,41 @@ fun DashboardScreen(
                                         onNavigateToRoute(item.route)
                                     }
                                 },
-                                shape = RoundedCornerShape(14.dp),
+                                shape = RoundedCornerShape(18.dp),
                                 color = colorScheme.surfaceContainerLow,
-                                border = BorderStroke(1.dp, colorScheme.outlineVariant.copy(alpha = 0.5f)),
                                 modifier = Modifier.weight(1f)
                             ) {
                                 Row(
-                                    modifier = Modifier.padding(11.dp),
+                                    modifier = Modifier.padding(13.dp),
                                     verticalAlignment = Alignment.CenterVertically,
-                                    horizontalArrangement = Arrangement.spacedBy(9.dp)
+                                    horizontalArrangement = Arrangement.spacedBy(10.dp)
                                 ) {
                                     Surface(
-                                        shape = RoundedCornerShape(10.dp),
-                                        color = colorScheme.primary.copy(alpha = 0.14f),
-                                        modifier = Modifier.size(32.dp)
+                                        shape = RoundedCornerShape(12.dp),
+                                        color = colorScheme.primary.copy(alpha = 0.12f),
+                                        modifier = Modifier.size(34.dp)
                                     ) {
                                         Box(contentAlignment = Alignment.Center) {
                                             Icon(
                                                 imageVector = item.icon,
                                                 contentDescription = null,
                                                 tint = colorScheme.primary,
-                                                modifier = Modifier.size(17.dp)
+                                                modifier = Modifier.size(18.dp)
                                             )
                                         }
                                     }
                                     Column(modifier = Modifier.weight(1f)) {
                                         Text(
                                             text = item.title,
-                                            fontSize = 12.sp,
-                                            fontWeight = FontWeight.Bold,
+                                            style = MaterialTheme.typography.labelLarge,
                                             color = colorScheme.onSurface,
                                             maxLines = 1,
                                             overflow = TextOverflow.Ellipsis
                                         )
                                         Text(
                                             text = item.subtitle,
-                                            fontSize = 10.sp,
-                                            lineHeight = 13.sp,
+                                            fontSize = 10.5.sp,
+                                            lineHeight = 14.sp,
                                             color = colorScheme.onSurfaceVariant,
                                             maxLines = 2,
                                             overflow = TextOverflow.Ellipsis
@@ -411,7 +423,7 @@ fun DashboardScreen(
                         }
                     }
                 }
-                Spacer(Modifier.height(16.dp))
+                Spacer(Modifier.height(20.dp))
             }
         }
     }
@@ -447,36 +459,37 @@ fun DashboardScreen(
             layoutState.buildVisualRows(maxSmallPerRow = smallColumns)
         }
 
-        // Main Full-Page Scrollable Dashboard
+        // Main Full-Page Scrollable Editorial Dashboard
         Column(
             modifier = Modifier
                 .fillMaxSize()
                 .padding(start = dashboardStartPadding, end = dashboardEndPadding)
                 .verticalScroll(rememberScrollState())
-                .padding(horizontal = 14.dp, vertical = 10.dp),
-            verticalArrangement = Arrangement.spacedBy(12.dp)
+                .padding(horizontal = 16.dp, vertical = 10.dp),
+            verticalArrangement = Arrangement.spacedBy(14.dp)
         ) {
-            // Compact Top Dashboard Action Bar (Title + Music button + Edit Layout toggle)
+            // Calm Editorial Header (Date eyebrow + Title + Soft tonal actions)
             Row(
-                modifier = Modifier.fillMaxWidth(),
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(horizontal = 2.dp, vertical = 2.dp),
                 horizontalArrangement = Arrangement.SpaceBetween,
                 verticalAlignment = Alignment.CenterVertically
             ) {
-                Row(
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(8.dp),
-                    modifier = Modifier.weight(1f)
+                Column(
+                    modifier = Modifier.weight(1f),
+                    verticalArrangement = Arrangement.spacedBy(2.dp)
                 ) {
-                    Icon(
-                        imageVector = Icons.Default.Dashboard,
-                        contentDescription = null,
-                        tint = colorScheme.primary,
-                        modifier = Modifier.size(18.dp)
+                    Text(
+                        text = if (isEditMode) "YERLEŞİM DÜZENLEME" else todayFormattedDate,
+                        style = MaterialTheme.typography.labelSmall,
+                        color = colorScheme.onSurfaceVariant.copy(alpha = 0.78f),
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis
                     )
                     Text(
-                        text = if (isEditMode) "Paneli Özelleştir" else "Komuta Paneli",
-                        style = MaterialTheme.typography.titleSmall,
-                        fontWeight = FontWeight.ExtraBold,
+                        text = if (isEditMode) "Paneli Özelleştir" else "Bugün",
+                        style = MaterialTheme.typography.headlineMedium,
                         color = colorScheme.onSurface,
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis
@@ -485,7 +498,7 @@ fun DashboardScreen(
 
                 Row(
                     verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(6.dp)
+                    horizontalArrangement = Arrangement.spacedBy(8.dp)
                 ) {
                     if (isEditMode) {
                         TextButton(
@@ -493,43 +506,37 @@ fun DashboardScreen(
                                 layoutPrefs.resetToDefault()
                                 Toast.makeText(context, "Panel düzeni sıfırlandı.", Toast.LENGTH_SHORT).show()
                             },
-                            contentPadding = PaddingValues(horizontal = 8.dp, vertical = 2.dp)
+                            contentPadding = PaddingValues(horizontal = 10.dp, vertical = 4.dp)
                         ) {
-                            Icon(Icons.Default.Refresh, contentDescription = null, modifier = Modifier.size(14.dp))
+                            Icon(Icons.Rounded.Refresh, contentDescription = null, modifier = Modifier.size(15.dp))
                             Spacer(Modifier.width(4.dp))
-                            Text("Varsayılan", fontSize = 11.5.sp, fontWeight = FontWeight.SemiBold)
+                            Text("Sıfırla", style = MaterialTheme.typography.labelMedium)
                         }
                     } else if (musicPlayerEnabled) {
                         Surface(
                             onClick = { MusicPlayerHub.toggleHomePanel() },
-                            shape = RoundedCornerShape(10.dp),
+                            shape = RoundedCornerShape(999.dp),
                             color = if (panelVisible || musicPlaybackState.isPlaying) {
-                                colorScheme.secondaryContainer
+                                colorScheme.primary.copy(alpha = 0.14f)
                             } else {
-                                colorScheme.surfaceContainerLow
-                            },
-                            border = BorderStroke(
-                                1.dp,
-                                if (panelVisible || musicPlaybackState.isPlaying) colorScheme.secondary.copy(alpha = 0.5f)
-                                else colorScheme.outlineVariant.copy(alpha = 0.55f)
-                            )
+                                colorScheme.surfaceContainerHigh.copy(alpha = 0.75f)
+                            }
                         ) {
                             Row(
-                                modifier = Modifier.padding(horizontal = 9.dp, vertical = 5.dp),
+                                modifier = Modifier.padding(horizontal = 12.dp, vertical = 7.dp),
                                 verticalAlignment = Alignment.CenterVertically,
-                                horizontalArrangement = Arrangement.spacedBy(4.dp)
+                                horizontalArrangement = Arrangement.spacedBy(5.dp)
                             ) {
                                 Icon(
-                                    imageVector = Icons.Default.MusicNote,
+                                    imageVector = Icons.Rounded.MusicNote,
                                     contentDescription = "Müzik Oynatıcı",
-                                    tint = if (panelVisible || musicPlaybackState.isPlaying) colorScheme.onSecondaryContainer else colorScheme.primary,
-                                    modifier = Modifier.size(14.dp)
+                                    tint = if (panelVisible || musicPlaybackState.isPlaying) colorScheme.primary else colorScheme.onSurfaceVariant,
+                                    modifier = Modifier.size(15.dp)
                                 )
                                 Text(
                                     text = if (panelVisible) "Gizle" else "Müzik",
-                                    fontSize = 11.sp,
-                                    fontWeight = FontWeight.SemiBold,
-                                    color = if (panelVisible || musicPlaybackState.isPlaying) colorScheme.onSecondaryContainer else colorScheme.onSurface
+                                    style = MaterialTheme.typography.labelMedium,
+                                    color = if (panelVisible || musicPlaybackState.isPlaying) colorScheme.primary else colorScheme.onSurface
                                 )
                             }
                         }
@@ -537,29 +544,24 @@ fun DashboardScreen(
 
                     Surface(
                         onClick = { isEditMode = !isEditMode },
-                        shape = RoundedCornerShape(10.dp),
-                        color = if (isEditMode) colorScheme.primary else colorScheme.surfaceContainerLow,
-                        border = BorderStroke(
-                            1.dp,
-                            if (isEditMode) colorScheme.primary else colorScheme.outlineVariant.copy(alpha = 0.55f)
-                        )
+                        shape = RoundedCornerShape(999.dp),
+                        color = if (isEditMode) colorScheme.primary else colorScheme.surfaceContainerHigh.copy(alpha = 0.75f)
                     ) {
                         Row(
-                            modifier = Modifier.padding(horizontal = 10.dp, vertical = 5.dp),
+                            modifier = Modifier.padding(horizontal = 12.dp, vertical = 7.dp),
                             verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.spacedBy(4.dp)
+                            horizontalArrangement = Arrangement.spacedBy(5.dp)
                         ) {
                             Icon(
-                                imageVector = if (isEditMode) Icons.Default.Check else Icons.Default.Edit,
+                                imageVector = if (isEditMode) Icons.Rounded.Check else Icons.Rounded.Edit,
                                 contentDescription = if (isEditMode) "Bitti" else "Düzenle",
                                 tint = if (isEditMode) colorScheme.onPrimary else colorScheme.onSurfaceVariant,
                                 modifier = Modifier.size(14.dp)
                             )
                             Text(
                                 text = if (isEditMode) "Bitti" else "Düzenle",
-                                fontSize = 11.sp,
-                                fontWeight = FontWeight.SemiBold,
-                                color = if (isEditMode) colorScheme.onPrimary else colorScheme.onSurfaceVariant
+                                style = MaterialTheme.typography.labelMedium,
+                                color = if (isEditMode) colorScheme.onPrimary else colorScheme.onSurface
                             )
                         }
                     }
@@ -568,100 +570,144 @@ fun DashboardScreen(
 
             if (isEditMode) {
                 Surface(
-                    shape = RoundedCornerShape(12.dp),
-                    color = colorScheme.primaryContainer.copy(alpha = 0.45f),
-                    border = BorderStroke(1.dp, colorScheme.primary.copy(alpha = 0.3f)),
+                    shape = RoundedCornerShape(16.dp),
+                    color = colorScheme.primary.copy(alpha = 0.10f),
                     modifier = Modifier.fillMaxWidth()
                 ) {
                     Text(
-                        text = "Her kartın üstünden boyutunu (K: Küçük • O: Orta • B: Büyük) değiştirebilir, ↑↓ ile yerini kaydırabilir veya gizleyip alttan ekleyebilirsin.",
-                        fontSize = 11.sp,
-                        lineHeight = 15.sp,
+                        text = "Kart boyutunu (K: Küçük • O: Orta • B: Büyük) seç, ↑↓ ile sırasını kaydır veya gizleyip alttan ekle.",
+                        style = MaterialTheme.typography.bodySmall,
                         color = colorScheme.onSurface,
-                        modifier = Modifier.padding(horizontal = 12.dp, vertical = 8.dp)
+                        modifier = Modifier.padding(horizontal = 14.dp, vertical = 10.dp)
                     )
                 }
             }
 
-            // Render visible widget rows (packing SMALL tiles cleanly into 2 or 3 columns!)
+            // Render visible widget rows (crash-safe: IntrinsicSize.Max ONLY on multi-column rows, ZERO LazyRow inside!)
             if (visualRows.isEmpty()) {
                 Surface(
-                    shape = RoundedCornerShape(16.dp),
+                    shape = RoundedCornerShape(24.dp),
                     color = colorScheme.surfaceContainerLow,
-                    border = BorderStroke(1.dp, colorScheme.outlineVariant.copy(alpha = 0.5f)),
                     modifier = Modifier.fillMaxWidth()
                 ) {
                     Column(
-                        modifier = Modifier.fillMaxWidth().padding(24.dp),
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(28.dp),
                         horizontalAlignment = Alignment.CenterHorizontally,
-                        verticalArrangement = Arrangement.spacedBy(8.dp)
+                        verticalArrangement = Arrangement.spacedBy(10.dp)
                     ) {
                         Text(
-                            text = "Panelde aktif widget kalmadı.",
-                            style = MaterialTheme.typography.titleSmall,
-                            fontWeight = FontWeight.Bold,
+                            text = "Panelde aktif kart yok",
+                            style = MaterialTheme.typography.titleMedium,
                             color = colorScheme.onSurface
                         )
                         Text(
-                            text = "Düzenle modundan istediğin kartları ekleyebilir veya varsayılana dönebilirsin.",
+                            text = "Düzenle modundan istediğin kartları ekleyebilir veya varsayılan düzene dönebilirsin.",
                             style = MaterialTheme.typography.bodySmall,
                             color = colorScheme.onSurfaceVariant,
                             textAlign = TextAlign.Center
                         )
-                        Button(onClick = { layoutPrefs.resetToDefault() }, shape = RoundedCornerShape(12.dp)) {
-                            Text("Varsayılan Paneli Geri Yükle")
+                        Button(onClick = { layoutPrefs.resetToDefault() }, shape = RoundedCornerShape(14.dp)) {
+                            Text("Varsayılan Paneli Yükle")
                         }
                     }
                 }
             } else {
                 val visibleOrder = layoutState.visiblePlacements
                 visualRows.forEach { rowItems ->
-                    Row(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .height(IntrinsicSize.Max),
-                        horizontalArrangement = Arrangement.spacedBy(10.dp)
-                    ) {
-                        rowItems.forEach { placement ->
-                            val visIdx = visibleOrder.indexOfFirst { it.type == placement.type }
-                            Column(
-                                modifier = Modifier
-                                    .weight(1f)
-                                    .fillMaxHeight(),
-                                verticalArrangement = Arrangement.spacedBy(4.dp)
-                            ) {
-                                if (isEditMode) {
-                                    WidgetEditControlBar(
-                                        placement = placement,
-                                        canMoveUp = visIdx > 0,
-                                        canMoveDown = visIdx >= 0 && visIdx < visibleOrder.lastIndex,
-                                        onSelectSize = { layoutPrefs.setWidgetSize(placement.type, it) },
-                                        onMoveUp = { layoutPrefs.moveWidgetUp(placement.type) },
-                                        onMoveDown = { layoutPrefs.moveWidgetDown(placement.type) },
-                                        onHide = { layoutPrefs.toggleWidget(placement.type) }
-                                    )
-                                }
-
-                                Box(modifier = Modifier.weight(1f, fill = true).fillMaxWidth()) {
-                                    RenderDashboardWidget(
-                                        placement = placement,
-                                        snapshot = snapshot,
-                                        timerState = timerState,
-                                        selectedTimerMode = selectedWidgetTimerMode,
-                                        onSelectTimerMode = { selectedWidgetTimerMode = it },
-                                        onStartTimer = { mode ->
-                                            timerViewModel.startTimer(mode, timerState.activeSubject.ifBlank { "Genel" })
-                                        },
-                                        onPauseTimer = timerViewModel::pauseTimer,
-                                        onResumeTimer = timerViewModel::resumeTimer,
-                                        onResetTimer = timerViewModel::resetTimer,
-                                        isTimerActiveNow = isTimerActiveNow,
-                                        onEditDailyGoal = { showDailyGoalDialog = true },
-                                        onOpenStreakDialog = { showStreakGoalDialog = true },
-                                        onOpenAllTools = { showAllToolsSheet = true },
-                                        onNavigateToRoute = onNavigateToRoute,
-                                        onLaunchSharkAiWithPrompt = onLaunchSharkAiWithPrompt
-                                    )
+                    if (rowItems.size == 1) {
+                        val placement = rowItems.first()
+                        val visIdx = visibleOrder.indexOfFirst { it.type == placement.type }
+                        Column(
+                            modifier = Modifier.fillMaxWidth(),
+                            verticalArrangement = Arrangement.spacedBy(6.dp)
+                        ) {
+                            if (isEditMode) {
+                                WidgetEditControlBar(
+                                    placement = placement,
+                                    canMoveUp = visIdx > 0,
+                                    canMoveDown = visIdx >= 0 && visIdx < visibleOrder.lastIndex,
+                                    onSelectSize = { layoutPrefs.setWidgetSize(placement.type, it) },
+                                    onMoveUp = { layoutPrefs.moveWidgetUp(placement.type) },
+                                    onMoveDown = { layoutPrefs.moveWidgetDown(placement.type) },
+                                    onHide = { layoutPrefs.toggleWidget(placement.type) }
+                                )
+                            }
+                            RenderDashboardWidget(
+                                placement = placement,
+                                fillCardHeight = false,
+                                snapshot = snapshot,
+                                timerState = timerState,
+                                selectedTimerMode = selectedWidgetTimerMode,
+                                onSelectTimerMode = { selectedWidgetTimerMode = it },
+                                onStartTimer = { mode ->
+                                    timerViewModel.startTimer(mode, timerState.activeSubject.ifBlank { "Genel" })
+                                },
+                                onPauseTimer = timerViewModel::pauseTimer,
+                                onResumeTimer = timerViewModel::resumeTimer,
+                                onResetTimer = timerViewModel::resetTimer,
+                                isTimerActiveNow = isTimerActiveNow,
+                                onEditDailyGoal = { showDailyGoalDialog = true },
+                                onOpenStreakDialog = { showStreakGoalDialog = true },
+                                onOpenAllTools = { showAllToolsSheet = true },
+                                onNavigateToRoute = onNavigateToRoute,
+                                onLaunchSharkAiWithPrompt = onLaunchSharkAiWithPrompt
+                            )
+                        }
+                    } else {
+                        // Multi-column SMALL tiles: guaranteed SubcomposeLayout-free for safe equal-height IntrinsicSize.Max
+                        Row(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .height(IntrinsicSize.Max),
+                            horizontalArrangement = Arrangement.spacedBy(12.dp)
+                        ) {
+                            rowItems.forEach { placement ->
+                                val visIdx = visibleOrder.indexOfFirst { it.type == placement.type }
+                                Column(
+                                    modifier = Modifier
+                                        .weight(1f)
+                                        .fillMaxHeight(),
+                                    verticalArrangement = Arrangement.spacedBy(6.dp)
+                                ) {
+                                    if (isEditMode) {
+                                        WidgetEditControlBar(
+                                            placement = placement,
+                                            canMoveUp = visIdx > 0,
+                                            canMoveDown = visIdx >= 0 && visIdx < visibleOrder.lastIndex,
+                                            onSelectSize = { layoutPrefs.setWidgetSize(placement.type, it) },
+                                            onMoveUp = { layoutPrefs.moveWidgetUp(placement.type) },
+                                            onMoveDown = { layoutPrefs.moveWidgetDown(placement.type) },
+                                            onHide = { layoutPrefs.toggleWidget(placement.type) }
+                                        )
+                                    }
+                                    Box(
+                                        modifier = Modifier
+                                            .weight(1f, fill = true)
+                                            .fillMaxWidth()
+                                    ) {
+                                        RenderDashboardWidget(
+                                            placement = placement,
+                                            fillCardHeight = true,
+                                            snapshot = snapshot,
+                                            timerState = timerState,
+                                            selectedTimerMode = selectedWidgetTimerMode,
+                                            onSelectTimerMode = { selectedWidgetTimerMode = it },
+                                            onStartTimer = { mode ->
+                                                timerViewModel.startTimer(mode, timerState.activeSubject.ifBlank { "Genel" })
+                                            },
+                                            onPauseTimer = timerViewModel::pauseTimer,
+                                            onResumeTimer = timerViewModel::resumeTimer,
+                                            onResetTimer = timerViewModel::resetTimer,
+                                            isTimerActiveNow = isTimerActiveNow,
+                                            onEditDailyGoal = { showDailyGoalDialog = true },
+                                            onOpenStreakDialog = { showStreakGoalDialog = true },
+                                            onOpenAllTools = { showAllToolsSheet = true },
+                                            onNavigateToRoute = onNavigateToRoute,
+                                            onLaunchSharkAiWithPrompt = onLaunchSharkAiWithPrompt
+                                        )
+                                    }
                                 }
                             }
                         }
@@ -673,38 +719,35 @@ fun DashboardScreen(
             if (isEditMode && layoutState.hiddenPlacements.isNotEmpty()) {
                 Spacer(Modifier.height(4.dp))
                 Text(
-                    text = "Eklenebilir Widget'lar",
+                    text = "Eklenebilir Kartlar",
                     style = MaterialTheme.typography.labelMedium,
-                    fontWeight = FontWeight.Bold,
                     color = colorScheme.onSurfaceVariant,
-                    modifier = Modifier.padding(horizontal = 2.dp)
+                    modifier = Modifier.padding(horizontal = 4.dp)
                 )
                 Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     layoutState.hiddenPlacements.forEach { hidden ->
                         Surface(
                             onClick = { layoutPrefs.toggleWidget(hidden.type) },
-                            shape = RoundedCornerShape(14.dp),
+                            shape = RoundedCornerShape(18.dp),
                             color = colorScheme.surfaceContainerLow,
-                            border = BorderStroke(1.dp, colorScheme.primary.copy(alpha = 0.3f)),
                             modifier = Modifier.fillMaxWidth()
                         ) {
                             Row(
                                 modifier = Modifier
                                     .fillMaxWidth()
-                                    .padding(horizontal = 12.dp, vertical = 10.dp),
+                                    .padding(horizontal = 14.dp, vertical = 12.dp),
                                 verticalAlignment = Alignment.CenterVertically,
                                 horizontalArrangement = Arrangement.SpaceBetween
                             ) {
                                 Column(modifier = Modifier.weight(1f)) {
                                     Text(
                                         text = hidden.type.title,
-                                        style = MaterialTheme.typography.bodySmall,
-                                        fontWeight = FontWeight.Bold,
+                                        style = MaterialTheme.typography.titleSmall,
                                         color = colorScheme.onSurface
                                     )
                                     Text(
                                         text = hidden.type.description,
-                                        fontSize = 10.5.sp,
+                                        style = MaterialTheme.typography.bodySmall,
                                         color = colorScheme.onSurfaceVariant,
                                         maxLines = 1,
                                         overflow = TextOverflow.Ellipsis
@@ -712,22 +755,22 @@ fun DashboardScreen(
                                 }
                                 Surface(
                                     shape = RoundedCornerShape(999.dp),
-                                    color = colorScheme.primary.copy(alpha = 0.14f)
+                                    color = colorScheme.primary.copy(alpha = 0.12f)
                                 ) {
                                     Row(
-                                        modifier = Modifier.padding(horizontal = 9.dp, vertical = 5.dp),
+                                        modifier = Modifier.padding(horizontal = 10.dp, vertical = 6.dp),
                                         verticalAlignment = Alignment.CenterVertically,
                                         horizontalArrangement = Arrangement.spacedBy(3.dp)
                                     ) {
                                         Icon(
-                                            imageVector = Icons.Default.Add,
+                                            imageVector = Icons.Rounded.Add,
                                             contentDescription = "Ekle",
                                             tint = colorScheme.primary,
                                             modifier = Modifier.size(14.dp)
                                         )
                                         Text(
                                             text = "Ekle",
-                                            fontSize = 11.sp,
+                                            style = MaterialTheme.typography.labelSmall,
                                             fontWeight = FontWeight.Bold,
                                             color = colorScheme.primary
                                         )
@@ -796,25 +839,23 @@ private fun WidgetEditControlBar(
 ) {
     val colorScheme = MaterialTheme.colorScheme
     Surface(
-        shape = RoundedCornerShape(10.dp),
+        shape = RoundedCornerShape(12.dp),
         color = colorScheme.surfaceContainerHigh,
-        border = BorderStroke(1.dp, colorScheme.primary.copy(alpha = 0.32f)),
         modifier = Modifier.fillMaxWidth()
     ) {
         Row(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(horizontal = 6.dp, vertical = 3.dp),
+                .padding(horizontal = 7.dp, vertical = 4.dp),
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.SpaceBetween
         ) {
-            // Size toggles: K | O | B
             Row(horizontalArrangement = Arrangement.spacedBy(3.dp)) {
                 DashboardWidgetSize.entries.forEach { sz ->
                     val selected = placement.size == sz
                     Surface(
                         onClick = { onSelectSize(sz) },
-                        shape = RoundedCornerShape(6.dp),
+                        shape = RoundedCornerShape(7.dp),
                         color = if (selected) colorScheme.primary else colorScheme.surface
                     ) {
                         Text(
@@ -822,32 +863,32 @@ private fun WidgetEditControlBar(
                             fontSize = 10.sp,
                             fontWeight = FontWeight.Bold,
                             color = if (selected) colorScheme.onPrimary else colorScheme.onSurfaceVariant,
-                            modifier = Modifier.padding(horizontal = 6.dp, vertical = 2.dp)
+                            modifier = Modifier.padding(horizontal = 7.dp, vertical = 3.dp)
                         )
                     }
                 }
             }
 
             Row(verticalAlignment = Alignment.CenterVertically) {
-                IconButton(onClick = onMoveUp, enabled = canMoveUp, modifier = Modifier.size(24.dp)) {
+                IconButton(onClick = onMoveUp, enabled = canMoveUp, modifier = Modifier.size(26.dp)) {
                     Icon(
-                        imageVector = Icons.Default.KeyboardArrowUp,
+                        imageVector = Icons.Rounded.KeyboardArrowUp,
                         contentDescription = "Yukarı",
                         tint = if (canMoveUp) colorScheme.onSurface else colorScheme.onSurfaceVariant.copy(alpha = 0.28f),
                         modifier = Modifier.size(16.dp)
                     )
                 }
-                IconButton(onClick = onMoveDown, enabled = canMoveDown, modifier = Modifier.size(24.dp)) {
+                IconButton(onClick = onMoveDown, enabled = canMoveDown, modifier = Modifier.size(26.dp)) {
                     Icon(
-                        imageVector = Icons.Default.KeyboardArrowDown,
+                        imageVector = Icons.Rounded.KeyboardArrowDown,
                         contentDescription = "Aşağı",
                         tint = if (canMoveDown) colorScheme.onSurface else colorScheme.onSurfaceVariant.copy(alpha = 0.28f),
                         modifier = Modifier.size(16.dp)
                     )
                 }
-                IconButton(onClick = onHide, modifier = Modifier.size(24.dp)) {
+                IconButton(onClick = onHide, modifier = Modifier.size(26.dp)) {
                     Icon(
-                        imageVector = Icons.Default.Close,
+                        imageVector = Icons.Rounded.Close,
                         contentDescription = "Gizle",
                         tint = colorScheme.error,
                         modifier = Modifier.size(14.dp)
@@ -861,6 +902,7 @@ private fun WidgetEditControlBar(
 @Composable
 private fun RenderDashboardWidget(
     placement: DashboardWidgetPlacement,
+    fillCardHeight: Boolean,
     snapshot: HomeDashboardSnapshot,
     timerState: TimerState,
     selectedTimerMode: TimerMode,
@@ -877,13 +919,16 @@ private fun RenderDashboardWidget(
     onLaunchSharkAiWithPrompt: (String) -> Unit
 ) {
     val size = placement.size
+    val cardModifier = if (fillCardHeight) Modifier.fillMaxSize() else Modifier.fillMaxWidth()
+
     when (placement.type) {
         DashboardWidgetType.HERO_FOCUS -> HeroFocusWidgetCard(
             size = size,
             snapshot = snapshot,
             onEditDailyGoal = onEditDailyGoal,
             onOpenStreakDialog = onOpenStreakDialog,
-            onOpenFocusDesk = { onNavigateToRoute(Screen.Focus.route) }
+            onOpenFocusDesk = { onNavigateToRoute(Screen.Focus.route) },
+            modifier = cardModifier
         )
 
         DashboardWidgetType.LIVE_TIMER -> EmbeddedLiveTimerWidgetCard(
@@ -896,64 +941,71 @@ private fun RenderDashboardWidget(
             onPause = onPauseTimer,
             onResume = onResumeTimer,
             onReset = onResetTimer,
-            onOpenFullDesk = { onNavigateToRoute(Screen.Focus.route) }
+            onOpenFullDesk = { onNavigateToRoute(Screen.Focus.route) },
+            modifier = cardModifier
         )
 
         DashboardWidgetType.SHARK_AI -> SharkAiWidgetCard(
             size = size,
             onOpenShark = { onNavigateToRoute(Screen.Shark.route) },
-            onLaunchPrompt = onLaunchSharkAiWithPrompt
+            onLaunchPrompt = onLaunchSharkAiWithPrompt,
+            modifier = cardModifier
         )
 
         DashboardWidgetType.ERROR_BANK -> ResizableBentoMetricCard(
             size = size,
-            icon = Icons.Default.FitnessCenter,
+            icon = Icons.Rounded.FitnessCenter,
             badge = snapshot.errorCardBadge,
             title = snapshot.errorCardTitle,
             subtitle = snapshot.errorCardSubtitle,
             accent = if (snapshot.errorCardHighlighted) MaterialTheme.colorScheme.tertiary else MaterialTheme.colorScheme.primary,
             highlighted = snapshot.errorCardHighlighted,
-            onClick = { onNavigateToRoute(Screen.ErrorBank.route) }
+            onClick = { onNavigateToRoute(Screen.ErrorBank.route) },
+            modifier = cardModifier
         )
 
         DashboardWidgetType.STUDIO_NOTES -> ResizableBentoMetricCard(
             size = size,
-            icon = Icons.Default.StickyNote2,
+            icon = Icons.Rounded.StickyNote2,
             badge = snapshot.studioCardBadge,
             title = snapshot.studioCardTitle,
             subtitle = snapshot.studioCardSubtitle,
             accent = MaterialTheme.colorScheme.secondary,
             highlighted = false,
-            onClick = { onNavigateToRoute(Screen.Notes.route) }
+            onClick = { onNavigateToRoute(Screen.Notes.route) },
+            modifier = cardModifier
         )
 
         DashboardWidgetType.LIBRARY_BOOKS -> ResizableBentoMetricCard(
             size = size,
-            icon = Icons.Default.LibraryBooks,
+            icon = Icons.Rounded.LibraryBooks,
             badge = snapshot.libraryCardBadge,
             title = snapshot.libraryCardTitle,
             subtitle = snapshot.libraryCardSubtitle,
             accent = MaterialTheme.colorScheme.primary,
             highlighted = false,
             progressFraction = snapshot.libraryProgressFraction,
-            onClick = { onNavigateToRoute(Screen.Resources.route) }
+            onClick = { onNavigateToRoute(Screen.Resources.route) },
+            modifier = cardModifier
         )
 
         DashboardWidgetType.TODAY_PLAN -> ResizableBentoMetricCard(
             size = size,
-            icon = Icons.Default.CalendarMonth,
+            icon = Icons.Rounded.CalendarMonth,
             badge = snapshot.planCardBadge,
             title = snapshot.planCardTitle,
             subtitle = snapshot.planCardSubtitle,
             accent = MaterialTheme.colorScheme.tertiary,
             highlighted = false,
-            onClick = { onNavigateToRoute(snapshot.planCardRoute) }
+            onClick = { onNavigateToRoute(snapshot.planCardRoute) },
+            modifier = cardModifier
         )
 
         DashboardWidgetType.QUICK_TOOLS -> QuickToolsWidgetCard(
             size = size,
             onNavigateToRoute = onNavigateToRoute,
-            onOpenAllTools = onOpenAllTools
+            onOpenAllTools = onOpenAllTools,
+            modifier = cardModifier
         )
     }
 }
@@ -964,7 +1016,8 @@ private fun HeroFocusWidgetCard(
     snapshot: HomeDashboardSnapshot,
     onEditDailyGoal: () -> Unit,
     onOpenStreakDialog: () -> Unit,
-    onOpenFocusDesk: () -> Unit
+    onOpenFocusDesk: () -> Unit,
+    modifier: Modifier = Modifier
 ) {
     val colorScheme = MaterialTheme.colorScheme
     val animatedProgress by animateFloatAsState(
@@ -974,24 +1027,23 @@ private fun HeroFocusWidgetCard(
     )
     Surface(
         onClick = onOpenFocusDesk,
-        shape = RoundedCornerShape(20.dp),
+        shape = RoundedCornerShape(24.dp),
         color = colorScheme.surfaceContainer,
-        border = BorderStroke(1.dp, colorScheme.primary.copy(alpha = 0.26f)),
-        modifier = Modifier.fillMaxSize()
+        modifier = modifier
     ) {
         Column(
             modifier = Modifier
-                .fillMaxSize()
+                .fillMaxWidth()
                 .background(
                     Brush.linearGradient(
                         listOf(
-                            colorScheme.primaryContainer.copy(alpha = 0.4f),
+                            colorScheme.primaryContainer.copy(alpha = 0.34f),
                             colorScheme.surfaceContainer.copy(alpha = 0.96f)
                         )
                     )
                 )
-                .padding(if (size == DashboardWidgetSize.SMALL) 11.dp else 15.dp),
-            verticalArrangement = Arrangement.spacedBy(10.dp)
+                .padding(if (size == DashboardWidgetSize.SMALL) 14.dp else 18.dp),
+            verticalArrangement = Arrangement.spacedBy(12.dp)
         ) {
             if (size == DashboardWidgetSize.SMALL) {
                 Row(
@@ -1002,67 +1054,67 @@ private fun HeroFocusWidgetCard(
                     Surface(
                         onClick = onOpenStreakDialog,
                         shape = RoundedCornerShape(999.dp),
-                        color = colorScheme.primary.copy(alpha = 0.14f)
+                        color = colorScheme.primary.copy(alpha = 0.13f)
                     ) {
                         Row(
-                            modifier = Modifier.padding(horizontal = 7.dp, vertical = 3.dp),
+                            modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp),
                             verticalAlignment = Alignment.CenterVertically,
                             horizontalArrangement = Arrangement.spacedBy(3.dp)
                         ) {
-                            Icon(Icons.Default.WaterDrop, null, tint = colorScheme.primary, modifier = Modifier.size(11.dp))
+                            Icon(Icons.Rounded.WaterDrop, null, tint = colorScheme.primary, modifier = Modifier.size(11.dp))
                             Text("${snapshot.streakDays}g", fontSize = 10.sp, fontWeight = FontWeight.Bold, color = colorScheme.primary)
                         }
                     }
                     Text(
                         text = "%${snapshot.focusProgressPercent}",
-                        fontSize = 11.sp,
-                        fontWeight = FontWeight.ExtraBold,
+                        style = MaterialTheme.typography.labelMedium,
                         color = colorScheme.primary
                     )
                 }
                 Text(
                     text = HomeDashboardEngine.formatDurationCompact(snapshot.todayFocusMinutes),
-                    style = MaterialTheme.typography.titleLarge,
-                    fontWeight = FontWeight.ExtraBold,
+                    style = MaterialTheme.typography.headlineSmall.copy(fontFeatureSettings = "tnum"),
+                    fontWeight = FontWeight.Bold,
                     color = colorScheme.onSurface
                 )
                 Text(
-                    text = "Hedef: ${HomeDashboardEngine.formatDurationCompact(snapshot.todayTargetMinutes)}",
-                    fontSize = 10.5.sp,
+                    text = "Hedef ${HomeDashboardEngine.formatDurationCompact(snapshot.todayTargetMinutes)}",
+                    style = MaterialTheme.typography.bodySmall,
                     color = colorScheme.onSurfaceVariant
                 )
                 LinearProgressIndicator(
                     progress = { animatedProgress },
                     color = colorScheme.primary,
-                    trackColor = colorScheme.outlineVariant.copy(alpha = 0.4f),
-                    modifier = Modifier.fillMaxWidth().height(5.dp).clip(RoundedCornerShape(999.dp))
+                    trackColor = colorScheme.outlineVariant.copy(alpha = 0.28f),
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .height(5.dp)
+                        .clip(RoundedCornerShape(999.dp))
                 )
             } else {
                 Row(
                     modifier = Modifier.fillMaxWidth(),
                     verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(14.dp)
+                    horizontalArrangement = Arrangement.spacedBy(16.dp)
                 ) {
-                    Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                    Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(6.dp)) {
                         Surface(
                             onClick = onOpenStreakDialog,
                             shape = RoundedCornerShape(999.dp),
-                            color = colorScheme.primary.copy(alpha = 0.14f),
-                            border = BorderStroke(1.dp, colorScheme.primary.copy(alpha = 0.35f))
+                            color = colorScheme.primary.copy(alpha = 0.13f)
                         ) {
                             Row(
-                                modifier = Modifier.padding(horizontal = 8.dp, vertical = 3.dp),
+                                modifier = Modifier.padding(horizontal = 9.dp, vertical = 4.dp),
                                 verticalAlignment = Alignment.CenterVertically,
                                 horizontalArrangement = Arrangement.spacedBy(4.dp)
                             ) {
-                                Icon(Icons.Default.WaterDrop, null, tint = colorScheme.primary, modifier = Modifier.size(12.dp))
-                                Text("${snapshot.streakDays} gün seri", fontSize = 10.5.sp, fontWeight = FontWeight.Bold, color = colorScheme.primary)
+                                Icon(Icons.Rounded.WaterDrop, null, tint = colorScheme.primary, modifier = Modifier.size(12.dp))
+                                Text("${snapshot.streakDays} gün seri", fontSize = 11.sp, fontWeight = FontWeight.SemiBold, color = colorScheme.primary)
                             }
                         }
                         Text(
                             text = snapshot.greetingTitle,
-                            style = if (size == DashboardWidgetSize.LARGE) MaterialTheme.typography.headlineSmall else MaterialTheme.typography.titleLarge,
-                            fontWeight = FontWeight.ExtraBold,
+                            style = if (size == DashboardWidgetSize.LARGE) MaterialTheme.typography.headlineMedium else MaterialTheme.typography.titleLarge,
                             color = colorScheme.onSurface,
                             maxLines = 1,
                             overflow = TextOverflow.Ellipsis
@@ -1077,12 +1129,12 @@ private fun HeroFocusWidgetCard(
 
                     Box(
                         modifier = Modifier
-                            .size(if (size == DashboardWidgetSize.LARGE) 82.dp else 68.dp)
+                            .size(if (size == DashboardWidgetSize.LARGE) 86.dp else 72.dp)
                             .clip(CircleShape)
                             .clickable(onClick = onEditDailyGoal),
                         contentAlignment = Alignment.Center
                     ) {
-                        val trackColor = colorScheme.outlineVariant.copy(alpha = 0.45f)
+                        val trackColor = colorScheme.outlineVariant.copy(alpha = 0.30f)
                         val progressColor = colorScheme.primary
                         Canvas(modifier = Modifier.fillMaxSize().padding(4.dp)) {
                             drawArc(
@@ -1090,47 +1142,47 @@ private fun HeroFocusWidgetCard(
                                 startAngle = -90f,
                                 sweepAngle = 360f,
                                 useCenter = false,
-                                style = Stroke(width = 6.5.dp.toPx(), cap = StrokeCap.Round)
+                                style = Stroke(width = 6.dp.toPx(), cap = StrokeCap.Round)
                             )
                             drawArc(
                                 color = progressColor,
                                 startAngle = -90f,
                                 sweepAngle = (360f * animatedProgress).coerceAtLeast(if (snapshot.todayFocusMinutes > 0) 14f else 0f),
                                 useCenter = false,
-                                style = Stroke(width = 6.5.dp.toPx(), cap = StrokeCap.Round)
+                                style = Stroke(width = 6.dp.toPx(), cap = StrokeCap.Round)
                             )
                         }
                         Column(horizontalAlignment = Alignment.CenterHorizontally) {
                             Text(
                                 text = HomeDashboardEngine.formatDurationCompact(snapshot.todayFocusMinutes),
-                                fontSize = 11.sp,
-                                fontWeight = FontWeight.ExtraBold,
+                                fontSize = 12.sp,
+                                fontWeight = FontWeight.Bold,
                                 color = colorScheme.onSurface
                             )
                             Text(
                                 text = "/ ${HomeDashboardEngine.formatDurationCompact(snapshot.todayTargetMinutes)}",
-                                fontSize = 8.5.sp,
+                                fontSize = 9.sp,
                                 color = colorScheme.onSurfaceVariant
                             )
                         }
                     }
                 }
                 if (size == DashboardWidgetSize.LARGE) {
-                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                         Button(
                             onClick = onOpenFocusDesk,
-                            shape = RoundedCornerShape(12.dp),
+                            shape = RoundedCornerShape(14.dp),
                             modifier = Modifier.weight(1f)
                         ) {
-                            Icon(Icons.Default.Timer, null, modifier = Modifier.size(16.dp))
+                            Icon(Icons.Rounded.Timer, null, modifier = Modifier.size(16.dp))
                             Spacer(Modifier.width(6.dp))
-                            Text("Odak Masasına Geç", fontSize = 12.5.sp, fontWeight = FontWeight.Bold)
+                            Text("Odak Masası", style = MaterialTheme.typography.labelLarge)
                         }
                         OutlinedButton(
                             onClick = onEditDailyGoal,
-                            shape = RoundedCornerShape(12.dp)
+                            shape = RoundedCornerShape(14.dp)
                         ) {
-                            Text("Hedefi Düzenle", fontSize = 12.sp)
+                            Text("Hedefi Düzenle", style = MaterialTheme.typography.labelMedium)
                         }
                     }
                 }
@@ -1150,7 +1202,8 @@ private fun EmbeddedLiveTimerWidgetCard(
     onPause: () -> Unit,
     onResume: () -> Unit,
     onReset: () -> Unit,
-    onOpenFullDesk: () -> Unit
+    onOpenFullDesk: () -> Unit,
+    modifier: Modifier = Modifier
 ) {
     val colorScheme = MaterialTheme.colorScheme
     val displayMode = if (isTimerActiveNow) timerState.currentMode else selectedMode
@@ -1158,23 +1211,19 @@ private fun EmbeddedLiveTimerWidgetCard(
     val formattedClock = TimeUtils.formatAdaptiveTime(displayMillis)
     val isFocusing = timerState.timerPhase == TimerPhase.FOCUSING
     val isPaused = timerState.timerPhase == TimerPhase.PAUSED
-
     val modeChoices = remember { listOf(TimerMode.STOPWATCH, TimerMode.POMODORO, TimerMode.BLOCK_90) }
 
     Surface(
-        shape = RoundedCornerShape(20.dp),
+        shape = RoundedCornerShape(24.dp),
         color = colorScheme.surfaceContainerLow,
-        border = BorderStroke(
-            1.dp,
-            if (isFocusing) colorScheme.primary.copy(alpha = 0.6f) else colorScheme.outlineVariant.copy(alpha = 0.55f)
-        ),
-        modifier = Modifier.fillMaxSize()
+        border = if (isFocusing) BorderStroke(1.dp, colorScheme.primary.copy(alpha = 0.42f)) else null,
+        modifier = modifier
     ) {
         Column(
             modifier = Modifier
-                .fillMaxSize()
-                .padding(if (size == DashboardWidgetSize.SMALL) 11.dp else 14.dp),
-            verticalArrangement = Arrangement.spacedBy(10.dp)
+                .fillMaxWidth()
+                .padding(if (size == DashboardWidgetSize.SMALL) 14.dp else 18.dp),
+            verticalArrangement = Arrangement.spacedBy(12.dp)
         ) {
             if (size == DashboardWidgetSize.SMALL) {
                 Row(
@@ -1182,11 +1231,10 @@ private fun EmbeddedLiveTimerWidgetCard(
                     horizontalArrangement = Arrangement.SpaceBetween,
                     verticalAlignment = Alignment.CenterVertically
                 ) {
-                    Icon(Icons.Default.Timer, null, tint = colorScheme.primary, modifier = Modifier.size(18.dp))
+                    Icon(Icons.Rounded.Timer, null, tint = colorScheme.primary, modifier = Modifier.size(18.dp))
                     Text(
                         text = displayMode.displayName,
-                        fontSize = 10.sp,
-                        fontWeight = FontWeight.Bold,
+                        style = MaterialTheme.typography.labelSmall,
                         color = colorScheme.primary,
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis
@@ -1212,12 +1260,12 @@ private fun EmbeddedLiveTimerWidgetCard(
                                 else -> onStart()
                             }
                         },
-                        shape = RoundedCornerShape(10.dp),
+                        shape = RoundedCornerShape(12.dp),
                         contentPadding = PaddingValues(horizontal = 8.dp, vertical = 6.dp),
                         modifier = Modifier.weight(1f)
                     ) {
                         Icon(
-                            imageVector = if (isFocusing) Icons.Default.Pause else Icons.Default.PlayArrow,
+                            imageVector = if (isFocusing) Icons.Rounded.Pause else Icons.Rounded.PlayArrow,
                             contentDescription = null,
                             modifier = Modifier.size(15.dp)
                         )
@@ -1229,24 +1277,23 @@ private fun EmbeddedLiveTimerWidgetCard(
                                 else -> "Başlat"
                             },
                             fontSize = 11.sp,
-                            fontWeight = FontWeight.Bold,
+                            fontWeight = FontWeight.SemiBold,
                             maxLines = 1
                         )
                     }
                     if (isTimerActiveNow) {
                         Surface(
                             onClick = onReset,
-                            shape = RoundedCornerShape(10.dp),
+                            shape = RoundedCornerShape(12.dp),
                             color = colorScheme.errorContainer
                         ) {
-                            Box(modifier = Modifier.padding(7.dp), contentAlignment = Alignment.Center) {
-                                Icon(Icons.Default.Stop, contentDescription = "Bitir", tint = colorScheme.onErrorContainer, modifier = Modifier.size(15.dp))
+                            Box(modifier = Modifier.padding(8.dp), contentAlignment = Alignment.Center) {
+                                Icon(Icons.Rounded.Stop, contentDescription = "Bitir", tint = colorScheme.onErrorContainer, modifier = Modifier.size(15.dp))
                             }
                         }
                     }
                 }
             } else {
-                // MEDIUM & LARGE interactive timer widget
                 Row(
                     modifier = Modifier.fillMaxWidth(),
                     horizontalArrangement = Arrangement.SpaceBetween,
@@ -1254,50 +1301,63 @@ private fun EmbeddedLiveTimerWidgetCard(
                 ) {
                     Row(
                         verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(6.dp)
+                        horizontalArrangement = Arrangement.spacedBy(8.dp)
                     ) {
-                        Icon(Icons.Default.Timer, null, tint = colorScheme.primary, modifier = Modifier.size(18.dp))
+                        Surface(
+                            shape = CircleShape,
+                            color = colorScheme.primary.copy(alpha = 0.12f),
+                            modifier = Modifier.size(30.dp)
+                        ) {
+                            Box(contentAlignment = Alignment.Center) {
+                                Icon(Icons.Rounded.Timer, null, tint = colorScheme.primary, modifier = Modifier.size(16.dp))
+                            }
+                        }
                         Text(
-                            text = "Canlı Kronometre & Sayaç",
+                            text = "Canlı Odak Sayacı",
                             style = MaterialTheme.typography.titleSmall,
-                            fontWeight = FontWeight.Bold,
                             color = colorScheme.onSurface
                         )
                     }
                     TextButton(
                         onClick = onOpenFullDesk,
-                        contentPadding = PaddingValues(horizontal = 6.dp, vertical = 0.dp)
+                        contentPadding = PaddingValues(horizontal = 8.dp, vertical = 2.dp)
                     ) {
-                        Text("Tam Masa →", fontSize = 11.sp, fontWeight = FontWeight.Bold)
+                        Text("Tam Masa", style = MaterialTheme.typography.labelMedium)
                     }
                 }
 
                 if (!isTimerActiveNow) {
-                    Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.spacedBy(6.dp)
+                    // Clean 2026 segmented pill track (zero harsh borders)
+                    Surface(
+                        shape = RoundedCornerShape(14.dp),
+                        color = colorScheme.surfaceContainerHigh.copy(alpha = 0.8f),
+                        modifier = Modifier.fillMaxWidth()
                     ) {
-                        modeChoices.forEach { m ->
-                            val selected = selectedMode == m
-                            Surface(
-                                onClick = { onSelectMode(m) },
-                                shape = RoundedCornerShape(9.dp),
-                                color = if (selected) colorScheme.primaryContainer else colorScheme.surfaceContainerHigh,
-                                border = BorderStroke(
-                                    1.dp,
-                                    if (selected) colorScheme.primary.copy(alpha = 0.5f) else colorScheme.outlineVariant.copy(alpha = 0.4f)
-                                ),
-                                modifier = Modifier.weight(1f)
-                            ) {
-                                Text(
-                                    text = m.displayName,
-                                    fontSize = 11.sp,
-                                    fontWeight = if (selected) FontWeight.Bold else FontWeight.Medium,
-                                    color = if (selected) colorScheme.onPrimaryContainer else colorScheme.onSurfaceVariant,
-                                    textAlign = TextAlign.Center,
-                                    maxLines = 1,
-                                    modifier = Modifier.padding(vertical = 6.dp, horizontal = 4.dp)
-                                )
+                        Row(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .padding(3.dp),
+                            horizontalArrangement = Arrangement.spacedBy(3.dp)
+                        ) {
+                            modeChoices.forEach { m ->
+                                val selected = selectedMode == m
+                                Surface(
+                                    onClick = { onSelectMode(m) },
+                                    shape = RoundedCornerShape(11.dp),
+                                    color = if (selected) colorScheme.surface else Color.Transparent,
+                                    shadowElevation = if (selected) 1.dp else 0.dp,
+                                    modifier = Modifier.weight(1f)
+                                ) {
+                                    Text(
+                                        text = m.displayName,
+                                        style = MaterialTheme.typography.labelSmall,
+                                        fontWeight = if (selected) FontWeight.Bold else FontWeight.Medium,
+                                        color = if (selected) colorScheme.onSurface else colorScheme.onSurfaceVariant,
+                                        textAlign = TextAlign.Center,
+                                        maxLines = 1,
+                                        modifier = Modifier.padding(vertical = 7.dp, horizontal = 4.dp)
+                                    )
+                                }
                             }
                         }
                     }
@@ -1311,7 +1371,7 @@ private fun EmbeddedLiveTimerWidgetCard(
                     Column {
                         Text(
                             text = formattedClock,
-                            fontSize = if (size == DashboardWidgetSize.LARGE) 38.sp else 28.sp,
+                            fontSize = if (size == DashboardWidgetSize.LARGE) 38.sp else 30.sp,
                             fontWeight = FontWeight.Bold,
                             fontFamily = FontFamily.Monospace,
                             color = colorScheme.onSurface
@@ -1319,15 +1379,14 @@ private fun EmbeddedLiveTimerWidgetCard(
                         if (isTimerActiveNow && timerState.activeSubject.isNotBlank()) {
                             Text(
                                 text = "${displayMode.displayName} • ${timerState.activeSubject}",
-                                fontSize = 11.sp,
-                                color = colorScheme.primary,
-                                fontWeight = FontWeight.SemiBold
+                                style = MaterialTheme.typography.labelSmall,
+                                color = colorScheme.primary
                             )
                         }
                     }
 
                     Row(
-                        horizontalArrangement = Arrangement.spacedBy(6.dp),
+                        horizontalArrangement = Arrangement.spacedBy(8.dp),
                         verticalAlignment = Alignment.CenterVertically
                     ) {
                         Button(
@@ -1338,33 +1397,32 @@ private fun EmbeddedLiveTimerWidgetCard(
                                     else -> onStart()
                                 }
                             },
-                            shape = RoundedCornerShape(12.dp),
-                            contentPadding = PaddingValues(horizontal = 14.dp, vertical = 9.dp)
+                            shape = RoundedCornerShape(14.dp),
+                            contentPadding = PaddingValues(horizontal = 16.dp, vertical = 10.dp)
                         ) {
                             Icon(
-                                imageVector = if (isFocusing) Icons.Default.Pause else Icons.Default.PlayArrow,
+                                imageVector = if (isFocusing) Icons.Rounded.Pause else Icons.Rounded.PlayArrow,
                                 contentDescription = null,
-                                modifier = Modifier.size(17.dp)
+                                modifier = Modifier.size(18.dp)
                             )
-                            Spacer(Modifier.width(4.dp))
+                            Spacer(Modifier.width(5.dp))
                             Text(
                                 text = when {
                                     isFocusing -> "Duraklat"
                                     isPaused -> "Devam"
                                     else -> "Başlat"
                                 },
-                                fontSize = 12.5.sp,
-                                fontWeight = FontWeight.Bold
+                                style = MaterialTheme.typography.labelLarge
                             )
                         }
                         if (isTimerActiveNow) {
                             Surface(
                                 onClick = onReset,
-                                shape = RoundedCornerShape(12.dp),
+                                shape = RoundedCornerShape(14.dp),
                                 color = colorScheme.errorContainer
                             ) {
-                                Box(modifier = Modifier.padding(10.dp), contentAlignment = Alignment.Center) {
-                                    Icon(Icons.Default.Stop, contentDescription = "Bitir", tint = colorScheme.onErrorContainer, modifier = Modifier.size(17.dp))
+                                Box(modifier = Modifier.padding(11.dp), contentAlignment = Alignment.Center) {
+                                    Icon(Icons.Rounded.Stop, contentDescription = "Bitir", tint = colorScheme.onErrorContainer, modifier = Modifier.size(18.dp))
                                 }
                             }
                         }
@@ -1379,79 +1437,76 @@ private fun EmbeddedLiveTimerWidgetCard(
 private fun SharkAiWidgetCard(
     size: DashboardWidgetSize,
     onOpenShark: () -> Unit,
-    onLaunchPrompt: (String) -> Unit
+    onLaunchPrompt: (String) -> Unit,
+    modifier: Modifier = Modifier
 ) {
     val colorScheme = MaterialTheme.colorScheme
     Surface(
         onClick = onOpenShark,
-        shape = RoundedCornerShape(20.dp),
-        color = colorScheme.primaryContainer.copy(alpha = 0.52f),
-        border = BorderStroke(1.dp, colorScheme.primary.copy(alpha = 0.35f)),
-        modifier = Modifier.fillMaxSize()
+        shape = RoundedCornerShape(24.dp),
+        color = colorScheme.primaryContainer.copy(alpha = 0.42f),
+        modifier = modifier
     ) {
         Column(
             modifier = Modifier
-                .fillMaxSize()
-                .padding(if (size == DashboardWidgetSize.SMALL) 11.dp else 14.dp),
-            verticalArrangement = Arrangement.spacedBy(10.dp)
+                .fillMaxWidth()
+                .padding(if (size == DashboardWidgetSize.SMALL) 14.dp else 18.dp),
+            verticalArrangement = Arrangement.spacedBy(12.dp)
         ) {
             Row(
                 modifier = Modifier.fillMaxWidth(),
                 verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(9.dp)
+                horizontalArrangement = Arrangement.spacedBy(11.dp)
             ) {
                 Surface(
-                    shape = RoundedCornerShape(11.dp),
+                    shape = RoundedCornerShape(13.dp),
                     color = colorScheme.primary,
-                    modifier = Modifier.size(if (size == DashboardWidgetSize.SMALL) 32.dp else 36.dp)
+                    modifier = Modifier.size(if (size == DashboardWidgetSize.SMALL) 34.dp else 38.dp)
                 ) {
                     Box(contentAlignment = Alignment.Center) {
-                        Icon(Icons.Default.AutoAwesome, null, tint = colorScheme.onPrimary, modifier = Modifier.size(18.dp))
+                        Icon(Icons.Rounded.AutoAwesome, null, tint = colorScheme.onPrimary, modifier = Modifier.size(19.dp))
                     }
                 }
-                Column(modifier = Modifier.weight(1f)) {
+                Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
                     Text(
-                        text = if (size == DashboardWidgetSize.SMALL) "Shark AI" else "Shark • Görsel Çözücü & Simülasyon",
+                        text = if (size == DashboardWidgetSize.SMALL) "Shark AI" else "Shark AI Stüdyosu",
                         style = MaterialTheme.typography.titleSmall,
-                        fontWeight = FontWeight.Bold,
                         color = colorScheme.onSurface,
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis
                     )
                     Text(
-                        text = if (size == DashboardWidgetSize.SMALL) "Grafikli /detayli & lab" else "Fonksiyon grafiği çizen çözücü, interaktif fizik-kimya labı ve plan koçu.",
-                        fontSize = 11.sp,
-                        lineHeight = 14.5.sp,
+                        text = if (size == DashboardWidgetSize.SMALL) "Grafikli çözüm & lab" else "Fonksiyon grafiği çizen çözücü, interaktif simülasyon ve plan koçu.",
+                        style = MaterialTheme.typography.bodySmall,
                         color = colorScheme.onSurfaceVariant,
                         maxLines = 2,
                         overflow = TextOverflow.Ellipsis
                     )
                 }
                 if (size != DashboardWidgetSize.SMALL) {
-                    Icon(Icons.AutoMirrored.Filled.ArrowForward, null, tint = colorScheme.primary, modifier = Modifier.size(18.dp))
+                    Icon(Icons.AutoMirrored.Rounded.ArrowForward, null, tint = colorScheme.primary, modifier = Modifier.size(18.dp))
                 }
             }
 
             if (size == DashboardWidgetSize.SMALL) {
                 Surface(
                     onClick = { onLaunchPrompt("/detayli ") },
-                    shape = RoundedCornerShape(10.dp),
-                    color = colorScheme.surface.copy(alpha = 0.9f),
+                    shape = RoundedCornerShape(12.dp),
+                    color = colorScheme.surface.copy(alpha = 0.92f),
                     modifier = Modifier.fillMaxWidth()
                 ) {
                     Text(
-                        text = "Grafikli Çöz (/detayli)",
-                        fontSize = 11.sp,
-                        fontWeight = FontWeight.Bold,
+                        text = "Grafikli Çöz",
+                        style = MaterialTheme.typography.labelMedium,
                         color = colorScheme.primary,
                         textAlign = TextAlign.Center,
-                        modifier = Modifier.padding(vertical = 7.dp, horizontal = 6.dp)
+                        modifier = Modifier.padding(vertical = 8.dp, horizontal = 6.dp)
                     )
                 }
             } else {
                 Row(
                     modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.spacedBy(7.dp)
+                    horizontalArrangement = Arrangement.spacedBy(8.dp)
                 ) {
                     listOf(
                         Triple("Grafikli Çöz", "/detayli", "/detayli "),
@@ -1460,19 +1515,19 @@ private fun SharkAiWidgetCard(
                     ).forEach { (label, badge, prompt) ->
                         Surface(
                             onClick = { onLaunchPrompt(prompt) },
-                            shape = RoundedCornerShape(11.dp),
-                            color = colorScheme.surface.copy(alpha = 0.92f),
-                            border = BorderStroke(1.dp, colorScheme.primary.copy(alpha = 0.25f)),
+                            shape = RoundedCornerShape(14.dp),
+                            color = colorScheme.surface.copy(alpha = 0.90f),
                             modifier = Modifier.weight(1f)
                         ) {
                             Column(
                                 modifier = Modifier
                                     .fillMaxWidth()
-                                    .padding(horizontal = 6.dp, vertical = if (size == DashboardWidgetSize.LARGE) 10.dp else 7.dp),
-                                horizontalAlignment = Alignment.CenterHorizontally
+                                    .padding(horizontal = 6.dp, vertical = if (size == DashboardWidgetSize.LARGE) 11.dp else 9.dp),
+                                horizontalAlignment = Alignment.CenterHorizontally,
+                                verticalArrangement = Arrangement.spacedBy(1.dp)
                             ) {
-                                Text(label, fontSize = 11.sp, fontWeight = FontWeight.Bold, color = colorScheme.onSurface, maxLines = 1)
-                                Text(badge, fontSize = 9.5.sp, fontWeight = FontWeight.SemiBold, color = colorScheme.primary, maxLines = 1)
+                                Text(label, style = MaterialTheme.typography.labelMedium, color = colorScheme.onSurface, maxLines = 1)
+                                Text(badge, fontSize = 10.sp, fontWeight = FontWeight.Medium, color = colorScheme.primary, maxLines = 1)
                             }
                         }
                     }
@@ -1492,34 +1547,31 @@ private fun ResizableBentoMetricCard(
     accent: Color,
     highlighted: Boolean,
     progressFraction: Float? = null,
-    onClick: () -> Unit
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier
 ) {
     val colorScheme = MaterialTheme.colorScheme
     Surface(
         onClick = onClick,
-        shape = RoundedCornerShape(18.dp),
-        color = if (highlighted) colorScheme.tertiaryContainer.copy(alpha = 0.45f) else colorScheme.surfaceContainerLow,
-        border = BorderStroke(
-            1.dp,
-            if (highlighted) accent.copy(alpha = 0.55f) else colorScheme.outlineVariant.copy(alpha = 0.52f)
-        ),
-        modifier = Modifier.fillMaxSize()
+        shape = RoundedCornerShape(22.dp),
+        color = if (highlighted) colorScheme.tertiaryContainer.copy(alpha = 0.36f) else colorScheme.surfaceContainerLow,
+        modifier = modifier
     ) {
         if (size == DashboardWidgetSize.MEDIUM) {
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .padding(13.dp),
+                    .padding(16.dp),
                 verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(12.dp)
+                horizontalArrangement = Arrangement.spacedBy(13.dp)
             ) {
                 Surface(
-                    shape = RoundedCornerShape(11.dp),
-                    color = accent.copy(alpha = 0.14f),
-                    modifier = Modifier.size(38.dp)
+                    shape = RoundedCornerShape(13.dp),
+                    color = accent.copy(alpha = 0.13f),
+                    modifier = Modifier.size(40.dp)
                 ) {
                     Box(contentAlignment = Alignment.Center) {
-                        Icon(icon, null, tint = accent, modifier = Modifier.size(19.dp))
+                        Icon(icon, null, tint = accent, modifier = Modifier.size(20.dp))
                     }
                 }
                 Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
@@ -1530,26 +1582,24 @@ private fun ResizableBentoMetricCard(
                         Text(
                             text = title,
                             style = MaterialTheme.typography.titleSmall,
-                            fontWeight = FontWeight.Bold,
                             color = colorScheme.onSurface,
                             maxLines = 1,
                             overflow = TextOverflow.Ellipsis,
                             modifier = Modifier.weight(1f, fill = false)
                         )
-                        Surface(shape = RoundedCornerShape(999.dp), color = accent.copy(alpha = 0.14f)) {
+                        Surface(shape = RoundedCornerShape(999.dp), color = accent.copy(alpha = 0.13f)) {
                             Text(
                                 text = badge,
-                                fontSize = 9.5.sp,
-                                fontWeight = FontWeight.Bold,
+                                fontSize = 10.sp,
+                                fontWeight = FontWeight.SemiBold,
                                 color = accent,
-                                modifier = Modifier.padding(horizontal = 7.dp, vertical = 2.dp)
+                                modifier = Modifier.padding(horizontal = 8.dp, vertical = 2.dp)
                             )
                         }
                     }
                     Text(
                         text = subtitle,
-                        fontSize = 11.sp,
-                        lineHeight = 14.5.sp,
+                        style = MaterialTheme.typography.bodySmall,
                         color = colorScheme.onSurfaceVariant,
                         maxLines = 2,
                         overflow = TextOverflow.Ellipsis
@@ -1558,43 +1608,47 @@ private fun ResizableBentoMetricCard(
                         LinearProgressIndicator(
                             progress = { progressFraction.coerceIn(0f, 1f) },
                             color = accent,
-                            trackColor = colorScheme.outlineVariant.copy(alpha = 0.35f),
-                            modifier = Modifier.fillMaxWidth().padding(top = 3.dp).height(5.dp).clip(RoundedCornerShape(999.dp))
+                            trackColor = colorScheme.outlineVariant.copy(alpha = 0.25f),
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .padding(top = 4.dp)
+                                .height(5.dp)
+                                .clip(RoundedCornerShape(999.dp))
                         )
                     }
                 }
-                Icon(Icons.AutoMirrored.Filled.ArrowForward, null, tint = accent, modifier = Modifier.size(17.dp))
+                Icon(Icons.AutoMirrored.Rounded.ArrowForward, null, tint = accent.copy(alpha = 0.8f), modifier = Modifier.size(17.dp))
             }
         } else {
             Column(
                 modifier = Modifier
-                    .fillMaxSize()
-                    .padding(if (size == DashboardWidgetSize.LARGE) 16.dp else 12.dp),
+                    .fillMaxWidth()
+                    .padding(if (size == DashboardWidgetSize.LARGE) 18.dp else 14.dp),
                 verticalArrangement = Arrangement.SpaceBetween
             ) {
-                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
                     Row(
                         modifier = Modifier.fillMaxWidth(),
                         horizontalArrangement = Arrangement.SpaceBetween,
                         verticalAlignment = Alignment.CenterVertically
                     ) {
                         Surface(
-                            shape = RoundedCornerShape(10.dp),
-                            color = accent.copy(alpha = 0.14f),
-                            modifier = Modifier.size(if (size == DashboardWidgetSize.LARGE) 38.dp else 32.dp)
+                            shape = RoundedCornerShape(12.dp),
+                            color = accent.copy(alpha = 0.13f),
+                            modifier = Modifier.size(if (size == DashboardWidgetSize.LARGE) 40.dp else 34.dp)
                         ) {
                             Box(contentAlignment = Alignment.Center) {
-                                Icon(icon, null, tint = accent, modifier = Modifier.size(if (size == DashboardWidgetSize.LARGE) 20.dp else 17.dp))
+                                Icon(icon, null, tint = accent, modifier = Modifier.size(if (size == DashboardWidgetSize.LARGE) 20.dp else 18.dp))
                             }
                         }
-                        Surface(shape = RoundedCornerShape(999.dp), color = accent.copy(alpha = 0.14f)) {
+                        Surface(shape = RoundedCornerShape(999.dp), color = accent.copy(alpha = 0.13f)) {
                             Text(
                                 text = badge,
-                                fontSize = 9.5.sp,
-                                fontWeight = FontWeight.Bold,
+                                fontSize = 10.sp,
+                                fontWeight = FontWeight.SemiBold,
                                 color = accent,
                                 maxLines = 1,
-                                modifier = Modifier.padding(horizontal = 7.dp, vertical = 3.dp)
+                                modifier = Modifier.padding(horizontal = 8.dp, vertical = 3.dp)
                             )
                         }
                     }
@@ -1602,15 +1656,13 @@ private fun ResizableBentoMetricCard(
                         Text(
                             text = title,
                             style = if (size == DashboardWidgetSize.LARGE) MaterialTheme.typography.titleMedium else MaterialTheme.typography.titleSmall,
-                            fontWeight = FontWeight.Bold,
                             color = colorScheme.onSurface,
                             maxLines = 1,
                             overflow = TextOverflow.Ellipsis
                         )
                         Text(
                             text = subtitle,
-                            fontSize = if (size == DashboardWidgetSize.LARGE) 12.sp else 11.sp,
-                            lineHeight = 15.5.sp,
+                            style = MaterialTheme.typography.bodySmall,
                             color = colorScheme.onSurfaceVariant,
                             maxLines = if (size == DashboardWidgetSize.LARGE) 4 else 3,
                             overflow = TextOverflow.Ellipsis
@@ -1618,12 +1670,15 @@ private fun ResizableBentoMetricCard(
                     }
                 }
                 if (progressFraction != null) {
-                    Spacer(Modifier.height(8.dp))
+                    Spacer(Modifier.height(10.dp))
                     LinearProgressIndicator(
                         progress = { progressFraction.coerceIn(0f, 1f) },
                         color = accent,
-                        trackColor = colorScheme.outlineVariant.copy(alpha = 0.35f),
-                        modifier = Modifier.fillMaxWidth().height(5.dp).clip(RoundedCornerShape(999.dp))
+                        trackColor = colorScheme.outlineVariant.copy(alpha = 0.25f),
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .height(5.dp)
+                            .clip(RoundedCornerShape(999.dp))
                     )
                 }
             }
@@ -1635,57 +1690,56 @@ private fun ResizableBentoMetricCard(
 private fun QuickToolsWidgetCard(
     size: DashboardWidgetSize,
     onNavigateToRoute: (String) -> Unit,
-    onOpenAllTools: () -> Unit
+    onOpenAllTools: () -> Unit,
+    modifier: Modifier = Modifier
 ) {
     val colorScheme = MaterialTheme.colorScheme
     val tools = remember {
         listOf(
-            Triple("Detaylı Analiz", Icons.Default.BarChart, Screen.DetailedAnalytics.route),
-            Triple("Shark Lig", Icons.Default.Star, Screen.SharkLeague.route),
-            Triple("PACE / KEEP", Icons.Default.Speed, Screen.PaceKeep.route),
-            Triple("Zen Odası", Icons.Default.SelfImprovement, "zen_room"),
-            Triple("Ders Programı", Icons.Default.Event, Screen.Schedule.route),
-            Triple("Geçmiş", Icons.Default.History, Screen.History.route)
+            Triple("Detaylı Analiz", Icons.Rounded.BarChart, Screen.DetailedAnalytics.route),
+            Triple("Shark Lig", Icons.Rounded.Star, Screen.SharkLeague.route),
+            Triple("PACE / KEEP", Icons.Rounded.Speed, Screen.PaceKeep.route),
+            Triple("Zen Odası", Icons.Rounded.SelfImprovement, "zen_room"),
+            Triple("Ders Programı", Icons.Rounded.Event, Screen.Schedule.route),
+            Triple("Geçmiş", Icons.Rounded.History, Screen.History.route)
         )
     }
 
     Surface(
-        shape = RoundedCornerShape(18.dp),
+        shape = RoundedCornerShape(22.dp),
         color = colorScheme.surfaceContainerLow,
-        border = BorderStroke(1.dp, colorScheme.outlineVariant.copy(alpha = 0.5f)),
-        modifier = Modifier.fillMaxSize()
+        modifier = modifier
     ) {
         Column(
             modifier = Modifier
-                .fillMaxSize()
-                .padding(12.dp),
-            verticalArrangement = Arrangement.spacedBy(8.dp)
+                .fillMaxWidth()
+                .padding(16.dp),
+            verticalArrangement = Arrangement.spacedBy(10.dp)
         ) {
             Row(
                 modifier = Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.SpaceBetween,
                 verticalAlignment = Alignment.CenterVertically
             ) {
-                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(5.dp)) {
-                    Icon(Icons.Default.Bolt, null, tint = colorScheme.primary, modifier = Modifier.size(15.dp))
+                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                    Icon(Icons.Rounded.Bolt, null, tint = colorScheme.primary, modifier = Modifier.size(16.dp))
                     Text(
-                        text = if (size == DashboardWidgetSize.SMALL) "Araçlar" else "Hızlı Araçlar & Modüller",
-                        style = MaterialTheme.typography.labelMedium,
-                        fontWeight = FontWeight.Bold,
+                        text = if (size == DashboardWidgetSize.SMALL) "Araçlar" else "Hızlı Araçlar",
+                        style = MaterialTheme.typography.titleSmall,
                         color = colorScheme.onSurface
                     )
                 }
                 Surface(
                     onClick = onOpenAllTools,
                     shape = RoundedCornerShape(999.dp),
-                    color = colorScheme.primary.copy(alpha = 0.13f)
+                    color = colorScheme.primary.copy(alpha = 0.12f)
                 ) {
                     Text(
                         text = "Tümünü Gör",
-                        fontSize = 10.sp,
+                        style = MaterialTheme.typography.labelSmall,
                         fontWeight = FontWeight.Bold,
                         color = colorScheme.primary,
-                        modifier = Modifier.padding(horizontal = 8.dp, vertical = 3.dp)
+                        modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp)
                     )
                 }
             }
@@ -1699,42 +1753,43 @@ private fun QuickToolsWidgetCard(
                         rowTools.forEach { (label, icon, route) ->
                             Surface(
                                 onClick = { onNavigateToRoute(route) },
-                                shape = RoundedCornerShape(12.dp),
+                                shape = RoundedCornerShape(14.dp),
                                 color = colorScheme.surface,
-                                border = BorderStroke(1.dp, colorScheme.outlineVariant.copy(alpha = 0.45f)),
                                 modifier = Modifier.weight(1f)
                             ) {
                                 Column(
-                                    modifier = Modifier.padding(vertical = 10.dp, horizontal = 6.dp),
+                                    modifier = Modifier.padding(vertical = 12.dp, horizontal = 6.dp),
                                     horizontalAlignment = Alignment.CenterHorizontally,
-                                    verticalArrangement = Arrangement.spacedBy(4.dp)
+                                    verticalArrangement = Arrangement.spacedBy(5.dp)
                                 ) {
-                                    Icon(icon, null, tint = colorScheme.primary, modifier = Modifier.size(18.dp))
-                                    Text(label, fontSize = 10.5.sp, fontWeight = FontWeight.SemiBold, color = colorScheme.onSurface, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                                    Icon(icon, null, tint = colorScheme.primary, modifier = Modifier.size(19.dp))
+                                    Text(label, style = MaterialTheme.typography.labelSmall, color = colorScheme.onSurface, maxLines = 1, overflow = TextOverflow.Ellipsis)
                                 }
                             }
                         }
                     }
                 }
             } else {
-                LazyRow(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.spacedBy(7.dp)
+                // Uses horizontalScroll Row (NOT LazyRow / SubcomposeLayout) so intrinsic measurements are 100% crash-free!
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .horizontalScroll(rememberScrollState()),
+                    horizontalArrangement = Arrangement.spacedBy(8.dp)
                 ) {
-                    items(tools, key = { it.third }) { (label, icon, route) ->
+                    tools.forEach { (label, icon, route) ->
                         Surface(
                             onClick = { onNavigateToRoute(route) },
-                            shape = RoundedCornerShape(11.dp),
-                            color = colorScheme.surface,
-                            border = BorderStroke(1.dp, colorScheme.outlineVariant.copy(alpha = 0.45f))
+                            shape = RoundedCornerShape(14.dp),
+                            color = colorScheme.surface
                         ) {
                             Row(
-                                modifier = Modifier.padding(horizontal = 10.dp, vertical = 7.dp),
+                                modifier = Modifier.padding(horizontal = 12.dp, vertical = 8.dp),
                                 verticalAlignment = Alignment.CenterVertically,
-                                horizontalArrangement = Arrangement.spacedBy(5.dp)
+                                horizontalArrangement = Arrangement.spacedBy(6.dp)
                             ) {
-                                Icon(icon, null, tint = colorScheme.primary, modifier = Modifier.size(14.dp))
-                                Text(label, fontSize = 11.sp, fontWeight = FontWeight.SemiBold, color = colorScheme.onSurface, maxLines = 1)
+                                Icon(icon, null, tint = colorScheme.primary, modifier = Modifier.size(15.dp))
+                                Text(label, style = MaterialTheme.typography.labelMedium, color = colorScheme.onSurface, maxLines = 1)
                             }
                         }
                     }

@@ -102,6 +102,9 @@ import com.example.sharkmentor.data.local.entity.NoteEntity
 import com.example.sharkmentor.data.repository.NoteRepositoryImpl
 import com.example.sharkmentor.data.sync.VaultBackupDialog
 import com.example.sharkmentor.ui.screens.notes.drawing.DrawingSerializer
+import com.example.sharkmentor.ui.components.ModernSearchBar
+import com.example.sharkmentor.ui.components.ModernSegmentOption
+import com.example.sharkmentor.ui.components.ModernSegmentedBar
 import com.example.sharkmentor.ui.screens.pdf.PdfReaderActivity
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
@@ -111,7 +114,8 @@ import java.io.File
 private enum class NotesLibraryTab {
     NOTES,
     PDFS,
-    CARDS
+    CARDS,
+    ERRORS
 }
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -122,14 +126,17 @@ fun NotesScreen(
     showTopBar: Boolean = true,
     importedNote: ImportedNotePayload? = null,
     onImportedNoteConsumed: () -> Unit = {},
-    onEditorStateChanged: (Boolean) -> Unit = {}
+    onEditorStateChanged: (Boolean) -> Unit = {},
+    dueQuestionsCount: Int = 0,
+    onStartErrorTraining: (String) -> Unit = {},
+    onNavigateToSharkAi: () -> Unit = {}
 ) {
     val context = LocalContext.current
     val lifecycleOwner = LocalLifecycleOwner.current
     val coroutineScope = rememberCoroutineScope()
     val colorScheme = MaterialTheme.colorScheme
     val bgColor = colorScheme.background
-    val cardColor = colorScheme.surface
+    val cardColor = colorScheme.surfaceContainerLow
     val textColor = colorScheme.onSurface
     val textMutedColor = colorScheme.onSurface.copy(alpha = 0.6f)
     val primaryColor = colorScheme.primary
@@ -453,81 +460,46 @@ fun NotesScreen(
                     )
                 }
 
-                // ── Notlarım | PDF'lerim | Kartlar Sub-Tab Switcher ──
-                Row(
+                // ── 2026 Unified Stüdyo Segmented Switcher (Notlar • PDF • Kartlar • Hata) ──
+                val studioSegments = remember(dueQuestionsCount) {
+                    listOf(
+                        ModernSegmentOption(NotesLibraryTab.NOTES, "Notlar"),
+                        ModernSegmentOption(NotesLibraryTab.PDFS, "PDF"),
+                        ModernSegmentOption(NotesLibraryTab.CARDS, "Kartlar"),
+                        ModernSegmentOption(NotesLibraryTab.ERRORS, "Hata", badgeCount = dueQuestionsCount)
+                    )
+                }
+                Box(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .padding(top = 10.dp, bottom = 2.dp, start = 16.dp, end = 16.dp),
-                    horizontalArrangement = Arrangement.Center,
-                    verticalAlignment = Alignment.CenterVertically
+                        .padding(top = 8.dp, bottom = 6.dp, start = 16.dp, end = 16.dp),
+                    contentAlignment = Alignment.Center
                 ) {
-                    NotesLibraryTabButton(
-                        label = "Notlarım",
-                        isSelected = activeTab == NotesLibraryTab.NOTES,
-                        primaryColor = primaryColor,
-                        mutedColor = textMutedColor,
-                        onClick = { activeTabName = NotesLibraryTab.NOTES.name }
-                    )
-                    Text(
-                        text = "|",
-                        fontSize = 18.sp,
-                        fontWeight = FontWeight.Light,
-                        color = textMutedColor.copy(alpha = 0.45f),
-                        modifier = Modifier.padding(horizontal = 14.dp)
-                    )
-                    NotesLibraryTabButton(
-                        label = "PDF'lerim",
-                        isSelected = activeTab == NotesLibraryTab.PDFS,
-                        primaryColor = primaryColor,
-                        mutedColor = textMutedColor,
-                        onClick = { activeTabName = NotesLibraryTab.PDFS.name }
-                    )
-                    Text(
-                        text = "|",
-                        fontSize = 18.sp,
-                        fontWeight = FontWeight.Light,
-                        color = textMutedColor.copy(alpha = 0.45f),
-                        modifier = Modifier.padding(horizontal = 14.dp)
-                    )
-                    NotesLibraryTabButton(
-                        label = "Kartlar",
-                        isSelected = activeTab == NotesLibraryTab.CARDS,
-                        primaryColor = primaryColor,
-                        mutedColor = textMutedColor,
-                        onClick = { activeTabName = NotesLibraryTab.CARDS.name }
+                    ModernSegmentedBar(
+                        options = studioSegments,
+                        selected = activeTab,
+                        onSelect = { activeTabName = it.name },
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .widthIn(max = 560.dp)
                     )
                 }
 
-                // ── Search Bar (only on Notes & PDFs) ──
-                if (activeTab != NotesLibraryTab.CARDS) {
+                // ── Borderless Tonal Search Bar (only on Notes & PDFs) ──
+                if (activeTab == NotesLibraryTab.NOTES || activeTab == NotesLibraryTab.PDFS) {
                     Box(
                         modifier = Modifier
                             .fillMaxWidth()
-                            .padding(horizontal = 16.dp, vertical = 8.dp),
+                            .padding(horizontal = 16.dp, vertical = 6.dp),
                         contentAlignment = Alignment.Center
                     ) {
-                        OutlinedTextField(
-                            value = searchQuery,
-                            onValueChange = { viewModel.updateSearchQuery(it) },
-                            placeholder = {
-                                Text(
-                                    text = if (activeTab == NotesLibraryTab.NOTES) "Notlarda ara..." else "PDF'lerde ara...",
-                                    color = textMutedColor
-                                )
-                            },
-                            leadingIcon = { Icon(Icons.Default.Search, contentDescription = null, tint = textMutedColor) },
-                            singleLine = true,
+                        ModernSearchBar(
+                            query = searchQuery,
+                            onQueryChange = { viewModel.updateSearchQuery(it) },
+                            placeholder = if (activeTab == NotesLibraryTab.NOTES) "Not ve simülasyonlarda ara..." else "PDF'lerde ara...",
                             modifier = Modifier
                                 .fillMaxWidth()
-                                .widthIn(max = 720.dp),
-                            shape = RoundedCornerShape(24.dp),
-                            colors = OutlinedTextFieldDefaults.colors(
-                                focusedBorderColor = primaryColor,
-                                unfocusedBorderColor = colorScheme.outline.copy(alpha = 0.45f),
-                                focusedTextColor = textColor,
-                                unfocusedTextColor = textColor,
-                                cursorColor = primaryColor
-                            )
+                                .widthIn(max = 720.dp)
                         )
                     }
                 }
@@ -853,7 +825,7 @@ fun NotesScreen(
                             }
                         }
                     }
-                } else {
+                } else if (activeTab == NotesLibraryTab.CARDS) {
                     SmartFlashcardStudioView(
                         availableNotes = visibleNotes,
                         availablePdfs = pdfDocuments,
@@ -861,19 +833,31 @@ fun NotesScreen(
                             .fillMaxWidth()
                             .weight(1f)
                     )
+                } else {
+                    Box(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .weight(1f)
+                    ) {
+                        com.example.sharkmentor.ui.screens.ErrorBankScreen(
+                            onStartTraining = onStartErrorTraining,
+                            onNavigateToSharkAi = onNavigateToSharkAi
+                        )
+                    }
                 }
             }
 
-            // ── Single Contextual FAB: New Note on Notlarım, Import/Open PDF on PDF'lerim ──
-            if (activeTab != NotesLibraryTab.CARDS) {
+            // ── Single Contextual FAB: New Note on Notlar, Import/Open PDF on PDF ──
+            if (activeTab == NotesLibraryTab.NOTES || activeTab == NotesLibraryTab.PDFS) {
                 Box(
                     modifier = Modifier
                         .align(Alignment.BottomEnd)
-                        .padding(24.dp)
+                        .padding(20.dp)
                 ) {
                     if (activeTab == NotesLibraryTab.NOTES) {
                         FloatingActionButton(
                             onClick = { openEditorSession() },
+                            shape = RoundedCornerShape(18.dp),
                             containerColor = primaryColor,
                             contentColor = colorScheme.onPrimary
                         ) {
@@ -886,6 +870,7 @@ fun NotesScreen(
                                     pdfPickerLauncher.launch(arrayOf("application/pdf"))
                                 }
                             },
+                            shape = RoundedCornerShape(18.dp),
                             containerColor = primaryColor,
                             contentColor = colorScheme.onPrimary
                         ) {

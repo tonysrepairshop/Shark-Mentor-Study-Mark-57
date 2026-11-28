@@ -28,9 +28,11 @@ import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.animation.slideOutHorizontally
 import androidx.compose.animation.slideInHorizontally
 import androidx.compose.animation.slideOutVertically
+import androidx.compose.animation.animateColorAsState
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -54,6 +56,10 @@ import androidx.compose.material.icons.filled.Business
 import androidx.compose.material.icons.filled.Event
 import androidx.compose.material.icons.filled.Menu
 import androidx.compose.material.icons.filled.StickyNote2
+import androidx.compose.material.icons.rounded.Event
+import androidx.compose.material.icons.rounded.Menu
+import androidx.compose.material.icons.rounded.MusicNote
+import androidx.compose.ui.draw.clip
 import androidx.compose.material3.Badge
 import androidx.compose.material3.BadgedBox
 import androidx.compose.material3.DrawerValue
@@ -561,7 +567,14 @@ fun MainScreen(
                                     pendingImportedNote = null
                                     onImportedNoteConsumed()
                                 },
-                                onEditorStateChanged = { isNoteEditorOpen = it }
+                                onEditorStateChanged = { isNoteEditorOpen = it },
+                                dueQuestionsCount = dueQuestionsCount,
+                                onStartErrorTraining = { route -> navController.navigate(route) },
+                                onNavigateToSharkAi = {
+                                    navController.navigate(Screen.Shark.route) {
+                                        launchSingleTop = true
+                                    }
+                                }
                             )
                         }
                         composable(Screen.ErrorBank.route) { 
@@ -972,18 +985,22 @@ private fun SharkMentorTopBar(
     val showTopBarWidgets = !topBarSettings.hideTopBarMenu && !hideForFocus
     val showBubbleFrame = !topBarSettings.hideBubbles
 
+    val colorScheme = MaterialTheme.colorScheme
     TopAppBar(
-        expandedHeight = 48.dp,
+        expandedHeight = 54.dp,
         title = {
             Row(
                 verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(7.dp),
+                horizontalArrangement = Arrangement.spacedBy(6.dp),
                 modifier = Modifier
                     .fillMaxWidth()
                     .padding(end = 4.dp)
             ) {
                 // App Logo is always fixed on the left
                 SharkMentorBranding(currentRoute = currentRoute, countdown = countdown, isCampus = isCampus)
+                if (!isLandscape) {
+                    Spacer(modifier = Modifier.weight(1f))
+                }
                 topBarSettings.moduleOrder.forEach { module ->
                     if (module == TopBarModule.BRANDING || !topBarSettings.isModuleVisible(module)) return@forEach
                     when (module) {
@@ -994,27 +1011,22 @@ private fun SharkMentorTopBar(
                                     onClick = onMusicClick,
                                     shape = CircleShape,
                                     color = if (isMusicActive || isMusicPlaying) {
-                                        MaterialTheme.colorScheme.primary
+                                        colorScheme.primary.copy(alpha = 0.16f)
                                     } else {
-                                        MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.85f)
+                                        colorScheme.surfaceContainerHigh.copy(alpha = 0.75f)
                                     },
                                     contentColor = if (isMusicActive || isMusicPlaying) {
-                                        MaterialTheme.colorScheme.onPrimary
+                                        colorScheme.primary
                                     } else {
-                                        MaterialTheme.colorScheme.onSurface
+                                        colorScheme.onSurfaceVariant
                                     },
-                                    border = BorderStroke(
-                                        1.dp,
-                                        if (isMusicActive) MaterialTheme.colorScheme.onPrimary.copy(alpha = 0.4f)
-                                        else MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f)
-                                    ),
-                                    modifier = Modifier.size(32.dp)
+                                    modifier = Modifier.size(34.dp)
                                 ) {
                                     Box(contentAlignment = Alignment.Center) {
                                         Icon(
-                                            imageVector = Icons.Default.MusicNote,
+                                            imageVector = Icons.Rounded.MusicNote,
                                             contentDescription = "SharkMusic",
-                                            modifier = Modifier.size(16.dp)
+                                            modifier = Modifier.size(17.dp)
                                         )
                                     }
                                 }
@@ -1061,27 +1073,26 @@ private fun SharkMentorTopBar(
                         TopBarModule.COUNTDOWN -> {
                             if (showTopBarWidgets && countdown.isNotBlank()) {
                                 Surface(
-                                    shape = RoundedCornerShape(20.dp),
-                                    color = MaterialTheme.colorScheme.primary.copy(alpha = 0.12f),
-                                    border = BorderStroke(1.dp, MaterialTheme.colorScheme.primary.copy(alpha = 0.35f)),
-                                    modifier = Modifier.clickable { onCountdownClick() }
+                                    onClick = onCountdownClick,
+                                    shape = RoundedCornerShape(999.dp),
+                                    color = colorScheme.primary.copy(alpha = 0.11f)
                                 ) {
                                     Row(
-                                        modifier = Modifier.padding(horizontal = 9.dp, vertical = 4.dp),
+                                        modifier = Modifier.padding(horizontal = 10.dp, vertical = 5.dp),
                                         verticalAlignment = Alignment.CenterVertically,
                                         horizontalArrangement = Arrangement.spacedBy(4.dp)
                                     ) {
                                         Icon(
-                                            imageVector = Icons.Default.Event,
+                                            imageVector = Icons.Rounded.Event,
                                             contentDescription = "Hedef Sınav Geri Sayım",
-                                            tint = MaterialTheme.colorScheme.primary,
+                                            tint = colorScheme.primary,
                                             modifier = Modifier.size(13.dp)
                                         )
                                         Text(
                                             text = countdown,
                                             style = MaterialTheme.typography.labelSmall,
                                             fontWeight = FontWeight.Bold,
-                                            color = MaterialTheme.colorScheme.primary,
+                                            color = colorScheme.primary,
                                             maxLines = 1
                                         )
                                     }
@@ -1093,19 +1104,28 @@ private fun SharkMentorTopBar(
             }
         },
         actions = {
-            IconButton(onClick = onMenuClick, modifier = Modifier.size(36.dp)) {
-                Icon(
-                    Icons.Default.Menu,
-                    contentDescription = "Menü",
-                    tint = MaterialTheme.colorScheme.onSurface,
-                    modifier = Modifier.size(22.dp)
-                )
+            Surface(
+                onClick = onMenuClick,
+                shape = CircleShape,
+                color = colorScheme.surfaceContainerHigh.copy(alpha = 0.75f),
+                modifier = Modifier
+                    .padding(end = 10.dp)
+                    .size(36.dp)
+            ) {
+                Box(contentAlignment = Alignment.Center) {
+                    Icon(
+                        imageVector = Icons.Rounded.Menu,
+                        contentDescription = "Menü",
+                        tint = colorScheme.onSurface,
+                        modifier = Modifier.size(19.dp)
+                    )
+                }
             }
         },
         colors = TopAppBarDefaults.topAppBarColors(
-            containerColor = MaterialTheme.colorScheme.surface,
-            titleContentColor = MaterialTheme.colorScheme.onSurface,
-            actionIconContentColor = MaterialTheme.colorScheme.onSurface
+            containerColor = colorScheme.background,
+            titleContentColor = colorScheme.onSurface,
+            actionIconContentColor = colorScheme.onSurface
         ),
     )
 }
@@ -1264,60 +1284,98 @@ private fun SharkMentorBranding(
 // ─────────────────────────────────────────────────────────────────────────────
 
 @Composable
-private fun SharkMentorBottomBar(currentDestination: androidx.navigation.NavDestination?, onTabSelected: (Screen) -> Unit, dueQuestionsCount: Int = 0) {
+private fun SharkMentorBottomBar(
+    currentDestination: androidx.navigation.NavDestination?,
+    onTabSelected: (Screen) -> Unit,
+    dueQuestionsCount: Int = 0
+) {
+    val colorScheme = MaterialTheme.colorScheme
     Box(
         modifier = Modifier
             .fillMaxWidth()
-            .background(MaterialTheme.colorScheme.surface),
+            .background(colorScheme.background)
+            .windowInsetsPadding(WindowInsets.navigationBars)
+            .padding(horizontal = 14.dp, vertical = 7.dp),
         contentAlignment = Alignment.Center
     ) {
-        NavigationBar(
-            containerColor = MaterialTheme.colorScheme.surface,
-            tonalElevation = 0.dp,
+        Surface(
             modifier = Modifier
-                .widthIn(max = 680.dp)
-                .fillMaxWidth()
-                .windowInsetsPadding(WindowInsets.navigationBars)
+                .widthIn(max = 520.dp)
+                .fillMaxWidth(),
+            shape = RoundedCornerShape(26.dp),
+            color = colorScheme.surfaceContainer.copy(alpha = 0.96f),
+            tonalElevation = 3.dp,
+            shadowElevation = 6.dp,
+            border = BorderStroke(0.5.dp, colorScheme.outlineVariant.copy(alpha = 0.28f))
         ) {
-            Screen.bottomBarItems.forEach { screen ->
-                @Suppress("SENSELESS_COMPARISON")
-                if (screen != null && screen.icon != null) {
-                    val isSelected = currentDestination?.hierarchy?.any { it.route == screen.route } == true
-                    NavigationBarItem(
-                        selected = isSelected,
-                        onClick  = { onTabSelected(screen) },
-                        icon     = {
-                            BadgedBox(badge = {
-                                if (screen == Screen.ErrorBank && dueQuestionsCount > 0) {
-                                    Badge(
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(horizontal = 6.dp, vertical = 6.dp),
+                horizontalArrangement = Arrangement.spacedBy(2.dp),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Screen.bottomBarItems.forEach { screen ->
+                    @Suppress("SENSELESS_COMPARISON")
+                    if (screen != null && screen.icon != null) {
+                        val isSelected = currentDestination?.hierarchy?.any {
+                            it.route == screen.route ||
+                                (screen == Screen.Notes && it.route == Screen.ErrorBank.route)
+                        } == true
+                        val pillBg by animateColorAsState(
+                            targetValue = if (isSelected) colorScheme.primary.copy(alpha = 0.14f) else Color.Transparent,
+                            animationSpec = tween(200),
+                            label = "dock_pill_bg"
+                        )
+                        val contentTint by animateColorAsState(
+                            targetValue = if (isSelected) colorScheme.primary else colorScheme.onSurfaceVariant.copy(alpha = 0.78f),
+                            animationSpec = tween(200),
+                            label = "dock_pill_fg"
+                        )
+
+                        Column(
+                            modifier = Modifier
+                                .weight(1f)
+                                .clip(RoundedCornerShape(20.dp))
+                                .background(pillBg)
+                                .clickable(
+                                    interactionSource = remember { MutableInteractionSource() },
+                                    indication = null,
+                                    onClick = { onTabSelected(screen) }
+                                )
+                                .padding(vertical = 7.dp, horizontal = 2.dp),
+                            horizontalAlignment = Alignment.CenterHorizontally,
+                            verticalArrangement = Arrangement.spacedBy(2.dp)
+                        ) {
+                            Box(contentAlignment = Alignment.TopEnd) {
+                                Icon(
+                                    imageVector = screen.icon,
+                                    contentDescription = screen.label,
+                                    tint = contentTint,
+                                    modifier = Modifier.size(20.dp)
+                                )
+                                if (screen == Screen.Notes && dueQuestionsCount > 0) {
+                                    Box(
                                         modifier = Modifier
-                                            .size(6.dp)
-                                            .offset(x = (-2).dp, y = 2.dp),
-                                        containerColor = MaterialTheme.colorScheme.primary
+                                            .offset(x = 3.dp, y = (-2).dp)
+                                            .size(7.dp)
+                                            .clip(CircleShape)
+                                            .background(colorScheme.primary)
                                     )
                                 }
-                            }) {
-                                Icon(screen.icon, contentDescription = screen.label, modifier = Modifier.size(22.dp))
                             }
-                        },
-                        label           = {
                             Text(
                                 text = screen.label,
-                                fontSize = 10.sp,
+                                fontSize = 10.5.sp,
+                                lineHeight = 13.sp,
+                                fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Medium,
+                                color = contentTint,
                                 maxLines = 1,
                                 softWrap = false,
                                 overflow = TextOverflow.Ellipsis
                             )
-                        },
-                        alwaysShowLabel = true,
-                        colors = NavigationBarItemDefaults.colors(
-                            selectedIconColor   = MaterialTheme.colorScheme.onPrimary,
-                            selectedTextColor   = MaterialTheme.colorScheme.primary,
-                            indicatorColor      = MaterialTheme.colorScheme.primary,
-                            unselectedIconColor = MaterialTheme.colorScheme.onSurfaceVariant,
-                            unselectedTextColor = MaterialTheme.colorScheme.onSurfaceVariant,
-                        ),
-                    )
+                        }
+                    }
                 }
             }
         }

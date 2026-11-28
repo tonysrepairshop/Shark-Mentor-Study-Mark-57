@@ -24,7 +24,7 @@ class Mark77FeaturesTest {
     @Test
     fun bottomBarHasDedicatedPanelAndMasaTabsWithCleanSingleWordLabels() {
         val labels = Screen.bottomBarItems.map { it.label }
-        assertEquals(listOf("Panel", "Masa", "Planlar", "Stüdyo", "Shark", "Hata"), labels)
+        assertEquals(listOf("Panel", "Masa", "Planlar", "Stüdyo", "Shark"), labels)
         assertEquals(Screen.DashboardHome, Screen.bottomBarItems.first())
         assertTrue(labels.all { !it.contains(" ") && it.length <= 8 })
     }
