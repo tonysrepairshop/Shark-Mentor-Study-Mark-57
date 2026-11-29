@@ -2364,7 +2364,8 @@ private fun WeatherAmbienceBoardCard(
     val wIcon = weatherIconForCode(weatherState.currentWeatherCode)
 
     BoxWithConstraints(modifier = modifier.fillMaxSize()) {
-        val tier = WidgetLayoutTier.resolve(colSpan, rowSpan, maxWidth.value, maxHeight.value)
+        val cardWidthDp = maxWidth.value
+        val tier = WidgetLayoutTier.resolve(colSpan, rowSpan, cardWidthDp, maxHeight.value)
         when (tier) {
             WidgetLayoutTier.MICRO_1X1, WidgetLayoutTier.NARROW_TALL -> {
                 ResponsiveMicroTile(
@@ -2411,7 +2412,7 @@ private fun WeatherAmbienceBoardCard(
                                 overflow = TextOverflow.Ellipsis
                             )
                         }
-                        if (maxWidth.value >= 210f) {
+                        if (cardWidthDp >= 210f) {
                             Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
                                 quickSounds.take(2).forEach { sound ->
                                     val isPlaying = activeZenSound == sound
@@ -2823,7 +2824,8 @@ private fun EmbeddedLiveTimerWidgetCard(
     }
 
     BoxWithConstraints(modifier = modifier.fillMaxSize()) {
-        val tier = WidgetLayoutTier.resolve(colSpan, rowSpan, maxWidth.value, maxHeight.value)
+        val cardWidthDp = maxWidth.value
+        val tier = WidgetLayoutTier.resolve(colSpan, rowSpan, cardWidthDp, maxHeight.value)
         when (tier) {
             WidgetLayoutTier.MICRO_1X1, WidgetLayoutTier.NARROW_TALL -> {
                 ResponsiveMicroTile(
@@ -2864,7 +2866,7 @@ private fun EmbeddedLiveTimerWidgetCard(
                             Column {
                                 Text(
                                     text = formattedClock,
-                                    fontSize = if (maxWidth.value < 220f) 16.sp else 20.sp,
+                                    fontSize = if (cardWidthDp < 220f) 16.sp else 20.sp,
                                     fontWeight = FontWeight.Bold,
                                     fontFamily = FontFamily.Monospace,
                                     color = colorScheme.onSurface,
@@ -2895,7 +2897,7 @@ private fun EmbeddedLiveTimerWidgetCard(
                                     )
                                 }
                             }
-                            if (isTimerActiveNow && maxWidth.value >= 200f) {
+                            if (isTimerActiveNow && cardWidthDp >= 200f) {
                                 Surface(
                                     onClick = onReset,
                                     shape = CircleShape,
@@ -3156,7 +3158,8 @@ private fun SharkAiWidgetCard(
 ) {
     val colorScheme = MaterialTheme.colorScheme
     BoxWithConstraints(modifier = modifier.fillMaxSize()) {
-        val tier = WidgetLayoutTier.resolve(colSpan, rowSpan, maxWidth.value, maxHeight.value)
+        val cardWidthDp = maxWidth.value
+        val tier = WidgetLayoutTier.resolve(colSpan, rowSpan, cardWidthDp, maxHeight.value)
         when (tier) {
             WidgetLayoutTier.MICRO_1X1, WidgetLayoutTier.NARROW_TALL -> {
                 ResponsiveMicroTile(
@@ -3203,7 +3206,7 @@ private fun SharkAiWidgetCard(
                             maxLines = 1,
                             modifier = Modifier.weight(1f)
                         )
-                        if (maxWidth.value >= 215f) {
+                        if (cardWidthDp >= 215f) {
                             Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
                                 listOf("/detayli" to "/detayli ", "/sim" to "/simulasyon ").forEach { (lbl, prm) ->
                                     Surface(

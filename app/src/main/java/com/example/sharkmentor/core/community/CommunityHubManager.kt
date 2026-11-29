@@ -358,7 +358,7 @@ object CommunityHubManager {
     }
 
     fun currentAuthorName(context: Context): String {
-        val prefsName = runCatching { UserPreferences.getInstance(context).getStudentName() }.getOrNull()
+        val prefsName = runCatching { UserPreferences.getInstance(context).studentName }.getOrNull()
         val authName = GoogleServicesHelper.getCurrentUser(context = context)?.displayName
         return prefsName?.trim()?.takeIf { it.isNotBlank() }
             ?: authName?.trim()?.takeIf { it.isNotBlank() }

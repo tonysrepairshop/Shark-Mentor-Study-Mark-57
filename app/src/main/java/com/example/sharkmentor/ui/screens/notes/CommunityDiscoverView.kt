@@ -500,11 +500,12 @@ fun CommunityDiscoverView(
     if (showFreezeDialog) {
         StreakGoalChallengeDialog(
             streakState = streakState,
-            onSelectGoal = { days -> streakRepo.setStreakGoal(days) },
-            onUseFreezeNow = {
-                val res = streakRepo.useFreezeNow()
-                res.onSuccess { msg -> Toast.makeText(context, msg, Toast.LENGTH_LONG).show() }
-                    .onFailure { err -> Toast.makeText(context, err.message ?: "Dondurma kullanılamadı", Toast.LENGTH_SHORT).show() }
+            onSelectGoalDays = { days ->
+                streakRepo.setStreakGoalDays(days)
+                Toast.makeText(context, "$days günlük seri hedefin kilitlendi!", Toast.LENGTH_SHORT).show()
+            },
+            onUseManualFreeze = {
+                streakRepo.useManualFreezeForToday()
             },
             onDismiss = { showFreezeDialog = false }
         )
