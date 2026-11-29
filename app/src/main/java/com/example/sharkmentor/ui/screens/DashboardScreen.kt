@@ -83,6 +83,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
@@ -182,6 +183,7 @@ fun DashboardScreen(
     LaunchedEffect(context) {
         CoachingEngine.ensureInitialized(context)
         CoachingEngine.refreshTargetAndLedgerAsync(context)
+        com.example.sharkmentor.core.coaching.BookCampManager.ensureLoaded(context)
         MusicPlayerHub.ensureInitialized(context)
         SharkTokenQuotaManager.ensureLoaded(context)
     }
@@ -204,6 +206,7 @@ fun DashboardScreen(
     var showStreakGoalDialog by remember { mutableStateOf(false) }
     var showStickyNoteDialog by remember { mutableStateOf(false) }
     var stickyDraft by remember { mutableStateOf("") }
+    var pendingFocusLaunchMode by remember { mutableStateOf<TimerMode?>(null) }
 
     val timerState by timerViewModel.timerState.collectAsStateWithLifecycle()
     var selectedWidgetTimerMode by remember { mutableStateOf(TimerMode.STOPWATCH) }
@@ -218,6 +221,17 @@ fun DashboardScreen(
     val weekdayGoalMins by CoachingEngine.weekdayGoalMinutes.collectAsStateWithLifecycle()
     val weekendGoalMins by CoachingEngine.weekendGoalMinutes.collectAsStateWithLifecycle()
     val useAiGoal by CoachingEngine.useAiRecommendedGoal.collectAsStateWithLifecycle()
+    val customFocusTitles by CoachingEngine.customFocusTitles.collectAsStateWithLifecycle()
+    val selectedFocusTitle by CoachingEngine.selectedFocusTitle.collectAsStateWithLifecycle()
+    val focusSubNote by CoachingEngine.focusSubNote.collectAsStateWithLifecycle()
+    val availableFocusTitles = remember(targetContext.examType, customFocusTitles) {
+        CoachingEngine.availableFocusTitles(targetContext.examType)
+    }
+
+    val bookCampBindings by com.example.sharkmentor.core.coaching.BookCampManager.bindingsByResourceId
+        .collectAsStateWithLifecycle()
+    val lastWatchedBookId by com.example.sharkmentor.core.coaching.BookCampManager.lastWatchedResourceId
+        .collectAsStateWithLifecycle()
 
     val streakRepo = remember(context) { StreakRepository(context) }
     val streakState by streakRepo.streakState.collectAsStateWithLifecycle()
@@ -227,10 +241,20 @@ fun DashboardScreen(
     val todayDbMinutes by remember(db, todayBounds) {
         db.sessionDao().getTodayTotalFocusMinutes(todayBounds.first, todayBounds.second)
     }.collectAsStateWithLifecycle(initialValue = 0)
-    val dueErrorCount by remember(db) { db.errorQuestionDao().getDueCountFlow() }
-        .collectAsStateWithLifecycle(initialValue = 0)
     val allErrorQuestions by remember(db) { db.errorQuestionDao().getAllQuestions() }
         .collectAsStateWithLifecycle(initialValue = emptyList())
+    var dueClockTick by remember { mutableLongStateOf(System.currentTimeMillis()) }
+    LaunchedEffect(Unit) {
+        while (true) {
+            kotlinx.coroutines.delay(30_000L)
+            dueClockTick = System.currentTimeMillis()
+        }
+    }
+    val dueErrorCount = remember(allErrorQuestions, dueClockTick) {
+        allErrorQuestions.count { q ->
+            com.example.sharkmentor.core.fsrs.FsrsEngine.isDueNow(q, dueClockTick)
+        }
+    }
     val allNotes by remember(db) { db.noteDao().getAllNotesFlow() }
         .collectAsStateWithLifecycle(initialValue = emptyList())
     val allResources by remember(db) { db.goalsDao().getAllResourcesFlow() }
@@ -278,6 +302,23 @@ fun DashboardScreen(
     val todayTasks = remember(allStudyTasks, todayDayIndex) {
         allStudyTasks.filter { it.dayIndex == todayDayIndex }
     }
+    val videoCampResourceIds = remember(bookCampBindings) {
+        bookCampBindings.filterValues { binding ->
+            binding.videoTrackingEnabled && (binding.episodes.isNotEmpty() || binding.playlistUrl.isNotBlank())
+        }.keys
+    }
+    val episodeLabelsByResourceId = remember(bookCampBindings) {
+        bookCampBindings.mapValues { (_, binding) ->
+            val currentEp = binding.episodes.firstOrNull { it.dayNumber == binding.currentDay }
+                ?: binding.episodes.firstOrNull { !it.isCompleted }
+                ?: binding.episodes.firstOrNull()
+            if (currentEp != null) {
+                "${currentEp.dayNumber}. Gün • ${currentEp.topicTitle}"
+            } else {
+                "Gün ${binding.currentDay}/${binding.totalDays}"
+            }
+        }
+    }
     val currentHourNow = remember { LocalTime.now().hour }
     val snapshot = remember(
         currentHourNow,
@@ -292,7 +333,10 @@ fun DashboardScreen(
         allNotes,
         allResources,
         todayTasks,
-        latestNetProjection
+        latestNetProjection,
+        lastWatchedBookId,
+        videoCampResourceIds,
+        episodeLabelsByResourceId
     ) {
         HomeDashboardEngine.buildSnapshot(
             hour = currentHourNow,
@@ -307,8 +351,61 @@ fun DashboardScreen(
             notes = allNotes,
             resources = allResources,
             todayTasks = todayTasks,
-            netProjection = latestNetProjection
+            netProjection = latestNetProjection,
+            lastWatchedResourceId = lastWatchedBookId,
+            videoCampResourceIds = videoCampResourceIds,
+            episodeLabelsByResourceId = episodeLabelsByResourceId
         )
+    }
+
+    val launchFeaturedBookVideo: (() -> Unit)? = remember(
+        snapshot.featuredBookId,
+        snapshot.featuredBookHasVideoCamp,
+        allResources,
+        bookCampBindings,
+        context
+    ) {
+        val targetId = snapshot.featuredBookId
+        if (!snapshot.featuredBookHasVideoCamp || targetId == null) {
+            null
+        } else {
+            val resource = allResources.firstOrNull { it.id == targetId }
+            val binding = bookCampBindings[targetId]
+            if (resource != null && binding != null && binding.videoTrackingEnabled && binding.episodes.isNotEmpty()) {
+                {
+                    val activeEp = binding.episodes.firstOrNull { it.dayNumber == binding.currentDay }
+                        ?: binding.episodes.firstOrNull { !it.isCompleted }
+                        ?: binding.episodes.first()
+                    com.example.sharkmentor.core.coaching.BookCampManager.recordBookVideoWatched(context, resource.id)
+                    com.example.sharkmentor.ui.coaching.CampVideoPlayerBridge.launch(
+                        context = context,
+                        request = com.example.sharkmentor.ui.coaching.CampVideoPlayerBridge.LaunchRequest(
+                            campTitle = binding.campTitle.ifBlank { resource.title },
+                            subject = resource.subject.ifBlank { "Ders" },
+                            initialEpisode = activeEp,
+                            allEpisodes = binding.episodes,
+                            resourceId = resource.id,
+                            onEpisodeChanged = { ep ->
+                                com.example.sharkmentor.core.coaching.BookCampManager.advanceCampDay(
+                                    context = context,
+                                    resource = resource,
+                                    targetDay = ep.dayNumber
+                                )
+                            },
+                            onMarkCompleted = { ep ->
+                                com.example.sharkmentor.core.coaching.BookCampManager.advanceCampDay(
+                                    context = context,
+                                    resource = resource,
+                                    targetDay = (ep.dayNumber + 1).coerceAtMost(binding.totalDays.coerceAtLeast(binding.episodes.size))
+                                )
+                            }
+                        )
+                    )
+                }
+            } else {
+                null
+            }
+        }
     }
 
     val formattedTemp = remember(weatherState.currentTempCelsius, weatherSettings.useFahrenheit) {
@@ -320,6 +417,33 @@ fun DashboardScreen(
 
     val coachingTargetTitle = remember(targetContext) {
         targetContext.compassHeadline().ifBlank { "Kişisel Koçluk Yol Haritası" }
+    }
+
+    pendingFocusLaunchMode?.let { modeToStart ->
+        com.example.sharkmentor.ui.coaching.FocusTopicLaunchDialog(
+            mode = modeToStart,
+            availableTitles = availableFocusTitles,
+            customTitles = customFocusTitles,
+            selectedTitle = selectedFocusTitle,
+            subNote = focusSubNote,
+            allowModeSelection = true,
+            onSelectMode = { chosen ->
+                selectedWidgetTimerMode = chosen
+                pendingFocusLaunchMode = chosen
+            },
+            onSelectTitle = { CoachingEngine.selectFocusTitle(context, it) },
+            onSubNoteChange = { CoachingEngine.setFocusSubNote(context, it) },
+            onAddCustomTitle = { CoachingEngine.addCustomFocusTitle(context, it) },
+            onRemoveCustomTitle = { CoachingEngine.removeCustomFocusTitle(context, it) },
+            onConfirmStart = {
+                val activeSubj = CoachingEngine.buildFormattedFocusSubject(selectedFocusTitle, focusSubNote)
+                val targetIdx = TimerMode.entries.indexOf(modeToStart)
+                if (targetIdx >= 0) timerViewModel.onPageChanged(targetIdx)
+                timerViewModel.startTimer(modeToStart, activeSubj)
+                pendingFocusLaunchMode = null
+            },
+            onDismiss = { pendingFocusLaunchMode = null }
+        )
     }
 
     if (showStickyNoteDialog) {
@@ -386,8 +510,11 @@ fun DashboardScreen(
                     runCatching { com.example.sharkmentor.core.widget.WidgetUpdateManager.updateAllWidgets(context) }
                 }
                 if (eval.newlyUnlockedTiers.isEmpty()) {
-                    Toast.makeText(context, "$targetDays günlük seri hedefin ayarlandı!", Toast.LENGTH_SHORT).show()
+                    Toast.makeText(context, "$targetDays günlük seri hedefin kilitlendi!", Toast.LENGTH_SHORT).show()
                 }
+            },
+            onUseManualFreeze = {
+                streakRepo.useManualFreezeForToday()
             },
             onDismiss = { showStreakGoalDialog = false }
         )
@@ -826,7 +953,8 @@ fun DashboardScreen(
                                 selectedTimerMode = selectedWidgetTimerMode,
                                 onSelectTimerMode = { selectedWidgetTimerMode = it },
                                 onStartTimer = { mode ->
-                                    timerViewModel.startTimer(mode, timerState.activeSubject.ifBlank { "Genel" })
+                                    CoachingEngine.resetFocusLaunchDraft(context)
+                                    pendingFocusLaunchMode = mode
                                 },
                                 onPauseTimer = timerViewModel::pauseTimer,
                                 onResumeTimer = timerViewModel::resumeTimer,
@@ -843,6 +971,7 @@ fun DashboardScreen(
                                 },
                                 onWeatherClick = onWeatherClick,
                                 onOpenAllTools = { showAllToolsSheet = true },
+                                onLaunchFeaturedBookVideo = launchFeaturedBookVideo,
                                 onNavigateToRoute = onNavigateToRoute,
                                 onLaunchSharkAiWithPrompt = onLaunchSharkAiWithPrompt
                             )
@@ -893,7 +1022,8 @@ fun DashboardScreen(
                                             selectedTimerMode = selectedWidgetTimerMode,
                                             onSelectTimerMode = { selectedWidgetTimerMode = it },
                                             onStartTimer = { mode ->
-                                                timerViewModel.startTimer(mode, timerState.activeSubject.ifBlank { "Genel" })
+                                                CoachingEngine.resetFocusLaunchDraft(context)
+                                                pendingFocusLaunchMode = mode
                                             },
                                             onPauseTimer = timerViewModel::pauseTimer,
                                             onResumeTimer = timerViewModel::resumeTimer,
@@ -910,6 +1040,7 @@ fun DashboardScreen(
                                             },
                                             onWeatherClick = onWeatherClick,
                                             onOpenAllTools = { showAllToolsSheet = true },
+                                            onLaunchFeaturedBookVideo = launchFeaturedBookVideo,
                                             onNavigateToRoute = onNavigateToRoute,
                                             onLaunchSharkAiWithPrompt = onLaunchSharkAiWithPrompt
                                         )
@@ -1212,6 +1343,7 @@ private fun RenderDashboardWidget(
     onToggleZenSound: (ZenSound) -> Unit,
     onWeatherClick: () -> Unit,
     onOpenAllTools: () -> Unit,
+    onLaunchFeaturedBookVideo: (() -> Unit)?,
     onNavigateToRoute: (String) -> Unit,
     onLaunchSharkAiWithPrompt: (String) -> Unit
 ) {
@@ -1294,8 +1426,10 @@ private fun RenderDashboardWidget(
             title = snapshot.libraryCardTitle,
             subtitle = snapshot.libraryCardSubtitle,
             accent = MaterialTheme.colorScheme.primary,
-            highlighted = false,
+            highlighted = snapshot.featuredBookHasVideoCamp,
             progressFraction = snapshot.libraryProgressFraction,
+            actionLabel = if (onLaunchFeaturedBookVideo != null) "Videoyu Başlat ▶" else null,
+            onActionClick = { onLaunchFeaturedBookVideo?.invoke() },
             onClick = { onNavigateToRoute(SmartNavigationResolver.ROUTE_PLANS_LIBRARY) },
             modifier = cardModifier
         )

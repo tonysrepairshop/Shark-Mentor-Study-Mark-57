@@ -493,10 +493,12 @@ object FocusSessionRecorder {
                     ?: sp.getString(KEY_ACTIVE_SESSION_UUID, null)
                 val prevRowId = activeRowId.takeIf { it > 0L } ?: sp.getLong(KEY_ACTIVE_ROW_ID, 0L)
                 val prevOffset = maxOf(sessionElapsedOffsetMs, sp.getLong(KEY_SESSION_ELAPSED_OFFSET_MS, 0L))
-                val prevSegmentElapsed = maxOf(
-                    (currentTotalElapsedMillis - prevOffset).coerceAtLeast(0L),
+                val liveSegmentElapsed = (currentTotalElapsedMillis - prevOffset).coerceAtLeast(0L)
+                val prevSegmentElapsed = if (liveSegmentElapsed > 0L) {
+                    liveSegmentElapsed
+                } else {
                     sp.getLong(KEY_LAST_KNOWN_ELAPSED_MS, 0L)
-                )
+                }
                 val prevSyncedSec = maxOf(
                     lastCloudSyncedSeconds,
                     sp.getLong(KEY_LAST_CLOUD_SYNCED_SECONDS, 0L)
@@ -710,7 +712,8 @@ object FocusSessionRecorder {
         subjectName: String,
         phoneLiftCount: Int,
         screenOnMillis: Long,
-        overrideCompletedAtMillis: Long = 0L
+        overrideCompletedAtMillis: Long = 0L,
+        forceAuthoritativeElapsed: Boolean = false
     ) {
         val appContext = context.applicationContext
         val pauseWallMs = if (overrideCompletedAtMillis > 0L) overrideCompletedAtMillis else System.currentTimeMillis()
@@ -721,7 +724,12 @@ object FocusSessionRecorder {
                 val sp = prefs(appContext)
                 val offset = maxOf(sessionElapsedOffsetMs, sp.getLong(KEY_SESSION_ELAPSED_OFFSET_MS, 0L))
                 val segmentElapsed = (elapsedMillis - offset).coerceAtLeast(0L)
-                val effectiveElapsed = maxOf(segmentElapsed, sp.getLong(KEY_LAST_KNOWN_ELAPSED_MS, 0L))
+                val effectiveElapsed = if (forceAuthoritativeElapsed) {
+                    lastLocalSaveElapsedMs = (segmentElapsed / LOCAL_CHECKPOINT_INTERVAL_MS) * LOCAL_CHECKPOINT_INTERVAL_MS
+                    segmentElapsed
+                } else {
+                    maxOf(segmentElapsed, sp.getLong(KEY_LAST_KNOWN_ELAPSED_MS, 0L))
+                }
                 val uuid = activeSessionId
                     ?: sp.getString(KEY_ACTIVE_SESSION_UUID, null)
                     ?: if (effectiveElapsed >= MIN_RECORDABLE_DURATION_MS) {
@@ -800,7 +808,13 @@ object FocusSessionRecorder {
                     val existingRowId = activeRowId.takeIf { it > 0L } ?: sp.getLong(KEY_ACTIVE_ROW_ID, 0L)
                     val offset = maxOf(sessionElapsedOffsetMs, sp.getLong(KEY_SESSION_ELAPSED_OFFSET_MS, 0L))
                     val segmentElapsed = (elapsedMillis - offset).coerceAtLeast(0L)
-                    val effectiveElapsedMs = maxOf(segmentElapsed, sp.getLong(KEY_LAST_KNOWN_ELAPSED_MS, 0L))
+                    // Trust the live timer's authoritative elapsedMillis when provided (>0); only fall back
+                    // to SharedPreferences checkpoint on crash-recovery calls (elapsedMillis <= 0).
+                    val effectiveElapsedMs = if (elapsedMillis > 0L) {
+                        segmentElapsed
+                    } else {
+                        sp.getLong(KEY_LAST_KNOWN_ELAPSED_MS, 0L)
+                    }
                     val startedAtWall = sp.getLong(KEY_STARTED_AT_MILLIS, 0L)
                     val savedLastActiveWall = lastActiveWallMillis.takeIf { it > 0L }
                         ?: sp.getLong(KEY_LAST_ACTIVE_WALL_MILLIS, 0L)

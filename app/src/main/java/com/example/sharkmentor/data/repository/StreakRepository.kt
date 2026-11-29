@@ -167,8 +167,19 @@ data class StreakState(
     val updatedAtMillis: Long = 0L,
     val streakGoalDays: Int = StreakGoalTier.DAYS_7.targetDays,
     val claimedGoalMilestones: Set<Int> = emptySet(),
-    val lastRewardedGoalDays: Int = 0
+    val lastRewardedGoalDays: Int = 0,
+    val streakGoalLocked: Boolean = false
 )
+
+/**
+ * Pure JVM-testable guard enforcing the user's Streak Goal Commitment Lock:
+ * Once a student picks a streak goal (e.g. 50 days), the picker stays locked and hidden
+ * until they either complete the active goal (`streakCount >= streakGoalDays`) or the streak breaks.
+ */
+fun canChangeStreakGoal(state: StreakState): Boolean {
+    if (!state.streakGoalLocked) return true
+    return state.streakCount >= state.streakGoalDays
+}
 
 data class StreakMergeDecision(
     val merged: StreakState,
@@ -181,7 +192,7 @@ data class StreakMergeDecision(
  *
  * Guarantees:
  * - A fresh device / reinstall restores the user's exact streak, freezes, last date,
- *   active streak goal (`7/14/30/50`), claimed milestones, and rolling 14-day completed-date history.
+ *   active streak goal (`7/14/30/50`), lock state, claimed milestones, and rolling 14-day completed-date history.
  * - Cross-device concurrent study picks the most recent active streak date, never regresses
  *   streakCount on the same day, unions completedDates & claimedGoalMilestones, and resolves
  *   goal/freeze changes via updatedAtMillis.
@@ -204,14 +215,21 @@ fun resolveStreakMerge(
             StreakGoalTier.sanitizeGoalDays(remote.streakGoalDays)
         )
     }
+    val resolvedGoalLocked = when {
+        remote.updatedAtMillis > local.updatedAtMillis -> remote.streakGoalLocked
+        local.updatedAtMillis > remote.updatedAtMillis -> local.streakGoalLocked
+        else -> local.streakGoalLocked || remote.streakGoalLocked
+    }
 
     val localDate = parseIsoDateOrNull(local.lastStreakDate)
     val remoteDate = parseIsoDateOrNull(remote.lastStreakDate)
 
     val localHasData = local.streakCount > 0 || localDate != null || local.completedDates.isNotEmpty() ||
-        local.claimedGoalMilestones.isNotEmpty() || local.streakGoalDays != StreakGoalTier.DAYS_7.targetDays
+        local.claimedGoalMilestones.isNotEmpty() || local.streakGoalDays != StreakGoalTier.DAYS_7.targetDays ||
+        local.streakGoalLocked || local.streakFreezeAvailable > 0
     val remoteHasData = remote.streakCount > 0 || remoteDate != null || remote.completedDates.isNotEmpty() ||
-        remote.claimedGoalMilestones.isNotEmpty() || remote.streakGoalDays != StreakGoalTier.DAYS_7.targetDays
+        remote.claimedGoalMilestones.isNotEmpty() || remote.streakGoalDays != StreakGoalTier.DAYS_7.targetDays ||
+        remote.streakGoalLocked || remote.streakFreezeAvailable > 0
 
     if (!localHasData && !remoteHasData) {
         return StreakMergeDecision(
@@ -227,7 +245,8 @@ fun resolveStreakMerge(
             daysSinceLastStudy = computeDaysSinceDate(remoteDate, today),
             streakGoalDays = StreakGoalTier.sanitizeGoalDays(remote.streakGoalDays),
             claimedGoalMilestones = mergedClaimed,
-            lastRewardedGoalDays = local.lastRewardedGoalDays
+            lastRewardedGoalDays = local.lastRewardedGoalDays,
+            streakGoalLocked = remote.streakGoalLocked && remote.streakCount < StreakGoalTier.sanitizeGoalDays(remote.streakGoalDays)
         )
         return StreakMergeDecision(
             merged = merged,
@@ -242,7 +261,8 @@ fun resolveStreakMerge(
             daysSinceLastStudy = computeDaysSinceDate(localDate, today),
             streakGoalDays = StreakGoalTier.sanitizeGoalDays(local.streakGoalDays),
             claimedGoalMilestones = mergedClaimed,
-            updatedAtMillis = if (local.updatedAtMillis > 0L) local.updatedAtMillis else System.currentTimeMillis()
+            updatedAtMillis = if (local.updatedAtMillis > 0L) local.updatedAtMillis else System.currentTimeMillis(),
+            streakGoalLocked = local.streakGoalLocked && local.streakCount < StreakGoalTier.sanitizeGoalDays(local.streakGoalDays)
         )
         return StreakMergeDecision(
             merged = merged,
@@ -308,7 +328,8 @@ fun resolveStreakMerge(
         updatedAtMillis = maxOf(winner.updatedAtMillis, local.updatedAtMillis, remote.updatedAtMillis),
         streakGoalDays = resolvedGoalDays,
         claimedGoalMilestones = mergedClaimed,
-        lastRewardedGoalDays = local.lastRewardedGoalDays
+        lastRewardedGoalDays = local.lastRewardedGoalDays,
+        streakGoalLocked = resolvedGoalLocked && winner.streakCount < resolvedGoalDays
     )
 
     val localChanged = finalMerged.streakCount != local.streakCount ||
@@ -316,14 +337,16 @@ fun resolveStreakMerge(
         finalMerged.lastStreakDate != local.lastStreakDate ||
         finalMerged.completedDates != local.completedDates ||
         finalMerged.streakGoalDays != local.streakGoalDays ||
-        finalMerged.claimedGoalMilestones != local.claimedGoalMilestones
+        finalMerged.claimedGoalMilestones != local.claimedGoalMilestones ||
+        finalMerged.streakGoalLocked != local.streakGoalLocked
 
     val cloudDiffers = finalMerged.streakCount != remote.streakCount ||
         finalMerged.streakFreezeAvailable != remote.streakFreezeAvailable ||
         finalMerged.lastStreakDate != remote.lastStreakDate ||
         finalMerged.completedDates != remote.completedDates ||
         finalMerged.streakGoalDays != remote.streakGoalDays ||
-        finalMerged.claimedGoalMilestones != remote.claimedGoalMilestones
+        finalMerged.claimedGoalMilestones != remote.claimedGoalMilestones ||
+        finalMerged.streakGoalLocked != remote.streakGoalLocked
 
     return StreakMergeDecision(
         merged = finalMerged,
@@ -380,8 +403,10 @@ class StreakRepository(private val context: Context) {
             .mapNotNull { it.toIntOrNull() }
             .filter { it in StreakGoalTier.VALID_TARGET_DAYS }
             .toSet()
+        val goalLockedRaw = prefs.getBoolean(KEY_GOAL_LOCKED, false)
+        val count = prefs.getInt(KEY_STREAK_COUNT, 0)
         return StreakState(
-            streakCount = prefs.getInt(KEY_STREAK_COUNT, 0),
+            streakCount = count,
             streakFreezeAvailable = prefs.getInt(KEY_FREEZE_AVAILABLE, 0).coerceIn(0, MAX_STREAK_FREEZES),
             lastStreakDate = lastDateStr,
             daysSinceLastStudy = daysSince,
@@ -389,18 +414,30 @@ class StreakRepository(private val context: Context) {
             updatedAtMillis = prefs.getLong(KEY_UPDATED_AT, 0L),
             streakGoalDays = goalDays,
             claimedGoalMilestones = claimedSet,
-            lastRewardedGoalDays = prefs.getInt(KEY_LAST_REWARDED_GOAL, 0)
+            lastRewardedGoalDays = prefs.getInt(KEY_LAST_REWARDED_GOAL, 0),
+            streakGoalLocked = goalLockedRaw && count < goalDays
         )
     }
 
     /**
      * Allows the student to pick their active Duolingo-style Streak Goal (`7`, `14`, `30`, or `50` gün).
+     * Once locked, cannot be changed until the active goal is completed or the streak breaks.
      * If their current consecutive streak already satisfies the newly picked unclaimed goal,
-     * immediately awards the tiered League Points + Streak Freezes once (idempotent).
+     * immediately awards the tiered League Points + Streak Freezes once (idempotent) and keeps unlocked.
      */
     fun setStreakGoalDays(targetDays: Int): StreakGoalEvaluationResult {
         val safeTarget = StreakGoalTier.sanitizeGoalDays(targetDays)
         val current = readStateFromPrefs()
+        if (!canChangeStreakGoal(current)) {
+            return StreakGoalEvaluationResult(
+                newlyUnlockedTiers = emptyList(),
+                totalLeaguePointsEarned = 0,
+                totalWeeklyBonusSecondsEarned = 0L,
+                totalFreezesEarned = 0,
+                updatedClaimedMilestones = current.claimedGoalMilestones,
+                nextGoalDays = current.streakGoalDays
+            )
+        }
         val eval = evaluateStreakGoalMilestone(
             currentStreak = current.streakCount,
             selectedGoalDays = safeTarget,
@@ -409,11 +446,15 @@ class StreakRepository(private val context: Context) {
         val newFreeze = (current.streakFreezeAvailable + eval.totalFreezesEarned)
             .coerceIn(0, MAX_STREAK_FREEZES)
         val rewardedGoal = eval.newlyUnlockedTiers.maxOfOrNull { it.targetDays } ?: current.lastRewardedGoalDays
+        val completedChosenGoalImmediately = eval.newlyUnlockedTiers.any { it.targetDays >= safeTarget } ||
+            current.streakCount >= safeTarget
+        val resolvedNextGoal = if (eval.newlyUnlockedTiers.isNotEmpty()) eval.nextGoalDays else safeTarget
         val updatedState = current.copy(
             streakFreezeAvailable = newFreeze,
-            streakGoalDays = if (eval.newlyUnlockedTiers.isNotEmpty()) eval.nextGoalDays else safeTarget,
+            streakGoalDays = resolvedNextGoal,
             claimedGoalMilestones = eval.updatedClaimedMilestones,
             lastRewardedGoalDays = rewardedGoal,
+            streakGoalLocked = !completedChosenGoalImmediately && current.streakCount < resolvedNextGoal,
             updatedAtMillis = System.currentTimeMillis()
         )
         if (eval.newlyUnlockedTiers.isNotEmpty()) {
@@ -421,6 +462,54 @@ class StreakRepository(private val context: Context) {
         }
         persistState(updatedState, markPendingSync = true, syncCloudNow = true)
         return eval
+    }
+
+    /**
+     * Credits bonus Streak Freeze ("Seri Dondurma") rights earned from Community Hub note/simulation
+     * stars or special rewards. Capped at [MAX_STREAK_FREEZES]. Returns the new freeze balance.
+     */
+    fun grantBonusFreezes(count: Int): Int {
+        if (count <= 0) return readStateFromPrefs().streakFreezeAvailable
+        val current = readStateFromPrefs()
+        val updatedFreezes = (current.streakFreezeAvailable + count).coerceIn(0, MAX_STREAK_FREEZES)
+        if (updatedFreezes == current.streakFreezeAvailable) return updatedFreezes
+        val updatedState = current.copy(
+            streakFreezeAvailable = updatedFreezes,
+            updatedAtMillis = System.currentTimeMillis()
+        )
+        persistState(updatedState, markPendingSync = true, syncCloudNow = true)
+        runCatching { WidgetUpdateManager.updateAllWidgets(appContext) }
+        return updatedFreezes
+    }
+
+    /**
+     * Explicitly consumes 1 Streak Freeze right (`❄️`) to protect today's streak when the student
+     * cannot study 20 minutes today. Returns true if a freeze was consumed and applied.
+     */
+    fun useManualFreezeForToday(today: LocalDate = LocalDate.now()): Boolean {
+        val current = readStateFromPrefs()
+        val todayStr = today.format(DateTimeFormatter.ISO_LOCAL_DATE)
+        if (current.streakFreezeAvailable <= 0) return false
+        if (current.streakCount <= 0) return false
+        if (current.lastStreakDate == todayStr) return false
+
+        val lastDate = parseIsoDateOrNull(current.lastStreakDate)
+        val daysBetween = if (lastDate != null) ChronoUnit.DAYS.between(lastDate, today) else 1L
+        val freezesNeeded = if (daysBetween > 1L) daysBetween.toInt() else 1
+        if (current.streakFreezeAvailable < freezesNeeded) return false
+
+        val updatedFreezes = (current.streakFreezeAvailable - freezesNeeded).coerceAtLeast(0)
+        val updatedState = current.copy(
+            streakFreezeAvailable = updatedFreezes,
+            lastStreakDate = todayStr,
+            wasFrozenToday = true,
+            daysSinceLastStudy = 0,
+            completedDates = trimRecentIsoDates(current.completedDates + todayStr),
+            updatedAtMillis = System.currentTimeMillis()
+        )
+        persistState(updatedState, markPendingSync = true, syncCloudNow = true)
+        runCatching { WidgetUpdateManager.updateAllWidgets(appContext) }
+        return true
     }
 
     fun acknowledgeGoalReward() {
@@ -519,6 +608,13 @@ class StreakRepository(private val context: Context) {
             }
 
             val rewardedGoal = goalEval.newlyUnlockedTiers.maxOfOrNull { it.targetDays } ?: state.lastRewardedGoalDays
+            val completedLockedGoal = goalEval.newlyUnlockedTiers.any { it.targetDays >= activeGoal } ||
+                newStreak >= activeGoal
+            val nextGoalLocked = when {
+                streakWasBroken -> false
+                completedLockedGoal -> false
+                else -> state.streakGoalLocked && newStreak < goalEval.nextGoalDays
+            }
             val newState = StreakState(
                 streakCount = newStreak,
                 streakFreezeAvailable = newFreeze,
@@ -529,7 +625,8 @@ class StreakRepository(private val context: Context) {
                 updatedAtMillis = System.currentTimeMillis(),
                 streakGoalDays = goalEval.nextGoalDays,
                 claimedGoalMilestones = goalEval.updatedClaimedMilestones,
-                lastRewardedGoalDays = rewardedGoal
+                lastRewardedGoalDays = rewardedGoal,
+                streakGoalLocked = nextGoalLocked
             )
 
             persistState(newState, markPendingSync = true, syncCloudNow = true)
@@ -657,13 +754,21 @@ class StreakRepository(private val context: Context) {
         )
 
         val rewardedGoal = goalEval.newlyUnlockedTiers.maxOfOrNull { it.targetDays } ?: existing.lastRewardedGoalDays
+        val completedLockedGoal = goalEval.newlyUnlockedTiers.any { it.targetDays >= activeGoal } ||
+            finalStreak >= activeGoal
+        val nextGoalLocked = when {
+            streakWasBroken -> false
+            completedLockedGoal -> false
+            else -> existing.streakGoalLocked && finalStreak < goalEval.nextGoalDays
+        }
         val changed = finalStreak != existing.streakCount ||
             resolvedFreeze != existing.streakFreezeAvailable ||
             finalLastDateStr != existing.lastStreakDate ||
             mergedIsoDates != existing.completedDates ||
             goalEval.nextGoalDays != existing.streakGoalDays ||
             goalEval.updatedClaimedMilestones != existing.claimedGoalMilestones ||
-            rewardedGoal != existing.lastRewardedGoalDays
+            rewardedGoal != existing.lastRewardedGoalDays ||
+            nextGoalLocked != existing.streakGoalLocked
 
         val resolvedState = StreakState(
             streakCount = finalStreak,
@@ -675,7 +780,8 @@ class StreakRepository(private val context: Context) {
             updatedAtMillis = if (changed) System.currentTimeMillis() else existing.updatedAtMillis,
             streakGoalDays = goalEval.nextGoalDays,
             claimedGoalMilestones = goalEval.updatedClaimedMilestones,
-            lastRewardedGoalDays = rewardedGoal
+            lastRewardedGoalDays = rewardedGoal,
+            streakGoalLocked = nextGoalLocked
         )
 
         if (changed) {
@@ -810,7 +916,9 @@ class StreakRepository(private val context: Context) {
             state.lastStreakDate.isBlank() &&
             state.completedDates.isEmpty() &&
             state.claimedGoalMilestones.isEmpty() &&
-            state.streakGoalDays == StreakGoalTier.DAYS_7.targetDays
+            state.streakGoalDays == StreakGoalTier.DAYS_7.targetDays &&
+            !state.streakGoalLocked &&
+            state.streakFreezeAvailable == 0
         ) {
             prefs.edit().putBoolean(KEY_PENDING_SYNC, false).apply()
             return@withContext 0
@@ -844,6 +952,7 @@ class StreakRepository(private val context: Context) {
             .remove(KEY_GOAL_DAYS)
             .remove(KEY_CLAIMED_MILESTONES)
             .remove(KEY_LAST_REWARDED_GOAL)
+            .remove(KEY_GOAL_LOCKED)
             .apply()
         getOrInitSharedFlow(appContext).value = StreakState()
     }
@@ -857,11 +966,13 @@ class StreakRepository(private val context: Context) {
             state.completedDates + listOfNotNull(state.lastStreakDate.takeIf { it.isNotBlank() })
         )
         val safeClaimed = state.claimedGoalMilestones.filter { it in StreakGoalTier.VALID_TARGET_DAYS }.toSet()
+        val sanitizedGoal = StreakGoalTier.sanitizeGoalDays(state.streakGoalDays)
         val normalized = state.copy(
             streakFreezeAvailable = state.streakFreezeAvailable.coerceIn(0, MAX_STREAK_FREEZES),
             completedDates = trimmedDates,
-            streakGoalDays = StreakGoalTier.sanitizeGoalDays(state.streakGoalDays),
-            claimedGoalMilestones = safeClaimed
+            streakGoalDays = sanitizedGoal,
+            claimedGoalMilestones = safeClaimed,
+            streakGoalLocked = state.streakGoalLocked && state.streakCount < sanitizedGoal
         )
         prefs.edit()
             .putInt(KEY_STREAK_COUNT, normalized.streakCount)
@@ -872,6 +983,7 @@ class StreakRepository(private val context: Context) {
             .putInt(KEY_GOAL_DAYS, normalized.streakGoalDays)
             .putStringSet(KEY_CLAIMED_MILESTONES, safeClaimed.map { it.toString() }.toSet())
             .putInt(KEY_LAST_REWARDED_GOAL, normalized.lastRewardedGoalDays)
+            .putBoolean(KEY_GOAL_LOCKED, normalized.streakGoalLocked)
             .putBoolean(KEY_PENDING_SYNC, markPendingSync)
             .apply()
         getOrInitSharedFlow(appContext).value = normalized
@@ -899,6 +1011,7 @@ class StreakRepository(private val context: Context) {
             "lastStreakDate" to state.lastStreakDate,
             "waterStreakCompletedDates" to recentDates,
             "streakGoalDays" to StreakGoalTier.sanitizeGoalDays(state.streakGoalDays),
+            "streakGoalLocked" to state.streakGoalLocked,
             "claimedStreakGoalMilestones" to claimedSorted,
             "streakUpdatedAt" to ts
         )
@@ -949,6 +1062,7 @@ class StreakRepository(private val context: Context) {
             doc.contains("streakFreezeAvailable") ||
             doc.contains("waterStreakCompletedDates") ||
             doc.contains("streakGoalDays") ||
+            doc.contains("streakGoalLocked") ||
             doc.contains("claimedStreakGoalMilestones")
         if (!hasStreakField) return null
 
@@ -965,6 +1079,7 @@ class StreakRepository(private val context: Context) {
         val goalDays = StreakGoalTier.sanitizeGoalDays(
             readIntField(doc, "streakGoalDays") ?: StreakGoalTier.DAYS_7.targetDays
         )
+        val goalLocked = doc.getBoolean("streakGoalLocked") ?: false
         val claimed = (doc.get("claimedStreakGoalMilestones") as? List<*>)
             ?.mapNotNull { (it as? Number)?.toInt() ?: it?.toString()?.toIntOrNull() }
             ?.filter { it in StreakGoalTier.VALID_TARGET_DAYS }
@@ -972,7 +1087,7 @@ class StreakRepository(private val context: Context) {
             .orEmpty()
 
         if (count == 0 && freeze == 0 && lastDate.isBlank() && dates.isEmpty() && claimed.isEmpty() &&
-            goalDays == StreakGoalTier.DAYS_7.targetDays
+            goalDays == StreakGoalTier.DAYS_7.targetDays && !goalLocked
         ) {
             return null
         }
@@ -984,7 +1099,8 @@ class StreakRepository(private val context: Context) {
             completedDates = dates,
             updatedAtMillis = updatedAt,
             streakGoalDays = goalDays,
-            claimedGoalMilestones = claimed
+            claimedGoalMilestones = claimed,
+            streakGoalLocked = goalLocked && count < goalDays
         )
     }
 
@@ -1010,6 +1126,7 @@ class StreakRepository(private val context: Context) {
         private const val KEY_GOAL_DAYS = "streakGoalDays"
         private const val KEY_CLAIMED_MILESTONES = "claimedStreakGoalMilestones"
         private const val KEY_LAST_REWARDED_GOAL = "lastRewardedStreakGoalDays"
+        private const val KEY_GOAL_LOCKED = "streakGoalLocked"
         const val MIN_DAILY_STREAK_MINUTES = 20
         const val MIN_DAILY_STREAK_QUESTIONS = 20
         const val MAX_STREAK_FREEZES = 15

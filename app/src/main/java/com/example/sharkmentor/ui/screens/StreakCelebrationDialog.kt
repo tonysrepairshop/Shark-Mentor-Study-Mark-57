@@ -133,12 +133,18 @@ fun StreakCelebrationDialog(
 fun StreakGoalChallengeDialog(
     streakState: StreakState,
     onSelectGoalDays: (Int) -> Unit,
+    onUseManualFreeze: (() -> Boolean)? = null,
     onDismiss: () -> Unit
 ) {
     val colorScheme = MaterialTheme.colorScheme
     val activeTier = StreakGoalTier.fromTargetDays(streakState.streakGoalDays)
     val clampedProgress = streakState.streakCount.coerceAtMost(activeTier.targetDays)
+    val remainingDays = (activeTier.targetDays - clampedProgress).coerceAtLeast(0)
     val progressFraction = (clampedProgress.toFloat() / activeTier.targetDays.toFloat()).coerceIn(0f, 1f)
+    val canPickGoal = com.example.sharkmentor.data.repository.canChangeStreakGoal(streakState)
+    val todayIso = remember { java.time.LocalDate.now().format(java.time.format.DateTimeFormatter.ISO_LOCAL_DATE) }
+    val isTodayAlreadyProtected = streakState.lastStreakDate == todayIso
+    var freezeFeedback by remember { mutableStateOf<String?>(null) }
 
     Dialog(
         onDismissRequest = onDismiss,
@@ -187,7 +193,7 @@ fun StreakGoalChallengeDialog(
                         }
                         Column {
                             Text(
-                                text = "Hedef Seri Meydan Okuması",
+                                text = if (canPickGoal) "Hedef Seri Meydan Okuması" else "Aktif Seri Taahhüdün",
                                 style = MaterialTheme.typography.titleMedium,
                                 fontWeight = FontWeight.ExtraBold,
                                 color = colorScheme.onSurface
@@ -218,7 +224,7 @@ fun StreakGoalChallengeDialog(
                                 modifier = Modifier.size(14.dp)
                             )
                             Text(
-                                text = "${streakState.streakFreezeAvailable}",
+                                text = "${streakState.streakFreezeAvailable} hak",
                                 style = MaterialTheme.typography.labelMedium,
                                 fontWeight = FontWeight.ExtraBold,
                                 color = colorScheme.onSecondaryContainer
@@ -277,101 +283,196 @@ fun StreakGoalChallengeDialog(
                             trackColor = colorScheme.surfaceVariant
                         )
                         Text(
-                            text = "Ödül: +${activeTier.leaguePointsReward} Lig Puanı (+${activeTier.weeklyLeagueBonusSeconds / 60} dk lig bonusu) ve +${activeTier.freezeReward} Seri Dondurma Hakkı",
+                            text = if (!canPickGoal) {
+                                "Hedef kilitli: ${activeTier.targetDays} günlük taahhüdün tamamlanmadan ($remainingDays gün kaldı) veya seri bozulmadan değiştirilemez."
+                            } else {
+                                "Ödül: +${activeTier.leaguePointsReward} Lig Puanı (+${activeTier.weeklyLeagueBonusSeconds / 60} dk lig bonusu) ve +${activeTier.freezeReward} Seri Dondurma Hakkı"
+                            },
                             style = MaterialTheme.typography.labelSmall,
                             color = colorScheme.onSurfaceVariant
                         )
                     }
                 }
 
-                Text(
-                    text = "Ardışık gün hedefini seç (seri uzadıkça ödüller katlanır):",
-                    style = MaterialTheme.typography.labelMedium,
-                    color = colorScheme.onSurfaceVariant
-                )
-
-                // 4 Duolingo-style Tier Cards (7 / 14 / 30 / 50 gün)
-                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                    StreakGoalTier.ALL_TIERS.forEach { tier ->
-                        val isSelected = tier.targetDays == streakState.streakGoalDays
-                        val isClaimed = tier.targetDays in streakState.claimedGoalMilestones
-                        Surface(
-                            onClick = { onSelectGoalDays(tier.targetDays) },
-                            shape = RoundedCornerShape(14.dp),
-                            color = when {
-                                isSelected -> colorScheme.primaryContainer.copy(alpha = 0.65f)
-                                isClaimed -> colorScheme.tertiaryContainer.copy(alpha = 0.35f)
-                                else -> colorScheme.surfaceVariant.copy(alpha = 0.45f)
-                            },
-                            border = BorderStroke(
-                                width = if (isSelected) 1.6.dp else 1.dp,
-                                color = when {
-                                    isSelected -> colorScheme.primary
-                                    isClaimed -> colorScheme.tertiary.copy(alpha = 0.55f)
-                                    else -> colorScheme.outlineVariant.copy(alpha = 0.5f)
-                                }
-                            ),
-                            modifier = Modifier.fillMaxWidth()
+                // Freeze Rights Wallet & Manual Activation Card
+                Surface(
+                    shape = RoundedCornerShape(16.dp),
+                    color = colorScheme.secondaryContainer.copy(alpha = 0.42f),
+                    border = BorderStroke(1.dp, colorScheme.secondary.copy(alpha = 0.28f)),
+                    modifier = Modifier.fillMaxWidth()
+                ) {
+                    Column(
+                        modifier = Modifier.padding(14.dp),
+                        verticalArrangement = Arrangement.spacedBy(8.dp)
+                    ) {
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.SpaceBetween,
+                            verticalAlignment = Alignment.CenterVertically
                         ) {
                             Row(
-                                modifier = Modifier
-                                    .fillMaxWidth()
-                                    .padding(horizontal = 12.dp, vertical = 10.dp),
                                 verticalAlignment = Alignment.CenterVertically,
-                                horizontalArrangement = Arrangement.SpaceBetween
+                                horizontalArrangement = Arrangement.spacedBy(6.dp)
                             ) {
-                                Column(
-                                    modifier = Modifier.weight(1f),
-                                    verticalArrangement = Arrangement.spacedBy(2.dp)
+                                Icon(
+                                    imageVector = Icons.Default.AcUnit,
+                                    contentDescription = null,
+                                    tint = colorScheme.secondary,
+                                    modifier = Modifier.size(16.dp)
+                                )
+                                Text(
+                                    text = "Seri Dondurma Haklarım",
+                                    style = MaterialTheme.typography.labelLarge,
+                                    fontWeight = FontWeight.Bold,
+                                    color = colorScheme.onSurface
+                                )
+                            }
+                            Text(
+                                text = "${streakState.streakFreezeAvailable} / ${com.example.sharkmentor.data.repository.StreakRepository.MAX_STREAK_FREEZES} ❄️",
+                                style = MaterialTheme.typography.labelMedium,
+                                fontWeight = FontWeight.ExtraBold,
+                                color = colorScheme.secondary
+                            )
+                        }
+                        Text(
+                            text = "Çalışamadığın bir günde serini otomatik korur. Not/simülasyon paylaşımından gelen yıldızlar ve seri hedefleriyle yeni dondurma hakları kazanırsın.",
+                            style = MaterialTheme.typography.labelSmall,
+                            color = colorScheme.onSurfaceVariant
+                        )
+                        if (onUseManualFreeze != null && streakState.streakFreezeAvailable > 0 && streakState.streakCount > 0 && !isTodayAlreadyProtected) {
+                            FilledTonalButton(
+                                onClick = {
+                                    val applied = onUseManualFreeze()
+                                    freezeFeedback = if (applied) {
+                                        "1 dondurma hakkı kullanıldı! Bugünkü serin koruma altında ❄️"
+                                    } else {
+                                        "Dondurma uygulanamadı (bugün zaten korunuyor veya yeterli hak yok)."
+                                    }
+                                },
+                                shape = RoundedCornerShape(12.dp),
+                                modifier = Modifier.fillMaxWidth()
+                            ) {
+                                Icon(
+                                    imageVector = Icons.Default.AcUnit,
+                                    contentDescription = null,
+                                    modifier = Modifier.size(16.dp)
+                                )
+                                Spacer(modifier = Modifier.width(6.dp))
+                                Text("Bugün İçin 1 Dondurma Kullan", fontWeight = FontWeight.Bold)
+                            }
+                        } else if (isTodayAlreadyProtected) {
+                            Text(
+                                text = if (streakState.wasFrozenToday) {
+                                    "✓ Bugün dondurma hakkı ile koruma altında."
+                                } else {
+                                    "✓ Bugünkü su serisi hedefin tamamlandı."
+                                },
+                                style = MaterialTheme.typography.labelSmall,
+                                fontWeight = FontWeight.SemiBold,
+                                color = colorScheme.primary
+                            )
+                        }
+                        if (!freezeFeedback.isNullOrBlank()) {
+                            Text(
+                                text = freezeFeedback!!,
+                                style = MaterialTheme.typography.labelSmall,
+                                fontWeight = FontWeight.SemiBold,
+                                color = colorScheme.secondary
+                            )
+                        }
+                    }
+                }
+
+                // Only show the 7/14/30/50 tier selector when NOT locked!
+                if (canPickGoal) {
+                    Text(
+                        text = "Ardışık gün hedefini seç (seçtiğin hedef tamamlanana kadar kilitlenir):",
+                        style = MaterialTheme.typography.labelMedium,
+                        color = colorScheme.onSurfaceVariant
+                    )
+
+                    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                        StreakGoalTier.ALL_TIERS.forEach { tier ->
+                            val isSelected = tier.targetDays == streakState.streakGoalDays
+                            val isClaimed = tier.targetDays in streakState.claimedGoalMilestones
+                            Surface(
+                                onClick = { onSelectGoalDays(tier.targetDays) },
+                                shape = RoundedCornerShape(14.dp),
+                                color = when {
+                                    isSelected -> colorScheme.primaryContainer.copy(alpha = 0.65f)
+                                    isClaimed -> colorScheme.tertiaryContainer.copy(alpha = 0.35f)
+                                    else -> colorScheme.surfaceVariant.copy(alpha = 0.45f)
+                                },
+                                border = BorderStroke(
+                                    width = if (isSelected) 1.6.dp else 1.dp,
+                                    color = when {
+                                        isSelected -> colorScheme.primary
+                                        isClaimed -> colorScheme.tertiary.copy(alpha = 0.55f)
+                                        else -> colorScheme.outlineVariant.copy(alpha = 0.5f)
+                                    }
+                                ),
+                                modifier = Modifier.fillMaxWidth()
+                            ) {
+                                Row(
+                                    modifier = Modifier
+                                        .fillMaxWidth()
+                                        .padding(horizontal = 12.dp, vertical = 10.dp),
+                                    verticalAlignment = Alignment.CenterVertically,
+                                    horizontalArrangement = Arrangement.SpaceBetween
                                 ) {
-                                    Row(
-                                        verticalAlignment = Alignment.CenterVertically,
-                                        horizontalArrangement = Arrangement.spacedBy(6.dp)
+                                    Column(
+                                        modifier = Modifier.weight(1f),
+                                        verticalArrangement = Arrangement.spacedBy(2.dp)
                                     ) {
-                                        Text(
-                                            text = tier.title,
-                                            style = MaterialTheme.typography.bodyMedium,
-                                            fontWeight = FontWeight.ExtraBold,
-                                            color = colorScheme.onSurface
-                                        )
-                                        Surface(
-                                            shape = RoundedCornerShape(6.dp),
-                                            color = if (isSelected) colorScheme.primary else colorScheme.surface
+                                        Row(
+                                            verticalAlignment = Alignment.CenterVertically,
+                                            horizontalArrangement = Arrangement.spacedBy(6.dp)
                                         ) {
                                             Text(
-                                                text = tier.badgeTitle,
+                                                text = tier.title,
+                                                style = MaterialTheme.typography.bodyMedium,
+                                                fontWeight = FontWeight.ExtraBold,
+                                                color = colorScheme.onSurface
+                                            )
+                                            Surface(
+                                                shape = RoundedCornerShape(6.dp),
+                                                color = if (isSelected) colorScheme.primary else colorScheme.surface
+                                            ) {
+                                                Text(
+                                                    text = tier.badgeTitle,
+                                                    fontSize = 10.sp,
+                                                    fontWeight = FontWeight.Bold,
+                                                    color = if (isSelected) colorScheme.onPrimary else colorScheme.onSurfaceVariant,
+                                                    modifier = Modifier.padding(horizontal = 6.dp, vertical = 2.dp)
+                                                )
+                                            }
+                                        }
+                                        Text(
+                                            text = "+${tier.leaguePointsReward} Lig Puanı • +${tier.weeklyLeagueBonusSeconds / 60} dk Bonus • +${tier.freezeReward} Seri Dondurma ❄️",
+                                            style = MaterialTheme.typography.labelSmall,
+                                            color = colorScheme.onSurfaceVariant
+                                        )
+                                    }
+                                    if (isClaimed) {
+                                        Icon(
+                                            imageVector = Icons.Default.CheckCircle,
+                                            contentDescription = "Tamamlandı",
+                                            tint = colorScheme.tertiary,
+                                            modifier = Modifier.size(22.dp)
+                                        )
+                                    } else if (isSelected) {
+                                        Surface(
+                                            shape = RoundedCornerShape(8.dp),
+                                            color = colorScheme.primary
+                                        ) {
+                                            Text(
+                                                text = "Seç",
                                                 fontSize = 10.sp,
                                                 fontWeight = FontWeight.Bold,
-                                                color = if (isSelected) colorScheme.onPrimary else colorScheme.onSurfaceVariant,
-                                                modifier = Modifier.padding(horizontal = 6.dp, vertical = 2.dp)
+                                                color = colorScheme.onPrimary,
+                                                modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp)
                                             )
                                         }
-                                    }
-                                    Text(
-                                        text = "+${tier.leaguePointsReward} Lig Puanı • +${tier.weeklyLeagueBonusSeconds / 60} dk Bonus • +${tier.freezeReward} Seri Dondurma ❄️",
-                                        style = MaterialTheme.typography.labelSmall,
-                                        color = colorScheme.onSurfaceVariant
-                                    )
-                                }
-                                if (isClaimed) {
-                                    Icon(
-                                        imageVector = Icons.Default.CheckCircle,
-                                        contentDescription = "Tamamlandı",
-                                        tint = colorScheme.tertiary,
-                                        modifier = Modifier.size(22.dp)
-                                    )
-                                } else if (isSelected) {
-                                    Surface(
-                                        shape = RoundedCornerShape(8.dp),
-                                        color = colorScheme.primary
-                                    ) {
-                                        Text(
-                                            text = "Aktif",
-                                            fontSize = 10.sp,
-                                            fontWeight = FontWeight.Bold,
-                                            color = colorScheme.onPrimary,
-                                            modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp)
-                                        )
                                     }
                                 }
                             }

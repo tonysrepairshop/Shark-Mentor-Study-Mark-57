@@ -654,11 +654,12 @@ class FocusTimerService : Service() {
         }
 
         val nowElapsed = SystemClock.elapsedRealtime()
-        val newElapsed = when {
+        val rawElapsed = when {
             current.startTimestampElapsed > 0L ->
                 current.pausedAccumulatedMillis + (nowElapsed - current.startTimestampElapsed)
             else -> current.timeElapsedMillis + TICK_MS
         }
+        val newElapsed = computePresenceCappedElapsedMillis(current, rawElapsed)
 
         if (current.timerPhase == TimerPhase.FOCUSING && current.currentMode != TimerMode.BREAK) {
             FocusSessionRecorder.onTick(
@@ -677,7 +678,7 @@ class FocusTimerService : Service() {
 
         val newState: TimerState = when (current.timerPhase) {
             TimerPhase.FOCUSING -> when (current.currentMode) {
-                TimerMode.STOPWATCH -> handleStopwatchTick(current, newElapsed) ?: return
+                TimerMode.STOPWATCH -> handleStopwatchTick(current, rawElapsed, newElapsed) ?: return
                 TimerMode.BLOCK_90,
                 TimerMode.POMODORO  -> handleFocusTick(current, newElapsed) ?: return
                 TimerMode.BREAK     -> handleBreakTick(current, newElapsed) ?: return
@@ -692,17 +693,30 @@ class FocusTimerService : Service() {
 
     // ── Mode-specific tick handlers ──────────────────────────────────────────
 
-    private fun handleStopwatchTick(current: TimerState, newElapsed: Long): TimerState? {
-        val updatedElapsed = current.copy(timeElapsedMillis = newElapsed)
-        val justCrossedInterval = newElapsed > 0L &&
-            (newElapsed / ACTIVE_PRESENCE_INTERVAL_MS) > (current.timeElapsedMillis / ACTIVE_PRESENCE_INTERVAL_MS)
+    private fun handleStopwatchTick(current: TimerState, rawElapsed: Long, cappedNewElapsed: Long): TimerState? {
+        val updatedElapsed = current.copy(timeElapsedMillis = cappedNewElapsed)
+        val prevBucket = current.timeElapsedMillis / ACTIVE_PRESENCE_INTERVAL_MS
+        val rawBucket = rawElapsed / ACTIVE_PRESENCE_INTERVAL_MS
+        val justCrossedInterval = rawElapsed > 0L && rawBucket > prevBucket
 
         if (justCrossedInterval && !current.isPresenceCheckActive) {
+            val triggerMilestoneMs = (prevBucket + 1L) * ACTIVE_PRESENCE_INTERVAL_MS
+            val maxUnconfirmedMs = triggerMilestoneMs + PRESENCE_GRACE_MS
+            if (rawElapsed >= maxUnconfirmedMs) {
+                // Phone dozed past both the 90m checkpoint AND the 10m grace period -> auto-pause immediately at capped elapsed
+                return autoPauseStopwatchAtPresenceTimeout(
+                    current = current,
+                    updatedElapsed = updatedElapsed,
+                    rawElapsed = rawElapsed,
+                    cappedElapsed = cappedNewElapsed
+                )
+            }
             vibrate()
             postPresenceAlertNotification()
+            val remainingGrace = (maxUnconfirmedMs - rawElapsed).coerceIn(TICK_MS, PRESENCE_GRACE_MS)
             val triggered = updatedElapsed.copy(
                 isPresenceCheckActive        = true,
-                presenceCheckRemainingMillis = PRESENCE_GRACE_MS,
+                presenceCheckRemainingMillis = remainingGrace,
             )
             _timerStateFlow.value = triggered
             notificationManager.notify(NOTIFICATION_ID, buildNotification(triggered))
@@ -710,47 +724,59 @@ class FocusTimerService : Service() {
         }
 
         if (current.isPresenceCheckActive) {
-            val realTickDeltaMs = (newElapsed - current.timeElapsedMillis).coerceAtLeast(TICK_MS)
+            val realTickDeltaMs = (rawElapsed - current.timeElapsedMillis).coerceAtLeast(TICK_MS)
             val newGrace = (current.presenceCheckRemainingMillis - realTickDeltaMs).coerceAtLeast(0L)
             if (newGrace == 0L) {
-                tickerJob?.cancel()
-                watchdogJob?.cancel()
-                afkSensor.stop()
-                releaseWakeLock()
-                updatePresenceInFirestore(false)
-                SessionManager.setTimerRunning(false)
-
-                val triggerBucket = (current.timeElapsedMillis / ACTIVE_PRESENCE_INTERVAL_MS).coerceAtLeast(1L)
-                val maxUnconfirmedElapsed = (triggerBucket * ACTIVE_PRESENCE_INTERVAL_MS) + PRESENCE_GRACE_MS
-                val cappedElapsed = minOf(newElapsed, maxUnconfirmedElapsed)
-                val expiredAgoMs = (newElapsed - cappedElapsed).coerceAtLeast(0L)
-                val actualPauseWallMs = (System.currentTimeMillis() - expiredAgoMs).coerceAtLeast(1L)
-
-                FocusSessionRecorder.onPauseCheckpoint(
-                    context = applicationContext,
-                    elapsedMillis = cappedElapsed,
-                    modeName = current.currentMode.displayName,
-                    subjectName = activeSubjectName,
-                    phoneLiftCount = current.phoneLiftCount,
-                    screenOnMillis = currentScreenOnMillis(),
-                    overrideCompletedAtMillis = actualPauseWallMs
+                return autoPauseStopwatchAtPresenceTimeout(
+                    current = current,
+                    updatedElapsed = updatedElapsed,
+                    rawElapsed = rawElapsed,
+                    cappedElapsed = cappedNewElapsed
                 )
-                val autoPaused = updatedElapsed.copy(
-                    timerPhase                   = TimerPhase.PAUSED,
-                    timeElapsedMillis            = cappedElapsed,
-                    pausedAccumulatedMillis      = cappedElapsed,
-                    startTimestampElapsed        = 0L,
-                    isPresenceCheckActive        = false,
-                    presenceCheckRemainingMillis = 0L,
-                )
-                _timerStateFlow.value = autoPaused
-                notificationManager.cancel(ALERT_NOTIFICATION_ID)
-                notificationManager.notify(NOTIFICATION_ID, buildNotification(autoPaused))
-                return null
             }
             return updatedElapsed.copy(presenceCheckRemainingMillis = newGrace)
         }
         return updatedElapsed
+    }
+
+    private fun autoPauseStopwatchAtPresenceTimeout(
+        current: TimerState,
+        updatedElapsed: TimerState,
+        rawElapsed: Long,
+        cappedElapsed: Long
+    ): TimerState? {
+        tickerJob?.cancel()
+        watchdogJob?.cancel()
+        afkSensor.stop()
+        releaseWakeLock()
+        updatePresenceInFirestore(false)
+        SessionManager.setTimerRunning(false)
+
+        val expiredAgoMs = (rawElapsed - cappedElapsed).coerceAtLeast(0L)
+        val actualPauseWallMs = (System.currentTimeMillis() - expiredAgoMs).coerceAtLeast(1L)
+
+        FocusSessionRecorder.onPauseCheckpoint(
+            context = applicationContext,
+            elapsedMillis = cappedElapsed,
+            modeName = current.currentMode.displayName,
+            subjectName = activeSubjectName,
+            phoneLiftCount = current.phoneLiftCount,
+            screenOnMillis = currentScreenOnMillis(),
+            overrideCompletedAtMillis = actualPauseWallMs,
+            forceAuthoritativeElapsed = true
+        )
+        val autoPaused = updatedElapsed.copy(
+            timerPhase                   = TimerPhase.PAUSED,
+            timeElapsedMillis            = cappedElapsed,
+            pausedAccumulatedMillis      = cappedElapsed,
+            startTimestampElapsed        = 0L,
+            isPresenceCheckActive        = false,
+            presenceCheckRemainingMillis = 0L,
+        )
+        _timerStateFlow.value = autoPaused
+        notificationManager.cancel(ALERT_NOTIFICATION_ID)
+        notificationManager.notify(NOTIFICATION_ID, buildNotification(autoPaused))
+        return null
     }
 
     private fun handleFocusTick(current: TimerState, newElapsed: Long): TimerState? {
@@ -1200,6 +1226,30 @@ class FocusTimerService : Service() {
         }
         fun resetSessions() {
             _timerStateFlow.value = _timerStateFlow.value.copy(completedConsecutiveSessions = 0, isMandatoryBreakRequired = false)
+        }
+
+        /**
+         * Pure JVM-testable presence-timeout cap for Stopwatch mode.
+         * Ensures a raw elapsed jump (e.g. 336m after phone doze) NEVER leaks past the
+         * unconfirmed `N × 90m + 10m grace` ceiling (e.g. `2 × 90m + 10m = 190m = 3h 10m`)
+         * into either UI state or [FocusSessionRecorder].
+         */
+        internal fun computePresenceCappedElapsedMillis(current: TimerState, rawElapsed: Long): Long {
+            if (current.currentMode != TimerMode.STOPWATCH || rawElapsed <= 0L) {
+                return rawElapsed.coerceAtLeast(0L)
+            }
+            if (current.isPresenceCheckActive) {
+                val triggerBucket = (current.timeElapsedMillis / ACTIVE_PRESENCE_INTERVAL_MS).coerceAtLeast(1L)
+                val maxUnconfirmedElapsed = (triggerBucket * ACTIVE_PRESENCE_INTERVAL_MS) + PRESENCE_GRACE_MS
+                return minOf(rawElapsed, maxUnconfirmedElapsed)
+            }
+            val prevBucket = current.timeElapsedMillis / ACTIVE_PRESENCE_INTERVAL_MS
+            val rawBucket = rawElapsed / ACTIVE_PRESENCE_INTERVAL_MS
+            if (rawBucket > prevBucket) {
+                val maxUnconfirmedElapsed = ((prevBucket + 1L) * ACTIVE_PRESENCE_INTERVAL_MS) + PRESENCE_GRACE_MS
+                return minOf(rawElapsed, maxUnconfirmedElapsed)
+            }
+            return rawElapsed
         }
 
         fun formatMillis(millis: Long): String {

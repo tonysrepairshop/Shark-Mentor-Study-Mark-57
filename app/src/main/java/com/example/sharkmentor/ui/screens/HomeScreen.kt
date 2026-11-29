@@ -301,10 +301,13 @@ fun HomeScreen(
                 if (eval.newlyUnlockedTiers.isEmpty()) {
                     android.widget.Toast.makeText(
                         context,
-                        "$targetDays günlük seri hedefin ayarlandı!",
+                        "$targetDays günlük seri hedefin kilitlendi!",
                         android.widget.Toast.LENGTH_SHORT
                     ).show()
                 }
+            },
+            onUseManualFreeze = {
+                streakRepository.useManualFreezeForToday()
             },
             onDismiss = { showStreakGoalDialog = false }
         )

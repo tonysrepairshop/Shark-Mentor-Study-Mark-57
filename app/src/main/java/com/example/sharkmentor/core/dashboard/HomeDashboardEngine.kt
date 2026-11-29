@@ -39,6 +39,9 @@ data class HomeDashboardSnapshot(
     val libraryCardSubtitle: String,
     val libraryCardBadge: String,
     val libraryProgressFraction: Float?,
+    val featuredBookId: Long? = null,
+    val featuredBookHasVideoCamp: Boolean = false,
+    val featuredBookEpisodeLabel: String? = null,
     val planCardTitle: String,
     val planCardSubtitle: String,
     val planCardBadge: String,
@@ -115,7 +118,10 @@ object HomeDashboardEngine {
         notes: List<NoteEntity>,
         resources: List<ResourceEntity>,
         todayTasks: List<StudyTaskEntity>,
-        netProjection: NetProjectionEntity? = null
+        netProjection: NetProjectionEntity? = null,
+        lastWatchedResourceId: Long? = null,
+        videoCampResourceIds: Set<Long> = emptySet(),
+        episodeLabelsByResourceId: Map<Long, String> = emptyMap()
     ): HomeDashboardSnapshot {
         val (greetingTitle, greetingSubtitle) = buildGreeting(hour, studentName, isJarvisActive)
 
@@ -132,7 +138,7 @@ object HomeDashboardEngine {
         val (errorTitle, errorSub, errorBadge, errorHighlight) = when {
             dueErrorCount > 0 -> Quadruple(
                 "Hata Bankası",
-                "Unutma eğrisine göre tekrar zamanı geldi — Sokratik ipucu hazır.",
+                "1-3-7 tekrar zamanı geldi — Sokratik ipucu hazır.",
                 "$dueErrorCount bekliyor",
                 true
             )
@@ -143,7 +149,7 @@ object HomeDashboardEngine {
                 false
             )
             else -> Quadruple(
-                "FSRS Hata Bankası",
+                "1-3-7 Hata Bankası",
                 "Yanlış sorularını ekle, 1-3-7 akıllı tekrar ve ikiz soruyla kapat.",
                 "Keşfet",
                 false
@@ -167,26 +173,37 @@ object HomeDashboardEngine {
             )
         }
 
-        // 3. Library & Book Coaching Card
+        // 3. Library & Book Coaching Card — prioritizes last-watched video book, then active video book, then latest followed book
         val unfinishedBooks = activeResources
             .filter { it.totalUnits <= 0 || it.completedUnits < it.totalUnits }
             .sortedByDescending { it.updatedAtMillis }
-        val featuredBook = unfinishedBooks.firstOrNull() ?: activeResources.maxByOrNull { it.updatedAtMillis }
+        val lastWatchedBook = lastWatchedResourceId?.let { targetId ->
+            activeResources.firstOrNull { it.id == targetId }
+        }
+        val latestVideoBook = unfinishedBooks.firstOrNull { it.id in videoCampResourceIds }
+            ?: activeResources.filter { it.id in videoCampResourceIds }.maxByOrNull { it.updatedAtMillis }
+        val featuredBook = lastWatchedBook
+            ?: latestVideoBook
+            ?: unfinishedBooks.firstOrNull()
+            ?: activeResources.maxByOrNull { it.updatedAtMillis }
+        val featuredHasVideo = featuredBook != null && featuredBook.id in videoCampResourceIds
+        val featuredEpisodeLabel = featuredBook?.let { episodeLabelsByResourceId[it.id] }
+
         val (libTitle, libSub, libBadge, libProgress) = if (featuredBook != null) {
             val pct = if (featuredBook.totalUnits > 0) {
                 (featuredBook.completedUnits.toFloat() / featuredBook.totalUnits.toFloat()).coerceIn(0f, 1f)
             } else null
             val pctLabel = if (pct != null) "%${(pct * 100f).roundToInt()}" else "${activeResources.size} kitap"
             val subj = featuredBook.subject.trim().ifBlank { "Kütüphane" }
-            val unitSummary = if (featuredBook.totalUnits > 0) {
-                "$subj • ${featuredBook.completedUnits}/${featuredBook.totalUnits} ${featuredBook.unitType}"
-            } else {
-                "$subj • ${activeResources.size} aktif kaynak"
+            val unitSummary = when {
+                !featuredEpisodeLabel.isNullOrBlank() -> "$subj • $featuredEpisodeLabel"
+                featuredBook.totalUnits > 0 -> "$subj • ${featuredBook.completedUnits}/${featuredBook.totalUnits} ${featuredBook.unitType}"
+                else -> "$subj • ${activeResources.size} aktif kaynak"
             }
             Quadruple(
                 featuredBook.title.trim().ifBlank { "Kaynak Kitabın" },
                 unitSummary,
-                pctLabel,
+                if (featuredHasVideo) "Video • $pctLabel" else pctLabel,
                 pct
             )
         } else {
@@ -255,6 +272,9 @@ object HomeDashboardEngine {
             libraryCardSubtitle = libSub,
             libraryCardBadge = libBadge,
             libraryProgressFraction = libProgress,
+            featuredBookId = featuredBook?.id,
+            featuredBookHasVideoCamp = featuredHasVideo,
+            featuredBookEpisodeLabel = featuredEpisodeLabel,
             planCardTitle = planTitle,
             planCardSubtitle = planSub,
             planCardBadge = planBadge,

@@ -180,6 +180,8 @@ object BookCampManager {
 
     private const val PREFS_NAME = "shark_mark57_book_camps_prefs"
     private const val KEY_BINDINGS_JSON = "resource_camp_bindings_json"
+    private const val KEY_LAST_WATCHED_RESOURCE_ID = "last_watched_video_resource_id"
+    private const val KEY_LAST_WATCHED_AT_MILLIS = "last_watched_video_at_millis"
     private val TR_LOCALE = Locale("tr")
 
     @Volatile
@@ -187,6 +189,9 @@ object BookCampManager {
 
     private val _bindingsByResourceId = MutableStateFlow<Map<Long, ResourceCampBinding>>(emptyMap())
     val bindingsByResourceId: StateFlow<Map<Long, ResourceCampBinding>> = _bindingsByResourceId.asStateFlow()
+
+    private val _lastWatchedResourceId = MutableStateFlow<Long?>(null)
+    val lastWatchedResourceId: StateFlow<Long?> = _lastWatchedResourceId.asStateFlow()
 
     // ── Canonical Ordered Curricula (Strict Pedagogical Order) ───────────────
 
@@ -1021,9 +1026,27 @@ object BookCampManager {
         if (isLoaded) return
         synchronized(this) {
             if (isLoaded) return
-            _bindingsByResourceId.value = loadBindingsFromPrefs(context.applicationContext)
+            val appCtx = context.applicationContext
+            _bindingsByResourceId.value = loadBindingsFromPrefs(appCtx)
+            val savedWatchedId = prefs(appCtx).getLong(KEY_LAST_WATCHED_RESOURCE_ID, -1L)
+            _lastWatchedResourceId.value = savedWatchedId.takeIf { it > 0L }
             isLoaded = true
         }
+    }
+
+    /**
+     * Marks [resourceId] as the most recently video-watched book so the Dashboard Library card
+     * highlights it first and offers a 1-tap direct video player launch button.
+     */
+    fun recordBookVideoWatched(context: Context, resourceId: Long) {
+        if (resourceId <= 0L) return
+        ensureLoaded(context)
+        val appCtx = context.applicationContext
+        _lastWatchedResourceId.value = resourceId
+        prefs(appCtx).edit()
+            .putLong(KEY_LAST_WATCHED_RESOURCE_ID, resourceId)
+            .putLong(KEY_LAST_WATCHED_AT_MILLIS, System.currentTimeMillis())
+            .apply()
     }
 
     /**
@@ -1421,6 +1444,7 @@ object BookCampManager {
         updated[resource.id] = nextBinding
         _bindingsByResourceId.value = updated
         persistBindingsToPrefs(context.applicationContext, updated)
+        recordBookVideoWatched(context, resource.id)
         return nextBinding
     }
 

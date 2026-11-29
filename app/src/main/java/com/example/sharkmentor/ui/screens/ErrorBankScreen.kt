@@ -606,7 +606,10 @@ fun ErrorQuestionCard(
     onSolveClick: () -> Unit = {},
     onTwinClick: () -> Unit = {}
 ) {
-    val isDue = question.dueDateMillis <= System.currentTimeMillis()
+    val isDue = com.example.sharkmentor.core.fsrs.FsrsEngine.isDueNow(question)
+    val stageLabel = remember(question.state, question.stability, question.dueDateMillis) {
+        com.example.sharkmentor.core.fsrs.FsrsEngine.stageLabelFor(question)
+    }
     var showTopicMenu by remember { mutableStateOf(false) }
 
     Card(
@@ -663,16 +666,41 @@ fun ErrorQuestionCard(
                     }
                 }
 
-                // Due badge
+                // Due badge (aligned TopStart)
                 if (isDue) {
                     Box(
                         modifier = Modifier
+                            .align(Alignment.TopStart)
                             .padding(8.dp)
-                            .background(MaterialTheme.colorScheme.error, RoundedCornerShape(4.dp))
-                            .padding(horizontal = 4.dp, vertical = 2.dp)
+                            .background(MaterialTheme.colorScheme.error, RoundedCornerShape(6.dp))
+                            .padding(horizontal = 6.dp, vertical = 2.dp)
                     ) {
-                        Text("Tekrar", color = androidx.compose.ui.graphics.Color.White, style = MaterialTheme.typography.labelSmall)
+                        Text(
+                            "Tekrar",
+                            color = MaterialTheme.colorScheme.onError,
+                            style = MaterialTheme.typography.labelSmall,
+                            fontWeight = FontWeight.Bold
+                        )
                     }
+                }
+
+                // 1-3-7 SRS Stage badge (aligned TopEnd)
+                Box(
+                    modifier = Modifier
+                        .align(Alignment.TopEnd)
+                        .padding(8.dp)
+                        .background(
+                            MaterialTheme.colorScheme.surface.copy(alpha = 0.88f),
+                            RoundedCornerShape(6.dp)
+                        )
+                        .padding(horizontal = 6.dp, vertical = 2.dp)
+                ) {
+                    Text(
+                        text = stageLabel,
+                        color = MaterialTheme.colorScheme.primary,
+                        style = MaterialTheme.typography.labelSmall,
+                        fontWeight = FontWeight.SemiBold
+                    )
                 }
 
                 // AI Topic chip — clickable to reassign topic or edit subject/topic

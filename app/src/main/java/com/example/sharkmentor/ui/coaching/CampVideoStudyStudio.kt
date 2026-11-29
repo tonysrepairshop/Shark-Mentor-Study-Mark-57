@@ -191,6 +191,9 @@ fun CampVideoStudyStudioDialog(
 ) {
     val context = LocalContext.current
     LaunchedEffect(initialEpisode.dayNumber, initialEpisode.videoId, campTitle) {
+        if (resourceId != null && resourceId > 0L) {
+            BookCampManager.recordBookVideoWatched(context, resourceId)
+        }
         CampVideoPlayerBridge.launch(
             context = context,
             request = CampVideoPlayerBridge.LaunchRequest(

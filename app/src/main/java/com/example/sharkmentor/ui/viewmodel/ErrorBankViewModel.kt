@@ -198,16 +198,14 @@ class ErrorBankViewModel(application: Application, savedStateHandle: androidx.li
             
             launch {
                 _refreshTrigger.flatMapLatest { now -> databaseDao.getDueQuestions(now) }
-                    .collect { _dueQuestions.value = it }
-            }
-            
-            launch {
-                _refreshTrigger.flatMapLatest { now -> databaseDao.getDueQuestionsCount(now) }
-                    .collect { _dueQuestionsCount.value = it }
+                    .collect { dueList ->
+                        _dueQuestions.value = dueList
+                        _dueQuestionsCount.value = dueList.size
+                    }
             }
 
             while (true) {
-                delay(60_000) // update every minute
+                delay(30_000) // live 30-second clock tick so 10-min/1-3-7 items surface on time
                 _refreshTrigger.value = System.currentTimeMillis()
                 _aiTrainingFolders.value = runCatching { trainingFolderDao?.getAllFolders().orEmpty() }.getOrDefault(emptyList())
             }
@@ -570,8 +568,7 @@ class ErrorBankViewModel(application: Application, savedStateHandle: androidx.li
         viewModelScope.launch(kotlinx.coroutines.Dispatchers.IO) {
             withContext(Dispatchers.IO) {
                 val updated = FsrsEngine.calculateNextReview(currentQ, rating, System.currentTimeMillis())
-                val newLapses = if (rating == FsrsRating.AGAIN) currentQ.lapses + 1 else updated.lapses
-                val entityToSave = updated.copy(lapses = newLapses, isSynced = false)
+                val entityToSave = updated.copy(isSynced = false)
                 
                 dao?.updateQuestion(entityToSave)
                 com.example.sharkmentor.core.coaching.AiCoachLedgerManager.onErrorQuestionReviewedInBackground(
@@ -669,7 +666,7 @@ class ErrorBankViewModel(application: Application, savedStateHandle: androidx.li
                     val currentQ = currentState?.currentQuestion
                     if (currentQ != null && currentQ.id == questionId) {
                         val updated = FsrsEngine.calculateNextReview(currentQ, FsrsRating.AGAIN, System.currentTimeMillis())
-                        val entityToSave = updated.copy(lapses = currentQ.lapses + 1, isSynced = false)
+                        val entityToSave = updated.copy(isSynced = false)
                         dao?.updateQuestion(entityToSave)
                         com.example.sharkmentor.service.sync.SyncWorker.enqueueImmediateSync(context)
                     }
