@@ -105,7 +105,7 @@ class CoachCodeRepository(private val context: Context) {
                 // 3. Query coaches where coachCode == cleanCode
                 if (targetCoachId.isBlank()) {
                     try {
-                        val cSnap = db.collection("coaches").whereEqualTo("coachCode", cleanCode).get().await()
+                        val cSnap = db.collection("coaches").whereEqualTo("coachCode", cleanCode).limit(1).get().await()
                         val cDoc = cSnap.documents.firstOrNull()
                         if (cDoc != null) {
                             targetCoachId = cDoc.id
@@ -121,7 +121,7 @@ class CoachCodeRepository(private val context: Context) {
                 // 4. Query coaches where branchCode == cleanCode
                 if (targetCoachId.isBlank()) {
                     try {
-                        val cSnap2 = db.collection("coaches").whereEqualTo("branchCode", cleanCode).get().await()
+                        val cSnap2 = db.collection("coaches").whereEqualTo("branchCode", cleanCode).limit(1).get().await()
                         val cDoc2 = cSnap2.documents.firstOrNull()
                         if (cDoc2 != null) {
                             targetCoachId = cDoc2.id
@@ -137,7 +137,7 @@ class CoachCodeRepository(private val context: Context) {
                 // 5. Query users where coachCode == cleanCode
                 if (targetCoachId.isBlank()) {
                     try {
-                        val uSnap = db.collection("users").whereEqualTo("coachCode", cleanCode).get().await()
+                        val uSnap = db.collection("users").whereEqualTo("coachCode", cleanCode).limit(1).get().await()
                         val uDoc = uSnap.documents.firstOrNull()
                         if (uDoc != null) {
                             targetCoachId = uDoc.id
@@ -186,7 +186,7 @@ class CoachCodeRepository(private val context: Context) {
                             targetCoachName = targetInstName
 
                             // Check if institution has coaches
-                            val cSnap = db.collection("coaches").whereEqualTo("institutionCode", targetInstCode).get().await()
+                            val cSnap = db.collection("coaches").whereEqualTo("institutionCode", targetInstCode).limit(1).get().await()
                             val firstCoach = cSnap.documents.firstOrNull()
                             if (firstCoach != null) {
                                 targetCoachId = firstCoach.id

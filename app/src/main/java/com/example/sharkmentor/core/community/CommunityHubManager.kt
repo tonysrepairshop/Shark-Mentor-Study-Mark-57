@@ -317,10 +317,13 @@ object CommunityHubManager {
     private const val TAG = "CommunityHubManager"
     private const val COLLECTION = "community_items"
     private const val STORAGE_BUCKET = "gs://sharkmentor-v5.firebasestorage.app"
-    private const val MAX_PDF_UPLOAD_BYTES = 15L * 1024L * 1024L // 15 MB safety guard
+    internal const val MAX_PDF_UPLOAD_BYTES = 8L * 1024L * 1024L // 8 MB Storage egress guard
+    internal const val CLOUD_REFRESH_COOLDOWN_MS = 10L * 60L * 1000L // 10-minute tab-switch quota guard
+    internal const val FEED_QUERY_LIMIT = 40L
 
     private const val PREFS_NAME = "shark_community_hub_v2"
     private const val KEY_LOCAL_ITEMS_JSON = "cached_community_items_v2"
+    private const val KEY_LAST_CLOUD_REFRESH_MS = "last_cloud_refresh_ms"
     private const val KEY_CREDITED_STARS = "credited_stars_total"
     private const val KEY_CREDITED_DAY = "credited_day_iso"
     private const val KEY_CREDITED_DAY_COUNT = "credited_day_count"
@@ -345,6 +348,9 @@ object CommunityHubManager {
 
     @Volatile
     private var loaded = false
+
+    @Volatile
+    private var lastCloudRefreshAtMs: Long = 0L
 
     fun consumeRewardToast(): String? {
         val msg = _lastRewardToast.value
@@ -447,9 +453,19 @@ object CommunityHubManager {
         }
     }
 
-    suspend fun refreshFromCloud(context: Context) = withContext(Dispatchers.IO) {
+    suspend fun refreshFromCloud(
+        context: Context,
+        force: Boolean = false
+    ) = withContext(Dispatchers.IO) {
         val appCtx = context.applicationContext
         ensureLoaded(appCtx)
+        val sp = appCtx.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
+        val nowMs = System.currentTimeMillis()
+        val lastPull = maxOf(lastCloudRefreshAtMs, sp.getLong(KEY_LAST_CLOUD_REFRESH_MS, 0L))
+        if (!force && _items.value.isNotEmpty() && (nowMs - lastPull) < CLOUD_REFRESH_COOLDOWN_MS) {
+            reconcileCreatorRewardsInternal(appCtx)
+            return@withContext
+        }
         val db = GoogleServicesHelper.getFirebaseFirestore(appCtx)
         val user = GoogleServicesHelper.getCurrentUser(context = appCtx)
         if (db == null || user == null) {
@@ -460,11 +476,10 @@ object CommunityHubManager {
         try {
             val snap = db.collection(COLLECTION)
                 .orderBy("createdAtMillis", Query.Direction.DESCENDING)
-                .limit(80)
+                .limit(FEED_QUERY_LIMIT)
                 .get()
                 .await()
 
-            val sp = appCtx.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
             val hiddenIds = sp.getStringSet(KEY_HIDDEN_IDS, emptySet()).orEmpty()
 
             val remoteItems = snap.documents.mapNotNull { doc ->
@@ -515,6 +530,9 @@ object CommunityHubManager {
 
             _items.value = cleaned
             persistCache(appCtx, cleaned)
+            val refreshedAt = System.currentTimeMillis()
+            lastCloudRefreshAtMs = refreshedAt
+            sp.edit().putLong(KEY_LAST_CLOUD_REFRESH_MS, refreshedAt).apply()
             reconcileCreatorRewardsInternal(appCtx)
         } catch (e: Throwable) {
             Log.w(TAG, "Community cloud refresh failed (using cached items): ${e.message}")
@@ -658,7 +676,7 @@ object CommunityHubManager {
             return@withContext Result.failure(IllegalArgumentException("PDF dosyası cihazda bulunamadı."))
         }
         if (file.length() > MAX_PDF_UPLOAD_BYTES) {
-            return@withContext Result.failure(IllegalArgumentException("PDF boyutu en fazla 15 MB olabilir."))
+            return@withContext Result.failure(IllegalArgumentException("PDF boyutu en fazla 8 MB olabilir."))
         }
 
         val title = pdfDoc.title.trim().ifBlank { pdfDoc.displayName }.ifBlank { "PDF Kaynak" }.take(80)
@@ -997,18 +1015,21 @@ object CommunityHubManager {
                 }
                 val pdfsDir = File(appCtx.filesDir, PdfBitmapConverter.PRIVATE_PDFS_DIR).apply { if (!exists()) mkdirs() }
                 val destFile = File(pdfsDir, "${CommunityOriginalityGuard.FORK_PDF_PREFIX}${item.id}.pdf")
-                try {
-                    val req = Request.Builder().url(url).build()
-                    httpClient.newCall(req).execute().use { resp ->
-                        if (!resp.isSuccessful) {
-                            return@withContext Result.failure(IllegalStateException("PDF indirilemedi (HTTP ${resp.code})"))
+                val alreadyDownloadedLocally = destFile.exists() && destFile.length() > 1024L
+                if (!alreadyDownloadedLocally) {
+                    try {
+                        val req = Request.Builder().url(url).build()
+                        httpClient.newCall(req).execute().use { resp ->
+                            if (!resp.isSuccessful) {
+                                return@withContext Result.failure(IllegalStateException("PDF indirilemedi (HTTP ${resp.code})"))
+                            }
+                            val body = resp.body ?: return@withContext Result.failure(IllegalStateException("PDF verisi boş"))
+                            destFile.outputStream().use { out -> body.byteStream().copyTo(out) }
                         }
-                        val body = resp.body ?: return@withContext Result.failure(IllegalStateException("PDF verisi boş"))
-                        destFile.outputStream().use { out -> body.byteStream().copyTo(out) }
+                    } catch (e: Throwable) {
+                        Log.e(TAG, "Failed downloading community PDF: ${e.message}", e)
+                        return@withContext Result.failure(IllegalStateException("PDF indirilemedi: ${e.localizedMessage ?: "bağlantı hatası"}"))
                     }
-                } catch (e: Throwable) {
-                    Log.e(TAG, "Failed downloading community PDF: ${e.message}", e)
-                    return@withContext Result.failure(IllegalStateException("PDF indirilemedi: ${e.localizedMessage ?: "bağlantı hatası"}"))
                 }
                 val pageCount = PdfBitmapConverter.readPageCountSafely(destFile)
                 val cleanTitle = "${item.title} ${CommunityOriginalityGuard.FORK_TITLE_TAG}"

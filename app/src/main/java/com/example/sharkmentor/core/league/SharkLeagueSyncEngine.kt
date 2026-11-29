@@ -73,6 +73,8 @@ object SharkLeagueSyncEngine {
     private const val PUSH_DEBOUNCE_MS = 10_000L
     private const val FIRESTORE_OP_TIMEOUT_MS = 10_000L
     private const val MIN_DAILY_STREAK_SECONDS = 600L // 10 minutes cumulative in a calendar day
+    internal const val PAUSE_PUSH_MIN_DELTA_SECONDS = 300L // 5 min delta before pushing on pause
+    private const val REMOTE_PEEK_CACHE_TTL_MS = 30L * 60L * 1000L // 30 minutes
 
     private val syncScope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
     private val pushMutex = Mutex()
@@ -80,6 +82,24 @@ object SharkLeagueSyncEngine {
     /** Monotonic mutation timestamp incremented whenever local focus Room rows change. */
     private val lastMutationMillisAtomic = AtomicLong(0L)
     private val lastPushCompletedAtAtomic = AtomicLong(0L)
+    private val lastPushedWeeklySecondsAtomic = AtomicLong(-1L)
+
+    private data class RemoteLeaguePeekCache(
+        val uid: String,
+        val weekKey: String,
+        val fetchedAtMs: Long,
+        val weeklyFocusSeconds: Long,
+        val streakDays: Int,
+        val bonusSeconds: Long,
+        val mentorPoints: Int,
+        val assignedTier: SharkTier?,
+        val relegationWeekKey: String?,
+        val lastWeekOutcome: String?,
+        val displayName: String?
+    )
+
+    @Volatile
+    private var remotePeekCache: RemoteLeaguePeekCache? = null
 
     val lastLocalMutationMillis: Long
         get() = lastMutationMillisAtomic.get()
@@ -167,7 +187,8 @@ object SharkLeagueSyncEngine {
         context: Context,
         isStudyingNow: Boolean = false,
         activeSubject: String? = null,
-        force: Boolean = false
+        force: Boolean = false,
+        minDeltaSeconds: Long = 0L
     ) {
         val appCtx = context.applicationContext
         syncScope.launch {
@@ -175,7 +196,8 @@ object SharkLeagueSyncEngine {
                 context = appCtx,
                 isStudyingNow = isStudyingNow,
                 activeSubject = activeSubject,
-                force = force
+                force = force,
+                minDeltaSeconds = minDeltaSeconds
             )
         }
     }
@@ -191,7 +213,8 @@ object SharkLeagueSyncEngine {
         context: Context,
         isStudyingNow: Boolean = false,
         activeSubject: String? = null,
-        force: Boolean = false
+        force: Boolean = false,
+        minDeltaSeconds: Long = 0L
     ): Boolean = withContext(Dispatchers.IO) {
         val appCtx = context.applicationContext
         val nowMs = System.currentTimeMillis()
@@ -220,47 +243,55 @@ object SharkLeagueSyncEngine {
             )
             val localTotalWeeklySecs = localStats.weeklyFocusSeconds + liveExtraSecs
 
-            // Quick non-fatal peek at existing weeklyLeague doc so multi-device study never regresses
-            // within the same ISO week AND we preserve any weekly bell-curve settlement assignment.
-            val existingLeagueSnap = runCatching {
-                withTimeoutOrNull(5_000L) {
-                    database.collection("institutions").document(GLOBAL_LEAGUE_BUCKET)
-                        .collection("weeklyLeague").document(uid)
-                        .get()
-                        .await()
-                }
-            }.getOrNull()
-
-            val existingWeekKey = existingLeagueSnap?.getString("weeklyBonusWeekKey")
-            val remoteSameWeekSecs = if (existingWeekKey == currentWeekKey) {
-                (existingLeagueSnap?.getLong("weeklyFocusSeconds") ?: 0L).coerceAtLeast(0L)
-            } else {
-                0L
+            val prevPushedSecs = lastPushedWeeklySecondsAtomic.get()
+            if (minDeltaSeconds > 0L && prevPushedSecs >= 0L && (localTotalWeeklySecs - prevPushedSecs) < minDeltaSeconds) {
+                return@withLock true
             }
-            val authoritativeWeeklySecs = maxOf(localTotalWeeklySecs, remoteSameWeekSecs)
-            val remoteStreak = (existingLeagueSnap?.getLong("streakDays")?.toInt() ?: 0).coerceAtLeast(0)
-            val authoritativeStreak = maxOf(localStats.streakDays, remoteStreak)
+
+            // Quota guard: reuse in-memory 30-min remote peek cache instead of burning 1 read per push
+            val cachedPeek = remotePeekCache?.takeIf {
+                it.uid == uid && it.weekKey == currentWeekKey && (nowMs - it.fetchedAtMs) < REMOTE_PEEK_CACHE_TTL_MS
+            }
+            val resolvedPeek = cachedPeek ?: run {
+                val snap = runCatching {
+                    withTimeoutOrNull(5_000L) {
+                        database.collection("institutions").document(GLOBAL_LEAGUE_BUCKET)
+                            .collection("weeklyLeague").document(uid)
+                            .get()
+                            .await()
+                    }
+                }.getOrNull()
+                val sameWeek = snap?.getString("weeklyBonusWeekKey") == currentWeekKey
+                RemoteLeaguePeekCache(
+                    uid = uid,
+                    weekKey = currentWeekKey,
+                    fetchedAtMs = System.currentTimeMillis(),
+                    weeklyFocusSeconds = if (sameWeek) (snap?.getLong("weeklyFocusSeconds") ?: 0L).coerceAtLeast(0L) else 0L,
+                    streakDays = (snap?.getLong("streakDays")?.toInt() ?: 0).coerceAtLeast(0),
+                    bonusSeconds = SharkBadgeCatalog.parseWeeklyBonusForWeek(snap?.get("weeklyBonusByWeek"), currentWeekKey).coerceAtLeast(0L),
+                    mentorPoints = (snap?.getLong("mentorPoints")?.toInt() ?: 0).coerceAtLeast(0),
+                    assignedTier = SharkLeagueRules.parseTierOrNull(snap?.getString("assignedLeagueTier")),
+                    relegationWeekKey = snap?.getString("relegationWeekKey")?.takeIf { it.isNotBlank() },
+                    lastWeekOutcome = snap?.getString("lastWeekOutcome")?.takeIf { it.isNotBlank() },
+                    displayName = snap?.getString("displayName")?.takeIf { it.isNotBlank() }
+                ).also { remotePeekCache = it }
+            }
+
+            val authoritativeWeeklySecs = maxOf(localTotalWeeklySecs, resolvedPeek.weeklyFocusSeconds)
+            val authoritativeStreak = maxOf(localStats.streakDays, resolvedPeek.streakDays)
 
             val localBonusSecs = SharkBadgeCatalog.getWeeklyBonusSeconds(appCtx, currentWeekKey).coerceAtLeast(0L)
-            val remoteBonusSecs = SharkBadgeCatalog.parseWeeklyBonusForWeek(
-                existingLeagueSnap?.get("weeklyBonusByWeek"),
-                currentWeekKey
-            ).coerceAtLeast(0L)
-            val mergedBonusSecs = maxOf(localBonusSecs, remoteBonusSecs)
+            val mergedBonusSecs = maxOf(localBonusSecs, resolvedPeek.bonusSeconds)
             val cappedBonusSecs = minOf(mergedBonusSecs, MAX_WEEKLY_BONUS_SECONDS)
             val effectiveSeconds = authoritativeWeeklySecs + cappedBonusSecs
             val dailyAverageMinutes = ((authoritativeWeeklySecs / 60L) / 7L).toInt()
 
             val settledPrefs = appCtx.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
-            val assignedTier = SharkLeagueRules.parseTierOrNull(
-                existingLeagueSnap?.getString("assignedLeagueTier")
-                    ?: settledPrefs.getString(KEY_LAST_SETTLED_TIER, null)
-            )
-            val relegationWeekKey = existingLeagueSnap?.getString("relegationWeekKey")
-                ?.takeIf { it.isNotBlank() }
+            val assignedTier = resolvedPeek.assignedTier
+                ?: SharkLeagueRules.parseTierOrNull(settledPrefs.getString(KEY_LAST_SETTLED_TIER, null))
+            val relegationWeekKey = resolvedPeek.relegationWeekKey
                 ?: settledPrefs.getString(KEY_LAST_SETTLED_WEEK, null)
-            val lastWeekOutcome = existingLeagueSnap?.getString("lastWeekOutcome")
-                ?.takeIf { it.isNotBlank() }
+            val lastWeekOutcome = resolvedPeek.lastWeekOutcome
                 ?: settledPrefs.getString(KEY_LAST_SETTLED_OUTCOME, null)
 
             val resolvedTier = SharkLeagueRules.resolveEffectiveTier(
@@ -273,7 +304,7 @@ object SharkLeagueSyncEngine {
 
             val displayName = SyncWorker.sanitizeTurkishText(
                 userPrefs.studentName?.takeIf { it.isNotBlank() }
-                    ?: existingLeagueSnap?.getString("displayName")?.takeIf { it.isNotBlank() }
+                    ?: resolvedPeek.displayName
                     ?: GoogleServicesHelper.getCurrentUser(context = appCtx)?.displayName
                     ?: "Öğrenci"
             ).ifBlank { "Öğrenci" }
@@ -284,7 +315,7 @@ object SharkLeagueSyncEngine {
                 ?: ""
             val mentorPoints = maxOf(
                 SharkBadgeCatalog.getMentorPoints(appCtx),
-                existingLeagueSnap?.getLong("mentorPoints")?.toInt() ?: 0
+                resolvedPeek.mentorPoints
             )
             val showcaseBadges = SharkBadgeCatalog.getShowcaseBadgeIds(appCtx)
             val badgeProgress = SharkBadgeCatalog.getBadgeProgressCounts(appCtx)
@@ -381,6 +412,15 @@ object SharkLeagueSyncEngine {
 
             if (globalSuccess) {
                 lastPushCompletedAtAtomic.set(System.currentTimeMillis())
+                lastPushedWeeklySecondsAtomic.set(authoritativeWeeklySecs)
+                remotePeekCache = resolvedPeek.copy(
+                    fetchedAtMs = System.currentTimeMillis(),
+                    weeklyFocusSeconds = authoritativeWeeklySecs,
+                    streakDays = authoritativeStreak,
+                    bonusSeconds = mergedBonusSecs,
+                    mentorPoints = mentorPoints,
+                    displayName = displayName
+                )
                 Log.i(
                     TAG,
                     "Synced Shark League snapshot: uid=$uid, weeklySec=$authoritativeWeeklySecs, streak=$authoritativeStreak, tier=${resolvedTier.name}"

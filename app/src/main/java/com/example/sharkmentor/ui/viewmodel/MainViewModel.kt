@@ -115,6 +115,14 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
                     val hasInstitution = !coachId.isNullOrBlank() || !instId.isNullOrBlank() || userMode == "campus"
                     _uiState.value = _uiState.value.copy(isCampus = hasInstitution)
 
+                    val remoteGroupCodes = (snapshot.get("joinedGroupCodes") as? List<*>)
+                        ?.mapNotNull { it?.toString()?.trim()?.uppercase() }
+                        ?.filter { it.isNotBlank() }
+                        ?.toSet()
+                        .orEmpty()
+                    com.example.sharkmentor.core.notification.SocialNotificationMonitor
+                        .onJoinedGroupsUpdated(appContext, uid, remoteGroupCodes)
+
                     val nameInDb = listOf("name", "displayName", "fullName")
                         .firstNotNullOfOrNull { field ->
                             snapshot.getString(field)?.trim()?.takeIf { it.length >= 2 }

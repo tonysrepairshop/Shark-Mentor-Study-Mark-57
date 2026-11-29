@@ -622,7 +622,14 @@ object CoachingEngine {
         val uid = GoogleServicesHelper.getCurrentUser(context = context)?.uid ?: return
         val db = GoogleServicesHelper.getFirebaseFirestore(context) ?: return
         val cleanLeagueSubject = formatCleanLeagueSubject(presence.activeSubject).ifBlank { "Odak" }
-        val presenceKey = "${presence.isStudying}|${if (presence.isStudying) cleanLeagueSubject else ""}"
+        val presenceKey = "${uid}|${presence.isStudying}|${if (presence.isStudying) cleanLeagueSubject else ""}"
+        if (lastPushedPresenceKey == presenceKey) {
+            if (_livePresence.value.pendingCloudFlush) {
+                _livePresence.value = _livePresence.value.copy(pendingCloudFlush = false)
+                prefs(context).edit().putBoolean(KEY_PRESENCE_NEEDS_FLUSH, false).apply()
+            }
+            return
+        }
 
         val studentData: Map<String, Any> = if (presence.isStudying) {
             mapOf(
@@ -640,14 +647,19 @@ object CoachingEngine {
             )
         }
 
-        // Single canonical presence write on students/{uid} (removed dead global_league mirror)
+        // Single canonical presence write on students/{uid} (deduped via lastPushedPresenceKey)
+        lastPushedPresenceKey = presenceKey
         db.collection("students").document(uid)
             .set(studentData, SetOptions.merge())
             .addOnSuccessListener {
-                lastPushedPresenceKey = presenceKey
                 if (_livePresence.value.pendingCloudFlush) {
                     _livePresence.value = _livePresence.value.copy(pendingCloudFlush = false)
                     prefs(context).edit().putBoolean(KEY_PRESENCE_NEEDS_FLUSH, false).apply()
+                }
+            }
+            .addOnFailureListener {
+                if (lastPushedPresenceKey == presenceKey) {
+                    lastPushedPresenceKey = ""
                 }
             }
     }

@@ -849,7 +849,7 @@ fun CommunityDiscoverView(
                         }
                         Row(horizontalArrangement = Arrangement.spacedBy(4.dp), verticalAlignment = Alignment.CenterVertically) {
                             IconButton(
-                                onClick = { scope.launch { CommunityHubManager.refreshFromCloud(context) } },
+                                onClick = { scope.launch { CommunityHubManager.refreshFromCloud(context, force = true) } },
                                 modifier = Modifier.size(32.dp)
                             ) {
                                 if (isLoading) {

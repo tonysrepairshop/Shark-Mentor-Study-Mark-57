@@ -12,6 +12,7 @@ import com.google.gson.Gson
 import com.google.gson.reflect.TypeToken
 import java.security.MessageDigest
 import java.util.Locale
+import java.util.concurrent.ConcurrentHashMap
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
@@ -92,10 +93,14 @@ object BookCoachingRoleManager {
     private const val PREFS_PREFIX = "shark_mark67_book_roles_"
     private const val KEY_ASSIGNMENTS_JSON = "assignments_json"
     private const val KEY_UPDATED_AT = "updated_at_millis"
+    const val CLOUD_PULL_COOLDOWN_MS = 15L * 60L * 1000L
 
     private val TR_LOCALE = Locale("tr")
     private val gson = Gson()
     private val bgScope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
+
+    private val lastPushedHashByUid = ConcurrentHashMap<String, String>()
+    private val lastPullAtByUid = ConcurrentHashMap<String, Long>()
 
     @Volatile
     private var loadedUidKey: String? = null
@@ -108,6 +113,11 @@ object BookCoachingRoleManager {
         if (clean.isBlank() || clean == "student_default") return "guest_local"
         val digest = MessageDigest.getInstance("SHA-256").digest(clean.toByteArray(Charsets.UTF_8))
         return digest.take(10).joinToString("") { "%02x".format(it) }
+    }
+
+    private fun sha256Short(payload: String): String {
+        val digest = MessageDigest.getInstance("SHA-256").digest(payload.toByteArray(Charsets.UTF_8))
+        return digest.take(16).joinToString("") { "%02x".format(it) }
     }
 
     private fun currentUid(context: Context): String? {
@@ -133,6 +143,8 @@ object BookCoachingRoleManager {
         synchronized(this) {
             loadedUidKey = null
             _assignmentsByResourceId.value = emptyMap()
+            lastPushedHashByUid.clear()
+            lastPullAtByUid.clear()
         }
     }
 
@@ -230,10 +242,19 @@ object BookCoachingRoleManager {
         ensureLoaded(context)
         val current = _assignmentsByResourceId.value
         val uidKey = uidKeyFor(uid)
-        val localUpdated = prefs(context, uidKey).getLong(KEY_UPDATED_AT, System.currentTimeMillis())
+        val storedUpdated = prefs(context, uidKey).getLong(KEY_UPDATED_AT, 0L)
+        if (current.isEmpty() && storedUpdated == 0L && lastPushedHashByUid[uid] == null) {
+            return@withContext false
+        }
+        val json = serializeAssignmentsJson(current)
+        val payloadHash = sha256Short(json)
+        if (lastPushedHashByUid[uid] == payloadHash) {
+            return@withContext true
+        }
+        val localUpdated = if (storedUpdated > 0L) storedUpdated else System.currentTimeMillis()
         return@withContext runCatching {
             val payload = hashMapOf<String, Any>(
-                "assignmentsJson" to serializeAssignmentsJson(current),
+                "assignmentsJson" to json,
                 "updatedAtMillis" to localUpdated,
                 "updatedAt" to FieldValue.serverTimestamp()
             )
@@ -241,6 +262,7 @@ object BookCoachingRoleManager {
                 .collection("book_roles").document("assignments")
                 .set(payload, SetOptions.merge())
                 .await()
+            lastPushedHashByUid[uid] = payloadHash
             true
         }.getOrElse { e ->
             Log.w(TAG, "pushToCloudIfSignedIn failed: ${e.message}")
@@ -248,11 +270,20 @@ object BookCoachingRoleManager {
         }
     }
 
-    suspend fun pullFromCloudIfNewer(context: Context): Boolean = withContext(Dispatchers.IO) {
+    suspend fun pullFromCloudIfNewer(
+        context: Context,
+        force: Boolean = false
+    ): Boolean = withContext(Dispatchers.IO) {
         val uid = currentUid(context)
         if (uid.isNullOrBlank() || uid == "student_default") return@withContext false
         val firestore = GoogleServicesHelper.getFirebaseFirestore(context) ?: return@withContext false
         ensureLoaded(context)
+        val now = System.currentTimeMillis()
+        val lastPull = lastPullAtByUid[uid] ?: 0L
+        if (!force && (now - lastPull) < CLOUD_PULL_COOLDOWN_MS) {
+            return@withContext false
+        }
+        lastPullAtByUid[uid] = now
         val uidKey = uidKeyFor(uid)
         val localUpdated = prefs(context, uidKey).getLong(KEY_UPDATED_AT, 0L)
         return@withContext runCatching {
@@ -267,8 +298,10 @@ object BookCoachingRoleManager {
             val remoteMap = parseAssignmentsJson(remoteJson)
             if (remoteUpdated > localUpdated || (_assignmentsByResourceId.value.isEmpty() && remoteMap.isNotEmpty())) {
                 persistLocal(context, remoteMap, remoteUpdated.coerceAtLeast(System.currentTimeMillis()))
+                lastPushedHashByUid[uid] = sha256Short(serializeAssignmentsJson(remoteMap))
                 true
             } else {
+                lastPushedHashByUid[uid] = sha256Short(serializeAssignmentsJson(_assignmentsByResourceId.value))
                 false
             }
         }.getOrElse { e ->

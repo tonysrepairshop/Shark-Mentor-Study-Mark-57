@@ -780,7 +780,8 @@ object FocusSessionRecorder {
                                 context = appContext,
                                 isStudyingNow = false,
                                 activeSubject = subjectName,
-                                force = true
+                                force = false,
+                                minDeltaSeconds = com.example.sharkmentor.core.league.SharkLeagueSyncEngine.PAUSE_PUSH_MIN_DELTA_SECONDS
                             )
                         } else {
                             SyncWorker.enqueueImmediateSync(appContext)

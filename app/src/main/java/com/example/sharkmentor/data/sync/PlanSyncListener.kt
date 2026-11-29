@@ -5,45 +5,52 @@ import com.example.sharkmentor.core.util.GoogleServicesHelper
 import com.example.sharkmentor.data.local.dao.PlanDao
 import com.example.sharkmentor.data.local.entity.PlanEntity
 import com.example.sharkmentor.data.local.entity.PlanFolderEntity
-import com.google.firebase.firestore.ListenerRegistration
+import com.google.firebase.firestore.FirebaseFirestoreException
+import java.util.concurrent.ConcurrentHashMap
+import java.util.concurrent.atomic.AtomicBoolean
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.channels.BufferOverflow
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.SharedFlow
 import kotlinx.coroutines.flow.asSharedFlow
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.tasks.await
 
 /**
- * Attaches real-time Firestore listeners to:
- *   - `users/{uid}/plan_folders`  -> upserts into Room via [PlanDao.insertFolder]
- *   - `users/{uid}/plans`         -> upserts into Room via [PlanDao.insertTasks]
+ * Mark 86 Quota-Safe Plan Synchronizer:
+ * Replaces two always-open real-time snapshot listeners (`plan_folders` + `plans`, up to 190 docs)
+ * with a bounded one-shot `.get()` pull protected by a 15-minute per-UID cooldown
+ * (automatically bypassed when local Room has 0 folders or when `force = true`).
  *
- * When a new folder arrives, emits its ID via [onNewFolderArrived].
- * The ViewModel observes this to auto-select the folder when none is selected.
- *
- * Usage (in PlanViewModel.init):
- *   planSyncListener.start()
- *   viewModelScope.launch {
- *       planSyncListener.onNewFolderArrived.collect { folderId ->
- *           if (_uiState.value.selectedFolder == null) selectFolderById(folderId)
- *       }
- *   }
- * Call stop() in ViewModel.onCleared().
+ * Public contract (`start()`, `stop()`, `onNewFolderArrived`) is 100% preserved for [PlanViewModel].
  */
 class PlanSyncListener(
     private val planDao: PlanDao,
     private val pendingDeletionDao: com.example.sharkmentor.data.local.dao.PendingDeletionDao? = null
 ) {
+    companion object {
+        const val PULL_COOLDOWN_MS = 15L * 60L * 1000L
+        const val FOLDERS_QUERY_LIMIT = 40L
+        const val TASKS_QUERY_LIMIT = 150L
+
+        private val lastPullAtByUid = ConcurrentHashMap<String, Long>()
+
+        fun clearCooldownForLogout() {
+            lastPullAtByUid.clear()
+        }
+    }
+
     private val TAG = "PlanSyncListener"
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
 
-    private var folderRegistration: ListenerRegistration? = null
-    private var taskRegistration: ListenerRegistration? = null
+    private val pullInFlight = AtomicBoolean(false)
+    private var pullJob: Job? = null
 
     /**
-     * Emits the folder ID every time a new folder document arrives from Firestore.
+     * Emits the folder ID every time a folder document arrives from Firestore.
      * Collectors can auto-select the folder when the UI has nothing selected.
      */
     private val _onNewFolderArrived = MutableSharedFlow<String>(
@@ -55,162 +62,177 @@ class PlanSyncListener(
 
     // -------------------------------------------------------------------------
 
-    fun start() {
+    fun start(force: Boolean = false) {
         if (com.google.firebase.auth.FirebaseAuth.getInstance().currentUser == null) {
-            Log.w(TAG, "FirebaseAuth currentUser is null - skipping plan sync listener (offline mode).")
+            Log.w(TAG, "FirebaseAuth currentUser is null - skipping plan sync pull (offline mode).")
             return
         }
         val uid = GoogleServicesHelper.getCurrentUser()?.uid
         if (uid.isNullOrBlank()) {
-            Log.w(TAG, "User not logged in - skipping plan sync listener.")
+            Log.w(TAG, "User not logged in - skipping plan sync pull.")
             return
         }
 
         val firestore = GoogleServicesHelper.getFirebaseFirestore()
         if (firestore == null) {
-            Log.w(TAG, "Firestore unavailable - skipping plan sync listener.")
+            Log.w(TAG, "Firestore unavailable - skipping plan sync pull.")
             return
         }
 
-        // Folder listener
-        folderRegistration = firestore
-            .collection("users")
-            .document(uid)
-            .collection("plan_folders")
-            .limit(40)
-            .addSnapshotListener { snapshot, error ->
-                if (error != null) {
-                    if (error.code == com.google.firebase.firestore.FirebaseFirestoreException.Code.PERMISSION_DENIED) {
-                        folderRegistration?.remove()
-                        folderRegistration = null
-                        return@addSnapshotListener
-                    }
-                    Log.w(TAG, "plan_folders listener error (fallback to Room): ${error.message}")
-                    return@addSnapshotListener
-                }
-                if (snapshot == null || snapshot.isEmpty) return@addSnapshotListener
+        if (!pullInFlight.compareAndSet(false, true)) {
+            Log.d(TAG, "Plan sync pull already in flight for uid=$uid; skipping duplicate call.")
+            return
+        }
 
-                val folders = snapshot.documents.mapNotNull { doc ->
-                    try {
-                        PlanFolderEntity(
-                            id = doc.id,
-                            title = doc.getString("title") ?: "Koç Çalışma Programı",
-                            createdAt = doc.getLong("createdAt") ?: System.currentTimeMillis(),
-                            endTimestamp = doc.getLong("endTimestamp")
-                                ?: (System.currentTimeMillis() + 7L * 24 * 60 * 60 * 1000),
-                            isArchived = doc.getBoolean("isArchived") ?: false,
-                            source = doc.getString("source") ?: "COACH_ASSIGNED"
-                        )
-                    } catch (e: Exception) {
-                        Log.e(TAG, "Failed to parse folder ${doc.id}: ${e.message}")
-                        null
-                    }
+        pullJob?.cancel()
+        pullJob = scope.launch {
+            try {
+                val hasLocalFolders = runCatching {
+                    planDao.getAllFoldersSync().isNotEmpty()
+                }.getOrDefault(false)
+                val now = System.currentTimeMillis()
+                val lastPull = lastPullAtByUid[uid] ?: 0L
+                if (!force && hasLocalFolders && (now - lastPull) < PULL_COOLDOWN_MS) {
+                    Log.d(
+                        TAG,
+                        "Plan sync cooldown active (${(now - lastPull) / 1000}s / ${PULL_COOLDOWN_MS / 1000}s); 0 Firestore reads."
+                    )
+                    return@launch
                 }
 
-                scope.launch {
-                    try {
-                        val tombstones = runCatching {
-                            pendingDeletionDao?.getAllPendingDeletions()?.map { it.entityId }?.toSet().orEmpty()
-                        }.getOrDefault(emptySet())
-                        val safeFolders = folders.filterNot { it.id in tombstones }
-                        safeFolders.forEach { folder ->
-                            planDao.insertFolder(folder)
-                            _onNewFolderArrived.tryEmit(folder.id)
-                        }
-                        Log.d(TAG, "Upserted ${safeFolders.size} plan folders into Room (skipped ${folders.size - safeFolders.size} tombstoned).")
-                    } catch (e: Exception) {
-                        Log.e(TAG, "Room folder upsert failed: ${e.message}", e)
+                lastPullAtByUid[uid] = now
+
+                val tombstones = runCatching {
+                    pendingDeletionDao?.getAllPendingDeletions()?.map { it.entityId }?.toSet().orEmpty()
+                }.getOrDefault(emptySet())
+
+                // 1. Bounded one-shot fetch for plan_folders
+                val folderSnap = try {
+                    firestore.collection("users")
+                        .document(uid)
+                        .collection("plan_folders")
+                        .limit(FOLDERS_QUERY_LIMIT)
+                        .get()
+                        .await()
+                } catch (e: FirebaseFirestoreException) {
+                    if (e.code == FirebaseFirestoreException.Code.PERMISSION_DENIED) {
+                        Log.w(TAG, "plan_folders permission denied; skipping pull.")
+                        return@launch
                     }
+                    Log.w(TAG, "plan_folders pull failed (fallback to Room): ${e.message}")
+                    null
+                } catch (e: Exception) {
+                    Log.w(TAG, "plan_folders pull failed (fallback to Room): ${e.message}")
+                    null
                 }
-            }
 
-        // Task listener
-        taskRegistration = firestore
-            .collection("users")
-            .document(uid)
-            .collection("plans")
-            .limit(150)
-            .addSnapshotListener { snapshot, error ->
-                if (error != null) {
-                    if (error.code == com.google.firebase.firestore.FirebaseFirestoreException.Code.PERMISSION_DENIED) {
-                        taskRegistration?.remove()
-                        taskRegistration = null
-                        return@addSnapshotListener
-                    }
-                    Log.w(TAG, "plans listener error (fallback to Room): ${error.message}")
-                    return@addSnapshotListener
-                }
-                if (snapshot == null || snapshot.isEmpty) return@addSnapshotListener
-
-                val tasks = mutableListOf<PlanEntity>()
-                var droppedOrphanCount = 0
-
-                snapshot.documents.forEach { doc ->
-                    try {
-                        val rawFolderId = doc.getString("folderId") ?: ""
-
-                        // GUARD: Never insert a task with a blank folderId.
-                        // A blank folderId means the Coach/AI wrote tasks without creating
-                        // the parent folder first — inserting would create an orphan that
-                        // can never be displayed, selected, or deleted cleanly.
-                        if (rawFolderId.isBlank() || rawFolderId == "default_folder") {
-                            droppedOrphanCount++
-                            Log.w(TAG, "Dropped orphan task ${doc.id}: folderId='$rawFolderId'")
-                            return@forEach
-                        }
-
-                        tasks.add(
-                            PlanEntity(
-                                id             = doc.id,
-                                folderId       = rawFolderId,
-                                title          = doc.getString("title")
-                                    ?: doc.getString("topic") ?: "Görev",
-                                subject        = doc.getString("subject") ?: "Ders",
-                                topic          = doc.getString("topic") ?: "",
-                                dayOfWeek      = (doc.getLong("dayOfWeek") ?: 1L).toInt().coerceIn(1, 7),
-                                scheduledTime  = (doc.getString("scheduledTime")
-                                    ?: doc.getString("timeSlot")).orEmpty().ifBlank { "Esnek • 90 dk" },
-                                targetQuestions = (doc.getLong("targetQuestions") ?: 30L)
-                                    .toInt().let { if (it > 0) it else 30 },
-                                isCompleted    = doc.getBoolean("isCompleted")
-                                    ?: doc.getBoolean("completed") ?: false,
-                                orderIndex     = (doc.getLong("orderIndex") ?: 0L).toInt(),
-                                createdAt      = doc.getLong("createdAt") ?: System.currentTimeMillis()
+                if (folderSnap != null && !folderSnap.isEmpty) {
+                    val folders = folderSnap.documents.mapNotNull { doc ->
+                        try {
+                            PlanFolderEntity(
+                                id = doc.id,
+                                title = doc.getString("title") ?: "Koç Çalışma Programı",
+                                createdAt = doc.getLong("createdAt") ?: System.currentTimeMillis(),
+                                endTimestamp = doc.getLong("endTimestamp")
+                                    ?: (System.currentTimeMillis() + 7L * 24 * 60 * 60 * 1000),
+                                isArchived = doc.getBoolean("isArchived") ?: false,
+                                source = doc.getString("source") ?: "COACH_ASSIGNED"
                             )
-                        )
-                    } catch (e: Exception) {
-                        Log.e(TAG, "Failed to parse task ${doc.id}: ${e.message}")
-                    }
-                }
-
-                if (droppedOrphanCount > 0) {
-                    Log.w(TAG, "Dropped $droppedOrphanCount orphan task(s) with blank/default folderId.")
-                }
-
-                scope.launch {
-                    try {
-                        val tombstones = runCatching {
-                            pendingDeletionDao?.getAllPendingDeletions()?.map { it.entityId }?.toSet().orEmpty()
-                        }.getOrDefault(emptySet())
-                        val safeTasks = tasks.filterNot { it.id in tombstones || it.folderId in tombstones }
-                        if (safeTasks.isNotEmpty()) {
-                            planDao.insertTasks(safeTasks)
-                            Log.d(TAG, "Upserted ${safeTasks.size} plan tasks into Room (skipped ${tasks.size - safeTasks.size} tombstoned).")
+                        } catch (e: Exception) {
+                            Log.e(TAG, "Failed to parse folder ${doc.id}: ${e.message}")
+                            null
                         }
-                    } catch (e: Exception) {
-                        Log.e(TAG, "Room task upsert failed: ${e.message}", e)
+                    }
+
+                    val safeFolders = folders.filterNot { it.id in tombstones }
+                    safeFolders.forEach { folder ->
+                        planDao.insertFolder(folder)
+                        _onNewFolderArrived.tryEmit(folder.id)
+                    }
+                    Log.d(TAG, "Pulled ${safeFolders.size} plan folders into Room (skipped ${folders.size - safeFolders.size} tombstoned).")
+                }
+
+                // 2. Bounded one-shot fetch for plans
+                val taskSnap = try {
+                    firestore.collection("users")
+                        .document(uid)
+                        .collection("plans")
+                        .limit(TASKS_QUERY_LIMIT)
+                        .get()
+                        .await()
+                } catch (e: FirebaseFirestoreException) {
+                    if (e.code == FirebaseFirestoreException.Code.PERMISSION_DENIED) {
+                        Log.w(TAG, "plans permission denied; skipping pull.")
+                        return@launch
+                    }
+                    Log.w(TAG, "plans pull failed (fallback to Room): ${e.message}")
+                    null
+                } catch (e: Exception) {
+                    Log.w(TAG, "plans pull failed (fallback to Room): ${e.message}")
+                    null
+                }
+
+                if (taskSnap != null && !taskSnap.isEmpty) {
+                    val tasks = mutableListOf<PlanEntity>()
+                    var droppedOrphanCount = 0
+
+                    taskSnap.documents.forEach { doc ->
+                        try {
+                            val rawFolderId = doc.getString("folderId") ?: ""
+
+                            // GUARD: Never insert a task with a blank folderId.
+                            if (rawFolderId.isBlank() || rawFolderId == "default_folder") {
+                                droppedOrphanCount++
+                                Log.w(TAG, "Dropped orphan task ${doc.id}: folderId='$rawFolderId'")
+                                return@forEach
+                            }
+
+                            tasks.add(
+                                PlanEntity(
+                                    id = doc.id,
+                                    folderId = rawFolderId,
+                                    title = doc.getString("title")
+                                        ?: doc.getString("topic") ?: "Görev",
+                                    subject = doc.getString("subject") ?: "Ders",
+                                    topic = doc.getString("topic") ?: "",
+                                    dayOfWeek = (doc.getLong("dayOfWeek") ?: 1L).toInt().coerceIn(1, 7),
+                                    scheduledTime = (doc.getString("scheduledTime")
+                                        ?: doc.getString("timeSlot")).orEmpty().ifBlank { "Esnek • 90 dk" },
+                                    targetQuestions = (doc.getLong("targetQuestions") ?: 30L)
+                                        .toInt().let { if (it > 0) it else 30 },
+                                    isCompleted = doc.getBoolean("isCompleted")
+                                        ?: doc.getBoolean("completed") ?: false,
+                                    orderIndex = (doc.getLong("orderIndex") ?: 0L).toInt(),
+                                    createdAt = doc.getLong("createdAt") ?: System.currentTimeMillis()
+                                )
+                            )
+                        } catch (e: Exception) {
+                            Log.e(TAG, "Failed to parse task ${doc.id}: ${e.message}")
+                        }
+                    }
+
+                    if (droppedOrphanCount > 0) {
+                        Log.w(TAG, "Dropped $droppedOrphanCount orphan task(s) with blank/default folderId.")
+                    }
+
+                    val safeTasks = tasks.filterNot { it.id in tombstones || it.folderId in tombstones }
+                    if (safeTasks.isNotEmpty()) {
+                        planDao.insertTasks(safeTasks)
+                        Log.d(TAG, "Pulled ${safeTasks.size} plan tasks into Room (skipped ${tasks.size - safeTasks.size} tombstoned).")
                     }
                 }
+            } catch (e: Exception) {
+                Log.e(TAG, "PlanSyncListener one-shot pull failed: ${e.message}", e)
+            } finally {
+                pullInFlight.set(false)
             }
-
-        Log.d(TAG, "PlanSyncListener started for uid=$uid")
+        }
     }
 
     fun stop() {
-        folderRegistration?.remove()
-        taskRegistration?.remove()
-        folderRegistration = null
-        taskRegistration = null
+        pullJob?.cancel()
+        pullJob = null
+        pullInFlight.set(false)
         Log.d(TAG, "PlanSyncListener stopped.")
     }
 }

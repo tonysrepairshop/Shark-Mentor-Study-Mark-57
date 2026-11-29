@@ -147,7 +147,7 @@ fun SettingsScreen(
                     }
                 }
                 runCatching {
-                    val blocksSnap = db.collection("user_blocks").document(uid).collection("blocked").get().await()
+                    val blocksSnap = db.collection("user_blocks").document(uid).collection("blocked").limit(50).get().await()
                     val remoteIds = blocksSnap.documents.map { it.id.trim() }.filter { it.isNotBlank() }
                     if (remoteIds.isNotEmpty()) {
                         SharkBadgeCatalog.mergeBlockedUserIds(context, remoteIds)
@@ -160,24 +160,22 @@ fun SettingsScreen(
                     }
                 }
                 val currentMap = SharkBadgeCatalog.getBlockedUsersMap(context)
-                currentMap.forEach { (blockedUid, existingName) ->
-                    if (existingName.isBlank()) {
-                        val resolved = runCatching {
-                            val st = db.collection("students").document(blockedUid).get().await()
-                            (st.getString("name")
-                                ?: st.getString("displayName")
-                                ?: st.getString("fullName")
-                                ?: "").trim()
-                        }.getOrDefault("").ifBlank {
-                            runCatching {
-                                val lg = db.collection("institutions").document("GLOBAL_INDIVIDUAL")
-                                    .collection("weeklyLeague").document(blockedUid).get().await()
-                                (lg.getString("displayName") ?: "").trim()
-                            }.getOrDefault("")
-                        }
-                        if (resolved.isNotBlank()) {
-                            SharkBadgeCatalog.saveBlockedUserName(context, blockedUid, resolved)
-                        }
+                currentMap.entries.filter { it.value.isBlank() }.take(10).forEach { (blockedUid, _) ->
+                    val resolved = runCatching {
+                        val st = db.collection("students").document(blockedUid).get().await()
+                        (st.getString("name")
+                            ?: st.getString("displayName")
+                            ?: st.getString("fullName")
+                            ?: "").trim()
+                    }.getOrDefault("").ifBlank {
+                        runCatching {
+                            val lg = db.collection("institutions").document("GLOBAL_INDIVIDUAL")
+                                .collection("weeklyLeague").document(blockedUid).get().await()
+                            (lg.getString("displayName") ?: "").trim()
+                        }.getOrDefault("")
+                    }
+                    if (resolved.isNotBlank()) {
+                        SharkBadgeCatalog.saveBlockedUserName(context, blockedUid, resolved)
                     }
                 }
             }

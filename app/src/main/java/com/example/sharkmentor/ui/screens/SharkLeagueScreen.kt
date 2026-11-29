@@ -137,7 +137,7 @@ fun SharkLeagueScreen(
 
     BackHandler(enabled = activeChatDestination != null) {
         activeChatDestination = null
-        viewModel.loadLeague(preserveTab = true)
+        viewModel.loadLeague(preserveTab = true, force = false)
     }
 
     var openedDirectlyToDm by remember { mutableStateOf(false) }
@@ -167,7 +167,7 @@ fun SharkLeagueScreen(
                     onBackClick()
                 } else {
                     activeChatDestination = null
-                    viewModel.loadLeague(preserveTab = true)
+                    viewModel.loadLeague(preserveTab = true, force = false)
                 }
             },
             onOpenQuestionSolveScreen = onOpenQuestionSolve
@@ -176,7 +176,7 @@ fun SharkLeagueScreen(
     }
 
     LaunchedEffect(Unit) {
-        viewModel.loadLeague(preserveTab = true)
+        viewModel.loadLeague(preserveTab = true, force = false)
     }
 
     LaunchedEffect(uiState.statusMessage) {

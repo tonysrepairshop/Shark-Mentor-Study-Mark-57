@@ -235,11 +235,11 @@ class SharkLeagueViewModel(application: Application) : AndroidViewModel(applicat
     )
     val uiState: StateFlow<SharkLeagueUiState> = _uiState.asStateFlow()
 
-    private var incomingInvitesListener: ListenerRegistration? = null
-    private var incomingDmListener: ListenerRegistration? = null
+    private var socialCollectorJob: Job? = null
     private var loadLeagueJob: Job? = null
     private var observedUid: String? = null
-    private val notifiedInviteIds = mutableSetOf<String>()
+    @Volatile
+    private var lastLeagueLoadedAtMs: Long = 0L
 
     /** Base completed weekly seconds excluding the currently running timer session. */
     @Volatile
@@ -618,105 +618,50 @@ class SharkLeagueViewModel(application: Application) : AndroidViewModel(applicat
         }
     }
 
-    // ─── Live Incoming Study Invites & DM Count Listeners ────────────────────
+    // ─── Live Incoming Study Invites & DM Count (Shared via SocialNotificationMonitor — 0 extra listeners!) ─
 
     private fun ensureSocialListeners(uid: String) {
         if (uid.isBlank() || uid == "local_student" || uid == "student_default") return
-        val database = db ?: return
-        if (observedUid == uid && incomingInvitesListener != null && incomingDmListener != null) return
+        com.example.sharkmentor.core.notification.SocialNotificationMonitor.start(appContext)
+        if (observedUid == uid && socialCollectorJob?.isActive == true) return
 
-        incomingInvitesListener?.remove()
-        incomingDmListener?.remove()
+        socialCollectorJob?.cancel()
         observedUid = uid
-
-        incomingInvitesListener = database.collection("nudges")
-            .whereEqualTo("toUid", uid)
-            .whereEqualTo("seen", false)
-            .limit(20)
-            .addSnapshotListener { snap, error ->
-                if (error != null) {
-                    Log.w("SharkLeagueVM", "Incoming invites listener warning: ${error.message}")
-                    return@addSnapshotListener
-                }
-                val now = System.currentTimeMillis()
-                val blockedIds = SharkBadgeCatalog.getBlockedUserIds(appContext)
-                val latest = snap?.documents
-                    ?.mapNotNull { doc ->
-                        val createdMs = doc.getLong("createdAtMillis")
-                            ?: doc.getTimestamp("createdAt")?.toDate()?.time
-                            ?: 0L
-                        if (createdMs > 0L && now - createdMs > INVITE_STALENESS_MS) {
-                            return@mapNotNull null
+        socialCollectorJob = viewModelScope.launch {
+            launch {
+                com.example.sharkmentor.core.notification.SocialNotificationMonitor.latestIncomingInviteFlow
+                    .collect { invite ->
+                        val mapped = invite?.let {
+                            IncomingStudyInvite(
+                                id = it.id,
+                                fromUid = it.fromUid,
+                                fromName = it.fromName,
+                                message = it.message,
+                                groupId = it.groupId,
+                                createdAtMillis = it.createdAtMillis
+                            )
                         }
-                        val fromUid = doc.getString("fromUid") ?: doc.getString("senderId").orEmpty()
-                        if (fromUid == uid || blockedIds.contains(fromUid)) return@mapNotNull null
-                        val fromName = SyncWorker.sanitizeTurkishText(
-                            doc.getString("fromName") ?: doc.getString("senderName") ?: "Arkadaşın"
-                        ).ifBlank { "Arkadaşın" }
-                        val msg = SyncWorker.sanitizeTurkishText(
-                            doc.getString("message").orEmpty()
-                        ).ifBlank {
-                            "$fromName seni birlikte çalışmaya dürttü. Odak seansını başlatabilirsin."
-                        }
-                        IncomingStudyInvite(
-                            id = doc.id,
-                            fromUid = fromUid,
-                            fromName = fromName,
-                            message = msg,
-                            groupId = doc.getString("groupId")?.takeIf { it.isNotBlank() },
-                            createdAtMillis = createdMs
+                        _uiState.value = _uiState.value.copy(incomingStudyInvite = mapped)
+                    }
+            }
+            launch {
+                com.example.sharkmentor.core.notification.SocialNotificationMonitor.dmSummaryFlow
+                    .collect { summary ->
+                        _uiState.value = _uiState.value.copy(
+                            pendingDmRequestCount = summary.pendingRequestCount,
+                            dmStatusByPeerId = summary.dmStatusByPeerId,
+                            incomingPendingDmThreadByPeerId = summary.incomingPendingThreadByPeerId
                         )
                     }
-                    ?.maxByOrNull { it.createdAtMillis }
-
-                _uiState.value = _uiState.value.copy(incomingStudyInvite = latest)
-
-                if (latest != null && notifiedInviteIds.add(latest.id)) {
-                    SharkMessagingService.showStudyInviteNotification(
-                        context = appContext,
-                        fromName = latest.fromName,
-                        message = latest.message,
-                        groupId = latest.groupId,
-                        nudgeId = latest.id
-                    )
-                }
             }
-
-        incomingDmListener = database.collection("dm_threads")
-            .whereArrayContains("participantIds", uid)
-            .limit(40)
-            .addSnapshotListener { snap, error ->
-                if (error != null) return@addSnapshotListener
-                var pendingCount = 0
-                val statusMap = mutableMapOf<String, String>()
-                val incomingPendingMap = mutableMapOf<String, String>()
-                snap?.documents?.forEach { doc ->
-                    val participants = (doc.get("participantIds") as? List<*>)
-                        ?.mapNotNull { it?.toString() }
-                        .orEmpty()
-                    val peerUid = participants.firstOrNull { it != uid }
-                    val status = doc.getString("status").orEmpty().ifBlank { "PENDING" }
-                    val requesterId = doc.getString("requesterId").orEmpty()
-                    if (!peerUid.isNullOrBlank()) {
-                        statusMap[peerUid] = status
-                    }
-                    if (status == "PENDING" && requesterId.isNotBlank() && requesterId != uid) {
-                        pendingCount++
-                        incomingPendingMap[requesterId] = doc.id
-                    }
-                }
-                _uiState.value = _uiState.value.copy(
-                    pendingDmRequestCount = pendingCount,
-                    dmStatusByPeerId = statusMap,
-                    incomingPendingDmThreadByPeerId = incomingPendingMap
-                )
-            }
+        }
     }
 
     fun dismissIncomingInvite(inviteId: String) {
         if (_uiState.value.incomingStudyInvite?.id == inviteId) {
             _uiState.value = _uiState.value.copy(incomingStudyInvite = null)
         }
+        com.example.sharkmentor.core.notification.SocialNotificationMonitor.dismissIncomingInviteLocally(inviteId)
         val database = db ?: return
         if (inviteId.isBlank()) return
         runCatching {
@@ -755,7 +700,16 @@ class SharkLeagueViewModel(application: Application) : AndroidViewModel(applicat
 
     // ─── Load League (Individual + Optional Institution + Groups & Friends) ──
 
-    fun loadLeague(preserveTab: Boolean = true) {
+    fun loadLeague(preserveTab: Boolean = true, force: Boolean = true) {
+        val currentNowMs = System.currentTimeMillis()
+        val hasFreshLocalMutation = SharkLeagueSyncEngine.lastLocalMutationMillis > lastLeagueLoadedAtMs
+        if (!force &&
+            !hasFreshLocalMutation &&
+            _uiState.value.leaderboard.isNotEmpty() &&
+            (currentNowMs - lastLeagueLoadedAtMs) < 2L * 60L * 1000L
+        ) {
+            return
+        }
         loadLeagueJob?.cancel()
         loadLeagueJob = viewModelScope.launch {
             val currentState = _uiState.value
@@ -1176,6 +1130,7 @@ class SharkLeagueViewModel(application: Application) : AndroidViewModel(applicat
                     myBellCurveStats = tierState.myBellCurveStats,
                     error = null
                 )
+                lastLeagueLoadedAtMs = System.currentTimeMillis()
             } catch (e: CancellationException) {
                 throw e
             } catch (e: Exception) {
@@ -2050,6 +2005,15 @@ try {
             if (!hasFreshLocalMutation && cached != null && cached.first == uid && (now - cachedCloudWeeklyAtMs) < 5L * 60L * 1000L) {
                 return cached.second
             }
+            // Quota guard: when local Room ALREADY has this week's sessions, reconcile the expensive
+            // 100-doc cloud sessions collection at most once every 12 hours (persisted across restarts).
+            val lastCloudSessionsCheckMs = quotaPrefs.getLong("last_cloud_sessions_check_$uid", 0L)
+            if (localWeeklySeconds > 0L && (now - lastCloudSessionsCheckMs) < 12L * 60L * 60L * 1000L) {
+                val remembered = quotaPrefs.getLong("last_cloud_sessions_secs_$uid", 0L)
+                cachedCloudWeeklySeconds = uid to remembered
+                cachedCloudWeeklyAtMs = now
+                return remembered
+            }
             val database = db ?: return 0L
             val weekStart = now - 7L * 24 * 3600 * 1000
             val timerState = FocusTimerService.timerStateFlow.value
@@ -2090,6 +2054,10 @@ try {
             }
             cachedCloudWeeklySeconds = uid to resolved
             cachedCloudWeeklyAtMs = now
+            quotaPrefs.edit()
+                .putLong("last_cloud_sessions_check_$uid", now)
+                .putLong("last_cloud_sessions_secs_$uid", resolved)
+                .apply()
             resolved
         } catch (e: Exception) {
             0L
@@ -2295,7 +2263,7 @@ try {
                 .document(bucketId)
                 .collection("weeklyLeague")
                 .orderBy("weeklyFocusSeconds", Query.Direction.DESCENDING)
-                .limit(60)
+                .limit(40)
                 .get()
                 .await()
 
@@ -2748,10 +2716,8 @@ try {
     override fun onCleared() {
         loadLeagueJob?.cancel()
         loadLeagueJob = null
-        incomingInvitesListener?.remove()
-        incomingInvitesListener = null
-        incomingDmListener?.remove()
-        incomingDmListener = null
+        socialCollectorJob?.cancel()
+        socialCollectorJob = null
         super.onCleared()
     }
 }

@@ -20,6 +20,7 @@ import java.time.LocalDate
 import java.time.format.DateTimeFormatter
 import java.time.temporal.WeekFields
 import java.util.Locale
+import java.util.concurrent.ConcurrentHashMap
 import javax.crypto.Cipher
 import javax.crypto.KeyGenerator
 import javax.crypto.SecretKey
@@ -159,12 +160,16 @@ object AiCoachLedgerManager {
     private const val AES_TRANSFORMATION = "AES/GCM/NoPadding"
     private const val MAX_WEEKLY_REPORTS_KEPT = 4
     private const val MAX_CHAT_TAKEAWAYS_KEPT = 24
+    const val CLOUD_PULL_COOLDOWN_MS = 15L * 60L * 1000L
 
     val STEP_INTERVAL_DAYS = intArrayOf(1, 3, 7)
     const val MONTHLY_INTERVAL_DAYS = 30
 
     private val gson = Gson()
     private val bgScope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
+
+    private val lastPushedHashByUid = ConcurrentHashMap<String, String>()
+    private val lastPullAtByUid = ConcurrentHashMap<String, Long>()
 
     @Volatile
     private var loadedUidKey: String? = null
@@ -177,6 +182,11 @@ object AiCoachLedgerManager {
         if (clean.isBlank() || clean == "student_default") return "guest_local"
         val digest = MessageDigest.getInstance("SHA-256").digest(clean.toByteArray(Charsets.UTF_8))
         return digest.take(12).joinToString("") { "%02x".format(it) }
+    }
+
+    private fun sha256Short(payload: String): String {
+        val digest = MessageDigest.getInstance("SHA-256").digest(payload.toByteArray(Charsets.UTF_8))
+        return digest.take(16).joinToString("") { "%02x".format(it) }
     }
 
     fun topicKey(subject: String, topic: String): String {
@@ -218,6 +228,8 @@ object AiCoachLedgerManager {
         synchronized(this) {
             loadedUidKey = null
             _ledger.value = AiCoachLedger()
+            lastPushedHashByUid.clear()
+            lastPullAtByUid.clear()
         }
     }
 
@@ -905,6 +917,17 @@ object AiCoachLedgerManager {
         val firestore = GoogleServicesHelper.getFirebaseFirestore(context) ?: return@withContext false
         ensureLoaded(context)
         val cur = _ledger.value
+        val isEmptyShell = cur.topicRecords.isEmpty() &&
+            cur.weeklyReports.isEmpty() &&
+            cur.monthlyReports.isEmpty() &&
+            cur.chatTakeaways.isEmpty()
+        if (isEmptyShell && lastPushedHashByUid[uid] == null) {
+            return@withContext false
+        }
+        val contentHash = sha256Short(serializeLedgerJson(cur.copy(lastUpdatedMillis = 0L)))
+        if (lastPushedHashByUid[uid] == contentHash) {
+            return@withContext true
+        }
         return@withContext runCatching {
             val payload = hashMapOf<String, Any>(
                 "ledgerJson" to serializeLedgerJson(cur),
@@ -915,6 +938,7 @@ object AiCoachLedgerManager {
                 .collection("ai_coach_ledger").document("state")
                 .set(payload, SetOptions.merge())
                 .await()
+            lastPushedHashByUid[uid] = contentHash
             true
         }.getOrElse { e ->
             Log.w(TAG, "pushToCloudIfSignedIn failed: ${e.message}")
@@ -922,11 +946,20 @@ object AiCoachLedgerManager {
         }
     }
 
-    suspend fun pullFromCloudIfNewer(context: Context): Boolean = withContext(Dispatchers.IO) {
+    suspend fun pullFromCloudIfNewer(
+        context: Context,
+        force: Boolean = false
+    ): Boolean = withContext(Dispatchers.IO) {
         val uid = currentUid(context)
         if (uid.isNullOrBlank() || uid == "student_default") return@withContext false
         val firestore = GoogleServicesHelper.getFirebaseFirestore(context) ?: return@withContext false
         ensureLoaded(context)
+        val now = System.currentTimeMillis()
+        val lastPull = lastPullAtByUid[uid] ?: 0L
+        if (!force && (now - lastPull) < CLOUD_PULL_COOLDOWN_MS) {
+            return@withContext false
+        }
+        lastPullAtByUid[uid] = now
         val cur = _ledger.value
         return@withContext runCatching {
             val snap = firestore.collection("users").document(uid)
@@ -939,9 +972,12 @@ object AiCoachLedgerManager {
             if (remoteJson.isBlank()) return@runCatching false
             val remoteLedger = parseLedgerJson(remoteJson, fallbackUidKey = uidKeyFor(uid))
             if (remoteUpdated > cur.lastUpdatedMillis || (cur.topicRecords.isEmpty() && remoteLedger.topicRecords.isNotEmpty())) {
-                persistLocal(context, remoteLedger.copy(lastUpdatedMillis = remoteUpdated.coerceAtLeast(System.currentTimeMillis())))
+                val merged = remoteLedger.copy(lastUpdatedMillis = remoteUpdated.coerceAtLeast(System.currentTimeMillis()))
+                persistLocal(context, merged)
+                lastPushedHashByUid[uid] = sha256Short(serializeLedgerJson(_ledger.value.copy(lastUpdatedMillis = 0L)))
                 true
             } else {
+                lastPushedHashByUid[uid] = sha256Short(serializeLedgerJson(cur.copy(lastUpdatedMillis = 0L)))
                 false
             }
         }.getOrElse { e ->

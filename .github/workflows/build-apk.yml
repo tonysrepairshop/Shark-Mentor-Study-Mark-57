@@ -1,4 +1,4 @@
-name: Build SharkMentor Mark 85 APK
+name: Build SharkMentor Mark 86 APK
 
 on:
   push:
@@ -29,6 +29,7 @@ on:
       - mark-83
       - mark-84
       - mark-85
+      - mark-86
   workflow_dispatch:
 
 permissions:
@@ -282,7 +283,7 @@ jobs:
       - name: Upload Debug APK Artifact
         uses: actions/upload-artifact@v4
         with:
-          name: SharkMentor-Mark85-debug-apk
+          name: SharkMentor-Mark86-debug-apk
           path: app/build/outputs/apk/debug/app-debug.apk
           if-no-files-found: error
           retention-days: 30
@@ -291,8 +292,8 @@ jobs:
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
-          cp app/build/outputs/apk/debug/app-debug.apk SharkMentor-Mark85-debug.apk
-          gh release delete mark85-apk --yes --cleanup-tag 2>/dev/null || true
-          gh release create mark85-apk SharkMentor-Mark85-debug.apk \
-            --title "Shark Mentor Study Mark 85 (Debug APK)" \
-            --notes "Mark 85: Sayaç -> Shark Ligi otomatik bulut senkronizasyonu (SharkLeagueSyncEngine: seans bitiş/duraklatma/SyncWorker sonrası haftalık süre + günlük toplamlı seri anında weeklyLeague & students belgelerine işlenir, eski önbellekler anında yenilenir), Çan Eğrisi lig sistemi (yalnızca en zayıf son 3 kişi lig düşer, ilk 3 kişiye sıralamaya göre +150/+100/+60 Mentor Puanı + üst lig, orta grup sadece lig atlar, canlı lig ortalaması ve güvenli çan eşiği göstergesi) ve Panel ekranında yüksek kontrastlı canlı Takvim Spotlight Kartı & geliştirilmiş Bugün/Takvim widgetı."
+          cp app/build/outputs/apk/debug/app-debug.apk SharkMentor-Mark86-debug.apk
+          gh release delete mark86-apk --yes --cleanup-tag 2>/dev/null || true
+          gh release create mark86-apk SharkMentor-Mark86-debug.apk \
+            --title "Shark Mentor Study Mark 86 (Debug APK)" \
+            --notes "Mark 86: Tam kapsamlı Firebase maliyet & kota zırhlama güncellemesi (~%75-85 daha az Firestore okuma/yazma ve Storage egress, sıfır özellik kaybı): (1) Keşfet bulut yenilemesine 10 dk soğuma süresi + 40 belge sınırı + 8 MB PDF üst limiti + yerel önbellek yeniden kullanımı, (2) SocialNotificationMonitor/MainViewModel/SharkLeagueViewModel arasındaki çift canlı dinleyicilerin tekilleştirilmesi ve grup dinleyici limiti (maks 5 grup / 25 mesaj), (3) Sayaç canlı durum (presence) yazımlarının CoachingEngine üzerinden tekilleştirilerek 3x gereksiz yazımın önlenmesi, (4) Shark Ligi 2 dk otomatik yeniden giriş soğuması + 12 saatlik bulut seans tarama koruması + 40 belge sınırı, (5) PlanSyncListener'ın 2 açık canlı dinleyiciden 15 dk soğumalı tek seferlik sınırlı çekime (get) dönüştürülmesi ve Chat/Meetings/Blocked/CoachCode/Competencies/SyncWorker sorgularının tamamına üst limit eklenmesi, (6) SharkLeagueSyncEngine 30 dk bellek önbelleği + 5 dk duraklatma eşiği ile BookCoachingRoleManager & AiCoachLedgerManager içerik hash tabanlı gereksiz yazım engeli ve 15 dk çekim soğuması."

@@ -267,7 +267,7 @@ class AiStudyPlannerViewModel(application: Application) : AndroidViewModel(appli
                 val (compDocs, goalDoc, currentSchedules) = coroutineScope {
                     val compDeferred = async {
                         db.collection("students").document(uid)
-                            .collection("competencies").get().await()
+                            .collection("competencies").limit(80).get().await()
                     }
                     val goalDeferred = async {
                         db.collection("students").document(uid)

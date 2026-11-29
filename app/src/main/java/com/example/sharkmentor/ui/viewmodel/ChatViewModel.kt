@@ -84,6 +84,7 @@ class ChatViewModel : ViewModel() {
         val ref = database.collection("students").document(uid)
             .collection("messages")
             .orderBy("timestamp", Query.Direction.ASCENDING)
+            .limitToLast(60)
 
         val listener = runCatching {
             ref.addSnapshotListener { snapshot, error ->

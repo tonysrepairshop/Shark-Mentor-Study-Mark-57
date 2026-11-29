@@ -15,12 +15,34 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import java.util.concurrent.ConcurrentHashMap
 
+data class SocialIncomingInvite(
+    val id: String,
+    val fromUid: String,
+    val fromName: String,
+    val message: String,
+    val groupId: String?,
+    val createdAtMillis: Long
+)
+
+data class SocialDmSummary(
+    val pendingRequestCount: Int = 0,
+    val dmStatusByPeerId: Map<String, String> = emptyMap(),
+    val incomingPendingThreadByPeerId: Map<String, String> = emptyMap()
+)
+
 /**
  * Monitors Firestore social streams 24/7 (without quiet-hour suppression) and dispatches
  * separated notifications for:
  * 1) Shared questions (`CHANNEL_LEAGUE_QUESTIONS`)
  * 2) Chat & DM messages (`CHANNEL_CHAT_MESSAGES`)
  * 3) Study nudges (`CHANNEL_STUDY_NUDGE`)
+ *
+ * Mark 86 Quota Hardening:
+ * - Single shared source for `dm_threads` and `nudges` (consumed by [SharkLeagueViewModel] via StateFlow
+ *   instead of opening duplicate Firestore snapshot listeners).
+ * - Joined group updates are pushed from [MainViewModel]'s single `students/{uid}` listener via
+ *   [onJoinedGroupsUpdated], eliminating a redundant `students/{uid}` real-time listener.
+ * - Caps simultaneous live group message listeners to [MAX_LIVE_GROUP_LISTENERS] (5).
  */
 object SocialNotificationMonitor {
 
@@ -28,12 +50,26 @@ object SocialNotificationMonitor {
     private const val PREFS_GROUP_CACHE = "social_notif_group_cache"
     private const val GROUP_NAME_TTL_MS = 24L * 60L * 60L * 1000L
     private const val PREFS_PENDING_REQUESTS = "social_notif_pending_requests"
+    private const val INVITE_STALENESS_MS = 24L * 60L * 60L * 1_000L
+    internal const val MAX_LIVE_GROUP_LISTENERS = 5
 
     private val _hasUnreadDmFlow = MutableStateFlow(false)
     val hasUnreadDmFlow: StateFlow<Boolean> = _hasUnreadDmFlow.asStateFlow()
 
+    private val _latestIncomingInviteFlow = MutableStateFlow<SocialIncomingInvite?>(null)
+    val latestIncomingInviteFlow: StateFlow<SocialIncomingInvite?> = _latestIncomingInviteFlow.asStateFlow()
+
+    private val _dmSummaryFlow = MutableStateFlow(SocialDmSummary())
+    val dmSummaryFlow: StateFlow<SocialDmSummary> = _dmSummaryFlow.asStateFlow()
+
     fun clearUnreadDmIndicator() {
         _hasUnreadDmFlow.value = false
+    }
+
+    fun dismissIncomingInviteLocally(inviteId: String) {
+        if (_latestIncomingInviteFlow.value?.id == inviteId) {
+            _latestIncomingInviteFlow.value = null
+        }
     }
 
     internal fun markUnreadDmIndicator() {
@@ -46,14 +82,13 @@ object SocialNotificationMonitor {
     @Volatile
     private var monitorStartMillis: Long = 0L
 
-    private var studentListener: ListenerRegistration? = null
     private var dmThreadsListener: ListenerRegistration? = null
     private var nudgesListener: ListenerRegistration? = null
     private val groupMessageListeners = ConcurrentHashMap<String, ListenerRegistration>()
     private val groupNamesCache = ConcurrentHashMap<String, String>()
     private val seenDmMessageIds = ConcurrentHashMap<String, String>()
     private val seenPendingRequestIds: MutableSet<String> = ConcurrentHashMap.newKeySet()
-    
+
     private fun readCachedGroupName(context: Context, groupCode: String): String? {
         groupNamesCache[groupCode]?.takeIf { it.isNotBlank() }?.let { return it }
         val prefs = context.getSharedPreferences(PREFS_GROUP_CACHE, Context.MODE_PRIVATE)
@@ -75,6 +110,23 @@ object SocialNotificationMonitor {
             .apply()
     }
 
+    /**
+     * Called from [MainViewModel]'s single `students/{uid}` snapshot listener whenever
+     * `joinedGroupCodes` changes — eliminates a duplicate `students/{uid}` Firestore listener.
+     */
+    @Synchronized
+    fun onJoinedGroupsUpdated(context: Context, uid: String, remoteGroupCodes: Set<String>) {
+        if (uid.isBlank() || activeUid != uid) return
+        val appCtx = context.applicationContext
+        val db = GoogleServicesHelper.getFirebaseFirestore(appCtx) ?: return
+        val userPrefs = UserPreferences.getInstance(appCtx)
+        val allCodes = (userPrefs.joinedGroupCodes + remoteGroupCodes)
+            .map { it.trim().uppercase() }
+            .filter { it.isNotBlank() }
+            .toSet()
+        syncGroupListeners(appCtx, db, uid, allCodes)
+    }
+
     @Synchronized
     fun start(context: Context) {
         val appCtx = context.applicationContext
@@ -86,7 +138,7 @@ object SocialNotificationMonitor {
             return
         }
         val db = GoogleServicesHelper.getFirebaseFirestore(appCtx) ?: return
-        if (activeUid == uid && studentListener != null && dmThreadsListener != null) {
+        if (activeUid == uid && dmThreadsListener != null && nudgesListener != null) {
             return
         }
 
@@ -97,25 +149,6 @@ object SocialNotificationMonitor {
 
         syncGroupListeners(appCtx, db, uid, userPrefs.joinedGroupCodes)
 
-        studentListener = runCatching {
-            db.collection("students").document(uid)
-                .addSnapshotListener { snap, error ->
-                    if (error != null || snap == null || !snap.exists()) return@addSnapshotListener
-                    val remoteGroups = (snap.get("joinedGroupCodes") as? List<*>)
-                        ?.mapNotNull { it?.toString()?.trim()?.uppercase() }
-                        ?.filter { it.isNotBlank() }
-                        ?.toSet()
-                        .orEmpty()
-                    val allCodes = (userPrefs.joinedGroupCodes + remoteGroups)
-                        .map { it.trim().uppercase() }
-                        .filter { it.isNotBlank() }
-                        .toSet()
-                    syncGroupListeners(appCtx, db, uid, allCodes)
-                }
-        }.onFailure {
-            Log.w(TAG, "studentListener error: ${it.message}")
-        }.getOrNull()
-
         dmThreadsListener = runCatching {
             db.collection("dm_threads")
                 .whereArrayContains("participantIds", uid)
@@ -123,14 +156,31 @@ object SocialNotificationMonitor {
                 .addSnapshotListener { snap, error ->
                     if (error != null || snap == null) return@addSnapshotListener
                     val blockedIds = SharkBadgeCatalog.getBlockedUserIds(appCtx)
-                    val hasPendingIncoming = snap.documents.any { doc ->
-                        doc.getString("status") == "PENDING" &&
-                            doc.getString("recipientId").orEmpty().trim() == uid &&
-                            doc.getString("requesterId").orEmpty().trim().let { req ->
-                                req.isNotBlank() && req != uid && req !in blockedIds
-                            }
+                    var pendingCount = 0
+                    val statusMap = mutableMapOf<String, String>()
+                    val incomingPendingMap = mutableMapOf<String, String>()
+                    snap.documents.forEach { doc ->
+                        val participants = (doc.get("participantIds") as? List<*>)
+                            ?.mapNotNull { it?.toString()?.trim() }
+                            .orEmpty()
+                        val peerUid = participants.firstOrNull { it != uid }
+                        val status = doc.getString("status").orEmpty().ifBlank { "PENDING" }
+                        val recipientId = doc.getString("recipientId").orEmpty().trim()
+                        val requesterId = doc.getString("requesterId").orEmpty().trim()
+                        if (!peerUid.isNullOrBlank()) {
+                            statusMap[peerUid] = status
+                        }
+                        if (status == "PENDING" && recipientId == uid && requesterId.isNotBlank() && requesterId != uid && requesterId !in blockedIds) {
+                            pendingCount++
+                            incomingPendingMap[requesterId] = doc.id
+                        }
                     }
-                    if (hasPendingIncoming) {
+                    _dmSummaryFlow.value = SocialDmSummary(
+                        pendingRequestCount = pendingCount,
+                        dmStatusByPeerId = statusMap,
+                        incomingPendingThreadByPeerId = incomingPendingMap
+                    )
+                    if (pendingCount > 0) {
                         _hasUnreadDmFlow.value = true
                     }
                     snap.documentChanges.forEach { change ->
@@ -228,7 +278,36 @@ object SocialNotificationMonitor {
                 .limit(20)
                 .addSnapshotListener { snap, error ->
                     if (error != null || snap == null) return@addSnapshotListener
+                    val now = System.currentTimeMillis()
                     val blockedIds = SharkBadgeCatalog.getBlockedUserIds(appCtx)
+                    val latestInvite = snap.documents.mapNotNull { doc ->
+                        val createdMs = doc.getLong("createdAtMillis")
+                            ?: doc.getTimestamp("createdAt")?.toDate()?.time
+                            ?: 0L
+                        if (createdMs > 0L && now - createdMs > INVITE_STALENESS_MS) {
+                            return@mapNotNull null
+                        }
+                        val fromUid = (doc.getString("fromUid") ?: doc.getString("senderId")).orEmpty()
+                        if (fromUid == uid || blockedIds.contains(fromUid)) return@mapNotNull null
+                        val fromName = SyncWorker.sanitizeTurkishText(
+                            doc.getString("fromName") ?: doc.getString("senderName") ?: "Arkadaşın"
+                        ).ifBlank { "Arkadaşın" }
+                        val message = SyncWorker.sanitizeTurkishText(
+                            doc.getString("message").orEmpty()
+                        ).ifBlank {
+                            "$fromName seni çalışmaya dürttü. Odak oturumunu başlatabilirsin."
+                        }
+                        SocialIncomingInvite(
+                            id = doc.id,
+                            fromUid = fromUid,
+                            fromName = fromName,
+                            message = message,
+                            groupId = doc.getString("groupId")?.takeIf { it.isNotBlank() },
+                            createdAtMillis = createdMs
+                        )
+                    }.maxByOrNull { it.createdAtMillis }
+                    _latestIncomingInviteFlow.value = latestInvite
+
                     snap.documentChanges
                         .filter { it.type == DocumentChange.Type.ADDED }
                         .forEach { change ->
@@ -271,14 +350,20 @@ object SocialNotificationMonitor {
         uid: String,
         groupCodes: Set<String>
     ) {
-        val staleCodes = groupMessageListeners.keys.filter { !groupCodes.contains(it) }
+        val cappedCodes = groupCodes
+            .map { it.trim().uppercase() }
+            .filter { it.isNotBlank() }
+            .distinct()
+            .take(MAX_LIVE_GROUP_LISTENERS)
+            .toSet()
+
+        val staleCodes = groupMessageListeners.keys.filter { !cappedCodes.contains(it) }
         staleCodes.forEach { code ->
             groupMessageListeners.remove(code)?.remove()
         }
 
-        groupCodes.forEach { rawCode ->
-            val groupCode = rawCode.trim().uppercase()
-            if (groupCode.isBlank() || groupMessageListeners.containsKey(groupCode)) return@forEach
+        cappedCodes.forEach { groupCode ->
+            if (groupMessageListeners.containsKey(groupCode)) return@forEach
 
             if (readCachedGroupName(appCtx, groupCode) == null) {
                 runCatching {
@@ -295,7 +380,7 @@ object SocialNotificationMonitor {
             val registration = runCatching {
                 db.collection("study_groups").document(groupCode).collection("messages")
                     .whereGreaterThanOrEqualTo("createdAtMillis", monitorStartMillis - 60_000L)
-                    .limit(30)
+                    .limit(25)
                     .addSnapshotListener { snap, error ->
                         if (error != null || snap == null) return@addSnapshotListener
                         val blockedIds = SharkBadgeCatalog.getBlockedUserIds(appCtx)
@@ -373,16 +458,16 @@ object SocialNotificationMonitor {
 
     @Synchronized
     fun stop() {
-        studentListener?.remove()
-        studentListener = null
         dmThreadsListener?.remove()
         dmThreadsListener = null
         nudgesListener?.remove()
         nudgesListener = null
         groupMessageListeners.values.forEach { it.remove() }
         groupMessageListeners.clear()
-       seenPendingRequestIds.clear()
+        seenPendingRequestIds.clear()
         seenDmMessageIds.clear()
+        _latestIncomingInviteFlow.value = null
+        _dmSummaryFlow.value = SocialDmSummary()
         activeUid = null
     }
 }

@@ -74,6 +74,7 @@ fun InstitutionInfoScreen(
             runCatching {
                 db?.collection("meetings")
                     ?.whereEqualTo("coachId", activeCoachId)
+                    ?.limit(40)
                     ?.addSnapshotListener { snap, error ->
                         if (error != null) return@addSnapshotListener
                         val dates = snap?.documents?.mapNotNull { it.getTimestamp("appointmentTimestamp")?.toDate() } ?: emptyList()

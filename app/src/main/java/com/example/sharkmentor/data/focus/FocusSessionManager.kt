@@ -55,32 +55,14 @@ class FocusSessionManager(private val context: Context) {
             .apply()
         _isRunningFlow.value = true
 
-        // Live Presence Sync
-        try {
-            val uid = GoogleServicesHelper.getCurrentUser(context = context)?.uid
-            if (uid != null) {
-                val db = GoogleServicesHelper.getFirebaseFirestore(context)
-                if (db != null) {
-                    val cleanLeagueSubject = com.example.sharkmentor.core.coaching.CoachingEngine
-                        .formatCleanLeagueSubject(subject).ifBlank { "Odak" }
-                    val updates = hashMapOf<String, Any>(
-                        "isStudying" to true,
-                        "activeSubject" to cleanLeagueSubject,
-                        "sessionStartTime" to FieldValue.serverTimestamp()
-                    )
-                    db.collection("students").document(uid)
-                        .update(updates)
-                        .addOnFailureListener {
-                            try {
-                                db.collection("students").document(uid)
-                                    .set(updates, SetOptions.merge())
-                            } catch (e: Throwable) {
-                                Log.w("FocusSessionManager", "Presence sync fallback failed: ${e.message}")
-                            }
-                        }
-                }
-            }
-        } catch (e: Throwable) {
+        // Routed through single deduplicated writer to avoid 3x students/{uid} writes per timer start
+        runCatching {
+            com.example.sharkmentor.core.coaching.CoachingEngine.updateLivePresenceOfflineFirst(
+                context = context.applicationContext,
+                isStudying = true,
+                subject = subject
+            )
+        }.onFailure { e ->
             Log.w("FocusSessionManager", "Failed to start presence sync: ${e.message}")
         }
     }
@@ -92,25 +74,13 @@ class FocusSessionManager(private val context: Context) {
             .apply()
         _isRunningFlow.value = false
 
-        // Live Presence Sync Stop
-        try {
-            val uid = GoogleServicesHelper.getCurrentUser(context = context)?.uid
-            if (uid != null) {
-                val db = GoogleServicesHelper.getFirebaseFirestore(context)
-                if (db != null) {
-                    val updates = hashMapOf<String, Any>(
-                        "isStudying" to false,
-                        "activeSubject" to FieldValue.delete(),
-                        "sessionStartTime" to FieldValue.delete()
-                    )
-                    db.collection("students").document(uid)
-                        .update(updates)
-                        .addOnFailureListener { e ->
-                            Log.e("PresenceSync", "Failed to clear studying presence", e)
-                        }
-                }
-            }
-        } catch (e: Throwable) {
+        // Routed through single deduplicated writer to avoid 3x students/{uid} writes per timer stop
+        runCatching {
+            com.example.sharkmentor.core.coaching.CoachingEngine.updateLivePresenceOfflineFirst(
+                context = context.applicationContext,
+                isStudying = false
+            )
+        }.onFailure { e ->
             Log.w("FocusSessionManager", "Failed to stop presence sync: ${e.message}")
         }
     }

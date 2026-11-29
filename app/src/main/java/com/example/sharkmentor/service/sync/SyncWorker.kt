@@ -1124,6 +1124,7 @@ class SyncWorker(
                         if (deletion.collectionName == "plan_folders") {
                             val childTasks = firestore.collection("users").document(uid).collection("plans")
                                 .whereEqualTo("folderId", deletion.entityId)
+                                .limit(100)
                                 .get()
                                 .await()
                             if (!childTasks.isEmpty) {

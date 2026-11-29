@@ -325,7 +325,7 @@ fun OnboardingScreen(
                                 // 3. coaches by coachCode
                                 if (targetCoachId.isBlank()) {
                                     try {
-                                        val cDoc = db.collection("coaches").whereEqualTo("coachCode", cleanCode).get().await().documents.firstOrNull()
+                                        val cDoc = db.collection("coaches").whereEqualTo("coachCode", cleanCode).limit(1).get().await().documents.firstOrNull()
                                         if (cDoc != null) {
                                             targetCoachId = cDoc.id
                                             targetCoachName = cDoc.getString("name") ?: cDoc.getString("displayName") ?: cDoc.getString("coachName") ?: targetCoachName
@@ -338,7 +338,7 @@ fun OnboardingScreen(
                                 // 4. users by coachCode
                                 if (targetCoachId.isBlank()) {
                                     try {
-                                        val uDoc = db.collection("users").whereEqualTo("coachCode", cleanCode).get().await().documents.firstOrNull()
+                                        val uDoc = db.collection("users").whereEqualTo("coachCode", cleanCode).limit(1).get().await().documents.firstOrNull()
                                         if (uDoc != null) {
                                             targetCoachId = uDoc.id
                                             targetCoachName = uDoc.getString("name") ?: uDoc.getString("displayName") ?: targetCoachName
@@ -378,7 +378,7 @@ fun OnboardingScreen(
                                             targetInstCode = instDoc.id
                                             targetInstName = instDoc.getString("name") ?: "Kurum $cleanCode"
                                             targetCoachName = targetInstName
-                                            val cDoc = db.collection("coaches").whereEqualTo("institutionCode", targetInstCode).get().await().documents.firstOrNull()
+                                            val cDoc = db.collection("coaches").whereEqualTo("institutionCode", targetInstCode).limit(1).get().await().documents.firstOrNull()
                                             if (cDoc != null) {
                                                 targetCoachId = cDoc.id
                                                 targetCoachName = cDoc.getString("name") ?: cDoc.getString("coachName") ?: targetCoachName
