@@ -1,4 +1,4 @@
-name: Build SharkMentor Mark 79 APK
+name: Build SharkMentor Mark 83 APK
 
 on:
   push:
@@ -26,6 +26,7 @@ on:
       - mark-77
       - mark-78
       - mark-79
+      - mark-83
   workflow_dispatch:
 
 permissions:
@@ -279,7 +280,7 @@ jobs:
       - name: Upload Debug APK Artifact
         uses: actions/upload-artifact@v4
         with:
-          name: SharkMentor-Mark79-debug-apk
+          name: SharkMentor-Mark83-debug-apk
           path: app/build/outputs/apk/debug/app-debug.apk
           if-no-files-found: error
           retention-days: 30
@@ -288,8 +289,8 @@ jobs:
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
-          cp app/build/outputs/apk/debug/app-debug.apk SharkMentor-Mark79-debug.apk
-          gh release delete mark79-apk --yes --cleanup-tag 2>/dev/null || true
-          gh release create mark79-apk SharkMentor-Mark79-debug.apk \
-            --title "Shark Mentor Study Mark 79 (Debug APK)" \
-            --notes "Mark 79: Gerçek Çalışma Tahtası (Study Board) Dashboard (Noktalı/Izgara/Düz tahta zemini, üst canlı telemetri çubuğu, 5 kademeli hassas boyutlandırma 1×1/1×2/2×1/2×2/2×3, Koçluk Yol Haritası, Yapışkan Tahta Notu, Sınav Geri Sayım, Hava & Ambiyans, Shark Ligi ve PACE/KEEP dahil 14 seçilebilir kart), uygulama geneli sekme üstüne binme navigasyon hatası (SmartNavigationResolver) düzeltmesi, merkezde Shark ve sonda Planlar alt dock düzeni (Panel/Masa/Shark/Stüdyo/Planlar) ve tüm ekranlarda üst/alt sistem çubuğu boşluk (WindowInsets) onarımı."
+          cp app/build/outputs/apk/debug/app-debug.apk SharkMentor-Mark83-debug.apk
+          gh release delete mark83-apk --yes --cleanup-tag 2>/dev/null || true
+          gh release create mark83-apk SharkMentor-Mark83-debug.apk \
+            --title "Shark Mentor Study Mark 83 (Debug APK)" \
+            --notes "Mark 83 (Faz 1-4): Kronometre 3s10dk/336dk uyku düzeltmesi + Dashboard ders seçim diyaloğu, gerçek 1-3-7-14-30 Hata Bankası algoritması, kilitli Seri Hedefi ve görünür/kullanılabilir Seri Dondurma (❄️) hakları, son videosu izlenen kitap + doğrudan Videoyu Başlat butonu, çift yönlü Android Takvim (Bugün ilk etkinlik + detaylı görünüm + plan aktarımı + AI çakışma önleme), AI görüşme özet hafızası + hata dağılımı içeren zenginleştirilmiş Öğrenci Dosyası + akıllı simülasyon planlaması, Koçluk Yolu korumalı ısrarlı bildirimler, boş başlayan Blynk/Arduino Cloud tarzı 2D sürükle-bırak/köşeden boyutlandırılabilir Çalışma Tahtası + Sıradaki Koçluk Görevi widgetı, ve Keşfet Topluluk Merkezi (herkese açık notlar/simülasyonlar + yıldızla puan, bonus AI token ve ❄️ dondurma hakkı kazanma)."

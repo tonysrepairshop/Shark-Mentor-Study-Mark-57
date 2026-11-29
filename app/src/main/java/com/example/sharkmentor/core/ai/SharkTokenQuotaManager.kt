@@ -327,6 +327,22 @@ object SharkTokenQuotaManager {
         }
     }
 
+    /**
+     * Credits bonus Shark AI tokens earned from Community Hub note/simulation stars.
+     * Persists immediately and updates the live quota snapshot.
+     */
+    fun addBonusTokens(context: Context, deltaTokens: Long): Long {
+        if (deltaTokens <= 0L) return snapshot.value.bonusTokens
+        ensureLoaded(context)
+        val nowMs = System.currentTimeMillis()
+        synchronized(lock) {
+            bonusTokens = (bonusTokens + deltaTokens).coerceAtMost(5_000_000L)
+            persistLocked(context)
+            refreshSnapshotLocked(nowMs)
+            return bonusTokens
+        }
+    }
+
     fun estimateTokens(prompt: String, response: String): Long {
         val totalChars = (prompt.length + response.length).coerceAtLeast(16)
         return (totalChars / 4L).coerceAtLeast(64L)

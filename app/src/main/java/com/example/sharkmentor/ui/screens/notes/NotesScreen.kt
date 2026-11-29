@@ -115,7 +115,8 @@ private enum class NotesLibraryTab {
     NOTES,
     PDFS,
     CARDS,
-    ERRORS
+    ERRORS,
+    DISCOVER
 }
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -469,13 +470,14 @@ fun NotesScreen(
                     )
                 }
 
-                // ── 2026 Unified Stüdyo Segmented Switcher (Notlar • PDF • Kartlar • Hata) ──
+                // ── 2026 Unified Stüdyo Segmented Switcher (Notlar • PDF • Kartlar • Hata • Keşfet) ──
                 val studioSegments = remember(dueQuestionsCount) {
                     listOf(
                         ModernSegmentOption(NotesLibraryTab.NOTES, "Notlar"),
                         ModernSegmentOption(NotesLibraryTab.PDFS, "PDF"),
                         ModernSegmentOption(NotesLibraryTab.CARDS, "Kartlar"),
-                        ModernSegmentOption(NotesLibraryTab.ERRORS, "Hata", badgeCount = dueQuestionsCount)
+                        ModernSegmentOption(NotesLibraryTab.ERRORS, "Hata", badgeCount = dueQuestionsCount),
+                        ModernSegmentOption(NotesLibraryTab.DISCOVER, "Keşfet")
                     )
                 }
                 Box(
@@ -490,7 +492,7 @@ fun NotesScreen(
                         onSelect = { activeTabName = it.name },
                         modifier = Modifier
                             .fillMaxWidth()
-                            .widthIn(max = 560.dp)
+                            .widthIn(max = 580.dp)
                     )
                 }
 
@@ -574,7 +576,17 @@ fun NotesScreen(
                                         textMutedColor = textMutedColor,
                                         onClick = { openNoteOrPdf(note) },
                                         onDelete = { noteToDelete = note },
-                                        onTogglePin = { viewModel.togglePin(note) }
+                                        onTogglePin = { viewModel.togglePin(note) },
+                                        onPublishToCommunity = {
+                                            coroutineScope.launch {
+                                                val res = com.example.sharkmentor.core.community.CommunityHubManager.publishNote(context, note)
+                                                res.onSuccess {
+                                                    Toast.makeText(context, "\"${note.title}\" Keşfet'te yayınlandı! ⭐", Toast.LENGTH_SHORT).show()
+                                                }.onFailure { err ->
+                                                    Toast.makeText(context, err.message ?: "Yayınlanamadı", Toast.LENGTH_SHORT).show()
+                                                }
+                                            }
+                                        }
                                     )
                                 }
                             }
@@ -598,7 +610,17 @@ fun NotesScreen(
                                         textMutedColor = textMutedColor,
                                         onClick = { openNoteOrPdf(note) },
                                         onDelete = { noteToDelete = note },
-                                        onTogglePin = { viewModel.togglePin(note) }
+                                        onTogglePin = { viewModel.togglePin(note) },
+                                        onPublishToCommunity = {
+                                            coroutineScope.launch {
+                                                val res = com.example.sharkmentor.core.community.CommunityHubManager.publishNote(context, note)
+                                                res.onSuccess {
+                                                    Toast.makeText(context, "\"${note.title}\" Keşfet'te yayınlandı! ⭐", Toast.LENGTH_SHORT).show()
+                                                }.onFailure { err ->
+                                                    Toast.makeText(context, err.message ?: "Yayınlanamadı", Toast.LENGTH_SHORT).show()
+                                                }
+                                            }
+                                        }
                                     )
                                 }
                             }
@@ -635,6 +657,27 @@ fun NotesScreen(
                                                     )
                                                 }
                                                 Row(verticalAlignment = Alignment.CenterVertically) {
+                                                    IconButton(
+                                                        onClick = {
+                                                            coroutineScope.launch {
+                                                                val res = com.example.sharkmentor.core.community.CommunityHubManager
+                                                                    .publishSimulation(context, sim)
+                                                                res.onSuccess {
+                                                                    Toast.makeText(context, "\"${sim.title}\" Keşfet'te yayınlandı! 🚀", Toast.LENGTH_SHORT).show()
+                                                                }.onFailure { err ->
+                                                                    Toast.makeText(context, err.message ?: "Yayınlanamadı", Toast.LENGTH_SHORT).show()
+                                                                }
+                                                            }
+                                                        },
+                                                        modifier = Modifier.size(26.dp)
+                                                    ) {
+                                                        Icon(
+                                                            imageVector = Icons.Default.Share,
+                                                            contentDescription = "Keşfet'te Yayınla",
+                                                            tint = primaryColor,
+                                                            modifier = Modifier.size(15.dp)
+                                                        )
+                                                    }
                                                     IconButton(
                                                         onClick = {
                                                             coroutineScope.launch {
@@ -838,6 +881,14 @@ fun NotesScreen(
                     SmartFlashcardStudioView(
                         availableNotes = visibleNotes,
                         availablePdfs = pdfDocuments,
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .weight(1f)
+                    )
+                } else if (activeTab == NotesLibraryTab.DISCOVER) {
+                    CommunityDiscoverView(
+                        myNotes = visibleNotes,
+                        mySimulations = savedSimulations,
                         modifier = Modifier
                             .fillMaxWidth()
                             .weight(1f)
@@ -1350,7 +1401,8 @@ fun NoteCardItem(
     textMutedColor: Color,
     onClick: () -> Unit,
     onDelete: () -> Unit,
-    onTogglePin: () -> Unit
+    onTogglePin: () -> Unit,
+    onPublishToCommunity: (() -> Unit)? = null
 ) {
     val clipboardManager = LocalClipboardManager.current
     val context = LocalContext.current
@@ -1492,6 +1544,19 @@ fun NoteCardItem(
                     }
                 }
                 Spacer(modifier = Modifier.weight(1f))
+                if (onPublishToCommunity != null) {
+                    IconButton(
+                        onClick = onPublishToCommunity,
+                        modifier = Modifier.size(28.dp)
+                    ) {
+                        Icon(
+                            imageVector = Icons.Default.CloudUpload,
+                            contentDescription = "Keşfet'te Yayınla",
+                            tint = primaryColor,
+                            modifier = Modifier.size(18.dp)
+                        )
+                    }
+                }
                 IconButton(
                     onClick = {
                         val cleanShareText = note.content.replace(NOTES_ALL_PDF_TAGS_REGEX, "").trim()

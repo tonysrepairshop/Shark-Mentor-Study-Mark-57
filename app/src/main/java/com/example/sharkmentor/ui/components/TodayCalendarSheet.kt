@@ -403,7 +403,7 @@ fun TodayCalendarSheet(
                                     Text(
                                         text = buildString {
                                             append(task.time.ifBlank { "Esnek" })
-                                            if (task.targetQuestions > 0) append(" • ${task.targetQuestions} soru")
+                                            if (task.goal.isNotBlank()) append(" • ${task.goal.trim()}")
                                         },
                                         style = MaterialTheme.typography.labelSmall,
                                         color = colorScheme.onSurfaceVariant

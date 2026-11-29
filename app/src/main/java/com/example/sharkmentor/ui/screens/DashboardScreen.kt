@@ -690,7 +690,7 @@ fun DashboardScreen(
             todayStudyTasks = todayTasks,
             allWeeklyStudyTasks = allStudyTasks,
             onRefreshCalendar = { calendarRefreshNonce += 1 },
-            onOpenPlansTab = { onNavigateToRoute(Screen.Plans.route) },
+            onOpenPlansTab = { onNavigateToRoute(Screen.Dashboard.route) },
             onDismiss = { showTodayCalendarSheet = false }
         )
     }
@@ -2067,6 +2067,20 @@ private fun RenderDashboardWidget(
             onClick = { onNavigateToRoute(Screen.PaceKeep.route) },
             modifier = cardModifier
         )
+
+        DashboardWidgetType.COMMUNITY_DISCOVER -> ResizableBentoMetricCard(
+            size = size,
+            icon = Icons.Rounded.Star,
+            badge = "Keşfet",
+            title = "Keşfet: Not & Sim",
+            subtitle = "Not & simülasyon paylaş, yıldızla puan, bonus token ve ❄️ hak kazan.",
+            accent = MaterialTheme.colorScheme.primary,
+            highlighted = true,
+            actionLabel = if (size != DashboardWidgetSize.MINI_1X1) "Keşfet'i Aç" else null,
+            onActionClick = { onNavigateToRoute(SmartNavigationResolver.ROUTE_STUDIO_DISCOVER) },
+            onClick = { onNavigateToRoute(SmartNavigationResolver.ROUTE_STUDIO_DISCOVER) },
+            modifier = cardModifier
+        )
     }
 }
 
@@ -2091,7 +2105,7 @@ private fun NextCoachingTaskWidgetCard(
     val subtitleText = if (nextTask != null) {
         buildString {
             if (nextTask.time.isNotBlank()) append(nextTask.time.trim()) else append("Sıradaki Görev")
-            if (nextTask.targetQuestions > 0) append(" • ${nextTask.targetQuestions} soru")
+            if (nextTask.goal.isNotBlank()) append(" • ${nextTask.goal.trim()}")
         }
     } else {
         targetTitle.ifBlank { "Yeni koçluk adımını görmek için yol haritasını aç." }

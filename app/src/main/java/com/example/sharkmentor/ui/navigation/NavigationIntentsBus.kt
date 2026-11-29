@@ -68,6 +68,7 @@ object SmartNavigationResolver {
     const val ROUTE_COACHING_ROADMAP = "coaching_roadmap"
     const val ROUTE_PLANS_LIBRARY = "resources"
     const val ROUTE_PLANS_TARGETS = "plans_targets"
+    const val ROUTE_STUDIO_DISCOVER = "studio_discover"
 
     private val primaryTabRoutes: Set<String>
         get() = Screen.bottomBarItems.map { it.route }.toSet()
@@ -89,6 +90,11 @@ object SmartNavigationResolver {
                 route = Screen.Focus.route,
                 isPrimaryTab = true,
                 openCoachingPath = true
+            )
+            ROUTE_STUDIO_DISCOVER -> ResolvedNavigationTarget(
+                route = Screen.Notes.route,
+                isPrimaryTab = true,
+                studioTabName = "DISCOVER"
             )
             Screen.ErrorBank.route -> ResolvedNavigationTarget(
                 route = Screen.Notes.route,

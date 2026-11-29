@@ -172,7 +172,7 @@ object SharkCalendarManager {
         var exported = 0
         var skipped = 0
 
-        for (task in tasks.sortedWith(compareBy<StudyTaskEntity> { it.dayIndex }.thenBy { it.orderIndex })) {
+        for (task in tasks.sortedWith(compareBy<StudyTaskEntity> { it.dayIndex }.thenBy { it.localId })) {
             val safeDayIdx = task.dayIndex.coerceIn(0, 6)
             val date = monday.plusDays(safeDayIdx.toLong())
             val slotIndex = slotCursorByDay[safeDayIdx] ?: 0
@@ -196,7 +196,7 @@ object SharkCalendarManager {
 
             val description = buildString {
                 appendLine("$EXPORT_MARKER Shark Mentor Çalışma Bloğu")
-                if (task.targetQuestions > 0) appendLine("Hedef: ${task.targetQuestions} soru")
+                if (task.goal.isNotBlank()) appendLine("Hedef: ${task.goal.trim()}")
                 if (task.time.isNotBlank()) appendLine("Plan Etiketi: ${task.time}")
             }.trim()
 

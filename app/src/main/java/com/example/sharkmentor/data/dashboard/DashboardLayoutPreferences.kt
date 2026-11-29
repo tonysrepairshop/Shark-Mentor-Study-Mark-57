@@ -140,6 +140,13 @@ enum class DashboardWidgetType(
         description = "Soru başına süre takibi ve deneme hız antrenmanı",
         defaultSize = DashboardWidgetSize.MINI_1X1,
         defaultEnabled = false
+    ),
+    COMMUNITY_DISCOVER(
+        id = "community_discover",
+        title = "Keşfet (Notlar & Simülasyon)",
+        description = "Herkese açık notlar, canlı simülasyonlar, yıldız → puan/token/❄️ hak",
+        defaultSize = DashboardWidgetSize.MINI_1X1,
+        defaultEnabled = false
     );
 
     companion object {
