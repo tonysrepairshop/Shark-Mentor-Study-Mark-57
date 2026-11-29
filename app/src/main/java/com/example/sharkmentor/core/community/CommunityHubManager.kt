@@ -25,6 +25,9 @@ import com.example.sharkmentor.ui.screens.notes.NoteRichTextHelper
 import com.google.firebase.firestore.FieldValue
 import com.google.firebase.firestore.Query
 import com.google.firebase.storage.StorageMetadata
+import com.google.gson.JsonArray
+import com.google.gson.JsonObject
+import com.google.gson.JsonParser
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -109,16 +112,16 @@ object CommunityDeckCodec {
     private const val MAX_CARDS_IN_PUBLIC_DECK = 120
 
     fun encode(cards: List<CommunityFlashcardPayload>): String {
-        val arr = JSONArray()
+        val arr = JsonArray()
         cards.take(MAX_CARDS_IN_PUBLIC_DECK).forEach { card ->
             val front = card.front.trim().take(500)
             val back = card.back.trim().take(900)
             if (front.isNotBlank() && back.isNotBlank()) {
-                arr.put(JSONObject().apply {
-                    put("front", front)
-                    put("back", back)
-                    if (card.subject.isNotBlank()) put("subject", card.subject.trim().take(48))
-                    if (card.topic.isNotBlank()) put("topic", card.topic.trim().take(64))
+                arr.add(JsonObject().apply {
+                    addProperty("front", front)
+                    addProperty("back", back)
+                    if (card.subject.isNotBlank()) addProperty("subject", card.subject.trim().take(48))
+                    if (card.topic.isNotBlank()) addProperty("topic", card.topic.trim().take(64))
                 })
             }
         }
@@ -128,19 +131,22 @@ object CommunityDeckCodec {
     fun decode(rawJson: String): List<CommunityFlashcardPayload> {
         if (rawJson.isBlank()) return emptyList()
         return runCatching {
-            val arr = JSONArray(rawJson)
+            val root = JsonParser.parseString(rawJson)
+            if (!root.isJsonArray) return emptyList()
+            val arr = root.asJsonArray
             buildList {
-                for (i in 0 until arr.length()) {
-                    val o = arr.optJSONObject(i) ?: continue
-                    val front = o.optString("front").trim()
-                    val back = o.optString("back").trim()
+                for (elem in arr) {
+                    if (!elem.isJsonObject) continue
+                    val o = elem.asJsonObject
+                    val front = o.get("front")?.takeIf { it.isJsonPrimitive }?.asString?.trim().orEmpty()
+                    val back = o.get("back")?.takeIf { it.isJsonPrimitive }?.asString?.trim().orEmpty()
                     if (front.isNotBlank() && back.isNotBlank()) {
                         add(
                             CommunityFlashcardPayload(
                                 front = front,
                                 back = back,
-                                subject = o.optString("subject").trim(),
-                                topic = o.optString("topic").trim()
+                                subject = o.get("subject")?.takeIf { it.isJsonPrimitive }?.asString?.trim().orEmpty(),
+                                topic = o.get("topic")?.takeIf { it.isJsonPrimitive }?.asString?.trim().orEmpty()
                             )
                         )
                     }
