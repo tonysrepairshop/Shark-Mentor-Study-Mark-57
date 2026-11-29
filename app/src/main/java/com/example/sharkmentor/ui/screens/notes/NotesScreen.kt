@@ -173,6 +173,15 @@ fun NotesScreen(
     var simToDelete by remember { mutableStateOf<com.example.sharkmentor.core.simulation.InteractiveSimulation?>(null) }
 
     var activeTabName by rememberSaveable { mutableStateOf(NotesLibraryTab.NOTES.name) }
+    val pendingStudioTab by com.example.sharkmentor.ui.navigation.PendingStudioTabBus.pendingTabName.collectAsStateWithLifecycle()
+    LaunchedEffect(pendingStudioTab) {
+        if (!pendingStudioTab.isNullOrBlank()) {
+            val consumed = com.example.sharkmentor.ui.navigation.PendingStudioTabBus.consume()
+            if (!consumed.isNullOrBlank() && NotesLibraryTab.entries.any { it.name == consumed }) {
+                activeTabName = consumed
+            }
+        }
+    }
     val activeTab = remember(activeTabName) {
         runCatching { NotesLibraryTab.valueOf(activeTabName) }.getOrDefault(NotesLibraryTab.NOTES)
     }

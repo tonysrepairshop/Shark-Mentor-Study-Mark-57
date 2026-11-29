@@ -149,8 +149,8 @@ sealed class Screen(
     )
 
     companion object {
-        /** Ordered 5-tab Material 3 / Apple HIG bottom navigation bar. */
+        /** Ordered 5-tab Material 3 / Apple HIG bottom navigation bar: Shark centered, Planlar at the end. */
         val bottomBarItems: List<Screen>
-            get() = listOf(DashboardHome, Focus, Dashboard, Notes, Shark)
+            get() = listOf(DashboardHome, Focus, Shark, Notes, Dashboard)
     }
 }

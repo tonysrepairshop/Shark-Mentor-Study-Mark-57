@@ -112,6 +112,17 @@ fun PlansScreenContent(
     onNavigateToSchedule: () -> Unit = {}
 ) {
     var currentModule by rememberSaveable { mutableStateOf(NavModule.PLANS) }
+    val pendingPlansModule by com.example.sharkmentor.ui.navigation.PendingPlansModuleBus.pendingModuleName.collectAsStateWithLifecycle()
+    LaunchedEffect(pendingPlansModule) {
+        if (!pendingPlansModule.isNullOrBlank()) {
+            val consumed = com.example.sharkmentor.ui.navigation.PendingPlansModuleBus.consume()
+            if (!consumed.isNullOrBlank()) {
+                runCatching { NavModule.valueOf(consumed) }.getOrNull()?.let { targetMod ->
+                    currentModule = targetMod
+                }
+            }
+        }
+    }
 
 
     // Part 3: UI Period Filtering & Tab Alignment
@@ -182,6 +193,7 @@ fun PlansScreenContent(
 
     Scaffold(
         modifier = modifier.fillMaxSize(),
+        contentWindowInsets = WindowInsets(0, 0, 0, 0),
         containerColor = MaterialTheme.colorScheme.background,
         snackbarHost = { SnackbarHost(hostState) },
         floatingActionButton = {

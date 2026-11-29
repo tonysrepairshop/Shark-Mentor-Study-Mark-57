@@ -18,7 +18,7 @@ class Mark78ModernUiTest {
         val items = Screen.bottomBarItems
         assertEquals(5, items.size)
         assertEquals(
-            listOf("Panel", "Masa", "Planlar", "Stüdyo", "Shark"),
+            listOf("Panel", "Masa", "Shark", "Stüdyo", "Planlar"),
             items.map { it.label }
         )
         // ErrorBank stays available for deep links and unified Stüdyo Hata tab

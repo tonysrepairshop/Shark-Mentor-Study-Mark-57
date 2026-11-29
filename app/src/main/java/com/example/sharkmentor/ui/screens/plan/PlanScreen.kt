@@ -139,6 +139,7 @@ fun PlanScreen(
     }
 
     Scaffold(
+        contentWindowInsets = WindowInsets(0, 0, 0, 0),
         floatingActionButton = {
             if (state.selectedFolder != null) {
                 FloatingActionButton(

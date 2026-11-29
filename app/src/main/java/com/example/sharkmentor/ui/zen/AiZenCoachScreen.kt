@@ -135,7 +135,10 @@ fun AiZenCoachScreen(
         // Bottom Input Area
         Surface(
             color = Color(0xFF112233),
-            modifier = Modifier.fillMaxWidth()
+            modifier = Modifier
+                .fillMaxWidth()
+                .navigationBarsPadding()
+                .imePadding()
         ) {
             Column(modifier = Modifier.padding(16.dp)) {
                 if (remainingSeconds > 0) {

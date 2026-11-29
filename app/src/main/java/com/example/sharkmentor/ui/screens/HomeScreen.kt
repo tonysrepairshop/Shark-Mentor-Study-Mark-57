@@ -350,6 +350,19 @@ fun HomeScreen(
         pendingFocusLaunchMode = targetMode
     }
 
+    // Listen for Dashboard "Koçluk Yol Haritası" shortcut
+    val coachingPathRequested by com.example.sharkmentor.ui.navigation.PendingFocusModeBus
+        .openCoachingPathRequested.collectAsStateWithLifecycle()
+    LaunchedEffect(coachingPathRequested) {
+        if (coachingPathRequested) {
+            com.example.sharkmentor.ui.navigation.PendingFocusModeBus.consumeCoachingPath()
+            if (!comprehensiveSupportEnabled) {
+                CoachingEngine.setComprehensiveSupportEnabled(context, true)
+            }
+            CoachingEngine.setStudyMode(context, AppStudyMode.REAL_COACHING)
+        }
+    }
+
     // Listen for Duolingo Streak Widget / Focus Widget launch requests
     val widgetFocusLaunchRequested by com.example.sharkmentor.core.timer.FocusLaunchNavBus
         .openFocusLaunchPickerRequested.collectAsStateWithLifecycle()

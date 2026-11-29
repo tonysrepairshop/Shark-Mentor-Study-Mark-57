@@ -24,7 +24,7 @@ class Mark77FeaturesTest {
     @Test
     fun bottomBarHasDedicatedPanelAndMasaTabsWithCleanSingleWordLabels() {
         val labels = Screen.bottomBarItems.map { it.label }
-        assertEquals(listOf("Panel", "Masa", "Planlar", "Stüdyo", "Shark"), labels)
+        assertEquals(listOf("Panel", "Masa", "Shark", "Stüdyo", "Planlar"), labels)
         assertEquals(Screen.DashboardHome, Screen.bottomBarItems.first())
         assertTrue(labels.all { !it.contains(" ") && it.length <= 8 })
     }
@@ -32,17 +32,18 @@ class Mark77FeaturesTest {
     @Test
     fun dashboardLayoutSupportsResizeReorderToggleRowPackingAndSerialization() {
         var state = DashboardLayoutState()
-        // Default has 4 consecutive SMALL tiles (ERROR_BANK, STUDIO_NOTES, LIBRARY_BOOKS, TODAY_PLAN)
+        // Default has 4 consecutive half-width tiles (ERROR_BANK, STUDIO_NOTES, LIBRARY_BOOKS, TODAY_PLAN)
         val rowsPhone = state.buildVisualRows(maxSmallPerRow = 2)
-        assertTrue(rowsPhone.any { it.size == 2 && it.all { p -> p.size == DashboardWidgetSize.SMALL } })
+        assertTrue(rowsPhone.any { it.size == 2 && it.all { p -> p.size.isHalfWidth } })
         val rowsTablet = state.buildVisualRows(maxSmallPerRow = 3)
         assertTrue(rowsTablet.any { it.size == 3 })
 
-        // Resize LIVE_TIMER to SMALL and move it up to index 0
-        state = state.setSize(DashboardWidgetType.LIVE_TIMER, DashboardWidgetSize.SMALL)
+        // Resize LIVE_TIMER to MINI_1X1 and move it up to index 0
+        state = state.setSize(DashboardWidgetType.LIVE_TIMER, DashboardWidgetSize.MINI_1X1)
+        state = state.moveUp(DashboardWidgetType.LIVE_TIMER)
         state = state.moveUp(DashboardWidgetType.LIVE_TIMER)
         assertEquals(DashboardWidgetType.LIVE_TIMER, state.visiblePlacements.first().type)
-        assertEquals(DashboardWidgetSize.SMALL, state.visiblePlacements.first().size)
+        assertEquals(DashboardWidgetSize.MINI_1X1, state.visiblePlacements.first().size)
 
         // Hide QUICK_TOOLS
         state = state.toggleWidget(DashboardWidgetType.QUICK_TOOLS)

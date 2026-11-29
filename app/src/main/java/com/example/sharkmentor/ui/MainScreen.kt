@@ -37,9 +37,11 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.IntrinsicSize
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.consumeWindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.isImeVisible
@@ -47,6 +49,7 @@ import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.statusBars
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.layout.windowInsetsPadding
@@ -197,14 +200,59 @@ fun MainScreen(
         }
     }
 
+    val bottomBarRouteSet = remember { Screen.bottomBarItems.map { it.route }.toSet() }
+    val navigateSmart: (String) -> Unit = remember(navController, bottomBarRouteSet) {
+        { rawRoute ->
+            val resolved = com.example.sharkmentor.ui.navigation.SmartNavigationResolver.resolve(rawRoute)
+            resolved.plansModuleName?.let {
+                com.example.sharkmentor.ui.navigation.PendingPlansModuleBus.request(it)
+            }
+            resolved.studioTabName?.let {
+                com.example.sharkmentor.ui.navigation.PendingStudioTabBus.request(it)
+            }
+            if (resolved.openCoachingPath) {
+                com.example.sharkmentor.ui.navigation.PendingFocusModeBus.requestCoachingPath()
+            }
+
+            val activeRoute = navController.currentDestination?.route
+            val isOnPrimaryTab = activeRoute in bottomBarRouteSet
+
+            runCatching {
+                if (resolved.isPrimaryTab) {
+                    if (resolved.route == Screen.DashboardHome.route) {
+                        // Always return cleanly to the root Panel without restoring any stale pushed screen on top
+                        val popped = navController.popBackStack(Screen.DashboardHome.route, inclusive = false)
+                        if (!popped) {
+                            navController.navigate(Screen.DashboardHome.route) {
+                                popUpTo(navController.graph.findStartDestination().id) {
+                                    saveState = isOnPrimaryTab
+                                }
+                                launchSingleTop = true
+                                restoreState = false
+                            }
+                        }
+                    } else if (activeRoute != resolved.route) {
+                        navController.navigate(resolved.route) {
+                            popUpTo(navController.graph.findStartDestination().id) {
+                                saveState = isOnPrimaryTab
+                            }
+                            launchSingleTop = true
+                            restoreState = true
+                        }
+                    }
+                } else if (activeRoute != resolved.route) {
+                    navController.navigate(resolved.route) {
+                        launchSingleTop = true
+                    }
+                }
+            }
+        }
+    }
+
     androidx.compose.runtime.LaunchedEffect(pendingImportedNote, showSplash) {
         if (pendingImportedNote != null && !showSplash) {
             kotlinx.coroutines.yield()
-            runCatching {
-                navController.navigate(Screen.Notes.route) {
-                    launchSingleTop = true
-                }
-            }
+            navigateSmart(Screen.Notes.route)
         }
     }
 
@@ -212,11 +260,7 @@ fun MainScreen(
         val route = pendingTargetRoute
         if (!route.isNullOrBlank() && !showSplash) {
             kotlinx.coroutines.yield()
-            runCatching {
-                navController.navigate(route) {
-                    launchSingleTop = true
-                }
-            }
+            navigateSmart(route)
             pendingTargetRoute = null
             onTargetRouteConsumed()
         }
@@ -426,33 +470,25 @@ fun MainScreen(
                                         weatherSettings = weatherSettings,
                                         hasUnreadDm = hasUnreadDm,
                                         onWeatherClick = { showWeatherDialog = true },
-                                        onOpenSharkAi = { navController.navigate(Screen.Shark.route) { launchSingleTop = true } },
+                                        onOpenSharkAi = { navigateSmart(Screen.Shark.route) },
                                         onStartZenSound = { sound, msg ->
                                             com.example.sharkmentor.core.audio.ZenAudioManager.playSound(context, sound)
                                             android.widget.Toast.makeText(context, msg, android.widget.Toast.LENGTH_SHORT).show()
                                         },
-                                        onNavigateRoute = { route ->
-                                            runCatching {
-                                                navController.navigate(route) { launchSingleTop = true }
-                                            }
-                                        },
+                                        onNavigateRoute = { route -> navigateSmart(route) },
                                         onWellnessAck = { msg ->
                                             android.widget.Toast.makeText(context, msg, android.widget.Toast.LENGTH_SHORT).show()
                                         },
                                         onOpenDmInbox = {
                                             com.example.sharkmentor.ui.components.PendingLeagueNavigationBus.openDmInboxDirectly.value = true
                                             com.example.sharkmentor.core.notification.SocialNotificationMonitor.clearUnreadDmIndicator()
-                                            navController.navigate(Screen.SharkLeague.route) { launchSingleTop = true }
+                                            navigateSmart(Screen.SharkLeague.route)
                                         },
                                         showMusicButton = isMusicTopBarVisible,
                                         isMusicActive = isMusicButtonActive,
                                         isMusicPlaying = musicPlaybackState.isPlaying,
                                         onMusicClick = onToggleMusicUi,
-                                        onCountdownClick = {
-                                            navController.navigate("countdown_settings") {
-                                                launchSingleTop = true
-                                            }
-                                        },
+                                        onCountdownClick = { navigateSmart("countdown_settings") },
                                         onMenuClick = { isRightDrawerOpen = true }
                                     )
                                 }
@@ -465,13 +501,7 @@ fun MainScreen(
                                 ) {
                                     SharkMentorBottomBar(
                                         currentDestination = currentDestination,
-                                        onTabSelected = { screen ->
-                                            navController.navigate(screen.route) {
-                                                popUpTo(navController.graph.findStartDestination().id) { saveState = true }
-                                                launchSingleTop = true
-                                                restoreState    = true
-                                            }
-                                        },
+                                        onTabSelected = { screen -> navigateSmart(screen.route) },
                                         dueQuestionsCount = dueQuestionsCount
                                     )
                                 }
@@ -479,14 +509,16 @@ fun MainScreen(
                         ) { innerPadding ->
                             val effectiveTopPadding = if (shouldShowTopBar) innerPadding.calculateTopPadding() else 0.dp
                             val effectiveBottomPadding = if (shouldShowBottomBar) innerPadding.calculateBottomPadding() else 0.dp
+                            val appliedInsetPadding = PaddingValues(
+                                top = effectiveTopPadding,
+                                bottom = effectiveBottomPadding
+                            )
 
                             Box(
                                 modifier = Modifier
                                     .fillMaxSize()
-                                    .padding(
-                                        top = effectiveTopPadding,
-                                        bottom = effectiveBottomPadding
-                                    )
+                                    .padding(appliedInsetPadding)
+                                    .consumeWindowInsets(appliedInsetPadding)
                             ) {
                             NavHost(
                                 navController    = navController,
@@ -497,24 +529,24 @@ fun MainScreen(
                                 ) {
                         composable(Screen.DashboardHome.route) {
                             com.example.sharkmentor.ui.screens.DashboardScreen(
-                                onNavigateToRoute = { targetRoute ->
-                                    runCatching {
-                                        navController.navigate(targetRoute) { launchSingleTop = true }
-                                    }
-                                },
+                                weatherState = weatherState,
+                                weatherSettings = weatherSettings,
+                                countdownText = countdownText,
+                                onWeatherClick = { showWeatherDialog = true },
+                                onNavigateToRoute = { targetRoute -> navigateSmart(targetRoute) },
                                 onLaunchSharkAiWithPrompt = { prompt ->
                                     PendingAiPromptBus.pendingPrompt.value = prompt
-                                    navController.navigate(Screen.Shark.route) { launchSingleTop = true }
+                                    navigateSmart(Screen.Shark.route)
                                 }
                             )
                         }
                         composable(Screen.Focus.route) {
                             HomeScreen(
-                                onNavigateToSharkAi = { navController.navigate(Screen.Shark.route) { launchSingleTop = true } },
-                                onNavigateToPlans = { navController.navigate(Screen.Dashboard.route) { launchSingleTop = true } }
+                                onNavigateToSharkAi = { navigateSmart(Screen.Shark.route) },
+                                onNavigateToPlans = { navigateSmart(Screen.Dashboard.route) }
                             )
                         }
-                        composable(Screen.Dashboard.route)     { PlansScreen(onNavigateToSchedule = { navController.navigate(Screen.Schedule.route) { launchSingleTop = true } }) }
+                        composable(Screen.Dashboard.route)     { PlansScreen(onNavigateToSchedule = { navigateSmart(Screen.Schedule.route) }) }
                         composable(Screen.Resources.route) {
                             var isTopicOpen by androidx.compose.runtime.remember { mutableStateOf(false) }
                             var isResOpen by androidx.compose.runtime.remember { mutableStateOf(false) }
@@ -528,14 +560,14 @@ fun MainScreen(
                         }
                         composable(Screen.Shark.route)     { 
                             SharkScreen(
-                                onNavigateToDetailed = { navController.navigate(Screen.DetailedAnalytics.route) { launchSingleTop = true } },
-                                onNavigateToLeague   = { navController.navigate(Screen.SharkLeague.route) { launchSingleTop = true } },
+                                onNavigateToDetailed = { navigateSmart(Screen.DetailedAnalytics.route) },
+                                onNavigateToLeague   = { navigateSmart(Screen.SharkLeague.route) },
                                 onNavigateToPlans    = { target ->
                                     when (target) {
-                                        "targets" -> navController.navigate(Screen.Resources.route) { launchSingleTop = true }
-                                        "study_desk" -> navController.navigate(Screen.Focus.route) { launchSingleTop = true }
-                                        "plans" -> navController.navigate(Screen.Dashboard.route) { launchSingleTop = true }
-                                        else -> navController.navigate(Screen.Dashboard.route) { launchSingleTop = true }
+                                        "targets" -> navigateSmart(com.example.sharkmentor.ui.navigation.SmartNavigationResolver.ROUTE_PLANS_TARGETS)
+                                        "study_desk" -> navigateSmart(Screen.Focus.route)
+                                        "plans" -> navigateSmart(Screen.Dashboard.route)
+                                        else -> navigateSmart(Screen.Dashboard.route)
                                     }
                                 }
                             ) 
@@ -548,8 +580,8 @@ fun MainScreen(
                         composable(Screen.InstitutionInfo.route) {
                             com.example.sharkmentor.ui.screens.InstitutionInfoScreen(
                                 onBackClick      = { navController.popBackStack() },
-                                onNavigateToChat = { navController.navigate(Screen.CoachChat.route) { launchSingleTop = true } },
-                                onNavigateToSchedule = { navController.navigate(Screen.Schedule.route) { launchSingleTop = true } }
+                                onNavigateToChat = { navigateSmart(Screen.CoachChat.route) },
+                                onNavigateToSchedule = { navigateSmart(Screen.Schedule.route) }
                             )
                         }
                         composable(Screen.Schedule.route) {
@@ -569,22 +601,14 @@ fun MainScreen(
                                 },
                                 onEditorStateChanged = { isNoteEditorOpen = it },
                                 dueQuestionsCount = dueQuestionsCount,
-                                onStartErrorTraining = { route -> navController.navigate(route) },
-                                onNavigateToSharkAi = {
-                                    navController.navigate(Screen.Shark.route) {
-                                        launchSingleTop = true
-                                    }
-                                }
+                                onStartErrorTraining = { route -> navigateSmart(route) },
+                                onNavigateToSharkAi = { navigateSmart(Screen.Shark.route) }
                             )
                         }
                         composable(Screen.ErrorBank.route) { 
                             ErrorBankScreen(
-                                onStartTraining = { route -> navController.navigate(route) },
-                                onNavigateToSharkAi = {
-                                    navController.navigate(Screen.Shark.route) {
-                                        launchSingleTop = true
-                                    }
-                                }
+                                onStartTraining = { route -> navigateSmart(route) },
+                                onNavigateToSharkAi = { navigateSmart(Screen.Shark.route) }
                             ) 
                         }
                         composable(
@@ -824,7 +848,7 @@ fun MainScreen(
                                 }
                                 android.widget.Toast.makeText(context, msg, android.widget.Toast.LENGTH_SHORT).show()
                                 if (count > 0) {
-                                    navController.navigate(Screen.Dashboard.route) { launchSingleTop = true }
+                                    navigateSmart(Screen.Dashboard.route)
                                 }
                             }
                         },
@@ -835,13 +859,7 @@ fun MainScreen(
                 if (showFirstTimeTutorial) {
                     com.example.sharkmentor.ui.components.FirstTimeTutorialOverlay(
                         onDismiss = { showFirstTimeTutorial = false },
-                        onNavigate = { targetRoute ->
-                            if (currentDestination?.route != targetRoute) {
-                                runCatching {
-                                    navController.navigate(targetRoute) { launchSingleTop = true }
-                                }
-                            }
-                        },
+                        onNavigate = { targetRoute -> navigateSmart(targetRoute) },
                         onLaunchAiPrompt = { prompt ->
                             PendingAiPromptBus.pendingPrompt.value = prompt
                         }
@@ -868,13 +886,7 @@ fun MainScreen(
                         weatherState = weatherState,
                         weatherSettings = weatherSettings,
                         dueQuestionsCount = dueQuestionsCount,
-                        onNavigate = { targetRoute ->
-                            if (currentDestination?.route != targetRoute) {
-                                runCatching {
-                                    navController.navigate(targetRoute) { launchSingleTop = true }
-                                }
-                            }
-                        },
+                        onNavigate = { targetRoute -> navigateSmart(targetRoute) },
                         onDismiss = { jarvisBriefingDismissed = true }
                     )
                 }
@@ -910,39 +922,44 @@ fun MainScreen(
                         .fillMaxWidth(0.84f)
                         .fillMaxHeight(),
                     color = MaterialTheme.colorScheme.surface,
-                    shape = RoundedCornerShape(topStart = 20.dp, bottomStart = 20.dp),
+                    shape = RoundedCornerShape(topStart = 24.dp, bottomStart = 24.dp),
                     shadowElevation = 12.dp
                 ) {
-                    val drawerMusicEnabled by MusicPlayerHub.isEnabled.collectAsStateWithLifecycle()
-                    ControlPanelContent(
-                        themeMode           = themeMode,
-                        onThemeToggle       = { themePrefs.setThemeMode(it) },
-                        currentPalette      = currentPalette,
-                        onPaletteChange     = { themePrefs.setPalette(it) },
-                        onDismiss           = { isRightDrawerOpen = false },
-                        currentRoute        = currentDestination?.route,
-                        dueQuestionsCount   = dueQuestionsCount,
-                        onToggleMusicPlayer = if (drawerMusicEnabled) {
-                            {
-                                val r = currentDestination?.route
-                                if (r == Screen.DashboardHome.route || r == Screen.Focus.route) {
-                                    MusicPlayerHub.toggleHomePanel()
-                                } else {
-                                    MusicPlayerHub.toggleFloatingMini()
+                    Box(
+                        modifier = Modifier
+                            .fillMaxSize()
+                            .windowInsetsPadding(WindowInsets.statusBars)
+                            .windowInsetsPadding(WindowInsets.navigationBars)
+                    ) {
+                        val drawerMusicEnabled by MusicPlayerHub.isEnabled.collectAsStateWithLifecycle()
+                        ControlPanelContent(
+                            themeMode           = themeMode,
+                            onThemeToggle       = { themePrefs.setThemeMode(it) },
+                            currentPalette      = currentPalette,
+                            onPaletteChange     = { themePrefs.setPalette(it) },
+                            onDismiss           = { isRightDrawerOpen = false },
+                            currentRoute        = currentDestination?.route,
+                            dueQuestionsCount   = dueQuestionsCount,
+                            onToggleMusicPlayer = if (drawerMusicEnabled) {
+                                {
+                                    val r = currentDestination?.route
+                                    if (r == Screen.DashboardHome.route || r == Screen.Focus.route) {
+                                        MusicPlayerHub.toggleHomePanel()
+                                    } else {
+                                        MusicPlayerHub.toggleFloatingMini()
+                                    }
                                 }
+                            } else null,
+                            onNavigate          = { route ->
+                                isRightDrawerOpen = false
+                                navigateSmart(route)
+                            },
+                            onLogout            = {
+                                isRightDrawerOpen = false
+                                performCleanLogout()
                             }
-                        } else null,
-                        onNavigate          = { route ->
-                            isRightDrawerOpen = false
-                            if (currentDestination?.route != route) {
-                                navController.navigate(route) { launchSingleTop = true }
-                            }
-                        },
-                        onLogout            = {
-                            isRightDrawerOpen = false
-                            performCleanLogout()
-                        }
-                    )
+                        )
+                    }
                 }
             }
         }
@@ -1318,17 +1335,29 @@ private fun SharkMentorBottomBar(
                 Screen.bottomBarItems.forEach { screen ->
                     @Suppress("SENSELESS_COMPARISON")
                     if (screen != null && screen.icon != null) {
+                        val isCenterShark = screen == Screen.Shark
                         val isSelected = currentDestination?.hierarchy?.any {
                             it.route == screen.route ||
-                                (screen == Screen.Notes && it.route == Screen.ErrorBank.route)
+                                (screen == Screen.Notes && it.route == Screen.ErrorBank.route) ||
+                                (screen == Screen.Dashboard && it.route == Screen.Resources.route)
                         } == true
                         val pillBg by animateColorAsState(
-                            targetValue = if (isSelected) colorScheme.primary.copy(alpha = 0.14f) else Color.Transparent,
+                            targetValue = when {
+                                isCenterShark && isSelected -> colorScheme.primary
+                                isCenterShark -> colorScheme.primary.copy(alpha = 0.10f)
+                                isSelected -> colorScheme.primary.copy(alpha = 0.14f)
+                                else -> Color.Transparent
+                            },
                             animationSpec = tween(200),
                             label = "dock_pill_bg"
                         )
                         val contentTint by animateColorAsState(
-                            targetValue = if (isSelected) colorScheme.primary else colorScheme.onSurfaceVariant.copy(alpha = 0.78f),
+                            targetValue = when {
+                                isCenterShark && isSelected -> colorScheme.onPrimary
+                                isCenterShark -> colorScheme.primary
+                                isSelected -> colorScheme.primary
+                                else -> colorScheme.onSurfaceVariant.copy(alpha = 0.78f)
+                            },
                             animationSpec = tween(200),
                             label = "dock_pill_fg"
                         )
@@ -1352,7 +1381,7 @@ private fun SharkMentorBottomBar(
                                     imageVector = screen.icon,
                                     contentDescription = screen.label,
                                     tint = contentTint,
-                                    modifier = Modifier.size(20.dp)
+                                    modifier = Modifier.size(if (isCenterShark) 21.dp else 20.dp)
                                 )
                                 if (screen == Screen.Notes && dueQuestionsCount > 0) {
                                     Box(
@@ -1368,7 +1397,7 @@ private fun SharkMentorBottomBar(
                                 text = screen.label,
                                 fontSize = 10.5.sp,
                                 lineHeight = 13.sp,
-                                fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Medium,
+                                fontWeight = if (isSelected || isCenterShark) FontWeight.Bold else FontWeight.Medium,
                                 color = contentTint,
                                 maxLines = 1,
                                 softWrap = false,

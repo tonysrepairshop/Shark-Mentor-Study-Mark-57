@@ -1,4 +1,4 @@
-name: Build SharkMentor Mark 78 APK
+name: Build SharkMentor Mark 79 APK
 
 on:
   push:
@@ -25,6 +25,7 @@ on:
       - mark-76
       - mark-77
       - mark-78
+      - mark-79
   workflow_dispatch:
 
 permissions:
@@ -278,7 +279,7 @@ jobs:
       - name: Upload Debug APK Artifact
         uses: actions/upload-artifact@v4
         with:
-          name: SharkMentor-Mark78-debug-apk
+          name: SharkMentor-Mark79-debug-apk
           path: app/build/outputs/apk/debug/app-debug.apk
           if-no-files-found: error
           retention-days: 30
@@ -287,8 +288,8 @@ jobs:
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
-          cp app/build/outputs/apk/debug/app-debug.apk SharkMentor-Mark78-debug.apk
-          gh release delete mark78-apk --yes --cleanup-tag 2>/dev/null || true
-          gh release create mark78-apk SharkMentor-Mark78-debug.apk \
-            --title "Shark Mentor Study Mark 78 (Debug APK)" \
-            --notes "Mark 78: Mark 77 açılış çökmesi (IntrinsicSize.Max + LazyRow) kalıcı olarak giderildi + 2026 Modern Study OS estetik ve mimari sadeleştirme (5 sekmeli yüzen tonal alt dock: Panel/Masa/Planlar/Stüdyo/Shark, kesintisiz tuval üst bar, çerçevesiz tonal bento kartlar, Stüdyo içinde birleştirilmiş Notlar/PDF/Kartlar/Hata segmenti, Shark/Planlar/Hata 2026 modern tipografi & yüzey dili). Tüm Mark 77 özellikleri (özelleştirilebilir Panel, gömülü kronometre, 3 adımlı El Yazısı→Metin, akıllı çizim & karalama düzeltmeleri, görsel tanıtım turu) eksiksiz korunmuştur."
+          cp app/build/outputs/apk/debug/app-debug.apk SharkMentor-Mark79-debug.apk
+          gh release delete mark79-apk --yes --cleanup-tag 2>/dev/null || true
+          gh release create mark79-apk SharkMentor-Mark79-debug.apk \
+            --title "Shark Mentor Study Mark 79 (Debug APK)" \
+            --notes "Mark 79: Gerçek Çalışma Tahtası (Study Board) Dashboard (Noktalı/Izgara/Düz tahta zemini, üst canlı telemetri çubuğu, 5 kademeli hassas boyutlandırma 1×1/1×2/2×1/2×2/2×3, Koçluk Yol Haritası, Yapışkan Tahta Notu, Sınav Geri Sayım, Hava & Ambiyans, Shark Ligi ve PACE/KEEP dahil 14 seçilebilir kart), uygulama geneli sekme üstüne binme navigasyon hatası (SmartNavigationResolver) düzeltmesi, merkezde Shark ve sonda Planlar alt dock düzeni (Panel/Masa/Shark/Stüdyo/Planlar) ve tüm ekranlarda üst/alt sistem çubuğu boşluk (WindowInsets) onarımı."
