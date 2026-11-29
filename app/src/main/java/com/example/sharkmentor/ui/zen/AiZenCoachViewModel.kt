@@ -124,6 +124,16 @@ class AiZenCoachViewModel(application: Application) : AndroidViewModel(applicati
                 )
                 val aiReply = rawReply.takeIf { it.isNotBlank() }
                     ?: "Derin bir nefes al. Yanındayım, bu his geçici ve sen düşündüğünden daha güçlüsün."
+                if (rawReply.isNotBlank()) {
+                    runCatching {
+                        com.example.sharkmentor.core.coaching.StudentDossierManager.recordConversationTurn(
+                            context = appCtx,
+                            channel = com.example.sharkmentor.core.coaching.DossierAiChannel.ZEN_COACH,
+                            userMessage = questionText.trim(),
+                            aiReply = aiReply
+                        )
+                    }
+                }
                 _messages.value = _messages.value + ChatMessage(text = aiReply, isUser = false)
             } catch (e: Exception) {
                 Log.w("AiZenCoachVM", "Zen Coach Gemini error: ${e.message}", e)

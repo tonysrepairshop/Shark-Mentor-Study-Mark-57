@@ -14,6 +14,8 @@ object SharkNotificationEngine {
     const val CHANNEL_STUDY_NUDGE = "shark_study_invites"
     const val CHANNEL_WATER_STREAK = "shark_water_streak"
     const val CHANNEL_WEEKLY_COACHING_CHECKIN = "shark_weekly_coaching_checkin"
+    const val CHANNEL_ERROR_BANK_SRS = "shark_error_bank_srs"
+    const val CHANNEL_AI_COACH_NUDGE = "shark_ai_coach_nudge"
 
     fun init(context: Context) {
         if (Build.VERSION.SDK_INT < Build.VERSION_CODES.O) return
@@ -98,6 +100,26 @@ object SharkNotificationEngine {
             setShowBadge(true)
         }
 
+        val errorBankSrsChannel = NotificationChannel(
+            CHANNEL_ERROR_BANK_SRS,
+            "Hata Bankası 1-3-7 Tekrarları",
+            NotificationManager.IMPORTANCE_HIGH
+        ).apply {
+            description = "1-3-7 tekrar vakti gelen hata soruları için kararlı hatırlatıcılar"
+            enableVibration(true)
+            setShowBadge(true)
+        }
+
+        val aiCoachNudgeChannel = NotificationChannel(
+            CHANNEL_AI_COACH_NUDGE,
+            "AI Koç Israrlı Takip Bildirimleri",
+            NotificationManager.IMPORTANCE_HIGH
+        ).apply {
+            description = "Koçluk Yolu açıkken hedefe odaklanmanı sağlayan ısrarlı AI koç hatırlatmaları"
+            enableVibration(true)
+            setShowBadge(true)
+        }
+
         manager.createNotificationChannels(
             listOf(
                 deskChannel,
@@ -107,7 +129,9 @@ object SharkNotificationEngine {
                 leagueQuestionsChannel,
                 studyNudgeChannel,
                 waterStreakChannel,
-                weeklyCoachingCheckInChannel
+                weeklyCoachingCheckInChannel,
+                errorBankSrsChannel,
+                aiCoachNudgeChannel
             )
         )
     }

@@ -81,6 +81,22 @@ data class DossierPlanTaskSnapshot(
 )
 
 @Immutable
+data class DossierConversationMemory(
+    val channel: String,
+    val summary: String,
+    val timestampMillis: Long = 0L
+)
+
+@Immutable
+data class DossierErrorTopicStat(
+    val subject: String,
+    val topic: String,
+    val totalCount: Int,
+    val dueCount: Int,
+    val totalLapses: Int
+)
+
+@Immutable
 data class EfficiencySuggestion(
     val currentWeekdayHours: Int,
     val currentWeekendHours: Int,
@@ -114,6 +130,8 @@ data class StudentDossier(
     val incompletePlanTasks: List<DossierPlanTaskSnapshot> = emptyList(),
     val interviewAnswers: Map<String, String> = emptyMap(),
     val coachingInsights: List<String> = emptyList(),
+    val conversationMemories: List<DossierConversationMemory> = emptyList(),
+    val errorTopicDistribution: List<DossierErrorTopicStat> = emptyList(),
     val latestMockNetSummary: String = "",
     val latestMockAnalysis: String = "",
     val lastMockUpdatedAtMillis: Long = 0L,
@@ -646,6 +664,7 @@ object StudentDossierManager {
         val concrete = runCatching { db.concreteTargetDao().getTargetRaw() }.getOrNull()
         val rawTopics = runCatching { db.goalsDao().getAllTopicsRaw() }.getOrDefault(emptyList())
         val rawBooks = runCatching { db.goalsDao().getAllResourcesRaw() }.getOrDefault(emptyList())
+        val rawErrors = runCatching { db.errorQuestionDao().getAllQuestionsDirect() }.getOrDefault(emptyList())
         val planAudit = runCatching { PlanProgressAuditor.captureFromDatabase(appCtx) }.getOrDefault(PlanAuditSnapshot())
 
         val profileExam = userPrefs.studentTargetExam?.takeIf { it.isNotBlank() }
@@ -720,6 +739,8 @@ object StudentDossierManager {
             )
         }
 
+        val errorDistribution = buildErrorTopicDistribution(rawErrors, now)
+
         val updated = cur.copy(
             examType = profileExam,
             studentGrade = grade,
@@ -733,6 +754,7 @@ object StudentDossierManager {
             activePlanTitle = planAudit.folderTitle,
             completedPlanTasks = completedPlanSnapshots,
             incompletePlanTasks = incompletePlanSnapshots,
+            errorTopicDistribution = errorDistribution,
             lastSyncedAtMillis = now,
             updatedAtMillis = now
         )
@@ -748,6 +770,147 @@ object StudentDossierManager {
         _efficiencySuggestion.value = suggestion
         updated
     }
+
+    /**
+     * Pure JVM-testable Error Bank subject/topic aggregator written into the Student Dossier
+     * so AI coaching and study planning target real error hotspots.
+     */
+    fun buildErrorTopicDistribution(
+        questions: List<com.example.sharkmentor.data.local.entity.ErrorQuestionEntity>,
+        nowMillis: Long = System.currentTimeMillis()
+    ): List<DossierErrorTopicStat> {
+        if (questions.isEmpty()) return emptyList()
+        return questions
+            .groupBy { q ->
+                val subj = q.subject.trim().ifBlank { "Genel" }
+                val top = q.aiTopic?.trim()?.takeIf { it.isNotBlank() }
+                    ?: q.topic.trim().ifBlank { "Genel" }
+                subj to top
+            }
+            .map { (key, list) ->
+                DossierErrorTopicStat(
+                    subject = key.first,
+                    topic = key.second,
+                    totalCount = list.size,
+                    dueCount = list.count { com.example.sharkmentor.core.fsrs.FsrsEngine.isDueNow(it, nowMillis) },
+                    totalLapses = list.sumOf { it.lapses.coerceAtLeast(0) }
+                )
+            }
+            .sortedWith(
+                compareByDescending<DossierErrorTopicStat> { it.totalLapses * 3 + it.dueCount * 2 + it.totalCount }
+                    .thenBy { it.subject }
+                    .thenBy { it.topic }
+            )
+            .take(15)
+    }
+
+    /**
+     * Selective gate deciding whether an AI chat turn should be summarized into the Student Dossier.
+     * Strictly EXCLUDES problem solvers (`/soru`, `/detayli`), twin questions (`/benzer`), and
+     * simulation generators (`/simulasyon`) so dossier memory stays clean and personalized for
+     * Coaching, Planning, Zen Coach, and general study-strategy conversations.
+     */
+    fun shouldRecordConversationMemory(
+        channel: DossierAiChannel,
+        userMessage: String
+    ): Boolean {
+        if (channel == DossierAiChannel.OTHER_NON_COACHING) return false
+        val trimmed = userMessage.trim()
+        if (trimmed.length < 10) return false
+        val lower = trimmed.lowercase(Locale("tr"))
+        val excludedPrefixes = listOf("/soru", "/detayli", "/detaylı", "/simulasyon", "/simülasyon", "/benzer")
+        if (excludedPrefixes.any { lower.startsWith(it) }) return false
+        if (isDossierSyncCommand(lower)) return false
+        return when (channel) {
+            DossierAiChannel.COACHING_DIRECT,
+            DossierAiChannel.PLAN_ADD_AI,
+            DossierAiChannel.ZEN_COACH -> true
+            DossierAiChannel.AUTO_CHAT -> {
+                val nonCoachingToolHint = lower.contains("ikiz soru") ||
+                    lower.contains("benzer soru üret") ||
+                    lower.contains("simülasyon oluştur") ||
+                    lower.contains("bu soruyu çöz")
+                !nonCoachingToolHint
+            }
+            DossierAiChannel.OTHER_NON_COACHING -> false
+        }
+    }
+
+    /**
+     * Pure JVM-testable compact summarizer producing a single anonymized, PII-free memory line
+     * (max ~210 chars) capturing student intent + AI coaching takeaway.
+     */
+    fun summarizeConversationTurn(
+        channel: DossierAiChannel,
+        userMessage: String,
+        aiReply: String,
+        timestampMillis: Long = System.currentTimeMillis()
+    ): DossierConversationMemory? {
+        if (!shouldRecordConversationMemory(channel, userMessage)) return null
+        val cleanUser = sanitizeNoPii(
+            userMessage
+                .replace(Regex("""^/\S+\s*"""), "")
+                .replace(Regex("""\s+"""), " ")
+                .trim()
+        ).take(85)
+        if (cleanUser.length < 6) return null
+
+        val cleanAi = sanitizeNoPii(
+            aiReply
+                .replace(Regex("""```[\s\S]*?```"""), " ")
+                .replace(Regex("""#ACTION:[A-Z0-9_]+.*"""), " ")
+                .replace(Regex("""[*#`_>]+"""), " ")
+                .replace(Regex("""\s+"""), " ")
+                .trim()
+        )
+        val firstSentence = cleanAi
+            .split(Regex("""(?<=[.!?])\s+"""))
+            .firstOrNull { it.length >= 16 }
+            ?.take(115)
+            ?: cleanAi.take(115)
+        if (firstSentence.isBlank()) return null
+
+        val tag = when (channel) {
+            DossierAiChannel.COACHING_DIRECT -> "Koçluk"
+            DossierAiChannel.PLAN_ADD_AI -> "Plan"
+            DossierAiChannel.ZEN_COACH -> "Zen"
+            DossierAiChannel.AUTO_CHAT -> "Sohbet"
+            DossierAiChannel.OTHER_NON_COACHING -> return null
+        }
+        return DossierConversationMemory(
+            channel = tag,
+            summary = "Konu: $cleanUser -> Özet: $firstSentence",
+            timestampMillis = timestampMillis
+        )
+    }
+
+    /**
+     * Persists a concise anonymized summary of an eligible AI coaching/planning/zen exchange into
+     * the encrypted Student Dossier (rolling window of latest 12 memories).
+     */
+    fun recordConversationTurn(
+        context: Context,
+        channel: DossierAiChannel,
+        userMessage: String,
+        aiReply: String
+    ) {
+        ensureLoaded(context)
+        val cur = _dossier.value
+        if (!cur.consentAccepted && !cur.isCompleted) return
+        val memory = summarizeConversationTurn(channel, userMessage, aiReply) ?: return
+        val merged = (cur.conversationMemories.filterNot { it.summary == memory.summary } + memory)
+            .takeLast(12)
+        persistDossier(
+            context,
+            cur.copy(
+                conversationMemories = merged,
+                updatedAtMillis = System.currentTimeMillis()
+            )
+        )
+    }
+
+    const val SELECTIVE_SIMULATION_DIRECTIVE =
+        "• AKILLI SİMÜLASYON KURALI: Plan hazırlarken SADECE gerçekten görsel veya deneysel mekanizma gerektiren sayısal konularda (ör. Fizik atışlar/optik/dalgalar/elektrik/manyetizma, Kimya gazlar/denge/elektrokimya, Matematik fonksiyon/parabol/türev grafiği, Biyoloji sinir/dolaşım sistemi) haftalık planda EN FAZLA 1-2 kez kısa bir '💡 İnteraktif Simülasyon: /simulasyon <konu>' önerisi ekle. Paragraf, dil bilgisi, tarih, coğrafya, ezber veya standart test çözümü bloklarına ASLA zorlama simülasyon önerisi koyma!"
 
     /**
      * Checks whether a student with a very high daily target (10h+ weekday or 11h+ weekend)
@@ -917,12 +1080,27 @@ object StudentDossierManager {
             }
         }
 
+        if (d.errorTopicDistribution.isNotEmpty()) {
+            sb.appendLine("• Hata Bankası Konu Dağılımı (Tekrar & Hata Yoğunluğu):")
+            d.errorTopicDistribution.take(10).forEach { stat ->
+                sb.appendLine("  - ${stat.subject} • ${stat.topic}: ${stat.totalCount} soru (${stat.dueCount} tekrarda, ${stat.totalLapses} unutma)")
+            }
+        }
+
         if (d.coachingInsights.isNotEmpty()) {
             sb.appendLine("• Koçluk Gözlemleri:")
             d.coachingInsights.takeLast(8).forEach { note ->
                 sb.appendLine("  - ${sanitizeNoPii(note)}")
             }
         }
+
+        if (d.conversationMemories.isNotEmpty()) {
+            sb.appendLine("• Önceki AI Koç / Plan / Zen Görüşme Özetleri (Kişisel Hafıza):")
+            d.conversationMemories.takeLast(8).forEach { mem ->
+                sb.appendLine("  - [${mem.channel}] ${sanitizeNoPii(mem.summary)}")
+            }
+        }
+        sb.appendLine(SELECTIVE_SIMULATION_DIRECTIVE)
         return sb.toString()
     }
 
@@ -1039,6 +1217,28 @@ object StudentDossierManager {
         val insightsArr = JSONArray()
         d.coachingInsights.forEach { insightsArr.put(it) }
         root.put("insights", insightsArr)
+
+        val memArr = JSONArray()
+        d.conversationMemories.forEach { m ->
+            memArr.put(JSONObject().apply {
+                put("c", m.channel)
+                put("s", m.summary)
+                put("ts", m.timestampMillis)
+            })
+        }
+        root.put("convMemories", memArr)
+
+        val errArr = JSONArray()
+        d.errorTopicDistribution.forEach { e ->
+            errArr.put(JSONObject().apply {
+                put("s", e.subject)
+                put("t", e.topic)
+                put("n", e.totalCount)
+                put("d", e.dueCount)
+                put("l", e.totalLapses)
+            })
+        }
+        root.put("errTopics", errArr)
         return root.toString()
     }
 
@@ -1126,6 +1326,39 @@ object StudentDossierManager {
                     if (v.isNotBlank()) insights.add(v)
                 }
             }
+            val convMemories = mutableListOf<DossierConversationMemory>()
+            val mArr = root.optJSONArray("convMemories")
+            if (mArr != null) {
+                for (i in 0 until mArr.length()) {
+                    val o = mArr.optJSONObject(i) ?: continue
+                    val sum = o.optString("s", "").trim()
+                    if (sum.isNotBlank()) {
+                        convMemories.add(
+                            DossierConversationMemory(
+                                channel = o.optString("c", "Koçluk"),
+                                summary = sum,
+                                timestampMillis = o.optLong("ts", 0L)
+                            )
+                        )
+                    }
+                }
+            }
+            val errTopics = mutableListOf<DossierErrorTopicStat>()
+            val eArr = root.optJSONArray("errTopics")
+            if (eArr != null) {
+                for (i in 0 until eArr.length()) {
+                    val o = eArr.optJSONObject(i) ?: continue
+                    errTopics.add(
+                        DossierErrorTopicStat(
+                            subject = o.optString("s", "Genel"),
+                            topic = o.optString("t", "Genel"),
+                            totalCount = o.optInt("n", 0).coerceAtLeast(0),
+                            dueCount = o.optInt("d", 0).coerceAtLeast(0),
+                            totalLapses = o.optInt("l", 0).coerceAtLeast(0)
+                        )
+                    )
+                }
+            }
             StudentDossier(
                 isCompleted = root.optBoolean("isCompleted", false),
                 consentAccepted = root.optBoolean("consentAccepted", false),
@@ -1144,6 +1377,8 @@ object StudentDossierManager {
                 incompletePlanTasks = incPlan,
                 interviewAnswers = answers,
                 coachingInsights = insights,
+                conversationMemories = convMemories,
+                errorTopicDistribution = errTopics,
                 latestMockNetSummary = root.optString("latestMockNetSummary", ""),
                 latestMockAnalysis = root.optString("latestMockAnalysis", ""),
                 lastMockUpdatedAtMillis = root.optLong("lastMockUpdatedAtMillis", 0L),

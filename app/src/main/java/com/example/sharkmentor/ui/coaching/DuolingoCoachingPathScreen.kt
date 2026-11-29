@@ -1379,6 +1379,40 @@ private fun StudentDossierEditorDialog(
                     }
                 }
 
+                if (dossier.errorTopicDistribution.isNotEmpty()) {
+                    HorizontalDivider(color = colorScheme.outlineVariant.copy(alpha = 0.5f))
+                    Text(
+                        text = "Hata Bankası Konu Dağılımı (${dossier.errorTopicDistribution.size} konu)",
+                        style = MaterialTheme.typography.labelMedium,
+                        fontWeight = FontWeight.Bold,
+                        color = colorScheme.primary
+                    )
+                    dossier.errorTopicDistribution.take(8).forEach { stat ->
+                        Text(
+                            text = "• ${stat.subject} • ${stat.topic}: ${stat.totalCount} soru (${stat.dueCount} tekrarda, ${stat.totalLapses} unutma)",
+                            style = MaterialTheme.typography.bodySmall,
+                            color = colorScheme.onSurface
+                        )
+                    }
+                }
+
+                if (dossier.conversationMemories.isNotEmpty()) {
+                    HorizontalDivider(color = colorScheme.outlineVariant.copy(alpha = 0.5f))
+                    Text(
+                        text = "AI Görüşme Özet Hafızası (Son ${dossier.conversationMemories.size})",
+                        style = MaterialTheme.typography.labelMedium,
+                        fontWeight = FontWeight.Bold,
+                        color = colorScheme.primary
+                    )
+                    dossier.conversationMemories.takeLast(6).forEach { mem ->
+                        Text(
+                            text = "• [${mem.channel}] ${mem.summary}",
+                            style = MaterialTheme.typography.bodySmall,
+                            color = colorScheme.onSurfaceVariant
+                        )
+                    }
+                }
+
                 HorizontalDivider(color = colorScheme.outlineVariant.copy(alpha = 0.5f))
                 OutlinedTextField(
                     value = editInputText,

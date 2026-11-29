@@ -37,6 +37,9 @@ class BootReceiver : BroadcastReceiver() {
             runCatching {
                 com.example.sharkmentor.worker.WeeklyMasteryCheckInWorker.schedule(context.applicationContext)
             }
+            runCatching {
+                com.example.sharkmentor.worker.CoachAndErrorNudgeWorker.schedule(context.applicationContext)
+            }
         }
     }
 }

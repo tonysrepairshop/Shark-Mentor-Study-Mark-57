@@ -78,6 +78,9 @@
     
     <!-- CAMERA: Required for Error Bank photo capture -->
     <uses-permission android:name="android.permission.CAMERA" />
+    <!-- CALENDAR: Two-way CalendarContract sync for Dashboard Bugün header, AI /plan busy-slot avoidance & study block export -->
+    <uses-permission android:name="android.permission.READ_CALENDAR" />
+    <uses-permission android:name="android.permission.WRITE_CALENDAR" />
     <!-- Legacy external storage write access for lasso gallery export on Android 9 (API 28) -->
     <uses-permission
         android:name="android.permission.WRITE_EXTERNAL_STORAGE"

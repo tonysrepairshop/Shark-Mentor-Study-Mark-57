@@ -1284,12 +1284,19 @@ open class SharkAiViewModel(application: Application) : AndroidViewModel(applica
                     userMessage = text
                 )
                 val dossierAndAuditBlock = buildString {
+                    val liveErrorStats = if (dossierChannel != com.example.sharkmentor.core.coaching.DossierAiChannel.OTHER_NON_COACHING) {
+                        runCatching {
+                            val errs = database.errorQuestionDao().getAllQuestionsDirect()
+                            com.example.sharkmentor.core.coaching.StudentDossierManager.buildErrorTopicDistribution(errs)
+                        }.getOrDefault(emptyList())
+                    } else emptyList()
+
                     if (shouldAttachDossier) {
                         val baseDossier = com.example.sharkmentor.core.coaching.StudentDossierManager.dossier.value
-                        val liveDossier = if (planAudit.hasAnyTasks) {
-                            baseDossier.copy(
-                                activePlanTitle = planAudit.folderTitle,
-                                completedPlanTasks = planAudit.completedTasks.take(60).map { item ->
+                        val liveDossier = baseDossier.copy(
+                            activePlanTitle = if (planAudit.hasAnyTasks) planAudit.folderTitle else baseDossier.activePlanTitle,
+                            completedPlanTasks = if (planAudit.hasAnyTasks) {
+                                planAudit.completedTasks.take(60).map { item ->
                                     com.example.sharkmentor.core.coaching.DossierPlanTaskSnapshot(
                                         dayOfWeek = item.dayOfWeek,
                                         subject = item.subject,
@@ -1297,8 +1304,10 @@ open class SharkAiViewModel(application: Application) : AndroidViewModel(applica
                                         targetQuestions = item.targetQuestions,
                                         isCompleted = true
                                     )
-                                },
-                                incompletePlanTasks = planAudit.incompleteTasks.take(60).map { item ->
+                                }
+                            } else baseDossier.completedPlanTasks,
+                            incompletePlanTasks = if (planAudit.hasAnyTasks) {
+                                planAudit.incompleteTasks.take(60).map { item ->
                                     com.example.sharkmentor.core.coaching.DossierPlanTaskSnapshot(
                                         dayOfWeek = item.dayOfWeek,
                                         subject = item.subject,
@@ -1307,18 +1316,44 @@ open class SharkAiViewModel(application: Application) : AndroidViewModel(applica
                                         isCompleted = false
                                     )
                                 }
-                            )
-                        } else baseDossier
+                            } else baseDossier.incompletePlanTasks,
+                            errorTopicDistribution = if (liveErrorStats.isNotEmpty()) liveErrorStats else baseDossier.errorTopicDistribution
+                        )
                         append("\n\n")
                         append(com.example.sharkmentor.core.coaching.StudentDossierManager.buildAnonymizedDossierPrompt(liveDossier))
                     } else if (
                         dossierChannel != com.example.sharkmentor.core.coaching.DossierAiChannel.OTHER_NON_COACHING &&
-                        planAudit.hasAnyTasks &&
                         (dossierChannel == com.example.sharkmentor.core.coaching.DossierAiChannel.PLAN_ADD_AI ||
                             com.example.sharkmentor.core.coaching.StudentDossierManager.isCoachingPlanOrZenIntent(text))
                     ) {
-                        append("\n\n")
-                        append(com.example.sharkmentor.core.coaching.PlanProgressAuditor.buildAiPlanAuditPrompt(planAudit))
+                        if (planAudit.hasAnyTasks) {
+                            append("\n\n")
+                            append(com.example.sharkmentor.core.coaching.PlanProgressAuditor.buildAiPlanAuditPrompt(planAudit))
+                        }
+                        if (liveErrorStats.isNotEmpty()) {
+                            append("\n\n• Hata Bankası Konu Dağılımı:\n")
+                            liveErrorStats.take(8).forEach { st ->
+                                append("  - ${st.subject} • ${st.topic}: ${st.totalCount} soru (${st.dueCount} tekrarda)\n")
+                            }
+                        }
+                        append("\n")
+                        append(com.example.sharkmentor.core.coaching.StudentDossierManager.SELECTIVE_SIMULATION_DIRECTIVE)
+                    }
+
+                    // Two-way Calendar busy-slot awareness for /plan & coaching turns
+                    if (dossierChannel == com.example.sharkmentor.core.coaching.DossierAiChannel.PLAN_ADD_AI ||
+                        dossierChannel == com.example.sharkmentor.core.coaching.DossierAiChannel.COACHING_DIRECT
+                    ) {
+                        val busyCalendarBlock = runCatching {
+                            if (com.example.sharkmentor.core.calendar.SharkCalendarManager.hasReadPermission(appCtx)) {
+                                val upcoming = com.example.sharkmentor.core.calendar.SharkCalendarManager.readUpcomingEvents(appCtx, days = 7)
+                                com.example.sharkmentor.core.calendar.SharkCalendarManager.formatBusySlotsForAiPrompt(upcoming)
+                            } else ""
+                        }.getOrDefault("")
+                        if (busyCalendarBlock.isNotBlank()) {
+                            append("\n\n")
+                            append(busyCalendarBlock)
+                        }
                     }
 
                     // Mark 67: Inject Subject Book Roles + Hidden Per-UID AI Coaching Ledger (1-3-7 + Error Bank + Monthly Archive)
@@ -1621,6 +1656,24 @@ open class SharkAiViewModel(application: Application) : AndroidViewModel(applica
                     toolPlanFolderId = routerResult.createdPlanFolderId,
                     streamingMessageId = streamingMsgId
                 )
+
+                // Save concise anonymized conversation summary to Student Dossier (strictly excluding solvers, twins, simulations)
+                if (!isDetailedVisualSolve &&
+                    dossierChannel != com.example.sharkmentor.core.coaching.DossierAiChannel.OTHER_NON_COACHING &&
+                    resolvedEngine != SharkAiEngine.SOLVER_ENGINE &&
+                    resolvedEngine != SharkAiEngine.TWIN_QUESTION_ENGINE &&
+                    capabilityOverride != SharkAiCapability.PROBLEM_SOLVER &&
+                    capabilityOverride != SharkAiCapability.TWIN_QUESTION
+                ) {
+                    runCatching {
+                        com.example.sharkmentor.core.coaching.StudentDossierManager.recordConversationTurn(
+                            context = getApplication(),
+                            channel = dossierChannel,
+                            userMessage = basePrompt,
+                            aiReply = finalResponseText
+                        )
+                    }
+                }
 
                 // Hedef Analizi (/hedef) üzerinden deneme analizi yapıldıysa ve Koçluk Yolu açıksa Öğrenci Dosyasını güncelleme onayı sor
                 if (currentPersona == AiPersona.GOAL_SETTER && _pendingDossierAction.value == null) {

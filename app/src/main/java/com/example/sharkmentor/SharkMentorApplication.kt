@@ -126,6 +126,11 @@ class SharkMentorApplication : Application() {
             } catch (e: Throwable) {
                 Log.w("SharkMentorApp", "Sunday weekly check-in worker schedule bypassed: ${e.message}")
             }
+            try {
+                com.example.sharkmentor.worker.CoachAndErrorNudgeWorker.schedule(applicationContext)
+            } catch (e: Throwable) {
+                Log.w("SharkMentorApp", "Coach & Error Bank nudge worker schedule bypassed: ${e.message}")
+            }
         }
     }
 
