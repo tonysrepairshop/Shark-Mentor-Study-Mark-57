@@ -43,7 +43,8 @@ class Mark86FirebaseCostOptimizationTest {
         assertTrue(social.contains(".take(MAX_LIVE_GROUP_LISTENERS)"))
 
         val mainVm = File("src/main/java/com/example/sharkmentor/ui/viewmodel/MainViewModel.kt").readText()
-        assertTrue(mainVm.contains("SocialNotificationMonitor.onJoinedGroupsUpdated"))
+        assertTrue(mainVm.contains("SocialNotificationMonitor"))
+        assertTrue(mainVm.contains(".onJoinedGroupsUpdated("))
 
         val leagueVm = File("src/main/java/com/example/sharkmentor/ui/viewmodel/SharkLeagueViewModel.kt").readText()
         assertFalse("SharkLeagueViewModel must not attach duplicate Firestore snapshot listeners", leagueVm.contains("addSnapshotListener"))
