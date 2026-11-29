@@ -409,6 +409,38 @@ object SmartFlashcardManager {
         persistStore(context)
     }
 
+    fun importExternalDeck(
+        context: Context,
+        deckName: String,
+        cards: List<SmartFlashcard>,
+        customDeckId: String? = null
+    ): Result<SmartFlashcardDeck> {
+        ensureLoaded(context)
+        if (cards.isEmpty()) {
+            return Result.failure(IllegalArgumentException("İçe aktarılacak kart bulunamadı."))
+        }
+        if (_savedDecks.value.size >= MAX_SAVED_DECKS) {
+            return Result.failure(
+                IllegalStateException("En fazla $MAX_SAVED_DECKS deste saklayabilirsin. Yeni deste için mevcut bir desteyi sil.")
+            )
+        }
+        val deckId = customDeckId?.takeIf { it.isNotBlank() }
+            ?: "community_fork_${java.util.UUID.randomUUID().toString().take(10)}"
+        val cleanName = deckName.trim().ifBlank { "Keşfet Destesi" }.take(60)
+        val newDeck = SmartFlashcardDeck(
+            id = deckId,
+            name = cleanName,
+            selection = SelectedFlashcardSources(),
+            cards = cards,
+            createdAtMillis = System.currentTimeMillis()
+        )
+        val updated = listOf(newDeck) + _savedDecks.value.filterNot { it.id == deckId }
+        _savedDecks.value = updated
+        _activeDeckId.value = newDeck.id
+        persistStore(context)
+        return Result.success(newDeck)
+    }
+
     suspend fun createNamedDeck(
         context: Context,
         customName: String,

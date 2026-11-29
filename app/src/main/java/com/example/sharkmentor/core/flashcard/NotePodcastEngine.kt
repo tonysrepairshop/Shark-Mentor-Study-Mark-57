@@ -323,6 +323,20 @@ KESİN KURALLAR:
         }
     }
 
+    fun listCachedEpisodes(context: Context): List<GeneratedNotePodcast> {
+        synchronized(cacheLock) {
+            val file = File(context.applicationContext.filesDir, CACHE_FILE_NAME)
+            if (!file.exists()) return emptyList()
+            val map = runCatching {
+                val type = object : TypeToken<Map<String, GeneratedNotePodcast>>() {}.type
+                gson.fromJson<Map<String, GeneratedNotePodcast>>(file.readText(Charsets.UTF_8), type)
+            }.getOrNull() ?: return emptyList()
+            return map.values
+                .filter { it.segments.isNotEmpty() }
+                .sortedByDescending { it.createdAtMillis }
+        }
+    }
+
     private fun saveCachedEpisode(context: Context, episode: GeneratedNotePodcast) {
         synchronized(cacheLock) {
             val file = File(context.filesDir, CACHE_FILE_NAME)

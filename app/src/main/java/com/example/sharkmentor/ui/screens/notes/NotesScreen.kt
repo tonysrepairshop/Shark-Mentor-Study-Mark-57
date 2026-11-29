@@ -112,11 +112,11 @@ import kotlinx.coroutines.withContext
 import java.io.File
 
 private enum class NotesLibraryTab {
+    DISCOVER,
     NOTES,
     PDFS,
     CARDS,
-    ERRORS,
-    DISCOVER
+    ERRORS
 }
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -158,6 +158,7 @@ fun NotesScreen(
     val pdfDocuments by PdfLibraryManager.documentsFlow.collectAsStateWithLifecycle()
     LaunchedEffect(context) {
         com.example.sharkmentor.core.simulation.SimulationLabEngine.ensureLoaded(context)
+        com.example.sharkmentor.core.community.CommunityHubManager.ensureLoaded(context)
     }
     val savedSimulations by com.example.sharkmentor.core.simulation.SimulationLabEngine.savedSimulations.collectAsStateWithLifecycle()
     val filteredSimulations = remember(savedSimulations, searchQuery) {
@@ -173,7 +174,8 @@ fun NotesScreen(
     var simRenameText by remember { mutableStateOf("") }
     var simToDelete by remember { mutableStateOf<com.example.sharkmentor.core.simulation.InteractiveSimulation?>(null) }
 
-    var activeTabName by rememberSaveable { mutableStateOf(NotesLibraryTab.NOTES.name) }
+    // Mark 84: Stüdyo opens directly on `Keşfet` (with Mini Showcase + Community Hub)
+    var activeTabName by rememberSaveable { mutableStateOf(NotesLibraryTab.DISCOVER.name) }
     val pendingStudioTab by com.example.sharkmentor.ui.navigation.PendingStudioTabBus.pendingTabName.collectAsStateWithLifecycle()
     LaunchedEffect(pendingStudioTab) {
         if (!pendingStudioTab.isNullOrBlank()) {
@@ -184,7 +186,7 @@ fun NotesScreen(
         }
     }
     val activeTab = remember(activeTabName) {
-        runCatching { NotesLibraryTab.valueOf(activeTabName) }.getOrDefault(NotesLibraryTab.NOTES)
+        runCatching { NotesLibraryTab.valueOf(activeTabName) }.getOrDefault(NotesLibraryTab.DISCOVER)
     }
 
     var selectedNoteId by remember { mutableStateOf<String?>(null) }
@@ -194,6 +196,8 @@ fun NotesScreen(
     var renameText by remember { mutableStateOf("") }
     var isImportingPdf by remember { mutableStateOf(false) }
     var sharingPdfId by remember { mutableStateOf<String?>(null) }
+    var pendingCommunityPublish by remember { mutableStateOf<PendingCommunityPublishTarget?>(null) }
+    var isPublishingToCommunity by remember { mutableStateOf(false) }
 
     var editorInitialTitle by remember { mutableStateOf("") }
     var editorInitialContent by remember { mutableStateOf("") }
@@ -470,14 +474,14 @@ fun NotesScreen(
                     )
                 }
 
-                // ── 2026 Unified Stüdyo Segmented Switcher (Notlar • PDF • Kartlar • Hata • Keşfet) ──
+                // ── Mark 84 Unified Stüdyo Segmented Switcher (Keşfet • Notlar • PDF • Kartlar • Hata) ──
                 val studioSegments = remember(dueQuestionsCount) {
                     listOf(
+                        ModernSegmentOption(NotesLibraryTab.DISCOVER, "Keşfet"),
                         ModernSegmentOption(NotesLibraryTab.NOTES, "Notlar"),
                         ModernSegmentOption(NotesLibraryTab.PDFS, "PDF"),
                         ModernSegmentOption(NotesLibraryTab.CARDS, "Kartlar"),
-                        ModernSegmentOption(NotesLibraryTab.ERRORS, "Hata", badgeCount = dueQuestionsCount),
-                        ModernSegmentOption(NotesLibraryTab.DISCOVER, "Keşfet")
+                        ModernSegmentOption(NotesLibraryTab.ERRORS, "Hata", badgeCount = dueQuestionsCount)
                     )
                 }
                 Box(
@@ -569,6 +573,8 @@ fun NotesScreen(
                                     )
                                 }
                                 items(pinnedNotes, key = { it.id }) { note ->
+                                    val isForkedNote = com.example.sharkmentor.core.community.CommunityHubManager
+                                        .isLocalItemForkedFromCommunity(context, note.id, note.title, note.content)
                                     NoteCardItem(
                                         note = note,
                                         cardColor = cardColor,
@@ -577,16 +583,15 @@ fun NotesScreen(
                                         onClick = { openNoteOrPdf(note) },
                                         onDelete = { noteToDelete = note },
                                         onTogglePin = { viewModel.togglePin(note) },
-                                        onPublishToCommunity = {
-                                            coroutineScope.launch {
-                                                val res = com.example.sharkmentor.core.community.CommunityHubManager.publishNote(context, note)
-                                                res.onSuccess {
-                                                    Toast.makeText(context, "\"${note.title}\" Keşfet'te yayınlandı! ⭐", Toast.LENGTH_SHORT).show()
-                                                }.onFailure { err ->
-                                                    Toast.makeText(context, err.message ?: "Yayınlanamadı", Toast.LENGTH_SHORT).show()
-                                                }
+                                        onPublishToCommunity = if (!isForkedNote) {
+                                            {
+                                                pendingCommunityPublish = PendingCommunityPublishTarget(
+                                                    type = com.example.sharkmentor.core.community.CommunityItemType.NOTE,
+                                                    title = note.title.ifBlank { "Ders Notu" },
+                                                    note = note
+                                                )
                                             }
-                                        }
+                                        } else null
                                     )
                                 }
                             }
@@ -603,6 +608,8 @@ fun NotesScreen(
                                     }
                                 }
                                 items(unpinnedNotes, key = { it.id }) { note ->
+                                    val isForkedNote = com.example.sharkmentor.core.community.CommunityHubManager
+                                        .isLocalItemForkedFromCommunity(context, note.id, note.title, note.content)
                                     NoteCardItem(
                                         note = note,
                                         cardColor = cardColor,
@@ -611,21 +618,22 @@ fun NotesScreen(
                                         onClick = { openNoteOrPdf(note) },
                                         onDelete = { noteToDelete = note },
                                         onTogglePin = { viewModel.togglePin(note) },
-                                        onPublishToCommunity = {
-                                            coroutineScope.launch {
-                                                val res = com.example.sharkmentor.core.community.CommunityHubManager.publishNote(context, note)
-                                                res.onSuccess {
-                                                    Toast.makeText(context, "\"${note.title}\" Keşfet'te yayınlandı! ⭐", Toast.LENGTH_SHORT).show()
-                                                }.onFailure { err ->
-                                                    Toast.makeText(context, err.message ?: "Yayınlanamadı", Toast.LENGTH_SHORT).show()
-                                                }
+                                        onPublishToCommunity = if (!isForkedNote) {
+                                            {
+                                                pendingCommunityPublish = PendingCommunityPublishTarget(
+                                                    type = com.example.sharkmentor.core.community.CommunityItemType.NOTE,
+                                                    title = note.title.ifBlank { "Ders Notu" },
+                                                    note = note
+                                                )
                                             }
-                                        }
+                                        } else null
                                     )
                                 }
                             }
                             if (filteredSimulations.isNotEmpty()) {
                                 items(filteredSimulations, key = { "sim_${it.id}" }) { sim ->
+                                    val isForkedSim = com.example.sharkmentor.core.community.CommunityHubManager
+                                        .isLocalItemForkedFromCommunity(context, sim.id, sim.title, sim.htmlContent)
                                     Surface(
                                         onClick = {
                                             com.example.sharkmentor.core.simulation.SimulationLabEngine.openSimulationPreview(sim)
@@ -657,26 +665,25 @@ fun NotesScreen(
                                                     )
                                                 }
                                                 Row(verticalAlignment = Alignment.CenterVertically) {
-                                                    IconButton(
-                                                        onClick = {
-                                                            coroutineScope.launch {
-                                                                val res = com.example.sharkmentor.core.community.CommunityHubManager
-                                                                    .publishSimulation(context, sim)
-                                                                res.onSuccess {
-                                                                    Toast.makeText(context, "\"${sim.title}\" Keşfet'te yayınlandı! 🚀", Toast.LENGTH_SHORT).show()
-                                                                }.onFailure { err ->
-                                                                    Toast.makeText(context, err.message ?: "Yayınlanamadı", Toast.LENGTH_SHORT).show()
-                                                                }
-                                                            }
-                                                        },
-                                                        modifier = Modifier.size(26.dp)
-                                                    ) {
-                                                        Icon(
-                                                            imageVector = Icons.Default.Share,
-                                                            contentDescription = "Keşfet'te Yayınla",
-                                                            tint = primaryColor,
-                                                            modifier = Modifier.size(15.dp)
-                                                        )
+                                                    if (!isForkedSim) {
+                                                        IconButton(
+                                                            onClick = {
+                                                                pendingCommunityPublish = PendingCommunityPublishTarget(
+                                                                    type = com.example.sharkmentor.core.community.CommunityItemType.SIMULATION,
+                                                                    title = sim.title,
+                                                                    defaultSubject = sim.subject.ifBlank { "Fen / Matematik" },
+                                                                    simulation = sim
+                                                                )
+                                                            },
+                                                            modifier = Modifier.size(26.dp)
+                                                        ) {
+                                                            Icon(
+                                                                imageVector = Icons.Default.CloudUpload,
+                                                                contentDescription = "Keşfet'te Yayınla",
+                                                                tint = primaryColor,
+                                                                modifier = Modifier.size(15.dp)
+                                                            )
+                                                        }
                                                     }
                                                     IconButton(
                                                         onClick = {
@@ -820,6 +827,8 @@ fun NotesScreen(
                                     )
                                 }
                                 items(pinnedPdfs, key = { it.id }) { doc ->
+                                    val isForkedPdf = com.example.sharkmentor.core.community.CommunityHubManager
+                                        .isLocalItemForkedFromCommunity(context, doc.id, doc.title, doc.displayName)
                                     PdfCardItem(
                                         doc = doc,
                                         cardColor = cardColor,
@@ -836,6 +845,15 @@ fun NotesScreen(
                                             renameText = doc.title
                                             pdfToRename = doc
                                         },
+                                        onPublishToCommunity = if (!isForkedPdf) {
+                                            {
+                                                pendingCommunityPublish = PendingCommunityPublishTarget(
+                                                    type = com.example.sharkmentor.core.community.CommunityItemType.PDF,
+                                                    title = doc.title.ifBlank { doc.displayName },
+                                                    pdf = doc
+                                                )
+                                            }
+                                        } else null,
                                         onShare = { shareImportedPdf(doc) },
                                         onDelete = { pdfToDelete = doc }
                                     )
@@ -854,6 +872,8 @@ fun NotesScreen(
                                     }
                                 }
                                 items(unpinnedPdfs, key = { it.id }) { doc ->
+                                    val isForkedPdf = com.example.sharkmentor.core.community.CommunityHubManager
+                                        .isLocalItemForkedFromCommunity(context, doc.id, doc.title, doc.displayName)
                                     PdfCardItem(
                                         doc = doc,
                                         cardColor = cardColor,
@@ -870,6 +890,15 @@ fun NotesScreen(
                                             renameText = doc.title
                                             pdfToRename = doc
                                         },
+                                        onPublishToCommunity = if (!isForkedPdf) {
+                                            {
+                                                pendingCommunityPublish = PendingCommunityPublishTarget(
+                                                    type = com.example.sharkmentor.core.community.CommunityItemType.PDF,
+                                                    title = doc.title.ifBlank { doc.displayName },
+                                                    pdf = doc
+                                                )
+                                            }
+                                        } else null,
                                         onShare = { shareImportedPdf(doc) },
                                         onDelete = { pdfToDelete = doc }
                                     )
@@ -888,7 +917,22 @@ fun NotesScreen(
                 } else if (activeTab == NotesLibraryTab.DISCOVER) {
                     CommunityDiscoverView(
                         myNotes = visibleNotes,
+                        myPdfs = pdfDocuments,
                         mySimulations = savedSimulations,
+                        dueErrorCount = dueQuestionsCount,
+                        onOpenNote = { note -> openNoteOrPdf(note) },
+                        onOpenPdf = { doc -> openImportedPdf(doc) },
+                        onOpenFlashcardDeck = { deckId ->
+                            com.example.sharkmentor.ui.navigation.PendingStudioTabBus.requestFlashcardDeck(deckId)
+                            activeTabName = NotesLibraryTab.CARDS.name
+                        },
+                        onOpenPodcastPlayer = {
+                            com.example.sharkmentor.ui.navigation.PendingStudioTabBus.requestPodcastOnCardsTab()
+                            activeTabName = NotesLibraryTab.CARDS.name
+                        },
+                        onOpenErrorBankTab = {
+                            activeTabName = NotesLibraryTab.ERRORS.name
+                        },
                         modifier = Modifier
                             .fillMaxWidth()
                             .weight(1f)
@@ -951,6 +995,44 @@ fun NotesScreen(
                 }
             }
         }
+    }
+
+    pendingCommunityPublish?.let { target ->
+        PublicPublishConfirmDialog(
+            target = target,
+            isPublishing = isPublishingToCommunity,
+            onDismiss = { pendingCommunityPublish = null },
+            onConfirm = { chosenSubject, chosenTopic ->
+                isPublishingToCommunity = true
+                coroutineScope.launch {
+                    val res = when (target.type) {
+                        com.example.sharkmentor.core.community.CommunityItemType.NOTE -> {
+                            val n = target.note
+                            if (n != null) com.example.sharkmentor.core.community.CommunityHubManager.publishNote(context, n, chosenSubject, chosenTopic)
+                            else Result.failure(IllegalStateException("Not bulunamadı"))
+                        }
+                        com.example.sharkmentor.core.community.CommunityItemType.PDF -> {
+                            val p = target.pdf
+                            if (p != null) com.example.sharkmentor.core.community.CommunityHubManager.publishPdf(context, p, chosenSubject, chosenTopic)
+                            else Result.failure(IllegalStateException("PDF bulunamadı"))
+                        }
+                        com.example.sharkmentor.core.community.CommunityItemType.SIMULATION -> {
+                            val s = target.simulation
+                            if (s != null) com.example.sharkmentor.core.community.CommunityHubManager.publishSimulation(context, s, chosenSubject, chosenTopic)
+                            else Result.failure(IllegalStateException("Simülasyon bulunamadı"))
+                        }
+                        else -> Result.failure(IllegalStateException("Desteklenmeyen tür"))
+                    }
+                    isPublishingToCommunity = false
+                    res.onSuccess {
+                        pendingCommunityPublish = null
+                        Toast.makeText(context, "\"${target.title}\" Keşfet'te yayınlandı! ⭐", Toast.LENGTH_SHORT).show()
+                    }.onFailure { err ->
+                        Toast.makeText(context, err.message ?: "Yayınlanamadı", Toast.LENGTH_LONG).show()
+                    }
+                }
+            }
+        )
     }
 
     if (noteToDelete != null) {
@@ -1171,6 +1253,7 @@ private fun PdfCardItem(
     onClick: () -> Unit,
     onTogglePin: () -> Unit,
     onRename: () -> Unit,
+    onPublishToCommunity: (() -> Unit)? = null,
     onShare: () -> Unit,
     onDelete: () -> Unit
 ) {
@@ -1328,6 +1411,19 @@ private fun PdfCardItem(
                     }
                 }
                 Spacer(modifier = Modifier.weight(1f))
+                if (onPublishToCommunity != null) {
+                    IconButton(
+                        onClick = onPublishToCommunity,
+                        modifier = Modifier.size(28.dp)
+                    ) {
+                        Icon(
+                            imageVector = Icons.Default.CloudUpload,
+                            contentDescription = "Keşfet'te Yayınla",
+                            tint = primaryColor,
+                            modifier = Modifier.size(17.dp)
+                        )
+                    }
+                }
                 IconButton(
                     onClick = onRename,
                     modifier = Modifier.size(28.dp)

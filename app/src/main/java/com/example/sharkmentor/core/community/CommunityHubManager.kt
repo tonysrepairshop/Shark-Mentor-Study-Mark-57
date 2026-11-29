@@ -1,32 +1,49 @@
 package com.example.sharkmentor.core.community
 
 import android.content.Context
+import android.net.Uri
 import android.util.Log
 import androidx.compose.runtime.Immutable
 import com.example.sharkmentor.core.ai.SharkTokenQuotaManager
 import com.example.sharkmentor.core.badges.SharkBadgeCatalog
-import com.example.sharkmentor.core.coaching.StudentDossierManager
+import com.example.sharkmentor.core.flashcard.FlashcardSourceType
+import com.example.sharkmentor.core.flashcard.SmartFlashcard
+import com.example.sharkmentor.core.flashcard.SmartFlashcardDeck
+import com.example.sharkmentor.core.flashcard.SmartFlashcardManager
 import com.example.sharkmentor.core.simulation.InteractiveSimulation
 import com.example.sharkmentor.core.simulation.SimulationLabEngine
 import com.example.sharkmentor.core.util.GoogleServicesHelper
+import com.example.sharkmentor.core.util.ImportedPdfDocument
+import com.example.sharkmentor.core.util.ImportedPdfFile
+import com.example.sharkmentor.core.util.PdfBitmapConverter
+import com.example.sharkmentor.core.util.PdfLibraryManager
 import com.example.sharkmentor.data.local.SharkMentorDatabase
 import com.example.sharkmentor.data.local.entity.NoteEntity
 import com.example.sharkmentor.data.local.preferences.UserPreferences
 import com.example.sharkmentor.data.repository.StreakRepository
+import com.example.sharkmentor.ui.screens.notes.NoteRichTextHelper
 import com.google.firebase.firestore.FieldValue
 import com.google.firebase.firestore.Query
+import com.google.firebase.storage.StorageMetadata
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.tasks.await
 import kotlinx.coroutines.withContext
+import okhttp3.OkHttpClient
+import okhttp3.Request
 import org.json.JSONArray
 import org.json.JSONObject
+import java.io.File
+import java.security.MessageDigest
+import java.util.Locale
 import java.util.UUID
 
 enum class CommunityItemType(val id: String, val label: String) {
     NOTE("note", "Not"),
+    PDF("pdf", "PDF"),
+    FLASHCARD_DECK("flashcard_deck", "Kart Destesi"),
     SIMULATION("simulation", "Simülasyon");
 
     companion object {
@@ -51,42 +68,194 @@ data class CommunityItem(
     val starredByUids: Set<String> = emptySet(),
     val reportCount: Int = 0,
     val createdAtMillis: Long = System.currentTimeMillis(),
-    val isCuratedStarter: Boolean = false
+    val updatedAtMillis: Long = createdAtMillis,
+    val contentHash: String = "",
+    val storageDownloadUrl: String = "",
+    val storagePath: String = "",
+    val pageCount: Int = 0,
+    val fileSizeBytes: Long = 0L,
+    val cardCount: Int = 0
 )
 
 @Immutable
-data class CommunityCreatorWallet(
-    val totalStarsReceived: Int = 0,
-    val totalPointsEarned: Int = 0,
-    val totalBonusTokensEarned: Long = 0L,
-    val totalFreezesEarned: Int = 0,
-    val starsTowardNextFreeze: Int = 0
-)
-
-data class IncrementalStarReward(
+data class CommunityRewardDelta(
     val newlyCreditedStars: Int,
     val deltaPoints: Int,
     val deltaBonusTokens: Long,
     val deltaFreezes: Int
 )
 
+@Immutable
+data class CommunityWalletSummary(
+    val totalCreditedStars: Int = 0,
+    val earnedPoints: Int = 0,
+    val earnedBonusTokens: Long = 0L,
+    val earnedFreezes: Int = 0,
+    val starsToNextFreeze: Int = CommunityRewardPolicy.STARS_PER_FREEZE
+)
+
+@Immutable
+data class CommunityFlashcardPayload(
+    val front: String,
+    val back: String,
+    val subject: String = "",
+    val topic: String = ""
+)
+
 /**
- * Pure JVM-testable Community Hub economy & anti-spam policy:
- * - Each unique star received on a student's public Note or HTML5 Simulation earns:
- *   +25 Mentor Puanı, +2.500 Bonus Shark AI Token
- * - Every 5 unique stars received earns +1 real `❄️` Streak Freeze right (`StreakRepository.grantBonusFreezes`).
- * - Strict anti-spam guards: no self-starring, max 1 star per user per item, daily credited star cap.
+ * Pure JVM-testable JSON codec for sharing & forking public Study Flashcard Decks (`FLASHCARD_DECK`).
+ */
+object CommunityDeckCodec {
+    private const val MAX_CARDS_IN_PUBLIC_DECK = 120
+
+    fun encode(cards: List<CommunityFlashcardPayload>): String {
+        val arr = JSONArray()
+        cards.take(MAX_CARDS_IN_PUBLIC_DECK).forEach { card ->
+            val front = card.front.trim().take(500)
+            val back = card.back.trim().take(900)
+            if (front.isNotBlank() && back.isNotBlank()) {
+                arr.put(JSONObject().apply {
+                    put("front", front)
+                    put("back", back)
+                    if (card.subject.isNotBlank()) put("subject", card.subject.trim().take(48))
+                    if (card.topic.isNotBlank()) put("topic", card.topic.trim().take(64))
+                })
+            }
+        }
+        return arr.toString()
+    }
+
+    fun decode(rawJson: String): List<CommunityFlashcardPayload> {
+        if (rawJson.isBlank()) return emptyList()
+        return runCatching {
+            val arr = JSONArray(rawJson)
+            buildList {
+                for (i in 0 until arr.length()) {
+                    val o = arr.optJSONObject(i) ?: continue
+                    val front = o.optString("front").trim()
+                    val back = o.optString("back").trim()
+                    if (front.isNotBlank() && back.isNotBlank()) {
+                        add(
+                            CommunityFlashcardPayload(
+                                front = front,
+                                back = back,
+                                subject = o.optString("subject").trim(),
+                                topic = o.optString("topic").trim()
+                            )
+                        )
+                    }
+                }
+            }
+        }.getOrDefault(emptyList())
+    }
+}
+
+/**
+ * Pure JVM-testable anti-plagiarism & fork-provenance guard.
+ * Blocks any user from taking someone else's Keşfet item (forked or copied) and re-publishing it as their own!
+ */
+object CommunityOriginalityGuard {
+
+    const val FORK_TITLE_TAG = "(Keşfet)"
+    const val FORK_FOOTER_MARKER = "(Shark Keşfet)"
+    const val FORK_SIM_PREFIX = "fork_"
+    const val FORK_DECK_PREFIX = "community_fork_"
+    const val FORK_PDF_PREFIX = "community_pdf_"
+
+    fun computeFingerprint(raw: String): String {
+        val normalized = raw
+            .lowercase(Locale("tr", "TR"))
+            .replace(Regex("""—\s*kaynak:.*\(shark keşfet\)""", RegexOption.IGNORE_CASE), "")
+            .replace(Regex("""\s+"""), " ")
+            .trim()
+        if (normalized.isBlank()) return ""
+        val bytes = MessageDigest.getInstance("SHA-256").digest(normalized.toByteArray(Charsets.UTF_8))
+        return bytes.joinToString("") { "%02x".format(it) }.take(24)
+    }
+
+    fun computeFileFingerprint(file: File): String {
+        if (!file.exists() || !file.isFile || file.length() <= 0L) return ""
+        return runCatching {
+            val md = MessageDigest.getInstance("SHA-256")
+            file.inputStream().use { input ->
+                val buf = ByteArray(16 * 1024)
+                while (true) {
+                    val n = input.read(buf)
+                    if (n <= 0) break
+                    md.update(buf, 0, n)
+                }
+            }
+            md.digest().joinToString("") { "%02x".format(it) }.take(24)
+        }.getOrDefault("")
+    }
+
+    fun hasForkProvenanceMarker(localId: String, title: String, content: String): Boolean {
+        val cleanId = localId.trim()
+        if (cleanId.startsWith(FORK_SIM_PREFIX, ignoreCase = true) ||
+            cleanId.startsWith(FORK_DECK_PREFIX, ignoreCase = true) ||
+            cleanId.startsWith(FORK_PDF_PREFIX, ignoreCase = true)
+        ) {
+            return true
+        }
+        if (title.contains(FORK_TITLE_TAG, ignoreCase = true)) return true
+        if (content.contains(FORK_FOOTER_MARKER, ignoreCase = true)) return true
+        return false
+    }
+
+    fun isBlockedFromRepublishing(
+        localId: String,
+        title: String,
+        contentFingerprint: String,
+        rawContent: String,
+        actorUid: String,
+        forkedLocalIds: Set<String>,
+        forkedContentHashes: Set<String>,
+        existingCommunityItems: List<CommunityItem>
+    ): String? {
+        if (localId.isNotBlank() && localId in forkedLocalIds) {
+            return "Keşfet'ten kopyaladığın içerikleri kendi paylaşımın gibi tekrar yayınlayamazsın."
+        }
+        if (hasForkProvenanceMarker(localId, title, rawContent)) {
+            return "Başka bir kullanıcıdan kopyalanan içerikler tekrar yayınlanamaz."
+        }
+        if (contentFingerprint.isNotBlank() && contentFingerprint in forkedContentHashes) {
+            return "Bu içerik daha önce Keşfet'ten kopyalandığı için kendi adına yayınlanamaz."
+        }
+        if (contentFingerprint.isNotBlank()) {
+            val otherOwnerMatch = existingCommunityItems.firstOrNull { item ->
+                item.authorUid.isNotBlank() &&
+                    item.authorUid != actorUid &&
+                    (item.contentHash == contentFingerprint ||
+                        (item.contentOrHtml.isNotBlank() && computeFingerprint(item.contentOrHtml) == contentFingerprint))
+            }
+            if (otherOwnerMatch != null) {
+                return "Bu içerik zaten ${otherOwnerMatch.authorName} tarafından Keşfet'te paylaşılmış; başkasına ait içeriği yayınlayamazsın."
+            }
+        }
+        return null
+    }
+}
+
+/**
+ * Pure JVM-testable Star Reward & Anti-Spam Policy for Mark 83–84 Keşfet Hub:
+ * - No self-starring (`authorUid != actorUid`).
+ * - Max 1 star per user per item (`actorUid !in item.starredByUids`).
+ * - Every newly credited star awards:
+ *   - +25 Mentor Puanı
+ *   - +2.500 Bonus Shark AI Token
+ *   - +1 real Streak Freeze right (`❄️`) for every 5 cumulative stars!
+ * - Daily anti-spam cap: max 20 credited stars/day.
  */
 object CommunityRewardPolicy {
     const val POINTS_PER_STAR = 25
     const val BONUS_TOKENS_PER_STAR = 2_500L
     const val STARS_PER_FREEZE = 5
-    const val MAX_DAILY_CREDITED_STARS = 20
+    const val DAILY_STAR_REWARD_CAP = 20
 
     fun canUserStar(item: CommunityItem, actorUid: String): Boolean {
         val cleanUid = actorUid.trim()
         if (cleanUid.isBlank()) return false
-        if (item.authorUid.equals(cleanUid, ignoreCase = true)) return false
+        if (item.authorUid == cleanUid) return false
         if (cleanUid in item.starredByUids) return false
         return true
     }
@@ -95,64 +264,72 @@ object CommunityRewardPolicy {
         previousCreditedStars: Int,
         currentTotalStars: Int,
         alreadyCreditedToday: Int = 0
-    ): IncrementalStarReward {
+    ): CommunityRewardDelta {
         val safePrev = previousCreditedStars.coerceAtLeast(0)
-        val safeCurr = currentTotalStars.coerceAtLeast(safePrev)
-        val rawNewStars = (safeCurr - safePrev).coerceAtLeast(0)
-        val remainingTodayCap = (MAX_DAILY_CREDITED_STARS - alreadyCreditedToday.coerceAtLeast(0)).coerceAtLeast(0)
-        val allowedNewStars = minOf(rawNewStars, remainingTodayCap)
-        if (allowedNewStars <= 0) {
-            return IncrementalStarReward(0, 0, 0L, 0)
+        val safeTotal = currentTotalStars.coerceAtLeast(safePrev)
+        val rawDelta = safeTotal - safePrev
+        val remainingDailyCap = (DAILY_STAR_REWARD_CAP - alreadyCreditedToday.coerceAtLeast(0)).coerceAtLeast(0)
+        val newlyCredited = rawDelta.coerceAtMost(remainingDailyCap)
+        if (newlyCredited <= 0) {
+            return CommunityRewardDelta(0, 0, 0L, 0)
         }
-        val newEffectiveTotal = safePrev + allowedNewStars
+        val newTotalCredited = safePrev + newlyCredited
         val prevFreezes = safePrev / STARS_PER_FREEZE
-        val nextFreezes = newEffectiveTotal / STARS_PER_FREEZE
-        val deltaFreezes = (nextFreezes - prevFreezes).coerceAtLeast(0)
-        return IncrementalStarReward(
-            newlyCreditedStars = allowedNewStars,
-            deltaPoints = allowedNewStars * POINTS_PER_STAR,
-            deltaBonusTokens = allowedNewStars * BONUS_TOKENS_PER_STAR,
+        val newFreezes = newTotalCredited / STARS_PER_FREEZE
+        val deltaFreezes = (newFreezes - prevFreezes).coerceAtLeast(0)
+        return CommunityRewardDelta(
+            newlyCreditedStars = newlyCredited,
+            deltaPoints = newlyCredited * POINTS_PER_STAR,
+            deltaBonusTokens = newlyCredited * BONUS_TOKENS_PER_STAR,
             deltaFreezes = deltaFreezes
         )
     }
 
-    fun buildWalletSummary(creditedStars: Int): CommunityCreatorWallet {
-        val safe = creditedStars.coerceAtLeast(0)
-        return CommunityCreatorWallet(
-            totalStarsReceived = safe,
-            totalPointsEarned = safe * POINTS_PER_STAR,
-            totalBonusTokensEarned = safe * BONUS_TOKENS_PER_STAR,
-            totalFreezesEarned = safe / STARS_PER_FREEZE,
-            starsTowardNextFreeze = safe % STARS_PER_FREEZE
+    fun buildWalletSummary(totalCreditedStars: Int): CommunityWalletSummary {
+        val safe = totalCreditedStars.coerceAtLeast(0)
+        val rem = safe % STARS_PER_FREEZE
+        val toNext = if (rem == 0) STARS_PER_FREEZE else (STARS_PER_FREEZE - rem)
+        return CommunityWalletSummary(
+            totalCreditedStars = safe,
+            earnedPoints = safe * POINTS_PER_STAR,
+            earnedBonusTokens = safe * BONUS_TOKENS_PER_STAR,
+            earnedFreezes = safe / STARS_PER_FREEZE,
+            starsToNextFreeze = toNext
         )
     }
 }
 
 /**
- * Manages the Mark 83 `Keşfet` Community Hub for Public Notes & Interactive HTML5 Simulations:
- * - Syncs with Firestore `community_items/{itemId}` when signed in and online.
- * - Persists a local cache + rich curated starter notes & runnable HTML5 simulations so Keşfet works smoothly offline too.
- * - Automatically reconciles newly received stars into real Mentor Points, Bonus AI Tokens, and `❄️` Streak Freeze rights!
+ * Mark 84 `Keşfet` Community Hub Manager:
+ * - ZERO fake/starter/demo items — 100% real user-created & Firestore-synced community items.
+ * - Supports Notes, PDFs (Firebase Storage), Study Flashcard Decks, and HTML5 Simulations.
+ * - Full CRUD for own posts (Publish with confirmation, Edit, Delete) + strict anti-plagiarism lock on forked items.
+ * - Real star rewards -> Mentor Points + Bonus Shark AI Tokens + real `❄️` Streak Freeze rights!
  */
 object CommunityHubManager {
 
     private const val TAG = "CommunityHubManager"
     private const val COLLECTION = "community_items"
-    private const val PREFS_NAME = "shark_community_hub_v1"
-    private const val KEY_LOCAL_ITEMS_JSON = "cached_community_items"
-    private const val KEY_HIDDEN_IDS = "hidden_reported_ids"
-    private const val KEY_CREDITED_STARS = "creator_credited_stars_total"
-    private const val KEY_CREDITED_DAY = "creator_credited_day_iso"
-    private const val KEY_CREDITED_DAY_COUNT = "creator_credited_day_count"
+    private const val STORAGE_BUCKET = "gs://sharkmentor-v5.firebasestorage.app"
+    private const val MAX_PDF_UPLOAD_BYTES = 15L * 1024L * 1024L // 15 MB safety guard
 
-    @Volatile
-    private var initialized = false
+    private const val PREFS_NAME = "shark_community_hub_v2"
+    private const val KEY_LOCAL_ITEMS_JSON = "cached_community_items_v2"
+    private const val KEY_CREDITED_STARS = "credited_stars_total"
+    private const val KEY_CREDITED_DAY = "credited_day_iso"
+    private const val KEY_CREDITED_DAY_COUNT = "credited_day_count"
+    private const val KEY_HIDDEN_IDS = "hidden_reported_item_ids"
+    private const val KEY_LOCAL_DEVICE_UID = "local_actor_uid"
+    private const val KEY_FORKED_LOCAL_IDS = "forked_local_ids_v1"
+    private const val KEY_FORKED_CONTENT_HASHES = "forked_content_hashes_v1"
+
+    private val httpClient by lazy { OkHttpClient() }
 
     private val _items = MutableStateFlow<List<CommunityItem>>(emptyList())
     val items: StateFlow<List<CommunityItem>> = _items.asStateFlow()
 
-    private val _wallet = MutableStateFlow(CommunityCreatorWallet())
-    val wallet: StateFlow<CommunityCreatorWallet> = _wallet.asStateFlow()
+    private val _wallet = MutableStateFlow(CommunityWalletSummary())
+    val wallet: StateFlow<CommunityWalletSummary> = _wallet.asStateFlow()
 
     private val _isLoading = MutableStateFlow(false)
     val isLoading: StateFlow<Boolean> = _isLoading.asStateFlow()
@@ -160,108 +337,182 @@ object CommunityHubManager {
     private val _lastRewardToast = MutableStateFlow<String?>(null)
     val lastRewardToast: StateFlow<String?> = _lastRewardToast.asStateFlow()
 
-    fun clearRewardToast() {
+    @Volatile
+    private var loaded = false
+
+    fun consumeRewardToast(): String? {
+        val msg = _lastRewardToast.value
         _lastRewardToast.value = null
+        return msg
     }
 
     fun currentActorUid(context: Context): String {
-        val firebaseUid = GoogleServicesHelper.getCurrentUser(context = context.applicationContext)
-            ?.takeUnless { it.isAnonymous }
-            ?.uid
-            ?.takeIf { it.isNotBlank() }
-        if (!firebaseUid.isNullOrBlank()) return firebaseUid
-        return "local_student"
+        val authUid = GoogleServicesHelper.getCurrentUser(context = context)?.uid
+        if (!authUid.isNullOrBlank()) return authUid
+        val sp = context.applicationContext.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
+        val existing = sp.getString(KEY_LOCAL_DEVICE_UID, null)
+        if (!existing.isNullOrBlank()) return existing
+        val generated = "local_${UUID.randomUUID().toString().take(12)}"
+        sp.edit().putString(KEY_LOCAL_DEVICE_UID, generated).apply()
+        return generated
     }
 
-    fun currentActorName(context: Context): String {
-        val name = UserPreferences.getInstance(context.applicationContext).studentName?.trim().orEmpty()
-        if (name.isNotBlank()) return name.take(24)
-        return GoogleServicesHelper.getCurrentUser(context = context.applicationContext)
-            ?.displayName
-            ?.trim()
-            ?.takeIf { it.isNotBlank() }
-            ?.take(24)
+    fun currentAuthorName(context: Context): String {
+        val prefsName = runCatching { UserPreferences.getInstance(context).getStudentName() }.getOrNull()
+        val authName = GoogleServicesHelper.getCurrentUser(context = context)?.displayName
+        return prefsName?.trim()?.takeIf { it.isNotBlank() }
+            ?: authName?.trim()?.takeIf { it.isNotBlank() }
             ?: "Shark Öğrencisi"
     }
 
+    fun isLocalItemForkedFromCommunity(
+        context: Context,
+        localId: String,
+        title: String,
+        rawContent: String = ""
+    ): Boolean {
+        val sp = context.applicationContext.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
+        val forkedIds = sp.getStringSet(KEY_FORKED_LOCAL_IDS, emptySet()).orEmpty()
+        val forkedHashes = sp.getStringSet(KEY_FORKED_CONTENT_HASHES, emptySet()).orEmpty()
+        val fp = if (rawContent.isNotBlank()) CommunityOriginalityGuard.computeFingerprint(rawContent) else ""
+        return CommunityOriginalityGuard.isBlockedFromRepublishing(
+            localId = localId,
+            title = title,
+            contentFingerprint = fp,
+            rawContent = rawContent,
+            actorUid = currentActorUid(context),
+            forkedLocalIds = forkedIds,
+            forkedContentHashes = forkedHashes,
+            existingCommunityItems = _items.value
+        ) != null
+    }
+
+    private fun recordForkedProvenance(context: Context, localId: String, contentHash: String) {
+        val sp = context.applicationContext.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
+        val nextIds = sp.getStringSet(KEY_FORKED_LOCAL_IDS, emptySet()).orEmpty() + localId
+        val nextHashes = if (contentHash.isNotBlank()) {
+            sp.getStringSet(KEY_FORKED_CONTENT_HASHES, emptySet()).orEmpty() + contentHash
+        } else {
+            sp.getStringSet(KEY_FORKED_CONTENT_HASHES, emptySet()).orEmpty()
+        }
+        sp.edit()
+            .putStringSet(KEY_FORKED_LOCAL_IDS, nextIds)
+            .putStringSet(KEY_FORKED_CONTENT_HASHES, nextHashes)
+            .apply()
+    }
+
+    private fun checkOriginalityOrFail(
+        appCtx: Context,
+        localId: String,
+        title: String,
+        rawContent: String,
+        explicitFingerprint: String? = null
+    ): String? {
+        val sp = appCtx.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
+        val forkedIds = sp.getStringSet(KEY_FORKED_LOCAL_IDS, emptySet()).orEmpty()
+        val forkedHashes = sp.getStringSet(KEY_FORKED_CONTENT_HASHES, emptySet()).orEmpty()
+        val fp = explicitFingerprint?.takeIf { it.isNotBlank() }
+            ?: CommunityOriginalityGuard.computeFingerprint(rawContent)
+        return CommunityOriginalityGuard.isBlockedFromRepublishing(
+            localId = localId,
+            title = title,
+            contentFingerprint = fp,
+            rawContent = rawContent,
+            actorUid = currentActorUid(appCtx),
+            forkedLocalIds = forkedIds,
+            forkedContentHashes = forkedHashes,
+            existingCommunityItems = _items.value
+        )
+    }
+
     fun ensureLoaded(context: Context) {
-        if (initialized) return
-        synchronized(this) {
-            if (initialized) return
-            val appCtx = context.applicationContext
+        val appCtx = context.applicationContext
+        if (!loaded) {
             val sp = appCtx.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
             val hiddenIds = sp.getStringSet(KEY_HIDDEN_IDS, emptySet()).orEmpty()
-            val cached = parseItemsJson(sp.getString(KEY_LOCAL_ITEMS_JSON, null))
-            val merged = mergeWithCuratedStarters(cached).filterNot { it.id in hiddenIds }
-            _items.value = merged
+            val cached = deserializeCache(sp.getString(KEY_LOCAL_ITEMS_JSON, null))
+                .filterNot { it.id in hiddenIds || it.authorUid == "shark_curated" || it.id.startsWith("starter_") }
+            _items.value = cached.sortedWith(
+                compareByDescending<CommunityItem> { it.starCount }.thenByDescending { it.createdAtMillis }
+            )
             val credited = sp.getInt(KEY_CREDITED_STARS, 0)
             _wallet.value = CommunityRewardPolicy.buildWalletSummary(credited)
-            initialized = true
+            loaded = true
         }
     }
 
     suspend fun refreshFromCloud(context: Context) = withContext(Dispatchers.IO) {
         val appCtx = context.applicationContext
         ensureLoaded(appCtx)
+        val db = GoogleServicesHelper.getFirebaseFirestore(appCtx)
+        val user = GoogleServicesHelper.getCurrentUser(context = appCtx)
+        if (db == null || user == null) {
+            reconcileCreatorRewardsInternal(appCtx)
+            return@withContext
+        }
         _isLoading.value = true
         try {
-            val db = GoogleServicesHelper.getFirebaseFirestore(appCtx)
+            val snap = db.collection(COLLECTION)
+                .orderBy("createdAtMillis", Query.Direction.DESCENDING)
+                .limit(80)
+                .get()
+                .await()
+
             val sp = appCtx.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
             val hiddenIds = sp.getStringSet(KEY_HIDDEN_IDS, emptySet()).orEmpty()
 
-            if (db != null && GoogleServicesHelper.getCurrentUser(context = appCtx) != null) {
-                val snap = runCatching {
-                    db.collection(COLLECTION)
-                        .orderBy("createdAtMillis", Query.Direction.DESCENDING)
-                        .limit(45)
-                        .get()
-                        .await()
+            val remoteItems = snap.documents.mapNotNull { doc ->
+                runCatching {
+                    val rawStars = (doc.get("starredByUids") as? List<*>)
+                        ?.mapNotNull { it?.toString()?.trim()?.takeIf(String::isNotBlank) }
+                        ?.toSet()
+                        .orEmpty()
+                    val title = doc.getString("title")?.trim().orEmpty()
+                    if (title.isBlank()) return@mapNotNull null
+                    val authorUid = doc.getString("authorUid")?.trim().orEmpty()
+                    if (authorUid == "shark_curated" || doc.id.startsWith("starter_")) return@mapNotNull null
+                    val created = doc.getLong("createdAtMillis") ?: System.currentTimeMillis()
+                    val content = doc.getString("contentOrHtml").orEmpty()
+                    CommunityItem(
+                        id = doc.id,
+                        type = CommunityItemType.fromId(doc.getString("type")),
+                        title = title,
+                        subject = doc.getString("subject")?.trim().orEmpty().ifBlank { "Genel" },
+                        topic = doc.getString("topic")?.trim().orEmpty(),
+                        previewText = doc.getString("previewText")?.trim().orEmpty(),
+                        contentOrHtml = content,
+                        authorUid = authorUid,
+                        authorName = doc.getString("authorName")?.trim().orEmpty().ifBlank { "Öğrenci" },
+                        starCount = maxOf((doc.getLong("starCount") ?: 0L).toInt(), rawStars.size),
+                        forkCount = (doc.getLong("forkCount") ?: 0L).toInt().coerceAtLeast(0),
+                        starredByUids = rawStars,
+                        reportCount = (doc.getLong("reportCount") ?: 0L).toInt().coerceAtLeast(0),
+                        createdAtMillis = created,
+                        updatedAtMillis = doc.getLong("updatedAtMillis") ?: created,
+                        contentHash = doc.getString("contentHash")?.trim().orEmpty()
+                            .ifBlank { CommunityOriginalityGuard.computeFingerprint(content) },
+                        storageDownloadUrl = doc.getString("storageDownloadUrl")?.trim().orEmpty(),
+                        storagePath = doc.getString("storagePath")?.trim().orEmpty(),
+                        pageCount = (doc.getLong("pageCount") ?: 0L).toInt().coerceAtLeast(0),
+                        fileSizeBytes = (doc.getLong("fileSizeBytes") ?: 0L).coerceAtLeast(0L),
+                        cardCount = (doc.getLong("cardCount") ?: 0L).toInt().coerceAtLeast(0)
+                    )
                 }.getOrNull()
-
-                if (snap != null) {
-                    val remoteItems = snap.documents.mapNotNull { doc ->
-                        runCatching {
-                            val title = doc.getString("title")?.trim().orEmpty()
-                            val content = doc.getString("contentOrHtml")?.trim().orEmpty()
-                            if (title.isBlank() || content.isBlank()) return@mapNotNull null
-                            val rawStars = (doc.get("starredByUids") as? List<*>)
-                                ?.mapNotNull { it?.toString()?.trim()?.takeIf { s -> s.isNotBlank() } }
-                                ?.toSet()
-                                .orEmpty()
-                            CommunityItem(
-                                id = doc.id,
-                                type = CommunityItemType.fromId(doc.getString("type")),
-                                title = title,
-                                subject = doc.getString("subject")?.trim().orEmpty().ifBlank { "Genel" },
-                                topic = doc.getString("topic")?.trim().orEmpty(),
-                                previewText = doc.getString("previewText")?.trim().orEmpty().ifBlank { content.take(160) },
-                                contentOrHtml = content,
-                                authorUid = doc.getString("authorUid")?.trim().orEmpty(),
-                                authorName = doc.getString("authorName")?.trim().orEmpty().ifBlank { "Shark Öğrencisi" },
-                                starCount = maxOf((doc.getLong("starCount") ?: 0L).toInt(), rawStars.size),
-                                forkCount = (doc.getLong("forkCount") ?: 0L).toInt().coerceAtLeast(0),
-                                starredByUids = rawStars,
-                                reportCount = (doc.getLong("reportCount") ?: 0L).toInt().coerceAtLeast(0),
-                                createdAtMillis = doc.getLong("createdAtMillis") ?: System.currentTimeMillis(),
-                                isCuratedStarter = false
-                            )
-                        }.getOrNull()
-                    }
-                    val localNonStarters = _items.value.filter { !it.isCuratedStarter }
-                    val byId = LinkedHashMap<String, CommunityItem>()
-                    remoteItems.forEach { byId[it.id] = it }
-                    localNonStarters.forEach { if (!byId.containsKey(it.id)) byId[it.id] = it }
-                    val finalMerged = mergeWithCuratedStarters(byId.values.toList())
-                        .filterNot { it.id in hiddenIds || it.reportCount >= 5 }
-                        .sortedWith(compareByDescending<CommunityItem> { !it.isCuratedStarter }.thenByDescending { it.starCount }.thenByDescending { it.createdAtMillis })
-                    _items.value = finalMerged
-                    persistCache(appCtx, finalMerged.filter { !it.isCuratedStarter })
-                }
             }
 
+            val cleaned = remoteItems
+                .filterNot { it.id in hiddenIds || it.reportCount >= 5 }
+                .sortedWith(
+                    compareByDescending<CommunityItem> { it.starCount }
+                        .thenByDescending { it.createdAtMillis }
+                )
+
+            _items.value = cleaned
+            persistCache(appCtx, cleaned)
             reconcileCreatorRewardsInternal(appCtx)
-        } catch (e: Exception) {
-            Log.w(TAG, "Community feed refresh fallback: ${e.message}")
+        } catch (e: Throwable) {
+            Log.w(TAG, "Community cloud refresh failed (using cached items): ${e.message}")
+            reconcileCreatorRewardsInternal(appCtx)
         } finally {
             _isLoading.value = false
         }
@@ -270,77 +521,198 @@ object CommunityHubManager {
     suspend fun publishNote(
         context: Context,
         note: NoteEntity,
-        subject: String = "Genel"
+        subject: String = "Genel",
+        topic: String = ""
     ): Result<CommunityItem> = withContext(Dispatchers.IO) {
         val appCtx = context.applicationContext
         ensureLoaded(appCtx)
-        val cleanTitle = StudentDossierManager.sanitizeNoPii(note.title.trim()).take(90)
-        val cleanBody = StudentDossierManager.sanitizeNoPii(
-            note.content.replace(Regex("""\[PDF_[A-Z_]+:[^\]]*]"""), "").trim()
-        ).take(8_000)
-        if (cleanTitle.length < 3 || cleanBody.length < 12) {
-            return@withContext Result.failure(IllegalArgumentException("Paylaşmak için başlık ve en az birkaç satır içerik gerekli."))
+        val cleanText = NoteRichTextHelper.toPlainText(note.content).trim()
+        if (cleanText.length < 15) {
+            return@withContext Result.failure(IllegalArgumentException("Paylaşılacak not en az 15 karakter olmalı."))
         }
-        val uid = currentActorUid(appCtx)
+        val title = note.title.trim().ifBlank { "Ders Notu" }.take(80)
+        val fp = CommunityOriginalityGuard.computeFingerprint(cleanText)
+        checkOriginalityOrFail(appCtx, note.id, title, cleanText, fp)?.let { reason ->
+            return@withContext Result.failure(IllegalArgumentException(reason))
+        }
+
+        val now = System.currentTimeMillis()
         val item = CommunityItem(
             id = "note_${UUID.randomUUID().toString().take(12)}",
             type = CommunityItemType.NOTE,
-            title = cleanTitle,
-            subject = subject.trim().ifBlank { "Genel" },
-            topic = "",
-            previewText = cleanBody.replace(Regex("""\s+"""), " ").take(170),
-            contentOrHtml = cleanBody,
-            authorUid = uid,
-            authorName = currentActorName(appCtx),
-            starCount = 0,
-            forkCount = 0,
-            starredByUids = emptySet(),
-            createdAtMillis = System.currentTimeMillis(),
-            isCuratedStarter = false
+            title = title,
+            subject = subject.trim().ifBlank { "Genel" }.take(40),
+            topic = topic.trim().take(60),
+            previewText = cleanText.replace(Regex("""\s+"""), " ").take(180),
+            contentOrHtml = cleanText.take(18_000),
+            authorUid = currentActorUid(appCtx),
+            authorName = currentAuthorName(appCtx),
+            createdAtMillis = now,
+            updatedAtMillis = now,
+            contentHash = fp
         )
         publishItemInternal(appCtx, item)
     }
 
     suspend fun publishSimulation(
         context: Context,
-        sim: InteractiveSimulation
+        simulation: InteractiveSimulation,
+        subject: String = simulation.subject.ifBlank { "Fen / Matematik" },
+        topic: String = ""
     ): Result<CommunityItem> = withContext(Dispatchers.IO) {
         val appCtx = context.applicationContext
         ensureLoaded(appCtx)
-        val cleanTitle = StudentDossierManager.sanitizeNoPii(sim.title.trim()).take(90)
-        val html = sim.htmlContent.trim()
-        if (cleanTitle.length < 3 || html.length < 40) {
-            return@withContext Result.failure(IllegalArgumentException("Simülasyon içeriği paylaşım için geçersiz."))
+        if (simulation.htmlContent.trim().length < 40) {
+            return@withContext Result.failure(IllegalArgumentException("Simülasyon içeriği eksik."))
         }
-        val uid = currentActorUid(appCtx)
+        val title = simulation.title.trim().ifBlank { "İnteraktif Simülasyon" }.take(80)
+        val fp = CommunityOriginalityGuard.computeFingerprint(simulation.htmlContent)
+        checkOriginalityOrFail(appCtx, simulation.id, title, simulation.htmlContent, fp)?.let { reason ->
+            return@withContext Result.failure(IllegalArgumentException(reason))
+        }
+
+        val now = System.currentTimeMillis()
         val item = CommunityItem(
             id = "sim_${UUID.randomUUID().toString().take(12)}",
             type = CommunityItemType.SIMULATION,
-            title = cleanTitle,
-            subject = sim.subject.trim().ifBlank { "Fen / Matematik" },
-            topic = sim.description.trim().take(70),
-            previewText = sim.description.trim().ifBlank { "Etkileşimli HTML5 simülasyon — dokunup canlı çalıştır!" }.take(170),
-            contentOrHtml = html.take(65_000),
-            authorUid = uid,
-            authorName = currentActorName(appCtx),
-            starCount = 0,
-            forkCount = 0,
-            starredByUids = emptySet(),
-            createdAtMillis = System.currentTimeMillis(),
-            isCuratedStarter = false
+            title = title,
+            subject = subject.trim().ifBlank { "Simülasyon" }.take(40),
+            topic = topic.trim().take(60),
+            previewText = simulation.description.trim().ifBlank { "Etkileşimli HTML5 simülasyonu — dokun ve çalıştır." }.take(180),
+            contentOrHtml = simulation.htmlContent.take(80_000),
+            authorUid = currentActorUid(appCtx),
+            authorName = currentAuthorName(appCtx),
+            createdAtMillis = now,
+            updatedAtMillis = now,
+            contentHash = fp
+        )
+        publishItemInternal(appCtx, item)
+    }
+
+    suspend fun publishFlashcardDeck(
+        context: Context,
+        deck: SmartFlashcardDeck,
+        subject: String = "Genel",
+        topic: String = ""
+    ): Result<CommunityItem> = withContext(Dispatchers.IO) {
+        val appCtx = context.applicationContext
+        ensureLoaded(appCtx)
+        val payloads = deck.cards
+            .map {
+                CommunityFlashcardPayload(
+                    front = it.front.trim(),
+                    back = it.back.trim(),
+                    subject = it.subject.trim(),
+                    topic = it.topic.trim()
+                )
+            }
+            .filter { it.front.isNotBlank() && it.back.isNotBlank() }
+
+        if (payloads.isEmpty()) {
+            return@withContext Result.failure(IllegalArgumentException("Boş çalışma kartı destesi paylaşılamaz."))
+        }
+
+        val encodedJson = CommunityDeckCodec.encode(payloads)
+        val title = deck.name.trim().ifBlank { "Çalışma Kartları" }.take(80)
+        val fp = CommunityOriginalityGuard.computeFingerprint(encodedJson)
+        checkOriginalityOrFail(appCtx, deck.id, title, encodedJson, fp)?.let { reason ->
+            return@withContext Result.failure(IllegalArgumentException(reason))
+        }
+
+        val previewSamples = payloads.take(2).joinToString(" • ") { it.front.take(65) }
+        val now = System.currentTimeMillis()
+        val item = CommunityItem(
+            id = "deck_${UUID.randomUUID().toString().take(12)}",
+            type = CommunityItemType.FLASHCARD_DECK,
+            title = title,
+            subject = subject.trim().ifBlank { payloads.firstOrNull()?.subject?.ifBlank { "Genel" } ?: "Genel" }.take(40),
+            topic = topic.trim().ifBlank { payloads.firstOrNull()?.topic.orEmpty() }.take(60),
+            previewText = "${payloads.size} kart • $previewSamples".take(180),
+            contentOrHtml = encodedJson,
+            authorUid = currentActorUid(appCtx),
+            authorName = currentAuthorName(appCtx),
+            createdAtMillis = now,
+            updatedAtMillis = now,
+            contentHash = fp,
+            cardCount = payloads.size
+        )
+        publishItemInternal(appCtx, item)
+    }
+
+    suspend fun publishPdf(
+        context: Context,
+        pdfDoc: ImportedPdfDocument,
+        subject: String = "Genel",
+        topic: String = ""
+    ): Result<CommunityItem> = withContext(Dispatchers.IO) {
+        val appCtx = context.applicationContext
+        ensureLoaded(appCtx)
+        val file = File(pdfDoc.localFilePath)
+        if (!file.exists() || file.length() <= 0L) {
+            return@withContext Result.failure(IllegalArgumentException("PDF dosyası cihazda bulunamadı."))
+        }
+        if (file.length() > MAX_PDF_UPLOAD_BYTES) {
+            return@withContext Result.failure(IllegalArgumentException("PDF boyutu en fazla 15 MB olabilir."))
+        }
+
+        val title = pdfDoc.title.trim().ifBlank { pdfDoc.displayName }.ifBlank { "PDF Kaynak" }.take(80)
+        val fp = CommunityOriginalityGuard.computeFileFingerprint(file)
+        checkOriginalityOrFail(appCtx, pdfDoc.id, title, pdfDoc.displayName, fp)?.let { reason ->
+            return@withContext Result.failure(IllegalArgumentException(reason))
+        }
+
+        val user = GoogleServicesHelper.getCurrentUser(context = appCtx)?.takeUnless { it.isAnonymous }
+            ?: return@withContext Result.failure(IllegalStateException("PDF paylaşmak için hesabınla giriş yapmalısın."))
+
+        val storage = GoogleServicesHelper.getFirebaseStorage(context = appCtx, bucket = STORAGE_BUCKET)
+            ?: GoogleServicesHelper.getFirebaseStorage(context = appCtx)
+            ?: return@withContext Result.failure(IllegalStateException("Bulut depolama bağlantısı kurulamadı."))
+
+        val itemId = "pdf_${UUID.randomUUID().toString().take(12)}"
+        val storagePath = "resources/${user.uid}/community_pdfs/$itemId.pdf"
+        val downloadUrl = try {
+            val ref = storage.reference.child(storagePath)
+            val meta = StorageMetadata.Builder()
+                .setContentType("application/pdf")
+                .build()
+            ref.putFile(Uri.fromFile(file), meta).await()
+            ref.downloadUrl.await().toString()
+        } catch (e: Throwable) {
+            Log.e(TAG, "Community PDF upload failed: ${e.message}", e)
+            return@withContext Result.failure(
+                IllegalStateException("PDF buluta yüklenemedi (${e.localizedMessage ?: "yetki/bağlantı hatası"}). Storage kurallarını kontrol et.")
+            )
+        }
+
+        val sizeLabel = PdfLibraryManager.formatFileSize(file.length())
+        val pagesLabel = if (pdfDoc.pageCount > 0) "${pdfDoc.pageCount} sayfa" else "PDF"
+        val now = System.currentTimeMillis()
+        val item = CommunityItem(
+            id = itemId,
+            type = CommunityItemType.PDF,
+            title = title,
+            subject = subject.trim().ifBlank { "Genel" }.take(40),
+            topic = topic.trim().take(60),
+            previewText = "$pagesLabel • $sizeLabel • İndir ve PDF Stüdyo'da çalış".take(180),
+            contentOrHtml = "",
+            authorUid = user.uid,
+            authorName = currentAuthorName(appCtx),
+            createdAtMillis = now,
+            updatedAtMillis = now,
+            contentHash = fp,
+            storageDownloadUrl = downloadUrl,
+            storagePath = storagePath,
+            pageCount = pdfDoc.pageCount,
+            fileSizeBytes = file.length()
         )
         publishItemInternal(appCtx, item)
     }
 
     private suspend fun publishItemInternal(appCtx: Context, item: CommunityItem): Result<CommunityItem> {
-        val nextList = (listOf(item) + _items.value.filterNot { it.id == item.id })
-        _items.value = nextList
-        persistCache(appCtx, nextList.filter { !it.isCuratedStarter })
-
         val db = GoogleServicesHelper.getFirebaseFirestore(appCtx)
         val user = GoogleServicesHelper.getCurrentUser(context = appCtx)?.takeUnless { it.isAnonymous }
         if (db != null && user != null) {
-            runCatching {
+            try {
                 val payload = hashMapOf(
                     "type" to item.type.id,
                     "title" to item.title,
@@ -355,19 +727,147 @@ object CommunityHubManager {
                     "starredByUids" to emptyList<String>(),
                     "reportCount" to 0,
                     "createdAtMillis" to item.createdAtMillis,
-                    "updatedAtMillis" to item.createdAtMillis
+                    "updatedAtMillis" to item.updatedAtMillis,
+                    "contentHash" to item.contentHash,
+                    "storageDownloadUrl" to item.storageDownloadUrl,
+                    "storagePath" to item.storagePath,
+                    "pageCount" to item.pageCount,
+                    "fileSizeBytes" to item.fileSizeBytes,
+                    "cardCount" to item.cardCount
                 )
                 db.collection(COLLECTION).document(item.id).set(payload).await()
-            }.onFailure { e ->
-                Log.w(TAG, "Cloud publish deferred (saved locally): ${e.message}")
+            } catch (e: Throwable) {
+                Log.w(TAG, "Cloud publish failed: ${e.message}")
+                return Result.failure(IllegalStateException("Keşfet'e yayınlanamadı: ${e.localizedMessage ?: "bağlantı/yetki hatası"}"))
             }
         }
+        val nextList = listOf(item) + _items.value.filterNot { it.id == item.id }
+        _items.value = nextList
+        persistCache(appCtx, nextList)
         return Result.success(item)
     }
 
     /**
+     * Allows the original author to edit their own published Keşfet post (title, subject, topic, preview/content).
+     */
+    suspend fun updateOwnItem(
+        context: Context,
+        itemId: String,
+        newTitle: String,
+        newSubject: String,
+        newTopic: String,
+        newPreviewText: String,
+        newContentOrHtml: String? = null
+    ): Result<CommunityItem> = withContext(Dispatchers.IO) {
+        val appCtx = context.applicationContext
+        ensureLoaded(appCtx)
+        val actorUid = currentActorUid(appCtx)
+        val existing = _items.value.firstOrNull { it.id == itemId }
+            ?: return@withContext Result.failure(IllegalStateException("Paylaşım bulunamadı."))
+        if (existing.authorUid != actorUid) {
+            return@withContext Result.failure(SecurityException("Sadece kendi paylaşımlarını düzenleyebilirsin."))
+        }
+        val cleanTitle = newTitle.trim().take(80)
+        if (cleanTitle.isBlank()) {
+            return@withContext Result.failure(IllegalArgumentException("Başlık boş olamaz."))
+        }
+        val cleanSubject = newSubject.trim().ifBlank { "Genel" }.take(40)
+        val cleanTopic = newTopic.trim().take(60)
+        val finalContent = if (existing.type == CommunityItemType.NOTE && newContentOrHtml != null) {
+            newContentOrHtml.trim().take(18_000)
+        } else {
+            existing.contentOrHtml
+        }
+        if (existing.type == CommunityItemType.NOTE && finalContent.length < 15) {
+            return@withContext Result.failure(IllegalArgumentException("Not içeriği en az 15 karakter olmalı."))
+        }
+        val cleanPreview = newPreviewText.trim()
+            .ifBlank {
+                if (existing.type == CommunityItemType.NOTE) finalContent.replace(Regex("""\s+"""), " ").take(180)
+                else existing.previewText
+            }
+            .take(180)
+        val now = System.currentTimeMillis()
+        val nextHash = if (existing.type == CommunityItemType.NOTE) {
+            CommunityOriginalityGuard.computeFingerprint(finalContent)
+        } else existing.contentHash
+
+        val updated = existing.copy(
+            title = cleanTitle,
+            subject = cleanSubject,
+            topic = cleanTopic,
+            previewText = cleanPreview,
+            contentOrHtml = finalContent,
+            updatedAtMillis = now,
+            contentHash = nextHash
+        )
+
+        val db = GoogleServicesHelper.getFirebaseFirestore(appCtx)
+        val user = GoogleServicesHelper.getCurrentUser(context = appCtx)?.takeUnless { it.isAnonymous }
+        if (db != null && user != null) {
+            try {
+                db.collection(COLLECTION).document(itemId).update(
+                    mapOf(
+                        "title" to updated.title,
+                        "subject" to updated.subject,
+                        "topic" to updated.topic,
+                        "previewText" to updated.previewText,
+                        "contentOrHtml" to updated.contentOrHtml,
+                        "contentHash" to updated.contentHash,
+                        "updatedAtMillis" to updated.updatedAtMillis
+                    )
+                ).await()
+            } catch (e: Throwable) {
+                Log.w(TAG, "Cloud update failed: ${e.message}")
+                return@withContext Result.failure(IllegalStateException("Düzenleme buluta kaydedilemedi: ${e.localizedMessage ?: "hata"}"))
+            }
+        }
+
+        val nextList = _items.value.map { if (it.id == itemId) updated else it }
+        _items.value = nextList
+        persistCache(appCtx, nextList)
+        Result.success(updated)
+    }
+
+    /**
+     * Permanently deletes the author's own published item from Firestore, Firebase Storage (if PDF), and local cache.
+     */
+    suspend fun deleteOwnItem(context: Context, itemId: String): Result<Unit> = withContext(Dispatchers.IO) {
+        val appCtx = context.applicationContext
+        ensureLoaded(appCtx)
+        val actorUid = currentActorUid(appCtx)
+        val existing = _items.value.firstOrNull { it.id == itemId }
+            ?: return@withContext Result.failure(IllegalStateException("Paylaşım bulunamadı."))
+        if (existing.authorUid != actorUid) {
+            return@withContext Result.failure(SecurityException("Sadece kendi paylaşımlarını silebilirsin."))
+        }
+
+        val db = GoogleServicesHelper.getFirebaseFirestore(appCtx)
+        val user = GoogleServicesHelper.getCurrentUser(context = appCtx)?.takeUnless { it.isAnonymous }
+        if (db != null && user != null) {
+            try {
+                db.collection(COLLECTION).document(itemId).delete().await()
+            } catch (e: Throwable) {
+                Log.w(TAG, "Cloud delete failed: ${e.message}")
+                return@withContext Result.failure(IllegalStateException("Paylaşım silinemedi: ${e.localizedMessage ?: "bağlantı/yetki hatası"}"))
+            }
+            if (existing.storagePath.isNotBlank()) {
+                runCatching {
+                    val storage = GoogleServicesHelper.getFirebaseStorage(context = appCtx, bucket = STORAGE_BUCKET)
+                        ?: GoogleServicesHelper.getFirebaseStorage(context = appCtx)
+                    storage?.reference?.child(existing.storagePath)?.delete()?.await()
+                }
+            }
+        }
+
+        val nextList = _items.value.filterNot { it.id == itemId }
+        _items.value = nextList
+        persistCache(appCtx, nextList)
+        Result.success(Unit)
+    }
+
+    /**
      * Awards 1 unique star to [itemId] (blocks self-star and duplicate stars).
-     * Returns true if starred cleanly.
      */
     suspend fun starItem(context: Context, itemId: String): Result<String> = withContext(Dispatchers.IO) {
         val appCtx = context.applicationContext
@@ -388,29 +888,28 @@ object CommunityHubManager {
         )
         val nextList = _items.value.map { if (it.id == itemId) updatedItem else it }
         _items.value = nextList
-        persistCache(appCtx, nextList.filter { !it.isCuratedStarter })
+        persistCache(appCtx, nextList)
 
-        if (!target.isCuratedStarter) {
-            val db = GoogleServicesHelper.getFirebaseFirestore(appCtx)
-            if (db != null && GoogleServicesHelper.getCurrentUser(context = appCtx) != null) {
-                runCatching {
-                    db.collection(COLLECTION).document(itemId).update(
-                        mapOf(
-                            "starCount" to FieldValue.increment(1L),
-                            "starredByUids" to FieldValue.arrayUnion(actorUid),
-                            "updatedAtMillis" to System.currentTimeMillis()
-                        )
-                    ).await()
-                }.onFailure { e ->
-                    Log.w(TAG, "Cloud star update skipped: ${e.message}")
-                }
+        val db = GoogleServicesHelper.getFirebaseFirestore(appCtx)
+        if (db != null && GoogleServicesHelper.getCurrentUser(context = appCtx) != null) {
+            runCatching {
+                db.collection(COLLECTION).document(itemId).update(
+                    mapOf(
+                        "starCount" to FieldValue.increment(1L),
+                        "starredByUids" to FieldValue.arrayUnion(actorUid),
+                        "updatedAtMillis" to System.currentTimeMillis()
+                    )
+                ).await()
+            }.onFailure { e ->
+                Log.w(TAG, "Cloud star update skipped: ${e.message}")
             }
         }
         Result.success("Yıldızlandı! Üreticiye puan, AI token ve dondurma hakkı ilerlemesi eklendi ⭐")
     }
 
     /**
-     * Copies (forks) a public Note into Room `notes` OR a public Simulation into `SimulationLabEngine`.
+     * Copies (forks) a public Note, PDF, Flashcard Deck, or Simulation into the student's Studio,
+     * AND records its fork provenance so it can NEVER be re-published as the forker's own work!
      */
     suspend fun forkItemToMyStudio(context: Context, item: CommunityItem): Result<String> = withContext(Dispatchers.IO) {
         val appCtx = context.applicationContext
@@ -419,11 +918,13 @@ object CommunityHubManager {
             CommunityItemType.NOTE -> {
                 val db = SharkMentorDatabase.getDatabase(appCtx)
                 val now = System.currentTimeMillis()
+                val newId = "community_fork_note_${UUID.randomUUID().toString().take(10)}"
+                val content = "${item.contentOrHtml}\n\n— Kaynak: ${item.authorName} ${CommunityOriginalityGuard.FORK_FOOTER_MARKER}"
                 db.noteDao().upsertNote(
                     NoteEntity(
-                        id = UUID.randomUUID().toString(),
-                        title = "${item.title} (Keşfet)",
-                        content = "${item.contentOrHtml}\n\n— Kaynak: ${item.authorName} (Shark Keşfet)",
+                        id = newId,
+                        title = "${item.title} ${CommunityOriginalityGuard.FORK_TITLE_TAG}",
+                        content = content,
                         colorHex = "#F8FAFC",
                         isPinned = false,
                         createdAt = now,
@@ -431,12 +932,15 @@ object CommunityHubManager {
                         isSynced = false
                     )
                 )
+                recordForkedProvenance(appCtx, newId, item.contentHash.ifBlank { CommunityOriginalityGuard.computeFingerprint(item.contentOrHtml) })
                 "Not Stüdyona kopyalandı! (Notlar sekmesinde bulabilirsin)"
             }
+
             CommunityItemType.SIMULATION -> {
+                val newSimId = "${CommunityOriginalityGuard.FORK_SIM_PREFIX}${UUID.randomUUID().toString().take(10)}"
                 val sim = InteractiveSimulation(
-                    id = "fork_${UUID.randomUUID().toString().take(10)}",
-                    title = "${item.title} (Keşfet)",
+                    id = newSimId,
+                    title = "${item.title} ${CommunityOriginalityGuard.FORK_TITLE_TAG}",
                     subject = item.subject,
                     description = item.previewText,
                     htmlContent = item.contentOrHtml,
@@ -445,24 +949,93 @@ object CommunityHubManager {
                     isCloudSynced = false
                 )
                 SimulationLabEngine.saveSimulationToNotes(appCtx, sim)
+                recordForkedProvenance(appCtx, newSimId, item.contentHash.ifBlank { CommunityOriginalityGuard.computeFingerprint(item.contentOrHtml) })
                 "Simülasyon Stüdyona kaydedildi! Offline olarak da çalıştırabilirsin."
+            }
+
+            CommunityItemType.FLASHCARD_DECK -> {
+                val decoded = CommunityDeckCodec.decode(item.contentOrHtml)
+                if (decoded.isEmpty()) {
+                    return@withContext Result.failure(IllegalStateException("Destede geçerli kart bulunamadı."))
+                }
+                val newDeckId = "${CommunityOriginalityGuard.FORK_DECK_PREFIX}${UUID.randomUUID().toString().take(10)}"
+                val cards = decoded.mapIndexed { idx, p ->
+                    SmartFlashcard(
+                        id = "${newDeckId}_c$idx",
+                        sourceType = FlashcardSourceType.NOTE,
+                        sourceId = item.id,
+                        sourceTitle = item.title,
+                        subject = p.subject.ifBlank { item.subject },
+                        topic = p.topic.ifBlank { item.topic },
+                        front = p.front,
+                        back = p.back
+                    )
+                }
+                val imported = SmartFlashcardManager.importExternalDeck(
+                    context = appCtx,
+                    deckName = "${item.title} ${CommunityOriginalityGuard.FORK_TITLE_TAG}",
+                    cards = cards,
+                    customDeckId = newDeckId
+                )
+                if (imported.isFailure) {
+                    return@withContext Result.failure(imported.exceptionOrNull() ?: IllegalStateException("Deste kaydedilemedi"))
+                }
+                recordForkedProvenance(appCtx, newDeckId, item.contentHash.ifBlank { CommunityOriginalityGuard.computeFingerprint(item.contentOrHtml) })
+                "${cards.size} kartlık deste Kartlar sekmesine eklendi!"
+            }
+
+            CommunityItemType.PDF -> {
+                val url = item.storageDownloadUrl.trim()
+                if (url.isBlank()) {
+                    return@withContext Result.failure(IllegalStateException("PDF indirme bağlantısı bulunamadı."))
+                }
+                val pdfsDir = File(appCtx.filesDir, PdfBitmapConverter.PRIVATE_PDFS_DIR).apply { if (!exists()) mkdirs() }
+                val destFile = File(pdfsDir, "${CommunityOriginalityGuard.FORK_PDF_PREFIX}${item.id}.pdf")
+                try {
+                    val req = Request.Builder().url(url).build()
+                    httpClient.newCall(req).execute().use { resp ->
+                        if (!resp.isSuccessful) {
+                            return@withContext Result.failure(IllegalStateException("PDF indirilemedi (HTTP ${resp.code})"))
+                        }
+                        val body = resp.body ?: return@withContext Result.failure(IllegalStateException("PDF verisi boş"))
+                        destFile.outputStream().use { out -> body.byteStream().copyTo(out) }
+                    }
+                } catch (e: Throwable) {
+                    Log.e(TAG, "Failed downloading community PDF: ${e.message}", e)
+                    return@withContext Result.failure(IllegalStateException("PDF indirilemedi: ${e.localizedMessage ?: "bağlantı hatası"}"))
+                }
+                val pageCount = PdfBitmapConverter.readPageCountSafely(destFile)
+                val cleanTitle = "${item.title} ${CommunityOriginalityGuard.FORK_TITLE_TAG}"
+                val importedDoc = PdfLibraryManager.registerOrUpdatePdf(
+                    context = appCtx,
+                    imported = ImportedPdfFile(
+                        localFile = destFile,
+                        localUri = Uri.fromFile(destFile),
+                        displayName = destFile.name,
+                        title = cleanTitle,
+                        pageCount = if (pageCount > 0) pageCount else item.pageCount
+                    ),
+                    titleOverride = cleanTitle,
+                    generateThumbnail = true
+                )
+                val fileHash = item.contentHash.ifBlank { CommunityOriginalityGuard.computeFileFingerprint(destFile) }
+                recordForkedProvenance(appCtx, importedDoc.id, fileHash)
+                "PDF indirildi ve PDF sekmesine eklendi!"
             }
         }
 
         _items.value = _items.value.map {
             if (it.id == item.id) it.copy(forkCount = it.forkCount + 1) else it
         }
-        if (!item.isCuratedStarter) {
-            val db = GoogleServicesHelper.getFirebaseFirestore(appCtx)
-            if (db != null && GoogleServicesHelper.getCurrentUser(context = appCtx) != null) {
-                runCatching {
-                    db.collection(COLLECTION).document(item.id).update(
-                        mapOf(
-                            "forkCount" to FieldValue.increment(1L),
-                            "updatedAtMillis" to System.currentTimeMillis()
-                        )
-                    ).await()
-                }
+        val db = GoogleServicesHelper.getFirebaseFirestore(appCtx)
+        if (db != null && GoogleServicesHelper.getCurrentUser(context = appCtx) != null) {
+            runCatching {
+                db.collection(COLLECTION).document(item.id).update(
+                    mapOf(
+                        "forkCount" to FieldValue.increment(1L),
+                        "updatedAtMillis" to System.currentTimeMillis()
+                    )
+                ).await()
             }
         }
         Result.success(msg)
@@ -477,7 +1050,7 @@ object CommunityHubManager {
         val target = _items.value.firstOrNull { it.id == itemId }
         _items.value = _items.value.filterNot { it.id == itemId }
 
-        if (target != null && !target.isCuratedStarter) {
+        if (target != null) {
             val db = GoogleServicesHelper.getFirebaseFirestore(appCtx)
             if (db != null && GoogleServicesHelper.getCurrentUser(context = appCtx) != null) {
                 runCatching {
@@ -495,7 +1068,7 @@ object CommunityHubManager {
     private fun reconcileCreatorRewardsInternal(appCtx: Context) {
         val myUid = currentActorUid(appCtx)
         val totalStarsOnMyWork = _items.value
-            .filter { !it.isCuratedStarter && it.authorUid == myUid }
+            .filter { it.authorUid == myUid }
             .sumOf { it.starCount.coerceAtLeast(0) }
 
         val sp = appCtx.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
@@ -532,7 +1105,7 @@ object CommunityHubManager {
     private fun persistCache(appCtx: Context, items: List<CommunityItem>) {
         runCatching {
             val arr = JSONArray()
-            items.take(40).forEach { it ->
+            items.take(60).forEach { it ->
                 arr.put(JSONObject().apply {
                     put("id", it.id)
                     put("type", it.type.id)
@@ -548,6 +1121,13 @@ object CommunityHubManager {
                     put("starredByUids", JSONArray(it.starredByUids.toList()))
                     put("reportCount", it.reportCount)
                     put("createdAtMillis", it.createdAtMillis)
+                    put("updatedAtMillis", it.updatedAtMillis)
+                    put("contentHash", it.contentHash)
+                    put("storageDownloadUrl", it.storageDownloadUrl)
+                    put("storagePath", it.storagePath)
+                    put("pageCount", it.pageCount)
+                    put("fileSizeBytes", it.fileSizeBytes)
+                    put("cardCount", it.cardCount)
                 })
             }
             appCtx.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
@@ -557,7 +1137,7 @@ object CommunityHubManager {
         }
     }
 
-    private fun parseItemsJson(raw: String?): List<CommunityItem> {
+    private fun deserializeCache(raw: String?): List<CommunityItem> {
         if (raw.isNullOrBlank()) return emptyList()
         return runCatching {
             val arr = JSONArray(raw)
@@ -565,115 +1145,42 @@ object CommunityHubManager {
                 for (i in 0 until arr.length()) {
                     val o = arr.optJSONObject(i) ?: continue
                     val starsArr = o.optJSONArray("starredByUids")
-                    val starSet = mutableSetOf<String>()
-                    if (starsArr != null) {
-                        for (j in 0 until starsArr.length()) {
-                            val u = starsArr.optString(j).trim()
-                            if (u.isNotBlank()) starSet.add(u)
+                    val starSet = buildSet {
+                        if (starsArr != null) {
+                            for (j in 0 until starsArr.length()) {
+                                val u = starsArr.optString(j).trim()
+                                if (u.isNotBlank()) add(u)
+                            }
                         }
                     }
+                    val created = o.optLong("createdAtMillis", System.currentTimeMillis())
                     add(
                         CommunityItem(
                             id = o.optString("id"),
                             type = CommunityItemType.fromId(o.optString("type")),
                             title = o.optString("title"),
                             subject = o.optString("subject", "Genel"),
-                            topic = o.optString("topic", ""),
-                            previewText = o.optString("previewText", ""),
-                            contentOrHtml = o.optString("contentOrHtml", ""),
-                            authorUid = o.optString("authorUid", ""),
-                            authorName = o.optString("authorName", "Shark Öğrencisi"),
+                            topic = o.optString("topic"),
+                            previewText = o.optString("previewText"),
+                            contentOrHtml = o.optString("contentOrHtml"),
+                            authorUid = o.optString("authorUid"),
+                            authorName = o.optString("authorName", "Öğrenci"),
                             starCount = o.optInt("starCount", 0),
                             forkCount = o.optInt("forkCount", 0),
                             starredByUids = starSet,
                             reportCount = o.optInt("reportCount", 0),
-                            createdAtMillis = o.optLong("createdAtMillis", 0L),
-                            isCuratedStarter = false
+                            createdAtMillis = created,
+                            updatedAtMillis = o.optLong("updatedAtMillis", created),
+                            contentHash = o.optString("contentHash"),
+                            storageDownloadUrl = o.optString("storageDownloadUrl"),
+                            storagePath = o.optString("storagePath"),
+                            pageCount = o.optInt("pageCount", 0),
+                            fileSizeBytes = o.optLong("fileSizeBytes", 0L),
+                            cardCount = o.optInt("cardCount", 0)
                         )
                     )
                 }
             }
         }.getOrDefault(emptyList())
     }
-
-    private fun mergeWithCuratedStarters(userItems: List<CommunityItem>): List<CommunityItem> {
-        val byId = LinkedHashMap<String, CommunityItem>()
-        userItems.forEach { byId[it.id] = it }
-        CURATED_STARTER_ITEMS.forEach { starter ->
-            if (!byId.containsKey(starter.id)) byId[starter.id] = starter
-        }
-        return byId.values.toList()
-    }
-
-    private val CURATED_STARTER_ITEMS: List<CommunityItem> = listOf(
-        CommunityItem(
-            id = "starter_sim_projectile",
-            type = CommunityItemType.SIMULATION,
-            title = "Eğik Atış & Menzil Laboratuvarı",
-            subject = "AYT Fizik",
-            topic = "İki Boyutta Hareket",
-            previewText = "İlk hızı (v₀) ve atış açısını (θ) sürgüyle değiştir; maksimum yükseklik (Hmax) ve yatay menzili (X) canlı izle!",
-            contentOrHtml = """<!DOCTYPE html><html lang="tr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><style>body{margin:0;font-family:system-ui,sans-serif;background:#0f172a;color:#f8fafc;padding:14px}canvas{width:100%;height:240px;background:#1e293b;border-radius:14px;display:block}.ctrl{margin-top:12px;display:grid;gap:10px}.row{display:flex;justify-content:space-between;font-size:13px}input[type=range]{width:100%;accent-color:#38bdf8}.stat{display:flex;gap:8px;margin-top:10px}.pill{flex:1;background:#1e293b;padding:8px;border-radius:10px;text-align:center;font-size:12px}b{color:#38bdf8}</style></head><body><h3 style="margin:0 0 8px">Eğik Atış Simülasyonu (g = 10 m/s²)</h3><canvas id="c" width="360" height="220"></canvas><div class="stat"><div class="pill">Hmax: <b id="h">0</b> m</div><div class="pill">Menzil: <b id="x">0</b> m</div><div class="pill">Uçuş: <b id="t">0</b> s</div></div><div class="ctrl"><label><div class="row"><span>İlk Hız (v₀)</span><b id="vl">30 m/s</b></div><input id="v" type="range" min="10" max="50" value="30"></label><label><div class="row"><span>Atış Açısı (θ)</span><b id="al">45°</b></div><input id="a" type="range" min="10" max="80" value="45"></label></div><script>const c=document.getElementById('c'),ctx=c.getContext('2d'),v=document.getElementById('v'),a=document.getElementById('a');function draw(){const v0=+v.value,deg=+a.value,rad=deg*Math.PI/180,g=10;document.getElementById('vl').textContent=v0+' m/s';document.getElementById('al').textContent=deg+'°';const vx=v0*Math.cos(rad),vy=v0*Math.sin(rad),tf=2*vy/g,hm=vy*vy/(2*g),xm=vx*tf;document.getElementById('h').textContent=hm.toFixed(1);document.getElementById('x').textContent=xm.toFixed(1);document.getElementById('t').textContent=tf.toFixed(2);ctx.clearRect(0,0,c.width,c.height);ctx.strokeStyle='#334155';ctx.beginPath();ctx.moveTo(20,195);ctx.lineTo(345,195);ctx.stroke();const sx=310/260,sy=165/130;ctx.strokeStyle='#38bdf8';ctx.lineWidth=3;ctx.beginPath();for(let i=0;i<=60;i++){const tt=tf*i/60,px=20+vx*tt*sx,py=195-(vy*tt-0.5*g*tt*tt)*sy;if(i===0)ctx.moveTo(px,py);else ctx.lineTo(px,py);}ctx.stroke();}v.oninput=draw;a.oninput=draw;draw();</script></body></html>""",
-            authorUid = "shark_curated",
-            authorName = "Shark CoreLab",
-            starCount = 18,
-            forkCount = 7,
-            createdAtMillis = 1_730_000_000_000L,
-            isCuratedStarter = true
-        ),
-        CommunityItem(
-            id = "starter_note_turev",
-            type = CommunityItemType.NOTE,
-            title = "AYT Matematik • Türev & Ekstremum Altın Özeti",
-            subject = "AYT Matematik",
-            topic = "Türev",
-            previewText = "Teğet eğimi f'(x₀), artan/azalan işaret tablosu, yerel ekstremum ve maksimum-minimum adımları tek sayfada.",
-            contentOrHtml = """AYT MATEMATİK — TÜREV HIZLI TEKRAR KARTI
-
-1. Geometrik Yorum:
-• y = f(x) eğrisine x = a noktasından çizilen teğetin eğimi m = f'(a)'dır.
-• Normal doğrusu teğete diktir: m_teğet · m_normal = -1.
-
-2. Artan & Azalan Aralıklar:
-• f'(x) > 0 olduğu aralıklarda f(x) ARTAN.
-• f'(x) < 0 olduğu aralıklarda f(x) AZALAN.
-
-3. Yerel Ekstremum Kuralı:
-• f'(x) işaret değiştiriyorsa (+ → - yerel maksimum, - → + yerel minimum) ekstremum vardır.
-• Çift katlı köklerde işaret değişmediği için yerel ekstremum OLUŞMAZ!
-
-4. Maksimum - Minimum Problemleri:
-• İstenen çokluğu tek değişkene indirge → Türevini 0'a eşitle → Sınır değerlerini kontrol et.""",
-            authorUid = "shark_curated",
-            authorName = "Shark Mentor Editör",
-            starCount = 24,
-            forkCount = 14,
-            createdAtMillis = 1_730_000_000_100L,
-            isCuratedStarter = true
-        ),
-        CommunityItem(
-            id = "starter_note_kimya_gaz",
-            type = CommunityItemType.NOTE,
-            title = "AYT Kimya • Gaz Yasaları & Kinetik Teori",
-            subject = "AYT Kimya",
-            topic = "Gazlar",
-            previewText = "P·V = n·R·T, kısmi basınç, difüzyon hızı (Graham Yasası) ve gerçek gaz sapmaları sınav tuzağı notları.",
-            contentOrHtml = """AYT KİMYA — GAZLAR SINAV ÖZETİ
-
-• İdeal Gaz Denklemi: P · V = n · R · T  (T mutlaka Kelvin: °C + 273)
-• Yoğunluk Formülü: P · M_A = d · R · T
-• Graham Difüzyon Yasası: v₁ / v₂ = √(M₂ / M₁) · √(T₁ / T₂)
-• Kısmi Basınç: P_A = P_toplam · (n_A / n_toplam)
-
-⚠️ ÖSYM Tuzağı:
-• Gazlar YÜKSEK SICAKLIK ve DÜŞÜK BASINÇTA idealliğe yaklaşır.
-• Molekül kütlesi (M_A) küçük ve apolar gazlar (He, H₂) ideale en yakındır.""",
-            authorUid = "shark_curated",
-            authorName = "Shark Mentor Editör",
-            starCount = 15,
-            forkCount = 9,
-            createdAtMillis = 1_730_000_000_200L,
-            isCuratedStarter = true
-        )
-    )
 }

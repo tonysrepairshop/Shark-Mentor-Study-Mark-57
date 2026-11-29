@@ -89,12 +89,16 @@ import androidx.compose.material3.AlertDialog
 import androidx.compose.material.icons.filled.Edit
 import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material.icons.filled.Add
+import androidx.compose.material.icons.filled.CloudUpload
 import androidx.compose.foundation.lazy.LazyRow
 import android.widget.Toast
+import com.example.sharkmentor.core.community.CommunityHubManager
+import com.example.sharkmentor.core.community.CommunityItemType
 import com.example.sharkmentor.core.flashcard.orderDeckByPriority
 import com.example.sharkmentor.core.util.ImportedPdfDocument
 import com.example.sharkmentor.data.local.SharkMentorDatabase
 import com.example.sharkmentor.data.local.entity.NoteEntity
+import com.example.sharkmentor.ui.navigation.PendingStudioTabBus
 import kotlinx.coroutines.launch
 import java.util.Locale
 
@@ -111,6 +115,7 @@ fun SmartFlashcardStudioView(
 
     LaunchedEffect(Unit) {
         SmartFlashcardManager.ensureLoaded(context)
+        CommunityHubManager.ensureLoaded(context)
     }
 
     val savedSelection by SmartFlashcardManager.selectedSources.collectAsStateWithLifecycle()
@@ -120,6 +125,8 @@ fun SmartFlashcardStudioView(
     var deckToRename by remember { mutableStateOf<SmartFlashcardDeck?>(null) }
     var deckRenameText by remember { mutableStateOf("") }
     var deckToDelete by remember { mutableStateOf<SmartFlashcardDeck?>(null) }
+    var deckToPublish by remember { mutableStateOf<PendingCommunityPublishTarget?>(null) }
+    var isPublishingDeck by remember { mutableStateOf(false) }
     var pendingDeckName by remember { mutableStateOf("") }
 
     var errorBankSubjects by remember { mutableStateOf<List<String>>(emptyList()) }
@@ -131,6 +138,17 @@ fun SmartFlashcardStudioView(
     var showPodcastSheet by remember { mutableStateOf(false) }
     var sessionFinished by remember { mutableStateOf(false) }
     val sessionOutcomes = remember { mutableStateMapOf<String, Pair<SmartFlashcard, Boolean>>() }
+
+    val pendingJumpDeckId by PendingStudioTabBus.pendingFlashcardDeckId.collectAsStateWithLifecycle()
+    val pendingJumpPodcast by PendingStudioTabBus.openPodcastOnCardsTab.collectAsStateWithLifecycle()
+    LaunchedEffect(pendingJumpDeckId, pendingJumpPodcast, savedDecks.size) {
+        PendingStudioTabBus.consumeFlashcardDeckId()?.let { targetId ->
+            SmartFlashcardManager.selectDeck(targetId)
+        }
+        if (PendingStudioTabBus.consumePodcastRequest()) {
+            showPodcastSheet = true
+        }
+    }
 
     LaunchedEffect(availableNotes.size, availablePdfs.size) {
         withContext(Dispatchers.IO) {
@@ -273,6 +291,28 @@ fun SmartFlashcardStudioView(
             },
             dismissButton = {
                 TextButton(onClick = { deckToDelete = null }) { Text("Vazgeç") }
+            }
+        )
+    }
+
+    deckToPublish?.let { target ->
+        PublicPublishConfirmDialog(
+            target = target,
+            isPublishing = isPublishingDeck,
+            onDismiss = { deckToPublish = null },
+            onConfirm = { subject, topic ->
+                val d = target.deck ?: return@PublicPublishConfirmDialog
+                isPublishingDeck = true
+                scope.launch {
+                    val res = CommunityHubManager.publishFlashcardDeck(context, d, subject, topic)
+                    isPublishingDeck = false
+                    res.onSuccess {
+                        deckToPublish = null
+                        Toast.makeText(context, "\"${d.name}\" Keşfet'te yayınlandı! ⭐", Toast.LENGTH_SHORT).show()
+                    }.onFailure { err ->
+                        Toast.makeText(context, err.message ?: "Yayınlanamadı", Toast.LENGTH_LONG).show()
+                    }
+                }
             }
         )
     }
@@ -436,6 +476,31 @@ fun SmartFlashcardStudioView(
                                         fontSize = 10.sp,
                                         color = colorScheme.onSurfaceVariant
                                     )
+                                }
+                                val isForkedDeck = CommunityHubManager.isLocalItemForkedFromCommunity(
+                                    context = context,
+                                    localId = deckItem.id,
+                                    title = deckItem.name
+                                )
+                                if (!isForkedDeck && deckItem.cards.isNotEmpty()) {
+                                    IconButton(
+                                        onClick = {
+                                            deckToPublish = PendingCommunityPublishTarget(
+                                                type = CommunityItemType.FLASHCARD_DECK,
+                                                title = deckItem.name,
+                                                defaultSubject = deckItem.cards.firstOrNull()?.subject?.ifBlank { "Genel" } ?: "Genel",
+                                                deck = deckItem
+                                            )
+                                        },
+                                        modifier = Modifier.size(24.dp)
+                                    ) {
+                                        Icon(
+                                            imageVector = Icons.Default.CloudUpload,
+                                            contentDescription = "Keşfet'te Yayınla",
+                                            tint = colorScheme.primary,
+                                            modifier = Modifier.size(14.dp)
+                                        )
+                                    }
                                 }
                                 IconButton(
                                     onClick = {
