@@ -276,8 +276,12 @@ class CoachAndErrorNudgeWorker(
             PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
         )
 
+        val smallIconRes = runCatching {
+            AppIconManager.getActiveIcon(appCtx).notificationSmallIconRes
+        }.getOrDefault(com.example.sharkmentor.R.drawable.ic_notification_original)
+
         val notification = NotificationCompat.Builder(appCtx, spec.channelId)
-            .setSmallIcon(AppIconManager.getNotificationSmallIconRes(appCtx))
+            .setSmallIcon(smallIconRes)
             .setContentTitle(spec.title)
             .setContentText(spec.body)
             .setStyle(NotificationCompat.BigTextStyle().bigText(spec.body))

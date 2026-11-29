@@ -341,7 +341,11 @@ fun DashboardScreen(
     }
     val videoCampResourceIds = remember(bookCampBindings) {
         bookCampBindings.filterValues { binding ->
-            binding.videoTrackingEnabled && (binding.episodes.isNotEmpty() || binding.playlistUrl.isNotBlank())
+            binding.hasVerifiedVideoSupport && (
+                binding.episodes.isNotEmpty() ||
+                    binding.youtubeUrl.isNotBlank() ||
+                    binding.playlistId.isNotBlank()
+                )
         }.keys
     }
     val episodeLabelsByResourceId = remember(bookCampBindings) {
@@ -408,11 +412,10 @@ fun DashboardScreen(
         } else {
             val resource = allResources.firstOrNull { it.id == targetId }
             val binding = bookCampBindings[targetId]
-            if (resource != null && binding != null && binding.videoTrackingEnabled && binding.episodes.isNotEmpty()) {
+            if (resource != null && binding != null && binding.hasVerifiedVideoSupport) {
                 {
-                    val activeEp = binding.episodes.firstOrNull { it.dayNumber == binding.currentDay }
-                        ?: binding.episodes.firstOrNull { !it.isCompleted }
-                        ?: binding.episodes.first()
+                    val activeEp = binding.currentEpisode()
+                    val allEps = binding.episodes.ifEmpty { listOf(activeEp) }
                     com.example.sharkmentor.core.coaching.BookCampManager.recordBookVideoWatched(context, resource.id)
                     com.example.sharkmentor.ui.coaching.CampVideoPlayerBridge.launch(
                         context = context,
@@ -420,7 +423,7 @@ fun DashboardScreen(
                             campTitle = binding.campTitle.ifBlank { resource.title },
                             subject = resource.subject.ifBlank { "Ders" },
                             initialEpisode = activeEp,
-                            allEpisodes = binding.episodes,
+                            allEpisodes = allEps,
                             resourceId = resource.id,
                             onEpisodeChanged = { ep ->
                                 com.example.sharkmentor.core.coaching.BookCampManager.advanceCampDay(
@@ -433,7 +436,7 @@ fun DashboardScreen(
                                 com.example.sharkmentor.core.coaching.BookCampManager.advanceCampDay(
                                     context = context,
                                     resource = resource,
-                                    targetDay = (ep.dayNumber + 1).coerceAtMost(binding.totalDays.coerceAtLeast(binding.episodes.size))
+                                    targetDay = (ep.dayNumber + 1).coerceAtMost(binding.totalDays.coerceAtLeast(allEps.size))
                                 )
                             }
                         )

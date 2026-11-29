@@ -11,6 +11,7 @@ import com.example.sharkmentor.service.sync.SyncWorker
 import com.google.firebase.firestore.DocumentSnapshot
 import com.google.firebase.firestore.SetOptions
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -478,7 +479,9 @@ class StreakRepository(private val context: Context) {
             updatedAtMillis = System.currentTimeMillis()
         )
         persistState(updatedState, markPendingSync = true, syncCloudNow = true)
-        runCatching { WidgetUpdateManager.updateAllWidgets(appContext) }
+        kotlinx.coroutines.CoroutineScope(Dispatchers.IO).launch {
+            runCatching { WidgetUpdateManager.updateAllWidgets(appContext) }
+        }
         return updatedFreezes
     }
 
@@ -508,7 +511,9 @@ class StreakRepository(private val context: Context) {
             updatedAtMillis = System.currentTimeMillis()
         )
         persistState(updatedState, markPendingSync = true, syncCloudNow = true)
-        runCatching { WidgetUpdateManager.updateAllWidgets(appContext) }
+        kotlinx.coroutines.CoroutineScope(Dispatchers.IO).launch {
+            runCatching { WidgetUpdateManager.updateAllWidgets(appContext) }
+        }
         return true
     }
 
