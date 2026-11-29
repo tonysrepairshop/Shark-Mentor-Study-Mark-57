@@ -13,6 +13,7 @@ import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.gestures.detectDragGestures
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -27,6 +28,8 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.navigationBarsPadding
+import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -43,16 +46,20 @@ import androidx.compose.material.icons.rounded.Bolt
 import androidx.compose.material.icons.rounded.CalendarMonth
 import androidx.compose.material.icons.rounded.Check
 import androidx.compose.material.icons.rounded.Close
+import androidx.compose.material.icons.rounded.DeleteOutline
+import androidx.compose.material.icons.rounded.DragIndicator
 import androidx.compose.material.icons.rounded.Edit
 import androidx.compose.material.icons.rounded.EmojiEvents
 import androidx.compose.material.icons.rounded.Event
 import androidx.compose.material.icons.rounded.FitnessCenter
+import androidx.compose.material.icons.rounded.Flag
 import androidx.compose.material.icons.rounded.GridView
 import androidx.compose.material.icons.rounded.History
 import androidx.compose.material.icons.rounded.KeyboardArrowDown
 import androidx.compose.material.icons.rounded.KeyboardArrowUp
 import androidx.compose.material.icons.rounded.LibraryBooks
 import androidx.compose.material.icons.rounded.MusicNote
+import androidx.compose.material.icons.rounded.OpenInFull
 import androidx.compose.material.icons.rounded.Pause
 import androidx.compose.material.icons.rounded.PlayArrow
 import androidx.compose.material.icons.rounded.PushPin
@@ -83,6 +90,9 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
+import androidx.compose.runtime.mutableFloatStateOf
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -91,19 +101,25 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.compose.ui.zIndex
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
 import androidx.lifecycle.compose.LocalLifecycleOwner
@@ -113,6 +129,8 @@ import com.example.sharkmentor.core.ai.SharkTokenQuotaManager
 import com.example.sharkmentor.core.audio.MusicPlayerHub
 import com.example.sharkmentor.core.audio.ZenAudioManager
 import com.example.sharkmentor.core.audio.ZenSound
+import com.example.sharkmentor.core.calendar.DeviceCalendarEvent
+import com.example.sharkmentor.core.calendar.SharkCalendarManager
 import com.example.sharkmentor.core.coaching.CoachingEngine
 import com.example.sharkmentor.core.dashboard.HomeDashboardEngine
 import com.example.sharkmentor.core.dashboard.HomeDashboardSnapshot
@@ -125,7 +143,9 @@ import com.example.sharkmentor.data.dashboard.DashboardLayoutPreferences
 import com.example.sharkmentor.data.dashboard.DashboardWidgetPlacement
 import com.example.sharkmentor.data.dashboard.DashboardWidgetSize
 import com.example.sharkmentor.data.dashboard.DashboardWidgetType
+import com.example.sharkmentor.data.dashboard.GridBoardLayoutEngine
 import com.example.sharkmentor.data.local.SharkMentorDatabase
+import com.example.sharkmentor.data.local.entity.StudyTaskEntity
 import com.example.sharkmentor.data.local.preferences.UserPreferences
 import com.example.sharkmentor.data.repository.StreakRepository
 import com.example.sharkmentor.data.weather.WeatherSettings
@@ -133,12 +153,14 @@ import com.example.sharkmentor.data.weather.WeatherUiState
 import com.example.sharkmentor.domain.engine.DailyFocusEngine
 import com.example.sharkmentor.ui.coaching.DailyGoalConfigDialog
 import com.example.sharkmentor.ui.components.ThemedMusicPlayerPage
+import com.example.sharkmentor.ui.components.TodayCalendarSheet
 import com.example.sharkmentor.ui.components.weatherIconForCode
 import com.example.sharkmentor.ui.navigation.Screen
 import com.example.sharkmentor.ui.navigation.SmartNavigationResolver
 import com.example.sharkmentor.ui.viewmodel.TimerViewModel
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 import java.time.LocalDate
 import java.time.LocalTime
 import java.time.format.DateTimeFormatter
@@ -180,18 +202,30 @@ fun DashboardScreen(
     val uiScope = rememberCoroutineScope()
     val colorScheme = MaterialTheme.colorScheme
 
-    LaunchedEffect(context) {
+    var todayCalendarEvents by remember { mutableStateOf<List<DeviceCalendarEvent>>(emptyList()) }
+    var hasCalendarReadPermission by remember { mutableStateOf(SharkCalendarManager.hasReadPermission(context)) }
+    var calendarRefreshNonce by remember { mutableIntStateOf(0) }
+
+    LaunchedEffect(context, calendarRefreshNonce) {
         CoachingEngine.ensureInitialized(context)
         CoachingEngine.refreshTargetAndLedgerAsync(context)
         com.example.sharkmentor.core.coaching.BookCampManager.ensureLoaded(context)
         MusicPlayerHub.ensureInitialized(context)
         SharkTokenQuotaManager.ensureLoaded(context)
+        val canReadCal = SharkCalendarManager.hasReadPermission(context)
+        hasCalendarReadPermission = canReadCal
+        todayCalendarEvents = if (canReadCal) {
+            withContext(Dispatchers.IO) { SharkCalendarManager.readTodayEvents(context) }
+        } else {
+            emptyList()
+        }
     }
 
     DisposableEffect(lifecycleOwner, context) {
         val observer = LifecycleEventObserver { _, event ->
             if (event == Lifecycle.Event.ON_RESUME) {
                 MusicPlayerHub.refreshPermissionsAndSessions(context)
+                calendarRefreshNonce += 1
             }
         }
         lifecycleOwner.lifecycle.addObserver(observer)
@@ -202,6 +236,8 @@ fun DashboardScreen(
     val layoutState by layoutPrefs.layout.collectAsStateWithLifecycle()
     var isEditMode by remember { mutableStateOf(false) }
     var showAllToolsSheet by remember { mutableStateOf(false) }
+    var showAddWidgetSheet by remember { mutableStateOf(false) }
+    var showTodayCalendarSheet by remember { mutableStateOf(false) }
     var showDailyGoalDialog by remember { mutableStateOf(false) }
     var showStreakGoalDialog by remember { mutableStateOf(false) }
     var showStickyNoteDialog by remember { mutableStateOf(false) }
@@ -217,6 +253,7 @@ fun DashboardScreen(
     val isHomeMusicPanelOpen by MusicPlayerHub.isHomePanelOpen.collectAsStateWithLifecycle()
     val activeZenSound by ZenAudioManager.currentSound.collectAsStateWithLifecycle()
 
+    val comprehensiveSupportEnabled by CoachingEngine.comprehensiveSupportEnabled.collectAsStateWithLifecycle()
     val targetContext by CoachingEngine.targetContext.collectAsStateWithLifecycle()
     val weekdayGoalMins by CoachingEngine.weekdayGoalMinutes.collectAsStateWithLifecycle()
     val weekendGoalMins by CoachingEngine.weekendGoalMinutes.collectAsStateWithLifecycle()
@@ -632,6 +669,32 @@ fun DashboardScreen(
         }
     }
 
+    val headlineCalendarEvent = remember(todayCalendarEvents) {
+        SharkCalendarManager.pickHeadlineEvent(todayCalendarEvents)
+    }
+    val nextCoachingTask = remember(todayTasks, allStudyTasks) {
+        todayTasks.firstOrNull { !it.isCompleted }
+            ?: allStudyTasks.firstOrNull { !it.isCompleted }
+    }
+    val visibleBoardPlacements = remember(layoutState, comprehensiveSupportEnabled) {
+        layoutState.visiblePlacementsFor(comprehensiveSupportEnabled)
+    }
+    val availableToAddPlacements = remember(layoutState, comprehensiveSupportEnabled) {
+        layoutState.hiddenPlacementsFor(comprehensiveSupportEnabled)
+    }
+
+    if (showTodayCalendarSheet) {
+        TodayCalendarSheet(
+            todayEvents = todayCalendarEvents,
+            hasCalendarReadPermission = hasCalendarReadPermission,
+            todayStudyTasks = todayTasks,
+            allWeeklyStudyTasks = allStudyTasks,
+            onRefreshCalendar = { calendarRefreshNonce += 1 },
+            onOpenPlansTab = { onNavigateToRoute(Screen.Plans.route) },
+            onDismiss = { showTodayCalendarSheet = false }
+        )
+    }
+
     // Full-Page Tactile Study Board Canvas with Split-Pane Left Music Player
     BoxWithConstraints(
         modifier = modifier
@@ -666,9 +729,129 @@ fun DashboardScreen(
         )
 
         val effectiveContentWidth = maxWidth - dashboardStartPadding - dashboardEndPadding
-        val smallColumns = if (effectiveContentWidth >= 780.dp) 3 else 2
-        val visualRows = remember(layoutState, smallColumns) {
-            layoutState.buildVisualRows(maxSmallPerRow = smallColumns)
+        val gridCols = if (effectiveContentWidth >= 780.dp) 6 else GridBoardLayoutEngine.DEFAULT_GRID_COLS
+
+        if (showAddWidgetSheet) {
+            val addSheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
+            ModalBottomSheet(
+                onDismissRequest = { showAddWidgetSheet = false },
+                sheetState = addSheetState,
+                containerColor = colorScheme.surface
+            ) {
+                Column(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .verticalScroll(rememberScrollState())
+                        .padding(horizontal = 18.dp, vertical = 8.dp)
+                        .navigationBarsPadding(),
+                    verticalArrangement = Arrangement.spacedBy(10.dp)
+                ) {
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Column {
+                            Text(
+                                text = "Tahtaya Kart Ekle",
+                                style = MaterialTheme.typography.titleLarge,
+                                fontWeight = FontWeight.Bold,
+                                color = colorScheme.onSurface
+                            )
+                            Text(
+                                text = "İstediğin araçları seç; düzenle modunda sürükleyip boyutlandır.",
+                                style = MaterialTheme.typography.bodySmall,
+                                color = colorScheme.onSurfaceVariant
+                            )
+                        }
+                    }
+
+                    if (availableToAddPlacements.isEmpty()) {
+                        Surface(
+                            shape = RoundedCornerShape(16.dp),
+                            color = colorScheme.surfaceContainerLow,
+                            modifier = Modifier.fillMaxWidth()
+                        ) {
+                            Text(
+                                text = "Tüm uygun kartlar şu an çalışma tahtanda aktif.",
+                                style = MaterialTheme.typography.bodySmall,
+                                color = colorScheme.onSurfaceVariant,
+                                modifier = Modifier.padding(14.dp)
+                            )
+                        }
+                    } else {
+                        availableToAddPlacements.forEach { hidden ->
+                            Surface(
+                                onClick = {
+                                    layoutPrefs.toggleWidget(hidden.type, gridCols)
+                                    Toast.makeText(context, "${hidden.type.title} tahtaya eklendi", Toast.LENGTH_SHORT).show()
+                                },
+                                shape = RoundedCornerShape(18.dp),
+                                color = colorScheme.surfaceContainerLow,
+                                border = BorderStroke(0.5.dp, colorScheme.outlineVariant.copy(alpha = 0.35f)),
+                                modifier = Modifier.fillMaxWidth()
+                            ) {
+                                Row(
+                                    modifier = Modifier
+                                        .fillMaxWidth()
+                                        .padding(horizontal = 14.dp, vertical = 12.dp),
+                                    verticalAlignment = Alignment.CenterVertically,
+                                    horizontalArrangement = Arrangement.SpaceBetween
+                                ) {
+                                    Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                                        Text(
+                                            text = hidden.type.title,
+                                            style = MaterialTheme.typography.titleSmall,
+                                            fontWeight = FontWeight.SemiBold,
+                                            color = colorScheme.onSurface
+                                        )
+                                        Text(
+                                            text = hidden.type.description,
+                                            style = MaterialTheme.typography.bodySmall,
+                                            color = colorScheme.onSurfaceVariant,
+                                            maxLines = 2,
+                                            overflow = TextOverflow.Ellipsis
+                                        )
+                                    }
+                                    Spacer(Modifier.width(8.dp))
+                                    Surface(
+                                        shape = RoundedCornerShape(999.dp),
+                                        color = colorScheme.primary.copy(alpha = 0.14f)
+                                    ) {
+                                        Row(
+                                            modifier = Modifier.padding(horizontal = 10.dp, vertical = 6.dp),
+                                            verticalAlignment = Alignment.CenterVertically,
+                                            horizontalArrangement = Arrangement.spacedBy(3.dp)
+                                        ) {
+                                            Icon(Icons.Rounded.Add, null, tint = colorScheme.primary, modifier = Modifier.size(14.dp))
+                                            Text(
+                                                text = "Ekle",
+                                                style = MaterialTheme.typography.labelSmall,
+                                                fontWeight = FontWeight.Bold,
+                                                color = colorScheme.primary
+                                            )
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    }
+
+                    if (visibleBoardPlacements.isEmpty()) {
+                        OutlinedButton(
+                            onClick = {
+                                layoutPrefs.loadStarterTemplate()
+                                showAddWidgetSheet = false
+                            },
+                            shape = RoundedCornerShape(14.dp),
+                            modifier = Modifier.fillMaxWidth()
+                        ) {
+                            Text("Hazır Başlangıç Şablonunu Yükle")
+                        }
+                    }
+                    Spacer(Modifier.height(10.dp))
+                }
+            }
         }
 
         // Main Scrollable Study Board
@@ -680,7 +863,7 @@ fun DashboardScreen(
                 .padding(horizontal = 16.dp, vertical = 8.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp)
         ) {
-            // Study Board Header
+            // Top Header: "Bugün" + clickable First Calendar Event -> Detailed Today Calendar Sheet
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
@@ -689,68 +872,166 @@ fun DashboardScreen(
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 Column(
-                    modifier = Modifier.weight(1f),
-                    verticalArrangement = Arrangement.spacedBy(1.dp)
+                    modifier = Modifier
+                        .weight(1f)
+                        .clip(RoundedCornerShape(14.dp))
+                        .clickable {
+                            if (!isEditMode) {
+                                showTodayCalendarSheet = true
+                            }
+                        }
+                        .padding(vertical = 2.dp),
+                    verticalArrangement = Arrangement.spacedBy(2.dp)
                 ) {
-                    Text(
-                        text = if (isEditMode) "TAHTA DÜZENLEME MODU" else todayFormattedDate,
-                        style = MaterialTheme.typography.labelSmall,
-                        color = colorScheme.onSurfaceVariant.copy(alpha = 0.78f),
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis
-                    )
-                    Text(
-                        text = if (isEditMode) "Tahtanı Tasarla" else "Çalışma Tahtam",
-                        style = MaterialTheme.typography.headlineMedium,
-                        color = colorScheme.onSurface,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis
-                    )
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(8.dp)
+                    ) {
+                        Text(
+                            text = if (isEditMode) "Tahtayı Düzenle" else "Bugün",
+                            style = MaterialTheme.typography.headlineMedium,
+                            fontWeight = FontWeight.Bold,
+                            color = colorScheme.onSurface,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis
+                        )
+                        if (!isEditMode) {
+                            Text(
+                                text = todayFormattedDate.substringBefore(" •"),
+                                style = MaterialTheme.typography.labelSmall,
+                                color = colorScheme.onSurfaceVariant.copy(alpha = 0.72f),
+                                maxLines = 1
+                            )
+                        }
+                    }
+
+                    if (isEditMode) {
+                        Text(
+                            text = "Kartları sürükleyip taşı, sağ alt köşeden boyutlandır",
+                            style = MaterialTheme.typography.labelSmall,
+                            color = colorScheme.primary,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis
+                        )
+                    } else {
+                        val calendarSubtitle = remember(headlineCalendarEvent, todayCalendarEvents.size, hasCalendarReadPermission, nextCoachingTask) {
+                            when {
+                                headlineCalendarEvent != null -> {
+                                    val tRange = SharkCalendarManager.formatEventTimeRange(headlineCalendarEvent)
+                                    val extra = if (todayCalendarEvents.size > 1) " (+${todayCalendarEvents.size - 1})" else ""
+                                    "$tRange • ${headlineCalendarEvent.title}$extra"
+                                }
+                                hasCalendarReadPermission && nextCoachingTask != null -> {
+                                    val topicPart = nextCoachingTask.topic.takeIf { it.isNotBlank() }?.let { " • $it" }.orEmpty()
+                                    "Sıradaki: ${nextCoachingTask.subject.ifBlank { "Etüt" }}$topicPart"
+                                }
+                                hasCalendarReadPermission -> "Bugün takvim boş • Günlük detayı gör"
+                                else -> "Takvimini bağla • Bugünkü işlerini gör"
+                            }
+                        }
+                        Row(
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(5.dp)
+                        ) {
+                            Icon(
+                                imageVector = Icons.Rounded.Event,
+                                contentDescription = "Bugünün Takvimi",
+                                tint = colorScheme.primary,
+                                modifier = Modifier.size(14.dp)
+                            )
+                            Text(
+                                text = calendarSubtitle,
+                                style = MaterialTheme.typography.labelMedium,
+                                fontWeight = FontWeight.Medium,
+                                color = colorScheme.primary,
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis
+                            )
+                        }
+                    }
                 }
 
                 Row(
                     verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(7.dp)
+                    horizontalArrangement = Arrangement.spacedBy(6.dp)
                 ) {
                     if (isEditMode) {
-                        TextButton(
-                            onClick = {
-                                layoutPrefs.resetToDefault()
-                                Toast.makeText(context, "Tahta düzeni sıfırlandı.", Toast.LENGTH_SHORT).show()
-                            },
-                            contentPadding = PaddingValues(horizontal = 8.dp, vertical = 4.dp)
-                        ) {
-                            Icon(Icons.Rounded.Refresh, contentDescription = null, modifier = Modifier.size(15.dp))
-                            Spacer(Modifier.width(4.dp))
-                            Text("Sıfırla", style = MaterialTheme.typography.labelMedium)
-                        }
-                    } else if (musicPlayerEnabled) {
                         Surface(
-                            onClick = { MusicPlayerHub.toggleHomePanel() },
+                            onClick = { showAddWidgetSheet = true },
                             shape = RoundedCornerShape(999.dp),
-                            color = if (panelVisible || musicPlaybackState.isPlaying) {
-                                colorScheme.primary.copy(alpha = 0.14f)
-                            } else {
-                                colorScheme.surfaceContainerHigh.copy(alpha = 0.84f)
-                            }
+                            color = colorScheme.primaryContainer.copy(alpha = 0.85f)
                         ) {
                             Row(
-                                modifier = Modifier.padding(horizontal = 11.dp, vertical = 7.dp),
+                                modifier = Modifier.padding(horizontal = 10.dp, vertical = 7.dp),
                                 verticalAlignment = Alignment.CenterVertically,
-                                horizontalArrangement = Arrangement.spacedBy(5.dp)
+                                horizontalArrangement = Arrangement.spacedBy(4.dp)
                             ) {
-                                Icon(
-                                    imageVector = Icons.Rounded.MusicNote,
-                                    contentDescription = "Müzik Oynatıcı",
-                                    tint = if (panelVisible || musicPlaybackState.isPlaying) colorScheme.primary else colorScheme.onSurfaceVariant,
-                                    modifier = Modifier.size(15.dp)
-                                )
+                                Icon(Icons.Rounded.Add, null, tint = colorScheme.primary, modifier = Modifier.size(15.dp))
                                 Text(
-                                    text = if (panelVisible) "Gizle" else "Müzik",
+                                    text = "Kart Ekle",
                                     style = MaterialTheme.typography.labelMedium,
-                                    color = if (panelVisible || musicPlaybackState.isPlaying) colorScheme.primary else colorScheme.onSurface
+                                    fontWeight = FontWeight.Bold,
+                                    color = colorScheme.primary
                                 )
                             }
+                        }
+                        if (visibleBoardPlacements.isNotEmpty()) {
+                            IconButton(
+                                onClick = {
+                                    layoutPrefs.clearBoard()
+                                    Toast.makeText(context, "Tahta temizlendi.", Toast.LENGTH_SHORT).show()
+                                },
+                                modifier = Modifier.size(32.dp)
+                            ) {
+                                Icon(
+                                    imageVector = Icons.Rounded.DeleteOutline,
+                                    contentDescription = "Tahtayı Temizle",
+                                    tint = colorScheme.error,
+                                    modifier = Modifier.size(18.dp)
+                                )
+                            }
+                        }
+                    } else {
+                        if (musicPlayerEnabled) {
+                            Surface(
+                                onClick = { MusicPlayerHub.toggleHomePanel() },
+                                shape = RoundedCornerShape(999.dp),
+                                color = if (panelVisible || musicPlaybackState.isPlaying) {
+                                    colorScheme.primary.copy(alpha = 0.14f)
+                                } else {
+                                    colorScheme.surfaceContainerHigh.copy(alpha = 0.84f)
+                                }
+                            ) {
+                                Row(
+                                    modifier = Modifier.padding(horizontal = 10.dp, vertical = 7.dp),
+                                    verticalAlignment = Alignment.CenterVertically,
+                                    horizontalArrangement = Arrangement.spacedBy(4.dp)
+                                ) {
+                                    Icon(
+                                        imageVector = Icons.Rounded.MusicNote,
+                                        contentDescription = "Müzik Oynatıcı",
+                                        tint = if (panelVisible || musicPlaybackState.isPlaying) colorScheme.primary else colorScheme.onSurfaceVariant,
+                                        modifier = Modifier.size(15.dp)
+                                    )
+                                    Text(
+                                        text = if (panelVisible) "Gizle" else "Müzik",
+                                        style = MaterialTheme.typography.labelMedium,
+                                        color = if (panelVisible || musicPlaybackState.isPlaying) colorScheme.primary else colorScheme.onSurface
+                                    )
+                                }
+                            }
+                        }
+                        Surface(
+                            onClick = { showAddWidgetSheet = true },
+                            shape = RoundedCornerShape(999.dp),
+                            color = colorScheme.surfaceContainerHigh.copy(alpha = 0.84f)
+                        ) {
+                            Icon(
+                                imageVector = Icons.Rounded.Add,
+                                contentDescription = "Kart Ekle",
+                                tint = colorScheme.primary,
+                                modifier = Modifier.padding(7.dp).size(17.dp)
+                            )
                         }
                     }
 
@@ -762,7 +1043,7 @@ fun DashboardScreen(
                         Row(
                             modifier = Modifier.padding(horizontal = 11.dp, vertical = 7.dp),
                             verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.spacedBy(5.dp)
+                            horizontalArrangement = Arrangement.spacedBy(4.dp)
                         ) {
                             Icon(
                                 imageVector = if (isEditMode) Icons.Rounded.Check else Icons.Rounded.Edit,
@@ -780,7 +1061,7 @@ fun DashboardScreen(
                 }
             }
 
-            // Live Compact Dashboard Telemetry Strip (instant workspace overview)
+            // Live Compact Telemetry Strip (Koçluk Yolu chip strictly hidden when comprehensiveSupportEnabled == false)
             if (!isEditMode) {
                 Row(
                     modifier = Modifier
@@ -797,7 +1078,7 @@ fun DashboardScreen(
                     )
                     TelemetryMiniChip(
                         icon = Icons.Rounded.WaterDrop,
-                        label = "${snapshot.streakDays} gün seri",
+                        label = "${snapshot.streakDays} gün • ${streakState.streakFreezeAvailable}❄️",
                         accent = colorScheme.secondary,
                         onClick = { showStreakGoalDialog = true }
                     )
@@ -807,12 +1088,14 @@ fun DashboardScreen(
                         accent = if (dueErrorCount > 0) colorScheme.tertiary else colorScheme.onSurfaceVariant,
                         onClick = { onNavigateToRoute(Screen.ErrorBank.route) }
                     )
-                    TelemetryMiniChip(
-                        icon = Icons.Rounded.Route,
-                        label = "Koçluk Yolu",
-                        accent = colorScheme.primary,
-                        onClick = { onNavigateToRoute(SmartNavigationResolver.ROUTE_COACHING_ROADMAP) }
-                    )
+                    if (comprehensiveSupportEnabled) {
+                        TelemetryMiniChip(
+                            icon = Icons.Rounded.Route,
+                            label = "Koçluk Yolu",
+                            accent = colorScheme.primary,
+                            onClick = { onNavigateToRoute(SmartNavigationResolver.ROUTE_COACHING_ROADMAP) }
+                        )
+                    }
                     if (countdownText.isNotBlank()) {
                         TelemetryMiniChip(
                             icon = Icons.Rounded.Event,
@@ -831,7 +1114,7 @@ fun DashboardScreen(
                 }
             }
 
-            // Edit Mode Board Texture Picker & Guidance
+            // Edit Mode Board Texture & Drag/Resize Controls Bar
             if (isEditMode) {
                 Surface(
                     shape = RoundedCornerShape(18.dp),
@@ -841,7 +1124,7 @@ fun DashboardScreen(
                 ) {
                     Column(
                         modifier = Modifier.padding(12.dp),
-                        verticalArrangement = Arrangement.spacedBy(9.dp)
+                        verticalArrangement = Arrangement.spacedBy(8.dp)
                     ) {
                         Row(
                             modifier = Modifier.fillMaxWidth(),
@@ -879,7 +1162,7 @@ fun DashboardScreen(
                             }
                         }
                         Text(
-                            text = "5 kademeli hassas boyutlandırma: 1×1 (Mini) • 1×2 (Uzun) • 2×1 (İnce Şerit) • 2×2 (Kart) • 2×3 (Vitrin)",
+                            text = "Blynk / Arduino Cloud ızgarası: Kartı üstten tutup sürükle, sağ alt köşeden çekerek en/boy oranını anlık ayarla.",
                             fontSize = 11.sp,
                             lineHeight = 15.sp,
                             color = colorScheme.onSurfaceVariant
@@ -888,239 +1171,135 @@ fun DashboardScreen(
                 }
             }
 
-            // Render Study Board Widget Rows (100% crash-safe: IntrinsicSize.Max ONLY on multi-column rows, ZERO LazyRow inside!)
-            if (visualRows.isEmpty()) {
+            // Empty Board Canvas OR Interactive 2D Blynk / Arduino Cloud Grid Canvas
+            if (visibleBoardPlacements.isEmpty()) {
                 Surface(
-                    shape = RoundedCornerShape(24.dp),
-                    color = colorScheme.surfaceContainerLow,
+                    shape = RoundedCornerShape(26.dp),
+                    color = colorScheme.surfaceContainerLow.copy(alpha = 0.92f),
+                    border = BorderStroke(1.dp, colorScheme.primary.copy(alpha = 0.22f)),
                     modifier = Modifier.fillMaxWidth()
                 ) {
                     Column(
                         modifier = Modifier
                             .fillMaxWidth()
-                            .padding(28.dp),
+                            .padding(horizontal = 24.dp, vertical = 34.dp),
                         horizontalAlignment = Alignment.CenterHorizontally,
-                        verticalArrangement = Arrangement.spacedBy(10.dp)
+                        verticalArrangement = Arrangement.spacedBy(12.dp)
                     ) {
+                        Surface(
+                            shape = CircleShape,
+                            color = colorScheme.primary.copy(alpha = 0.14f),
+                            modifier = Modifier.size(62.dp)
+                        ) {
+                            Box(contentAlignment = Alignment.Center) {
+                                Icon(
+                                    imageVector = Icons.Rounded.GridView,
+                                    contentDescription = null,
+                                    tint = colorScheme.primary,
+                                    modifier = Modifier.size(30.dp)
+                                )
+                            }
+                        }
                         Text(
-                            text = "Tahtada aktif kart yok",
-                            style = MaterialTheme.typography.titleMedium,
+                            text = "Çalışma Tahtan Hazır",
+                            style = MaterialTheme.typography.titleLarge,
+                            fontWeight = FontWeight.Bold,
                             color = colorScheme.onSurface
                         )
                         Text(
-                            text = "Düzenle modundan 14 farklı kart arasından istediğini ekleyebilir veya varsayılan tahtayı yükleyebilirsin.",
+                            text = "Tahtan boş başlar — sadece kullanmak istediğin kartları ekle, istediğin yere sürükle ve köşeden boyutlandır.",
                             style = MaterialTheme.typography.bodySmall,
                             color = colorScheme.onSurfaceVariant,
                             textAlign = TextAlign.Center
                         )
-                        Button(onClick = { layoutPrefs.resetToDefault() }, shape = RoundedCornerShape(14.dp)) {
-                            Text("Varsayılan Tahtayı Yükle")
+                        Row(
+                            horizontalArrangement = Arrangement.spacedBy(10.dp),
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            Button(
+                                onClick = { showAddWidgetSheet = true },
+                                shape = RoundedCornerShape(14.dp)
+                            ) {
+                                Icon(Icons.Rounded.Add, contentDescription = null, modifier = Modifier.size(18.dp))
+                                Spacer(Modifier.width(5.dp))
+                                Text("Kart Ekle", fontWeight = FontWeight.Bold)
+                            }
+                            OutlinedButton(
+                                onClick = { layoutPrefs.loadStarterTemplate() },
+                                shape = RoundedCornerShape(14.dp)
+                            ) {
+                                Text("Hazır Şablon")
+                            }
                         }
                     }
                 }
             } else {
-                val visibleOrder = layoutState.visiblePlacements
-                visualRows.forEach { rowItems ->
-                    if (rowItems.size == 1) {
-                        val placement = rowItems.first()
-                        val visIdx = visibleOrder.indexOfFirst { it.type == placement.type }
-                        Column(
-                            modifier = Modifier.fillMaxWidth(),
-                            verticalArrangement = Arrangement.spacedBy(6.dp)
-                        ) {
-                            if (isEditMode) {
-                                WidgetEditControlBar(
-                                    placement = placement,
-                                    canMoveUp = visIdx > 0,
-                                    canMoveDown = visIdx >= 0 && visIdx < visibleOrder.lastIndex,
-                                    onSelectSize = { layoutPrefs.setWidgetSize(placement.type, it) },
-                                    onMoveUp = { layoutPrefs.moveWidgetUp(placement.type) },
-                                    onMoveDown = { layoutPrefs.moveWidgetDown(placement.type) },
-                                    onHide = { layoutPrefs.toggleWidget(placement.type) }
-                                )
-                            }
-                            RenderDashboardWidget(
-                                placement = placement,
-                                fillCardHeight = false,
-                                snapshot = snapshot,
-                                stickyNoteText = layoutState.stickyNoteText,
-                                coachingTargetTitle = coachingTargetTitle,
-                                countdownText = countdownText,
-                                weatherState = weatherState,
-                                formattedTemp = formattedTemp,
-                                activeZenSound = activeZenSound,
-                                timerState = timerState,
-                                selectedTimerMode = selectedWidgetTimerMode,
-                                onSelectTimerMode = { selectedWidgetTimerMode = it },
-                                onStartTimer = { mode ->
-                                    CoachingEngine.resetFocusLaunchDraft(context)
-                                    pendingFocusLaunchMode = mode
-                                },
-                                onPauseTimer = timerViewModel::pauseTimer,
-                                onResumeTimer = timerViewModel::resumeTimer,
-                                onResetTimer = timerViewModel::resetTimer,
-                                isTimerActiveNow = isTimerActiveNow,
-                                onEditDailyGoal = { showDailyGoalDialog = true },
-                                onOpenStreakDialog = { showStreakGoalDialog = true },
-                                onEditStickyNote = {
-                                    stickyDraft = layoutState.stickyNoteText
-                                    showStickyNoteDialog = true
-                                },
-                                onToggleZenSound = { sound ->
-                                    ZenAudioManager.toggleSound(context, sound)
-                                },
-                                onWeatherClick = onWeatherClick,
-                                onOpenAllTools = { showAllToolsSheet = true },
-                                onLaunchFeaturedBookVideo = launchFeaturedBookVideo,
-                                onNavigateToRoute = onNavigateToRoute,
-                                onLaunchSharkAiWithPrompt = onLaunchSharkAiWithPrompt
-                            )
-                        }
-                    } else {
-                        // Multi-column half-width tiles (1×1 & 1×2): guaranteed SubcomposeLayout-free for safe equal-height IntrinsicSize.Max
-                        Row(
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .height(IntrinsicSize.Max),
-                            horizontalArrangement = Arrangement.spacedBy(10.dp)
-                        ) {
-                            rowItems.forEach { placement ->
-                                val visIdx = visibleOrder.indexOfFirst { it.type == placement.type }
-                                Column(
-                                    modifier = Modifier
-                                        .weight(1f)
-                                        .fillMaxHeight(),
-                                    verticalArrangement = Arrangement.spacedBy(6.dp)
-                                ) {
-                                    if (isEditMode) {
-                                        WidgetEditControlBar(
-                                            placement = placement,
-                                            canMoveUp = visIdx > 0,
-                                            canMoveDown = visIdx >= 0 && visIdx < visibleOrder.lastIndex,
-                                            onSelectSize = { layoutPrefs.setWidgetSize(placement.type, it) },
-                                            onMoveUp = { layoutPrefs.moveWidgetUp(placement.type) },
-                                            onMoveDown = { layoutPrefs.moveWidgetDown(placement.type) },
-                                            onHide = { layoutPrefs.toggleWidget(placement.type) }
-                                        )
-                                    }
-                                    Box(
-                                        modifier = Modifier
-                                            .weight(1f, fill = true)
-                                            .fillMaxWidth()
-                                    ) {
-                                        RenderDashboardWidget(
-                                            placement = placement,
-                                            fillCardHeight = true,
-                                            snapshot = snapshot,
-                                            stickyNoteText = layoutState.stickyNoteText,
-                                            coachingTargetTitle = coachingTargetTitle,
-                                            countdownText = countdownText,
-                                            weatherState = weatherState,
-                                            formattedTemp = formattedTemp,
-                                            activeZenSound = activeZenSound,
-                                            timerState = timerState,
-                                            selectedTimerMode = selectedWidgetTimerMode,
-                                            onSelectTimerMode = { selectedWidgetTimerMode = it },
-                                            onStartTimer = { mode ->
-                                                CoachingEngine.resetFocusLaunchDraft(context)
-                                                pendingFocusLaunchMode = mode
-                                            },
-                                            onPauseTimer = timerViewModel::pauseTimer,
-                                            onResumeTimer = timerViewModel::resumeTimer,
-                                            onResetTimer = timerViewModel::resetTimer,
-                                            isTimerActiveNow = isTimerActiveNow,
-                                            onEditDailyGoal = { showDailyGoalDialog = true },
-                                            onOpenStreakDialog = { showStreakGoalDialog = true },
-                                            onEditStickyNote = {
-                                                stickyDraft = layoutState.stickyNoteText
-                                                showStickyNoteDialog = true
-                                            },
-                                            onToggleZenSound = { sound ->
-                                                ZenAudioManager.toggleSound(context, sound)
-                                            },
-                                            onWeatherClick = onWeatherClick,
-                                            onOpenAllTools = { showAllToolsSheet = true },
-                                            onLaunchFeaturedBookVideo = launchFeaturedBookVideo,
-                                            onNavigateToRoute = onNavigateToRoute,
-                                            onLaunchSharkAiWithPrompt = onLaunchSharkAiWithPrompt
-                                        )
-                                    }
+                BlynkInteractiveStudyBoard(
+                    placements = visibleBoardPlacements,
+                    gridCols = gridCols,
+                    isEditMode = isEditMode,
+                    onMoveWidget = { type, targetX, targetY ->
+                        layoutPrefs.moveWidgetOnGrid(type, targetX, targetY, gridCols)
+                    },
+                    onResizeWidget = { type, colSpan, rowSpan ->
+                        layoutPrefs.resizeWidgetOnGrid(type, colSpan, rowSpan, gridCols)
+                    },
+                    onRemoveWidget = { type ->
+                        layoutPrefs.toggleWidget(type, gridCols)
+                    },
+                    widgetContent = { placement ->
+                        RenderDashboardWidget(
+                            placement = placement,
+                            fillCardHeight = true,
+                            snapshot = snapshot,
+                            stickyNoteText = layoutState.stickyNoteText,
+                            coachingTargetTitle = coachingTargetTitle,
+                            nextCoachingTask = nextCoachingTask,
+                            countdownText = countdownText,
+                            weatherState = weatherState,
+                            formattedTemp = formattedTemp,
+                            activeZenSound = activeZenSound,
+                            timerState = timerState,
+                            selectedTimerMode = selectedWidgetTimerMode,
+                            onSelectTimerMode = { selectedWidgetTimerMode = it },
+                            onStartTimer = { mode ->
+                                CoachingEngine.resetFocusLaunchDraft(context)
+                                pendingFocusLaunchMode = mode
+                            },
+                            onLaunchNextCoachingTask = {
+                                val t = nextCoachingTask
+                                if (t != null) {
+                                    CoachingEngine.selectFocusTitle(context, t.subject.ifBlank { "Genel" })
+                                    CoachingEngine.setFocusSubNote(context, t.topic)
+                                    pendingFocusLaunchMode = selectedWidgetTimerMode
+                                } else {
+                                    onNavigateToRoute(SmartNavigationResolver.ROUTE_COACHING_ROADMAP)
                                 }
-                            }
-                        }
+                            },
+                            onPauseTimer = timerViewModel::pauseTimer,
+                            onResumeTimer = timerViewModel::resumeTimer,
+                            onResetTimer = timerViewModel::resetTimer,
+                            isTimerActiveNow = isTimerActiveNow,
+                            onEditDailyGoal = { showDailyGoalDialog = true },
+                            onOpenStreakDialog = { showStreakGoalDialog = true },
+                            onEditStickyNote = {
+                                stickyDraft = layoutState.stickyNoteText
+                                showStickyNoteDialog = true
+                            },
+                            onToggleZenSound = { sound ->
+                                ZenAudioManager.toggleSound(context, sound)
+                            },
+                            onWeatherClick = onWeatherClick,
+                            onOpenAllTools = { showAllToolsSheet = true },
+                            onLaunchFeaturedBookVideo = launchFeaturedBookVideo,
+                            onNavigateToRoute = onNavigateToRoute,
+                            onLaunchSharkAiWithPrompt = onLaunchSharkAiWithPrompt
+                        )
                     }
-                }
-            }
-
-            // Hidden / Optional Widgets Add-Back Catalog in Edit Mode
-            if (isEditMode && layoutState.hiddenPlacements.isNotEmpty()) {
-                Spacer(Modifier.height(4.dp))
-                Text(
-                    text = "Tahtaya Eklenebilir Kartlar (${layoutState.hiddenPlacements.size})",
-                    style = MaterialTheme.typography.labelMedium,
-                    color = colorScheme.onSurfaceVariant,
-                    modifier = Modifier.padding(horizontal = 4.dp)
                 )
-                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                    layoutState.hiddenPlacements.forEach { hidden ->
-                        Surface(
-                            onClick = { layoutPrefs.toggleWidget(hidden.type) },
-                            shape = RoundedCornerShape(18.dp),
-                            color = colorScheme.surfaceContainerLow.copy(alpha = 0.94f),
-                            border = BorderStroke(0.5.dp, colorScheme.outlineVariant.copy(alpha = 0.35f)),
-                            modifier = Modifier.fillMaxWidth()
-                        ) {
-                            Row(
-                                modifier = Modifier
-                                    .fillMaxWidth()
-                                    .padding(horizontal = 14.dp, vertical = 12.dp),
-                                verticalAlignment = Alignment.CenterVertically,
-                                horizontalArrangement = Arrangement.SpaceBetween
-                            ) {
-                                Column(modifier = Modifier.weight(1f)) {
-                                    Text(
-                                        text = hidden.type.title,
-                                        style = MaterialTheme.typography.titleSmall,
-                                        color = colorScheme.onSurface
-                                    )
-                                    Text(
-                                        text = hidden.type.description,
-                                        style = MaterialTheme.typography.bodySmall,
-                                        color = colorScheme.onSurfaceVariant,
-                                        maxLines = 1,
-                                        overflow = TextOverflow.Ellipsis
-                                    )
-                                }
-                                Surface(
-                                    shape = RoundedCornerShape(999.dp),
-                                    color = colorScheme.primary.copy(alpha = 0.13f)
-                                ) {
-                                    Row(
-                                        modifier = Modifier.padding(horizontal = 10.dp, vertical = 6.dp),
-                                        verticalAlignment = Alignment.CenterVertically,
-                                        horizontalArrangement = Arrangement.spacedBy(3.dp)
-                                    ) {
-                                        Icon(
-                                            imageVector = Icons.Rounded.Add,
-                                            contentDescription = "Ekle",
-                                            tint = colorScheme.primary,
-                                            modifier = Modifier.size(14.dp)
-                                        )
-                                        Text(
-                                            text = "Ekle",
-                                            style = MaterialTheme.typography.labelSmall,
-                                            fontWeight = FontWeight.Bold,
-                                            color = colorScheme.primary
-                                        )
-                                    }
-                                }
-                            }
-                        }
-                    }
-                }
             }
 
-            Spacer(Modifier.height(10.dp))
+            Spacer(Modifier.height(14.dp))
         }
 
         // Narrow phone scrim when left music drawer is open
@@ -1318,6 +1497,379 @@ private fun WidgetEditControlBar(
     }
 }
 
+/**
+ * Blynk / Arduino IoT Cloud style 2D Interactive Study Board Grid Canvas:
+ * - Renders subtle grid slots in Edit Mode.
+ * - Full-card drag-to-move with live floating offset & primary snap ghost preview.
+ * - Bottom-right corner drag-to-resize handle across `2..gridCols` cols × `1..4` rows with live snap ghost preview.
+ * - Zero `IntrinsicSize` / `SubcomposeLayout` nesting -> 100% crash-free.
+ */
+@Composable
+private fun BlynkInteractiveStudyBoard(
+    placements: List<DashboardWidgetPlacement>,
+    gridCols: Int,
+    isEditMode: Boolean,
+    onMoveWidget: (DashboardWidgetType, Int, Int) -> Unit,
+    onResizeWidget: (DashboardWidgetType, Int, Int) -> Unit,
+    onRemoveWidget: (DashboardWidgetType) -> Unit,
+    widgetContent: @Composable (DashboardWidgetPlacement) -> Unit
+) {
+    val colorScheme = MaterialTheme.colorScheme
+    val density = LocalDensity.current
+    val gapDp = 10.dp
+    val cellHeightDp = 86.dp
+
+    var activeDragType by remember { mutableStateOf<DashboardWidgetType?>(null) }
+    var dragPixelDeltaX by remember { mutableFloatStateOf(0f) }
+    var dragPixelDeltaY by remember { mutableFloatStateOf(0f) }
+    var previewGridX by remember { mutableIntStateOf(0) }
+    var previewGridY by remember { mutableIntStateOf(0) }
+
+    var activeResizeType by remember { mutableStateOf<DashboardWidgetType?>(null) }
+    var resizePixelDeltaX by remember { mutableFloatStateOf(0f) }
+    var resizePixelDeltaY by remember { mutableFloatStateOf(0f) }
+    var previewColSpan by remember { mutableIntStateOf(2) }
+    var previewRowSpan by remember { mutableIntStateOf(2) }
+
+    LaunchedEffect(isEditMode) {
+        if (!isEditMode) {
+            activeDragType = null
+            activeResizeType = null
+        }
+    }
+
+    BoxWithConstraints(modifier = Modifier.fillMaxWidth()) {
+        val totalWidthDp = maxWidth
+        val cellWidthDp = (totalWidthDp - gapDp * (gridCols - 1)) / gridCols
+        val cellWidthPx = with(density) { cellWidthDp.toPx() }.coerceAtLeast(1f)
+        val cellHeightPx = with(density) { cellHeightDp.toPx() }.coerceAtLeast(1f)
+        val gapPx = with(density) { gapDp.toPx() }
+        val stepXPx = cellWidthPx + gapPx
+        val stepYPx = cellHeightPx + gapPx
+
+        val baseRows = GridBoardLayoutEngine.computeTotalGridRows(placements)
+        val dynamicRows = maxOf(
+            baseRows,
+            if (activeDragType != null) previewGridY + (placements.firstOrNull { it.type == activeDragType }?.rowSpan ?: 2) else 0,
+            if (activeResizeType != null) (placements.firstOrNull { it.type == activeResizeType }?.gridY ?: 0) + previewRowSpan else 0,
+            if (isEditMode) 4 else 1
+        ) + (if (isEditMode) 2 else 0)
+
+        val boardHeightDp = cellHeightDp * dynamicRows + gapDp * (dynamicRows - 1).coerceAtLeast(0)
+
+        Box(
+            modifier = Modifier
+                .fillMaxWidth()
+                .height(boardHeightDp)
+        ) {
+            // 1. Blynk-style Grid Cell Guides in Edit Mode
+            if (isEditMode) {
+                val cellStroke = colorScheme.primary.copy(alpha = 0.16f)
+                val cellFill = colorScheme.surfaceContainerLow.copy(alpha = 0.35f)
+                Canvas(modifier = Modifier.fillMaxSize()) {
+                    val corner = CornerRadius(14.dp.toPx(), 14.dp.toPx())
+                    for (r in 0 until dynamicRows) {
+                        for (c in 0 until gridCols) {
+                            val left = c * stepXPx
+                            val top = r * stepYPx
+                            drawRoundRect(
+                                color = cellFill,
+                                topLeft = Offset(left, top),
+                                size = Size(cellWidthPx, cellHeightPx),
+                                cornerRadius = corner
+                            )
+                            drawRoundRect(
+                                color = cellStroke,
+                                topLeft = Offset(left, top),
+                                size = Size(cellWidthPx, cellHeightPx),
+                                cornerRadius = corner,
+                                style = Stroke(width = 1.dp.toPx())
+                            )
+                        }
+                    }
+                }
+            }
+
+            // 2. Live Ghost Snap Preview while Moving or Resizing
+            val ghostTarget: Tuple4<Int, Int, Int, Int>? = when {
+                activeDragType != null -> {
+                    val item = placements.firstOrNull { it.type == activeDragType }
+                    if (item != null) Tuple4(previewGridX, previewGridY, item.colSpan.coerceAtMost(gridCols), item.rowSpan) else null
+                }
+                activeResizeType != null -> {
+                    val item = placements.firstOrNull { it.type == activeResizeType }
+                    if (item != null) {
+                        val safeX = item.gridX.coerceIn(0, (gridCols - previewColSpan).coerceAtLeast(0))
+                        Tuple4(safeX, item.gridY, previewColSpan, previewRowSpan)
+                    } else null
+                }
+                else -> null
+            }
+
+            if (ghostTarget != null) {
+                val gLeft = cellWidthDp * ghostTarget.a + gapDp * ghostTarget.a
+                val gTop = cellHeightDp * ghostTarget.b + gapDp * ghostTarget.b
+                val gWidth = cellWidthDp * ghostTarget.c + gapDp * (ghostTarget.c - 1)
+                val gHeight = cellHeightDp * ghostTarget.d + gapDp * (ghostTarget.d - 1)
+                Surface(
+                    shape = RoundedCornerShape(22.dp),
+                    color = colorScheme.primary.copy(alpha = 0.16f),
+                    border = BorderStroke(2.dp, colorScheme.primary),
+                    modifier = Modifier
+                        .offset(x = gLeft, y = gTop)
+                        .width(gWidth)
+                        .height(gHeight)
+                        .zIndex(2f)
+                ) {
+                    Box(contentAlignment = Alignment.Center) {
+                        Surface(
+                            shape = RoundedCornerShape(999.dp),
+                            color = colorScheme.primary
+                        ) {
+                            Text(
+                                text = "${ghostTarget.c}×${ghostTarget.d}",
+                                style = MaterialTheme.typography.labelSmall,
+                                fontWeight = FontWeight.Bold,
+                                color = colorScheme.onPrimary,
+                                modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp)
+                            )
+                        }
+                    }
+                }
+            }
+
+            // 3. Positioned Widgets
+            placements.forEach { placement ->
+                key(placement.type) {
+                    val isDraggingThis = activeDragType == placement.type
+                    val isResizingThis = activeResizeType == placement.type
+                    val effectiveColSpan = placement.colSpan.coerceIn(GridBoardLayoutEngine.MIN_COL_SPAN, gridCols)
+                    val effectiveRowSpan = placement.rowSpan.coerceIn(GridBoardLayoutEngine.MIN_ROW_SPAN, GridBoardLayoutEngine.MAX_ROW_SPAN)
+                    val safeGridX = placement.gridX.coerceIn(0, (gridCols - effectiveColSpan).coerceAtLeast(0))
+
+                    val baseLeftPx = safeGridX * stepXPx
+                    val baseTopPx = placement.gridY * stepYPx
+                    val baseWidthPx = effectiveColSpan * cellWidthPx + (effectiveColSpan - 1) * gapPx
+                    val baseHeightPx = effectiveRowSpan * cellHeightPx + (effectiveRowSpan - 1) * gapPx
+
+                    val renderOffsetX = if (isDraggingThis) (baseLeftPx + dragPixelDeltaX).roundToInt() else baseLeftPx.roundToInt()
+                    val renderOffsetY = if (isDraggingThis) (baseTopPx + dragPixelDeltaY).coerceAtLeast(0f).roundToInt() else baseTopPx.roundToInt()
+                    val renderWidthDp = with(density) {
+                        val px = if (isResizingThis) {
+                            (baseWidthPx + resizePixelDeltaX).coerceIn(
+                                GridBoardLayoutEngine.MIN_COL_SPAN * cellWidthPx + gapPx,
+                                gridCols * cellWidthPx + (gridCols - 1) * gapPx
+                            )
+                        } else baseWidthPx
+                        px.toDp()
+                    }
+                    val renderHeightDp = with(density) {
+                        val px = if (isResizingThis) {
+                            (baseHeightPx + resizePixelDeltaY).coerceIn(
+                                cellHeightPx,
+                                GridBoardLayoutEngine.MAX_ROW_SPAN * cellHeightPx + (GridBoardLayoutEngine.MAX_ROW_SPAN - 1) * gapPx
+                            )
+                        } else baseHeightPx
+                        px.toDp()
+                    }
+
+                    Box(
+                        modifier = Modifier
+                            .offset { IntOffset(renderOffsetX, renderOffsetY) }
+                            .width(renderWidthDp)
+                            .height(renderHeightDp)
+                            .zIndex(if (isDraggingThis || isResizingThis) 10f else 1f)
+                            .then(
+                                if (isEditMode) {
+                                    Modifier.pointerInput(
+                                        placement.type,
+                                        safeGridX,
+                                        placement.gridY,
+                                        effectiveColSpan,
+                                        stepXPx,
+                                        stepYPx,
+                                        gridCols
+                                    ) {
+                                        detectDragGestures(
+                                            onDragStart = {
+                                                activeResizeType = null
+                                                activeDragType = placement.type
+                                                dragPixelDeltaX = 0f
+                                                dragPixelDeltaY = 0f
+                                                previewGridX = safeGridX
+                                                previewGridY = placement.gridY
+                                            },
+                                            onDrag = { change, dragAmount ->
+                                                change.consume()
+                                                dragPixelDeltaX += dragAmount.x
+                                                dragPixelDeltaY += dragAmount.y
+                                                previewGridX = ((baseLeftPx + dragPixelDeltaX) / stepXPx)
+                                                    .roundToInt()
+                                                    .coerceIn(0, (gridCols - effectiveColSpan).coerceAtLeast(0))
+                                                previewGridY = ((baseTopPx + dragPixelDeltaY) / stepYPx)
+                                                    .roundToInt()
+                                                    .coerceAtLeast(0)
+                                            },
+                                            onDragEnd = {
+                                                val destX = previewGridX
+                                                val destY = previewGridY
+                                                activeDragType = null
+                                                dragPixelDeltaX = 0f
+                                                dragPixelDeltaY = 0f
+                                                onMoveWidget(placement.type, destX, destY)
+                                            },
+                                            onDragCancel = {
+                                                activeDragType = null
+                                                dragPixelDeltaX = 0f
+                                                dragPixelDeltaY = 0f
+                                            }
+                                        )
+                                    }
+                                } else Modifier
+                            )
+                    ) {
+                        Box(
+                            modifier = Modifier
+                                .fillMaxSize()
+                                .clip(RoundedCornerShape(22.dp))
+                        ) {
+                            widgetContent(placement)
+                        }
+
+                        // Edit Mode Overlay: Border, Drag Grip + Span Badge, Remove ×, Bottom-Right Corner Resize Handle
+                        if (isEditMode) {
+                            Surface(
+                                shape = RoundedCornerShape(22.dp),
+                                color = Color.Transparent,
+                                border = BorderStroke(
+                                    width = if (isDraggingThis || isResizingThis) 2.dp else 1.2.dp,
+                                    color = if (isDraggingThis || isResizingThis) colorScheme.primary else colorScheme.primary.copy(alpha = 0.5f)
+                                ),
+                                modifier = Modifier.fillMaxSize()
+                            ) {}
+
+                            // Top-left drag badge
+                            Surface(
+                                shape = RoundedCornerShape(999.dp),
+                                color = colorScheme.surface.copy(alpha = 0.94f),
+                                border = BorderStroke(0.5.dp, colorScheme.primary.copy(alpha = 0.4f)),
+                                shadowElevation = 2.dp,
+                                modifier = Modifier
+                                    .align(Alignment.TopStart)
+                                    .padding(6.dp)
+                            ) {
+                                Row(
+                                    modifier = Modifier.padding(horizontal = 7.dp, vertical = 3.dp),
+                                    verticalAlignment = Alignment.CenterVertically,
+                                    horizontalArrangement = Arrangement.spacedBy(3.dp)
+                                ) {
+                                    Icon(
+                                        imageVector = Icons.Rounded.DragIndicator,
+                                        contentDescription = "Sürükle",
+                                        tint = colorScheme.primary,
+                                        modifier = Modifier.size(13.dp)
+                                    )
+                                    Text(
+                                        text = "${effectiveColSpan}×${effectiveRowSpan}",
+                                        fontSize = 10.sp,
+                                        fontWeight = FontWeight.Bold,
+                                        color = colorScheme.onSurface
+                                    )
+                                }
+                            }
+
+                            // Top-right remove button
+                            Surface(
+                                onClick = { onRemoveWidget(placement.type) },
+                                shape = CircleShape,
+                                color = colorScheme.errorContainer.copy(alpha = 0.96f),
+                                shadowElevation = 2.dp,
+                                modifier = Modifier
+                                    .align(Alignment.TopEnd)
+                                    .padding(6.dp)
+                                    .size(26.dp)
+                            ) {
+                                Box(contentAlignment = Alignment.Center) {
+                                    Icon(
+                                        imageVector = Icons.Rounded.Close,
+                                        contentDescription = "Kaldır",
+                                        tint = colorScheme.onErrorContainer,
+                                        modifier = Modifier.size(14.dp)
+                                    )
+                                }
+                            }
+
+                            // Bottom-right Blynk/Arduino Cloud Corner Drag-to-Resize Handle
+                            Surface(
+                                shape = RoundedCornerShape(topStart = 12.dp, bottomEnd = 20.dp),
+                                color = colorScheme.primary,
+                                shadowElevation = 3.dp,
+                                modifier = Modifier
+                                    .align(Alignment.BottomEnd)
+                                    .size(32.dp)
+                                    .pointerInput(
+                                        placement.type,
+                                        effectiveColSpan,
+                                        effectiveRowSpan,
+                                        stepXPx,
+                                        stepYPx,
+                                        gridCols
+                                    ) {
+                                        detectDragGestures(
+                                            onDragStart = {
+                                                activeDragType = null
+                                                activeResizeType = placement.type
+                                                resizePixelDeltaX = 0f
+                                                resizePixelDeltaY = 0f
+                                                previewColSpan = effectiveColSpan
+                                                previewRowSpan = effectiveRowSpan
+                                            },
+                                            onDrag = { change, dragAmount ->
+                                                change.consume()
+                                                resizePixelDeltaX += dragAmount.x
+                                                resizePixelDeltaY += dragAmount.y
+                                                previewColSpan = ((baseWidthPx + resizePixelDeltaX + gapPx) / stepXPx)
+                                                    .roundToInt()
+                                                    .coerceIn(GridBoardLayoutEngine.MIN_COL_SPAN, gridCols)
+                                                previewRowSpan = ((baseHeightPx + resizePixelDeltaY + gapPx) / stepYPx)
+                                                    .roundToInt()
+                                                    .coerceIn(GridBoardLayoutEngine.MIN_ROW_SPAN, GridBoardLayoutEngine.MAX_ROW_SPAN)
+                                            },
+                                            onDragEnd = {
+                                                val newW = previewColSpan
+                                                val newH = previewRowSpan
+                                                activeResizeType = null
+                                                resizePixelDeltaX = 0f
+                                                resizePixelDeltaY = 0f
+                                                onResizeWidget(placement.type, newW, newH)
+                                            },
+                                            onDragCancel = {
+                                                activeResizeType = null
+                                                resizePixelDeltaX = 0f
+                                                resizePixelDeltaY = 0f
+                                            }
+                                        )
+                                    }
+                            ) {
+                                Box(contentAlignment = Alignment.Center) {
+                                    Icon(
+                                        imageVector = Icons.Rounded.OpenInFull,
+                                        contentDescription = "Boyutlandır",
+                                        tint = colorScheme.onPrimary,
+                                        modifier = Modifier.size(15.dp)
+                                    )
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        }
+    }
+}
+
+private data class Tuple4<A, B, C, D>(val a: A, val b: B, val c: C, val d: D)
+
 @Composable
 private fun RenderDashboardWidget(
     placement: DashboardWidgetPlacement,
@@ -1325,6 +1877,7 @@ private fun RenderDashboardWidget(
     snapshot: HomeDashboardSnapshot,
     stickyNoteText: String,
     coachingTargetTitle: String,
+    nextCoachingTask: StudyTaskEntity?,
     countdownText: String,
     weatherState: WeatherUiState,
     formattedTemp: String,
@@ -1333,6 +1886,7 @@ private fun RenderDashboardWidget(
     selectedTimerMode: TimerMode,
     onSelectTimerMode: (TimerMode) -> Unit,
     onStartTimer: (TimerMode) -> Unit,
+    onLaunchNextCoachingTask: () -> Unit,
     onPauseTimer: () -> Unit,
     onResumeTimer: () -> Unit,
     onResetTimer: () -> Unit,
@@ -1348,8 +1902,7 @@ private fun RenderDashboardWidget(
     onLaunchSharkAiWithPrompt: (String) -> Unit
 ) {
     val size = placement.size
-    val cardModifier = (if (fillCardHeight) Modifier.fillMaxSize() else Modifier.fillMaxWidth())
-        .heightIn(min = size.minHeightDp.dp)
+    val cardModifier = if (fillCardHeight) Modifier.fillMaxSize() else Modifier.fillMaxWidth().heightIn(min = size.minHeightDp.dp)
 
     when (placement.type) {
         DashboardWidgetType.HERO_FOCUS -> HeroFocusWidgetCard(
@@ -1367,6 +1920,15 @@ private fun RenderDashboardWidget(
             focusProgressPercent = snapshot.focusProgressPercent,
             onOpenCoachingRoadmap = { onNavigateToRoute(SmartNavigationResolver.ROUTE_COACHING_ROADMAP) },
             onOpenTargets = { onNavigateToRoute(SmartNavigationResolver.ROUTE_PLANS_TARGETS) },
+            modifier = cardModifier
+        )
+
+        DashboardWidgetType.NEXT_COACHING_TASK -> NextCoachingTaskWidgetCard(
+            size = size,
+            nextTask = nextCoachingTask,
+            targetTitle = coachingTargetTitle,
+            onStartTask = onLaunchNextCoachingTask,
+            onOpenRoadmap = { onNavigateToRoute(SmartNavigationResolver.ROUTE_COACHING_ROADMAP) },
             modifier = cardModifier
         )
 
@@ -1505,6 +2067,174 @@ private fun RenderDashboardWidget(
             onClick = { onNavigateToRoute(Screen.PaceKeep.route) },
             modifier = cardModifier
         )
+    }
+}
+
+@Composable
+private fun NextCoachingTaskWidgetCard(
+    size: DashboardWidgetSize,
+    nextTask: StudyTaskEntity?,
+    targetTitle: String,
+    onStartTask: () -> Unit,
+    onOpenRoadmap: () -> Unit,
+    modifier: Modifier = Modifier
+) {
+    val colorScheme = MaterialTheme.colorScheme
+    val titleText = if (nextTask != null) {
+        buildString {
+            append(nextTask.subject.trim().ifBlank { "Etüt Görevi" })
+            if (nextTask.topic.isNotBlank()) append(" • ${nextTask.topic.trim()}")
+        }
+    } else {
+        "Koçluk Görevleri Tamam!"
+    }
+    val subtitleText = if (nextTask != null) {
+        buildString {
+            if (nextTask.time.isNotBlank()) append(nextTask.time.trim()) else append("Sıradaki Görev")
+            if (nextTask.targetQuestions > 0) append(" • ${nextTask.targetQuestions} soru")
+        }
+    } else {
+        targetTitle.ifBlank { "Yeni koçluk adımını görmek için yol haritasını aç." }
+    }
+
+    Surface(
+        onClick = onStartTask,
+        shape = RoundedCornerShape(22.dp),
+        color = colorScheme.primaryContainer.copy(alpha = 0.42f),
+        border = BorderStroke(0.8.dp, colorScheme.primary.copy(alpha = 0.34f)),
+        modifier = modifier
+    ) {
+        if (size == DashboardWidgetSize.STRIP_2X1) {
+            Row(
+                modifier = Modifier
+                    .fillMaxSize()
+                    .padding(horizontal = 14.dp, vertical = 10.dp),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(10.dp)
+            ) {
+                Surface(
+                    shape = RoundedCornerShape(12.dp),
+                    color = colorScheme.primary,
+                    modifier = Modifier.size(36.dp)
+                ) {
+                    Box(contentAlignment = Alignment.Center) {
+                        Icon(
+                            imageVector = Icons.Rounded.PlayArrow,
+                            contentDescription = "Göreve Başla",
+                            tint = colorScheme.onPrimary,
+                            modifier = Modifier.size(20.dp)
+                        )
+                    }
+                }
+                Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(1.dp)) {
+                    Text(
+                        text = "SIRADAKİ GÖREV",
+                        fontSize = 9.5.sp,
+                        fontWeight = FontWeight.Bold,
+                        color = colorScheme.primary
+                    )
+                    Text(
+                        text = titleText,
+                        style = MaterialTheme.typography.titleSmall,
+                        fontWeight = FontWeight.Bold,
+                        color = colorScheme.onSurface,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis
+                    )
+                }
+                Surface(
+                    onClick = onStartTask,
+                    shape = RoundedCornerShape(999.dp),
+                    color = colorScheme.primary
+                ) {
+                    Text(
+                        text = "Başla",
+                        style = MaterialTheme.typography.labelSmall,
+                        fontWeight = FontWeight.Bold,
+                        color = colorScheme.onPrimary,
+                        modifier = Modifier.padding(horizontal = 11.dp, vertical = 6.dp)
+                    )
+                }
+            }
+        } else {
+            Column(
+                modifier = Modifier
+                    .fillMaxSize()
+                    .padding(14.dp),
+                verticalArrangement = Arrangement.SpaceBetween
+            ) {
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Surface(
+                        shape = RoundedCornerShape(999.dp),
+                        color = colorScheme.primary.copy(alpha = 0.16f)
+                    ) {
+                        Row(
+                            modifier = Modifier.padding(horizontal = 8.dp, vertical = 3.dp),
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(4.dp)
+                        ) {
+                            Icon(Icons.Rounded.Flag, null, tint = colorScheme.primary, modifier = Modifier.size(12.dp))
+                            Text(
+                                text = "Sıradaki Görev",
+                                fontSize = 10.sp,
+                                fontWeight = FontWeight.Bold,
+                                color = colorScheme.primary
+                            )
+                        }
+                    }
+                    Surface(
+                        onClick = onOpenRoadmap,
+                        shape = RoundedCornerShape(999.dp),
+                        color = colorScheme.surface.copy(alpha = 0.8f)
+                    ) {
+                        Text(
+                            text = "Yol Haritası",
+                            fontSize = 10.sp,
+                            fontWeight = FontWeight.SemiBold,
+                            color = colorScheme.onSurfaceVariant,
+                            modifier = Modifier.padding(horizontal = 8.dp, vertical = 3.dp)
+                        )
+                    }
+                }
+
+                Column(verticalArrangement = Arrangement.spacedBy(3.dp)) {
+                    Text(
+                        text = titleText,
+                        style = MaterialTheme.typography.titleMedium,
+                        fontWeight = FontWeight.Bold,
+                        color = colorScheme.onSurface,
+                        maxLines = 2,
+                        overflow = TextOverflow.Ellipsis
+                    )
+                    Text(
+                        text = subtitleText,
+                        style = MaterialTheme.typography.bodySmall,
+                        color = colorScheme.onSurfaceVariant,
+                        maxLines = 2,
+                        overflow = TextOverflow.Ellipsis
+                    )
+                }
+
+                Button(
+                    onClick = onStartTask,
+                    shape = RoundedCornerShape(12.dp),
+                    contentPadding = PaddingValues(horizontal = 12.dp, vertical = 6.dp),
+                    modifier = Modifier.fillMaxWidth()
+                ) {
+                    Icon(Icons.Rounded.PlayArrow, null, modifier = Modifier.size(16.dp))
+                    Spacer(Modifier.width(4.dp))
+                    Text(
+                        text = if (nextTask != null) "Bu Göreve Başla" else "Koçluk Yolunu Aç",
+                        style = MaterialTheme.typography.labelMedium,
+                        fontWeight = FontWeight.Bold
+                    )
+                }
+            }
+        }
     }
 }
 
