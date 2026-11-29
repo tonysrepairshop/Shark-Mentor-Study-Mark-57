@@ -143,10 +143,31 @@ enum class DashboardWidgetType(
     ),
     COMMUNITY_DISCOVER(
         id = "community_discover",
-        title = "Keşfet (Notlar & Simülasyon)",
-        description = "Herkese açık notlar, canlı simülasyonlar, yıldız → puan/token/❄️ hak",
+        title = "Keşfet",
+        description = "Herkese açık notlar, PDF'ler, kartlar ve simülasyonlar; yıldızla puan/token/❄️ kazan",
         defaultSize = DashboardWidgetSize.MINI_1X1,
         defaultEnabled = false
+    ),
+    MUSIC_PLAYER(
+        id = "music_player",
+        title = "Müzik Çalar & Ambiyans",
+        description = "Tüm müzik çalar özellikleri: kapak, kontrol, plak/kaset skin, kuyruk ve Zen odak sesleri",
+        defaultSize = DashboardWidgetSize.CARD_2X2,
+        defaultEnabled = false
+    ),
+    MOTIVATION_QUOTE(
+        id = "motivation_quote",
+        title = "Motivasyon Sözü",
+        description = "Günlük & AI destekli motivasyon sözü kutusu, konu seçici ve Shark AI kısayolu",
+        defaultSize = DashboardWidgetSize.STRIP_2X1,
+        defaultEnabled = false
+    ),
+    TODAY_CALENDAR(
+        id = "today_calendar",
+        title = "Bugün & Takvim",
+        description = "Cihaz takvimindeki sıradaki iş ve tek dokunuşla günün detaylı takvimi",
+        defaultSize = DashboardWidgetSize.STRIP_2X1,
+        defaultEnabled = true
     );
 
     companion object {
@@ -156,7 +177,39 @@ enum class DashboardWidgetType(
 }
 
 /**
- * 5-step semantic widget presets mapped onto the 4-column phone / 6-column tablet Blynk 2D grid.
+ * Pure JVM-testable responsive rendering tier so widgets adapt gracefully from true 1×1 micro tiles
+ * up to full 4×5 / 6×5 expanded panels without ever clipping text, squashing shapes, or breaking controls.
+ */
+enum class WidgetLayoutTier {
+    MICRO_1X1,
+    NARROW_TALL,
+    SLIM_STRIP,
+    COMPACT_2X2,
+    EXPANDED;
+
+    companion object {
+        fun resolve(
+            colSpan: Int,
+            rowSpan: Int,
+            widthDp: Float,
+            heightDp: Float
+        ): WidgetLayoutTier {
+            val narrow = colSpan <= 1 || widthDp < 126f
+            val short = rowSpan <= 1 || heightDp < 118f
+            return when {
+                narrow && short -> MICRO_1X1
+                narrow -> NARROW_TALL
+                short -> SLIM_STRIP
+                widthDp < 245f -> COMPACT_2X2
+                else -> EXPANDED
+            }
+        }
+    }
+}
+
+/**
+ * Semantic widget presets mapped onto the 4-column phone / 6-column tablet Blynk 2D grid.
+ * Note: Individual widgets can be freely dragged down to true 1×1 (`colSpan=1, rowSpan=1`) up to `gridCols×5`.
  */
 enum class DashboardWidgetSize(
     val shortLabel: String,
@@ -166,11 +219,11 @@ enum class DashboardWidgetSize(
     val defaultColSpan: Int,
     val defaultRowSpan: Int
 ) {
-    MINI_1X1("1×1", "Mini Kare", isHalfWidth = true, minHeightDp = 116, defaultColSpan = 2, defaultRowSpan = 2),
+    MINI_1X1("1×1", "Mini Kare", isHalfWidth = true, minHeightDp = 86, defaultColSpan = 2, defaultRowSpan = 2),
     TALL_1X2("1×2", "Uzun Sütun", isHalfWidth = true, minHeightDp = 176, defaultColSpan = 2, defaultRowSpan = 3),
-    STRIP_2X1("2×1", "İnce Şerit", isHalfWidth = false, minHeightDp = 76, defaultColSpan = 4, defaultRowSpan = 1),
-    CARD_2X2("2×2", "Standart", isHalfWidth = false, minHeightDp = 152, defaultColSpan = 4, defaultRowSpan = 2),
-    WIDE_2X3("2×3", "Geniş Vitrin", isHalfWidth = false, minHeightDp = 228, defaultColSpan = 4, defaultRowSpan = 3);
+    STRIP_2X1("2×1", "İnce Şerit", isHalfWidth = false, minHeightDp = 86, defaultColSpan = 4, defaultRowSpan = 1),
+    CARD_2X2("2×2", "Standart", isHalfWidth = false, minHeightDp = 176, defaultColSpan = 4, defaultRowSpan = 2),
+    WIDE_2X3("2×3", "Geniş Vitrin", isHalfWidth = false, minHeightDp = 266, defaultColSpan = 4, defaultRowSpan = 3);
 
     fun next(): DashboardWidgetSize = when (this) {
         MINI_1X1 -> TALL_1X2
@@ -216,16 +269,16 @@ data class DashboardWidgetPlacement(
 
 /**
  * Pure JVM-testable Blynk / Arduino IoT Cloud style 2D Grid Layout Solver:
+ * - Supports true 1×1 micro tiles all the way up to `gridCols × 5` full panels.
  * - Zero overlaps guaranteed after any add, drag-move, or corner drag-resize.
  * - Deterministic spring push-down when dropping/resizing over another widget.
- * - Clamps cleanly across 4-column phone and 6-column tablet grids.
  */
 object GridBoardLayoutEngine {
 
     const val DEFAULT_GRID_COLS = 4
-    const val MIN_COL_SPAN = 2
+    const val MIN_COL_SPAN = 1
     const val MIN_ROW_SPAN = 1
-    const val MAX_ROW_SPAN = 4
+    const val MAX_ROW_SPAN = 5
 
     fun rectsOverlap(
         ax: Int, ay: Int, aw: Int, ah: Int,

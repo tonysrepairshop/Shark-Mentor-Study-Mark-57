@@ -37,16 +37,59 @@ object PendingFocusModeBus {
 }
 
 object PendingStudioTabBus {
-    /** Target NotesLibraryTab name ("NOTES", "PDFS", "CARDS", "ERRORS"). */
+    /** Target NotesLibraryTab name ("DISCOVER", "NOTES", "PDFS", "CARDS", "ERRORS"). */
     val pendingTabName = MutableStateFlow<String?>(null)
+    val pendingFlashcardDeckId = MutableStateFlow<String?>(null)
+    val openPodcastOnCardsTab = MutableStateFlow(false)
 
     fun request(tabName: String) {
         pendingTabName.value = tabName
     }
 
+    fun requestFlashcardDeck(deckId: String) {
+        pendingFlashcardDeckId.value = deckId
+        pendingTabName.value = "CARDS"
+    }
+
+    fun requestPodcastOnCardsTab() {
+        openPodcastOnCardsTab.value = true
+        pendingTabName.value = "CARDS"
+    }
+
     fun consume(): String? {
         val current = pendingTabName.value
         pendingTabName.value = null
+        return current
+    }
+
+    fun consumeFlashcardDeckId(): String? {
+        val current = pendingFlashcardDeckId.value
+        pendingFlashcardDeckId.value = null
+        return current
+    }
+
+    fun consumePodcastRequest(): Boolean {
+        val flag = openPodcastOnCardsTab.value
+        openPodcastOnCardsTab.value = false
+        return flag
+    }
+}
+
+enum class DashboardEditBusAction {
+    ENTER_EDIT,
+    OPEN_ADD_WIDGET
+}
+
+object PendingDashboardEditBus {
+    val pendingAction = MutableStateFlow<DashboardEditBusAction?>(null)
+
+    fun request(action: DashboardEditBusAction) {
+        pendingAction.value = action
+    }
+
+    fun consume(): DashboardEditBusAction? {
+        val current = pendingAction.value
+        pendingAction.value = null
         return current
     }
 }

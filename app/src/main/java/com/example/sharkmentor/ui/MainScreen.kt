@@ -359,9 +359,10 @@ fun MainScreen(
         val isNotesContext = isNotesRoute || activeNoteEditor
         Box(modifier = Modifier.fillMaxSize()) {
                     val isPaceKeep = currentDestination?.route == Screen.PaceKeep.route
+                    // Mark 84: Panel (DashboardHome) is full-canvas with only floating App Logo + Hamburger Menu;
+                    // all other tabs retain the full global TopAppBar completely untouched.
                     val topBarRoutes = remember {
                         setOf(
-                            Screen.DashboardHome.route,
                             Screen.Focus.route,
                             Screen.Dashboard.route,
                             Screen.Notes.route,
@@ -532,6 +533,8 @@ fun MainScreen(
                                 weatherState = weatherState,
                                 weatherSettings = weatherSettings,
                                 countdownText = countdownText,
+                                isCampus = uiState.isCampus,
+                                onOpenDrawer = { isRightDrawerOpen = true },
                                 onWeatherClick = { showWeatherDialog = true },
                                 onNavigateToRoute = { targetRoute -> navigateSmart(targetRoute) },
                                 onLaunchSharkAiWithPrompt = { prompt ->
@@ -950,6 +953,24 @@ fun MainScreen(
                                     }
                                 }
                             } else null,
+                            onEditStudyBoard = {
+                                isRightDrawerOpen = false
+                                com.example.sharkmentor.ui.navigation.PendingDashboardEditBus.request(
+                                    com.example.sharkmentor.ui.navigation.DashboardEditBusAction.ENTER_EDIT
+                                )
+                                if (currentDestination?.route != Screen.DashboardHome.route) {
+                                    navigateSmart(Screen.DashboardHome.route)
+                                }
+                            },
+                            onAddStudyBoardWidget = {
+                                isRightDrawerOpen = false
+                                com.example.sharkmentor.ui.navigation.PendingDashboardEditBus.request(
+                                    com.example.sharkmentor.ui.navigation.DashboardEditBusAction.OPEN_ADD_WIDGET
+                                )
+                                if (currentDestination?.route != Screen.DashboardHome.route) {
+                                    navigateSmart(Screen.DashboardHome.route)
+                                }
+                            },
                             onNavigate          = { route ->
                                 isRightDrawerOpen = false
                                 navigateSmart(route)
@@ -1148,7 +1169,7 @@ private fun SharkMentorTopBar(
 }
 
 @Composable
-private fun SharkMentorBranding(
+internal fun SharkMentorBranding(
     currentRoute: String? = null,
     countdown: String,
     isCampus: Boolean

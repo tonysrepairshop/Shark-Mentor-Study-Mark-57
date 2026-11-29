@@ -47,6 +47,7 @@ import androidx.compose.material.icons.filled.Tune
 import androidx.compose.material.icons.filled.Visibility
 import androidx.compose.material.icons.filled.WaterDrop
 import androidx.compose.material.icons.filled.WbSunny
+import androidx.compose.material.icons.filled.Widgets
 import androidx.compose.material.icons.outlined.Info
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
@@ -99,16 +100,18 @@ import java.time.ZoneId
 
 @Composable
 fun ControlPanelContent(
-    themeMode          : AppThemeMode,
-    onThemeToggle      : (AppThemeMode) -> Unit,
-    currentPalette     : ThemePalette,
-    onPaletteChange    : (ThemePalette) -> Unit,
-    onDismiss          : () -> Unit,
-    currentRoute       : String?,
-    onNavigate         : (String) -> Unit,
-    dueQuestionsCount  : Int = 0,
-    onToggleMusicPlayer: (() -> Unit)? = null,
-    onLogout           : (() -> Unit)? = null,
+    themeMode             : AppThemeMode,
+    onThemeToggle         : (AppThemeMode) -> Unit,
+    currentPalette        : ThemePalette,
+    onPaletteChange       : (ThemePalette) -> Unit,
+    onDismiss             : () -> Unit,
+    currentRoute          : String?,
+    onNavigate            : (String) -> Unit,
+    dueQuestionsCount     : Int = 0,
+    onToggleMusicPlayer   : (() -> Unit)? = null,
+    onEditStudyBoard      : (() -> Unit)? = null,
+    onAddStudyBoardWidget : (() -> Unit)? = null,
+    onLogout              : (() -> Unit)? = null,
 ) {
     val context = LocalContext.current
     var showAboutDialog by remember { mutableStateOf(false) }
@@ -166,6 +169,8 @@ fun ControlPanelContent(
             avatarBase64 = avatarState.avatarBase64,
             avatarPresetId = avatarState.avatarPresetId,
             isLinked = isLinked,
+            onEditStudyBoard = onEditStudyBoard,
+            onAddStudyBoardWidget = onAddStudyBoardWidget,
             onDismiss = onDismiss,
             onNavigate = onNavigate,
             onLogout = handleLogout,
@@ -183,6 +188,8 @@ fun ControlPanelContent(
             isLinked = isLinked,
             dueQuestionsCount = dueQuestionsCount,
             onToggleMusicPlayer = onToggleMusicPlayer,
+            onEditStudyBoard = onEditStudyBoard,
+            onAddStudyBoardWidget = onAddStudyBoardWidget,
             onDismiss = onDismiss,
             onNavigate = onNavigate,
             onLogout = handleLogout,
@@ -200,6 +207,8 @@ private fun ClassicControlPanelContent(
     avatarBase64: String,
     avatarPresetId: String,
     isLinked: Boolean,
+    onEditStudyBoard: (() -> Unit)? = null,
+    onAddStudyBoardWidget: (() -> Unit)? = null,
     onDismiss: () -> Unit,
     onNavigate: (String) -> Unit,
     onLogout: () -> Unit,
@@ -262,6 +271,21 @@ private fun ClassicControlPanelContent(
         Spacer(Modifier.height(16.dp))
         HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.55f))
         Spacer(Modifier.height(8.dp))
+
+        if (onAddStudyBoardWidget != null) {
+            DrawerActionRow(
+                icon    = Icons.Default.Widgets,
+                label   = "Panele Widget Ekle",
+                onClick = onAddStudyBoardWidget,
+            )
+        }
+        if (onEditStudyBoard != null) {
+            DrawerActionRow(
+                icon    = Icons.Default.Edit,
+                label   = "Paneli Düzenle",
+                onClick = onEditStudyBoard,
+            )
+        }
 
         if (isLinked) {
             DrawerActionRow(
@@ -457,20 +481,22 @@ fun DrawerZenControlsSection(
  */
 @Composable
 private fun JarvisModularControlPanelContent(
-    themeMode          : AppThemeMode,
-    onThemeToggle      : (AppThemeMode) -> Unit,
-    currentPalette     : ThemePalette,
-    onPaletteChange    : (ThemePalette) -> Unit,
-    displayName        : String,
-    avatarBase64       : String,
-    avatarPresetId     : String,
-    isLinked           : Boolean,
-    dueQuestionsCount  : Int,
-    onToggleMusicPlayer: (() -> Unit)?,
-    onDismiss          : () -> Unit,
-    onNavigate         : (String) -> Unit,
-    onLogout           : () -> Unit,
-    onOpenAbout        : () -> Unit
+    themeMode             : AppThemeMode,
+    onThemeToggle         : (AppThemeMode) -> Unit,
+    currentPalette        : ThemePalette,
+    onPaletteChange       : (ThemePalette) -> Unit,
+    displayName           : String,
+    avatarBase64          : String,
+    avatarPresetId        : String,
+    isLinked              : Boolean,
+    dueQuestionsCount     : Int,
+    onToggleMusicPlayer   : (() -> Unit)?,
+    onEditStudyBoard      : (() -> Unit)? = null,
+    onAddStudyBoardWidget : (() -> Unit)? = null,
+    onDismiss             : () -> Unit,
+    onNavigate            : (String) -> Unit,
+    onLogout              : () -> Unit,
+    onOpenAbout           : () -> Unit
 ) {
     val context = LocalContext.current
     val colorScheme = MaterialTheme.colorScheme
@@ -616,6 +642,62 @@ private fun JarvisModularControlPanelContent(
                                 letterSpacing = 0.8.sp,
                                 color = Color(0xFFD97706),
                                 modifier = Modifier.padding(horizontal = 6.dp, vertical = 1.5.dp)
+                            )
+                        }
+                    }
+                }
+            }
+        }
+
+        if (onAddStudyBoardWidget != null || onEditStudyBoard != null) {
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(8.dp)
+            ) {
+                if (onAddStudyBoardWidget != null) {
+                    Surface(
+                        onClick = onAddStudyBoardWidget,
+                        shape = RoundedCornerShape(12.dp),
+                        color = colorScheme.primary.copy(alpha = 0.12f),
+                        modifier = Modifier.weight(1f)
+                    ) {
+                        Row(
+                            modifier = Modifier.padding(horizontal = 10.dp, vertical = 9.dp),
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.Center
+                        ) {
+                            Icon(Icons.Default.Widgets, null, tint = colorScheme.primary, modifier = Modifier.size(15.dp))
+                            Spacer(Modifier.width(5.dp))
+                            Text(
+                                text = "Widget Ekle",
+                                fontSize = 11.5.sp,
+                                fontWeight = FontWeight.Bold,
+                                color = colorScheme.primary,
+                                maxLines = 1
+                            )
+                        }
+                    }
+                }
+                if (onEditStudyBoard != null) {
+                    Surface(
+                        onClick = onEditStudyBoard,
+                        shape = RoundedCornerShape(12.dp),
+                        color = colorScheme.surfaceVariant.copy(alpha = 0.65f),
+                        modifier = Modifier.weight(1f)
+                    ) {
+                        Row(
+                            modifier = Modifier.padding(horizontal = 10.dp, vertical = 9.dp),
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.Center
+                        ) {
+                            Icon(Icons.Default.Edit, null, tint = colorScheme.onSurface, modifier = Modifier.size(15.dp))
+                            Spacer(Modifier.width(5.dp))
+                            Text(
+                                text = "Paneli Düzenle",
+                                fontSize = 11.5.sp,
+                                fontWeight = FontWeight.SemiBold,
+                                color = colorScheme.onSurface,
+                                maxLines = 1
                             )
                         }
                     }

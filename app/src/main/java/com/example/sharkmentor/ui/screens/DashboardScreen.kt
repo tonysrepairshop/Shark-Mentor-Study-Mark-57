@@ -2,18 +2,18 @@ package com.example.sharkmentor.ui.screens
 
 import android.widget.Toast
 import androidx.compose.animation.AnimatedVisibility
-import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
-import androidx.compose.animation.slideInHorizontally
-import androidx.compose.animation.slideOutHorizontally
+import androidx.compose.animation.slideInVertically
+import androidx.compose.animation.slideOutVertically
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.detectDragGestures
+import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -32,6 +32,7 @@ import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
@@ -58,6 +59,7 @@ import androidx.compose.material.icons.rounded.History
 import androidx.compose.material.icons.rounded.KeyboardArrowDown
 import androidx.compose.material.icons.rounded.KeyboardArrowUp
 import androidx.compose.material.icons.rounded.LibraryBooks
+import androidx.compose.material.icons.rounded.Menu
 import androidx.compose.material.icons.rounded.MusicNote
 import androidx.compose.material.icons.rounded.OpenInFull
 import androidx.compose.material.icons.rounded.Pause
@@ -109,9 +111,11 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
@@ -126,7 +130,9 @@ import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.example.sharkmentor.core.ai.SharkTokenQuotaManager
+import com.example.sharkmentor.core.audio.MusicPlaybackState
 import com.example.sharkmentor.core.audio.MusicPlayerHub
+import com.example.sharkmentor.core.audio.MusicPlayerSkin
 import com.example.sharkmentor.core.audio.ZenAudioManager
 import com.example.sharkmentor.core.audio.ZenSound
 import com.example.sharkmentor.core.calendar.DeviceCalendarEvent
@@ -144,6 +150,7 @@ import com.example.sharkmentor.data.dashboard.DashboardWidgetPlacement
 import com.example.sharkmentor.data.dashboard.DashboardWidgetSize
 import com.example.sharkmentor.data.dashboard.DashboardWidgetType
 import com.example.sharkmentor.data.dashboard.GridBoardLayoutEngine
+import com.example.sharkmentor.data.dashboard.WidgetLayoutTier
 import com.example.sharkmentor.data.local.SharkMentorDatabase
 import com.example.sharkmentor.data.local.entity.StudyTaskEntity
 import com.example.sharkmentor.data.local.preferences.UserPreferences
@@ -151,10 +158,12 @@ import com.example.sharkmentor.data.repository.StreakRepository
 import com.example.sharkmentor.data.weather.WeatherSettings
 import com.example.sharkmentor.data.weather.WeatherUiState
 import com.example.sharkmentor.domain.engine.DailyFocusEngine
+import com.example.sharkmentor.ui.SharkMentorBranding
 import com.example.sharkmentor.ui.coaching.DailyGoalConfigDialog
-import com.example.sharkmentor.ui.components.ThemedMusicPlayerPage
 import com.example.sharkmentor.ui.components.TodayCalendarSheet
 import com.example.sharkmentor.ui.components.weatherIconForCode
+import com.example.sharkmentor.ui.navigation.DashboardEditBusAction
+import com.example.sharkmentor.ui.navigation.PendingDashboardEditBus
 import com.example.sharkmentor.ui.navigation.Screen
 import com.example.sharkmentor.ui.navigation.SmartNavigationResolver
 import com.example.sharkmentor.ui.viewmodel.TimerViewModel
@@ -176,14 +185,10 @@ private data class DashboardCatalogItem(
 )
 
 /**
- * Mark 79 — Tactile Study Board ("Çalışma Tahtası") Dashboard (`Panel` tab).
- *
- * - Subtle selectable study-board canvas texture (`Noktalı • Izgara • Düz`).
- * - Top Live Telemetry Strip (Focus %, Streak, Due FSRS Errors, Weather/Countdown).
- * - 5-step precision sizing (`1×1 • 1×2 • 2×1 • 2×2 • 2×3`), reorder `↑↓`, hide/add-back across 14 widgets.
- * - Includes Koçluk Yol Haritası shortcut, inline-editable Sticky Note, Exam Countdown, Weather & Ambience,
- *   Shark League, PACE/KEEP, embedded live Kronometre/Sayaç, and left split-pane Music Player.
- * - ZERO SubcomposeLayouts (`LazyRow`, `LazyColumn`, `TabRow`) inside intrinsic rows -> 100% crash-free.
+ * Mark 84 — Full-Canvas Blynk / Arduino Cloud Style Study Board (`Panel` tab):
+ * - No global TopBar, no top-right Edit/Music/Add clutter: only App Logo (left) + Hamburger Menu (right).
+ * - Long-press canvas or open Hamburger Menu to enter Edit Mode / Add Widgets.
+ * - True 1×1 to gridCols×5 responsive adaptive widgets (including Full Music Player, Motivation Quote & Bugün Calendar).
  */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -192,6 +197,8 @@ fun DashboardScreen(
     weatherState: WeatherUiState = WeatherUiState(),
     weatherSettings: WeatherSettings = WeatherSettings(),
     countdownText: String = "",
+    isCampus: Boolean = false,
+    onOpenDrawer: () -> Unit = {},
     onWeatherClick: () -> Unit = {},
     timerViewModel: TimerViewModel = viewModel(),
     onNavigateToRoute: (String) -> Unit = {},
@@ -200,6 +207,7 @@ fun DashboardScreen(
     val context = LocalContext.current
     val lifecycleOwner = LocalLifecycleOwner.current
     val uiScope = rememberCoroutineScope()
+    val haptic = LocalHapticFeedback.current
     val colorScheme = MaterialTheme.colorScheme
 
     var todayCalendarEvents by remember { mutableStateOf<List<DeviceCalendarEvent>>(emptyList()) }
@@ -244,13 +252,22 @@ fun DashboardScreen(
     var stickyDraft by remember { mutableStateOf("") }
     var pendingFocusLaunchMode by remember { mutableStateOf<TimerMode?>(null) }
 
+    val pendingBoardAction by PendingDashboardEditBus.pendingAction.collectAsStateWithLifecycle()
+    LaunchedEffect(pendingBoardAction) {
+        when (PendingDashboardEditBus.consume()) {
+            DashboardEditBusAction.ENTER_EDIT -> isEditMode = true
+            DashboardEditBusAction.OPEN_ADD_WIDGET -> {
+                showAddWidgetSheet = true
+            }
+            null -> Unit
+        }
+    }
+
     val timerState by timerViewModel.timerState.collectAsStateWithLifecycle()
     var selectedWidgetTimerMode by remember { mutableStateOf(TimerMode.STOPWATCH) }
 
-    val musicPlayerEnabled by MusicPlayerHub.isEnabled.collectAsStateWithLifecycle()
     val musicSelectedSkin by MusicPlayerHub.selectedSkin.collectAsStateWithLifecycle()
     val musicPlaybackState by MusicPlayerHub.playbackState.collectAsStateWithLifecycle()
-    val isHomeMusicPanelOpen by MusicPlayerHub.isHomePanelOpen.collectAsStateWithLifecycle()
     val activeZenSound by ZenAudioManager.currentSound.collectAsStateWithLifecycle()
 
     val comprehensiveSupportEnabled by CoachingEngine.comprehensiveSupportEnabled.collectAsStateWithLifecycle()
@@ -698,11 +715,19 @@ fun DashboardScreen(
         )
     }
 
-    // Full-Page Tactile Study Board Canvas with Split-Pane Left Music Player
+    // Full-Canvas Tactile Study Board (`Panel`): 100% canvas, ONLY App Logo (left) + Hamburger Menu (right).
     BoxWithConstraints(
         modifier = modifier
             .fillMaxSize()
             .background(colorScheme.background)
+            .pointerInput(isEditMode) {
+                detectTapGestures(
+                    onLongPress = {
+                        haptic.performHapticFeedback(HapticFeedbackType.LongPress)
+                        isEditMode = !isEditMode
+                    }
+                )
+            }
     ) {
         // Tactile Study Board Texture Layer (Noktalı / Izgara / Düz)
         BoardCanvasBackdrop(
@@ -712,27 +737,7 @@ fun DashboardScreen(
             modifier = Modifier.fillMaxSize()
         )
 
-        val isWideLayout = maxWidth >= 600.dp
-        val panelVisible = musicPlayerEnabled && isHomeMusicPanelOpen
-        val panelWidth = if (isWideLayout) {
-            (maxWidth * 0.30f).coerceIn(248.dp, 304.dp)
-        } else {
-            (maxWidth * 0.78f).coerceIn(256.dp, 312.dp)
-        }
-
-        val dashboardStartPadding by animateDpAsState(
-            targetValue = if (isWideLayout && panelVisible) panelWidth + 18.dp else 0.dp,
-            animationSpec = tween(durationMillis = 280),
-            label = "dashboard_music_shift_start"
-        )
-        val dashboardEndPadding by animateDpAsState(
-            targetValue = if (isWideLayout && panelVisible) 14.dp else 0.dp,
-            animationSpec = tween(durationMillis = 280),
-            label = "dashboard_music_shift_end"
-        )
-
-        val effectiveContentWidth = maxWidth - dashboardStartPadding - dashboardEndPadding
-        val gridCols = if (effectiveContentWidth >= 780.dp) 6 else GridBoardLayoutEngine.DEFAULT_GRID_COLS
+        val gridCols = if (maxWidth >= 780.dp) 6 else GridBoardLayoutEngine.DEFAULT_GRID_COLS
 
         if (showAddWidgetSheet) {
             val addSheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
@@ -749,24 +754,18 @@ fun DashboardScreen(
                         .navigationBarsPadding(),
                     verticalArrangement = Arrangement.spacedBy(10.dp)
                 ) {
-                    Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.SpaceBetween,
-                        verticalAlignment = Alignment.CenterVertically
-                    ) {
-                        Column {
-                            Text(
-                                text = "Tahtaya Kart Ekle",
-                                style = MaterialTheme.typography.titleLarge,
-                                fontWeight = FontWeight.Bold,
-                                color = colorScheme.onSurface
-                            )
-                            Text(
-                                text = "İstediğin araçları seç; düzenle modunda sürükleyip boyutlandır.",
-                                style = MaterialTheme.typography.bodySmall,
-                                color = colorScheme.onSurfaceVariant
-                            )
-                        }
+                    Column {
+                        Text(
+                            text = "Tahtaya Widget Ekle",
+                            style = MaterialTheme.typography.titleLarge,
+                            fontWeight = FontWeight.Bold,
+                            color = colorScheme.onSurface
+                        )
+                        Text(
+                            text = "İstediğin araçları seç; uzun basarak veya ☰ menüden sürükleyip 1×1'e kadar boyutlandır.",
+                            style = MaterialTheme.typography.bodySmall,
+                            color = colorScheme.onSurfaceVariant
+                        )
                     }
 
                     if (availableToAddPlacements.isEmpty()) {
@@ -776,7 +775,7 @@ fun DashboardScreen(
                             modifier = Modifier.fillMaxWidth()
                         ) {
                             Text(
-                                text = "Tüm uygun kartlar şu an çalışma tahtanda aktif.",
+                                text = "Tüm uygun widgetlar şu an çalışma tahtanda aktif.",
                                 style = MaterialTheme.typography.bodySmall,
                                 color = colorScheme.onSurfaceVariant,
                                 modifier = Modifier.padding(14.dp)
@@ -857,318 +856,42 @@ fun DashboardScreen(
             }
         }
 
-        // Main Scrollable Study Board
+        // Main Scrollable Full-Screen Study Board Canvas
         Column(
             modifier = Modifier
                 .fillMaxSize()
-                .padding(start = dashboardStartPadding, end = dashboardEndPadding)
+                .statusBarsPadding()
                 .verticalScroll(rememberScrollState())
-                .padding(horizontal = 16.dp, vertical = 8.dp),
-            verticalArrangement = Arrangement.spacedBy(12.dp)
+                .padding(horizontal = 14.dp, vertical = 8.dp),
+            verticalArrangement = Arrangement.spacedBy(10.dp)
         ) {
-            // Top Header: "Bugün" + clickable First Calendar Event -> Detailed Today Calendar Sheet
+            // Minimal Floating Header: ONLY App Logo (left) + Hamburger Menu (right) — zero extra clutter buttons
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .padding(horizontal = 2.dp),
+                    .padding(horizontal = 2.dp, vertical = 2.dp),
                 horizontalArrangement = Arrangement.SpaceBetween,
                 verticalAlignment = Alignment.CenterVertically
             ) {
-                Column(
-                    modifier = Modifier
-                        .weight(1f)
-                        .clip(RoundedCornerShape(14.dp))
-                        .clickable {
-                            if (!isEditMode) {
-                                showTodayCalendarSheet = true
-                            }
-                        }
-                        .padding(vertical = 2.dp),
-                    verticalArrangement = Arrangement.spacedBy(2.dp)
-                ) {
-                    Row(
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(8.dp)
-                    ) {
-                        Text(
-                            text = if (isEditMode) "Tahtayı Düzenle" else "Bugün",
-                            style = MaterialTheme.typography.headlineMedium,
-                            fontWeight = FontWeight.Bold,
-                            color = colorScheme.onSurface,
-                            maxLines = 1,
-                            overflow = TextOverflow.Ellipsis
-                        )
-                        if (!isEditMode) {
-                            Text(
-                                text = todayFormattedDate.substringBefore(" •"),
-                                style = MaterialTheme.typography.labelSmall,
-                                color = colorScheme.onSurfaceVariant.copy(alpha = 0.72f),
-                                maxLines = 1
-                            )
-                        }
-                    }
+                SharkMentorBranding(
+                    currentRoute = Screen.DashboardHome.route,
+                    countdown = "",
+                    isCampus = isCampus
+                )
 
-                    if (isEditMode) {
-                        Text(
-                            text = "Kartları sürükleyip taşı, sağ alt köşeden boyutlandır",
-                            style = MaterialTheme.typography.labelSmall,
-                            color = colorScheme.primary,
-                            maxLines = 1,
-                            overflow = TextOverflow.Ellipsis
-                        )
-                    } else {
-                        val calendarSubtitle = remember(headlineCalendarEvent, todayCalendarEvents.size, hasCalendarReadPermission, nextCoachingTask) {
-                            when {
-                                headlineCalendarEvent != null -> {
-                                    val tRange = SharkCalendarManager.formatEventTimeRange(headlineCalendarEvent)
-                                    val extra = if (todayCalendarEvents.size > 1) " (+${todayCalendarEvents.size - 1})" else ""
-                                    "$tRange • ${headlineCalendarEvent.title}$extra"
-                                }
-                                hasCalendarReadPermission && nextCoachingTask != null -> {
-                                    val topicPart = nextCoachingTask.topic.takeIf { it.isNotBlank() }?.let { " • $it" }.orEmpty()
-                                    "Sıradaki: ${nextCoachingTask.subject.ifBlank { "Etüt" }}$topicPart"
-                                }
-                                hasCalendarReadPermission -> "Bugün takvim boş • Günlük detayı gör"
-                                else -> "Takvimini bağla • Bugünkü işlerini gör"
-                            }
-                        }
-                        Row(
-                            verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.spacedBy(5.dp)
-                        ) {
-                            Icon(
-                                imageVector = Icons.Rounded.Event,
-                                contentDescription = "Bugünün Takvimi",
-                                tint = colorScheme.primary,
-                                modifier = Modifier.size(14.dp)
-                            )
-                            Text(
-                                text = calendarSubtitle,
-                                style = MaterialTheme.typography.labelMedium,
-                                fontWeight = FontWeight.Medium,
-                                color = colorScheme.primary,
-                                maxLines = 1,
-                                overflow = TextOverflow.Ellipsis
-                            )
-                        }
-                    }
-                }
-
-                Row(
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(6.dp)
-                ) {
-                    if (isEditMode) {
-                        Surface(
-                            onClick = { showAddWidgetSheet = true },
-                            shape = RoundedCornerShape(999.dp),
-                            color = colorScheme.primaryContainer.copy(alpha = 0.85f)
-                        ) {
-                            Row(
-                                modifier = Modifier.padding(horizontal = 10.dp, vertical = 7.dp),
-                                verticalAlignment = Alignment.CenterVertically,
-                                horizontalArrangement = Arrangement.spacedBy(4.dp)
-                            ) {
-                                Icon(Icons.Rounded.Add, null, tint = colorScheme.primary, modifier = Modifier.size(15.dp))
-                                Text(
-                                    text = "Kart Ekle",
-                                    style = MaterialTheme.typography.labelMedium,
-                                    fontWeight = FontWeight.Bold,
-                                    color = colorScheme.primary
-                                )
-                            }
-                        }
-                        if (visibleBoardPlacements.isNotEmpty()) {
-                            IconButton(
-                                onClick = {
-                                    layoutPrefs.clearBoard()
-                                    Toast.makeText(context, "Tahta temizlendi.", Toast.LENGTH_SHORT).show()
-                                },
-                                modifier = Modifier.size(32.dp)
-                            ) {
-                                Icon(
-                                    imageVector = Icons.Rounded.DeleteOutline,
-                                    contentDescription = "Tahtayı Temizle",
-                                    tint = colorScheme.error,
-                                    modifier = Modifier.size(18.dp)
-                                )
-                            }
-                        }
-                    } else {
-                        if (musicPlayerEnabled) {
-                            Surface(
-                                onClick = { MusicPlayerHub.toggleHomePanel() },
-                                shape = RoundedCornerShape(999.dp),
-                                color = if (panelVisible || musicPlaybackState.isPlaying) {
-                                    colorScheme.primary.copy(alpha = 0.14f)
-                                } else {
-                                    colorScheme.surfaceContainerHigh.copy(alpha = 0.84f)
-                                }
-                            ) {
-                                Row(
-                                    modifier = Modifier.padding(horizontal = 10.dp, vertical = 7.dp),
-                                    verticalAlignment = Alignment.CenterVertically,
-                                    horizontalArrangement = Arrangement.spacedBy(4.dp)
-                                ) {
-                                    Icon(
-                                        imageVector = Icons.Rounded.MusicNote,
-                                        contentDescription = "Müzik Oynatıcı",
-                                        tint = if (panelVisible || musicPlaybackState.isPlaying) colorScheme.primary else colorScheme.onSurfaceVariant,
-                                        modifier = Modifier.size(15.dp)
-                                    )
-                                    Text(
-                                        text = if (panelVisible) "Gizle" else "Müzik",
-                                        style = MaterialTheme.typography.labelMedium,
-                                        color = if (panelVisible || musicPlaybackState.isPlaying) colorScheme.primary else colorScheme.onSurface
-                                    )
-                                }
-                            }
-                        }
-                        Surface(
-                            onClick = { showAddWidgetSheet = true },
-                            shape = RoundedCornerShape(999.dp),
-                            color = colorScheme.surfaceContainerHigh.copy(alpha = 0.84f)
-                        ) {
-                            Icon(
-                                imageVector = Icons.Rounded.Add,
-                                contentDescription = "Kart Ekle",
-                                tint = colorScheme.primary,
-                                modifier = Modifier.padding(7.dp).size(17.dp)
-                            )
-                        }
-                    }
-
-                    Surface(
-                        onClick = { isEditMode = !isEditMode },
-                        shape = RoundedCornerShape(999.dp),
-                        color = if (isEditMode) colorScheme.primary else colorScheme.surfaceContainerHigh.copy(alpha = 0.84f)
-                    ) {
-                        Row(
-                            modifier = Modifier.padding(horizontal = 11.dp, vertical = 7.dp),
-                            verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.spacedBy(4.dp)
-                        ) {
-                            Icon(
-                                imageVector = if (isEditMode) Icons.Rounded.Check else Icons.Rounded.Edit,
-                                contentDescription = if (isEditMode) "Bitti" else "Düzenle",
-                                tint = if (isEditMode) colorScheme.onPrimary else colorScheme.onSurfaceVariant,
-                                modifier = Modifier.size(14.dp)
-                            )
-                            Text(
-                                text = if (isEditMode) "Bitti" else "Düzenle",
-                                style = MaterialTheme.typography.labelMedium,
-                                color = if (isEditMode) colorScheme.onPrimary else colorScheme.onSurface
-                            )
-                        }
-                    }
-                }
-            }
-
-            // Live Compact Telemetry Strip (Koçluk Yolu chip strictly hidden when comprehensiveSupportEnabled == false)
-            if (!isEditMode) {
-                Row(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .horizontalScroll(rememberScrollState()),
-                    horizontalArrangement = Arrangement.spacedBy(8.dp),
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
-                    TelemetryMiniChip(
-                        icon = Icons.Rounded.Timer,
-                        label = "Odak %${snapshot.focusProgressPercent}",
-                        accent = colorScheme.primary,
-                        onClick = { showDailyGoalDialog = true }
-                    )
-                    TelemetryMiniChip(
-                        icon = Icons.Rounded.WaterDrop,
-                        label = "${snapshot.streakDays} gün • ${streakState.streakFreezeAvailable}❄️",
-                        accent = colorScheme.secondary,
-                        onClick = { showStreakGoalDialog = true }
-                    )
-                    TelemetryMiniChip(
-                        icon = Icons.Rounded.FitnessCenter,
-                        label = if (dueErrorCount > 0) "$dueErrorCount hata bekliyor" else "Hata: Temiz",
-                        accent = if (dueErrorCount > 0) colorScheme.tertiary else colorScheme.onSurfaceVariant,
-                        onClick = { onNavigateToRoute(Screen.ErrorBank.route) }
-                    )
-                    if (comprehensiveSupportEnabled) {
-                        TelemetryMiniChip(
-                            icon = Icons.Rounded.Route,
-                            label = "Koçluk Yolu",
-                            accent = colorScheme.primary,
-                            onClick = { onNavigateToRoute(SmartNavigationResolver.ROUTE_COACHING_ROADMAP) }
-                        )
-                    }
-                    if (countdownText.isNotBlank()) {
-                        TelemetryMiniChip(
-                            icon = Icons.Rounded.Event,
-                            label = countdownText,
-                            accent = colorScheme.primary,
-                            onClick = { onNavigateToRoute("countdown_settings") }
-                        )
-                    } else if (weatherState.currentTempCelsius != null) {
-                        TelemetryMiniChip(
-                            icon = weatherIconForCode(weatherState.currentWeatherCode),
-                            label = formattedTemp,
-                            accent = colorScheme.primary,
-                            onClick = onWeatherClick
-                        )
-                    }
-                }
-            }
-
-            // Edit Mode Board Texture & Drag/Resize Controls Bar
-            if (isEditMode) {
                 Surface(
-                    shape = RoundedCornerShape(18.dp),
-                    color = colorScheme.surfaceContainer.copy(alpha = 0.94f),
-                    border = BorderStroke(0.5.dp, colorScheme.primary.copy(alpha = 0.28f)),
-                    modifier = Modifier.fillMaxWidth()
+                    onClick = onOpenDrawer,
+                    shape = CircleShape,
+                    color = colorScheme.surfaceContainerHigh.copy(alpha = 0.78f),
+                    border = BorderStroke(0.5.dp, colorScheme.outlineVariant.copy(alpha = 0.30f)),
+                    modifier = Modifier.size(38.dp)
                 ) {
-                    Column(
-                        modifier = Modifier.padding(12.dp),
-                        verticalArrangement = Arrangement.spacedBy(8.dp)
-                    ) {
-                        Row(
-                            modifier = Modifier.fillMaxWidth(),
-                            horizontalArrangement = Arrangement.SpaceBetween,
-                            verticalAlignment = Alignment.CenterVertically
-                        ) {
-                            Row(
-                                verticalAlignment = Alignment.CenterVertically,
-                                horizontalArrangement = Arrangement.spacedBy(6.dp)
-                            ) {
-                                Icon(Icons.Rounded.GridView, null, tint = colorScheme.primary, modifier = Modifier.size(15.dp))
-                                Text(
-                                    text = "Tahta Zemini",
-                                    style = MaterialTheme.typography.labelMedium,
-                                    color = colorScheme.onSurface
-                                )
-                            }
-                            Row(horizontalArrangement = Arrangement.spacedBy(5.dp)) {
-                                DashboardBoardSurface.entries.forEach { surf ->
-                                    val selected = layoutState.boardSurface == surf
-                                    Surface(
-                                        onClick = { layoutPrefs.setBoardSurface(surf) },
-                                        shape = RoundedCornerShape(9.dp),
-                                        color = if (selected) colorScheme.primary else colorScheme.surfaceContainerHigh
-                                    ) {
-                                        Text(
-                                            text = surf.label,
-                                            fontSize = 11.sp,
-                                            fontWeight = if (selected) FontWeight.Bold else FontWeight.Medium,
-                                            color = if (selected) colorScheme.onPrimary else colorScheme.onSurfaceVariant,
-                                            modifier = Modifier.padding(horizontal = 9.dp, vertical = 4.dp)
-                                        )
-                                    }
-                                }
-                            }
-                        }
-                        Text(
-                            text = "Blynk / Arduino Cloud ızgarası: Kartı üstten tutup sürükle, sağ alt köşeden çekerek en/boy oranını anlık ayarla.",
-                            fontSize = 11.sp,
-                            lineHeight = 15.sp,
-                            color = colorScheme.onSurfaceVariant
+                    Box(contentAlignment = Alignment.Center) {
+                        Icon(
+                            imageVector = Icons.Rounded.Menu,
+                            contentDescription = "Menü",
+                            tint = colorScheme.onSurface,
+                            modifier = Modifier.size(20.dp)
                         )
                     }
                 }
@@ -1180,7 +903,9 @@ fun DashboardScreen(
                     shape = RoundedCornerShape(26.dp),
                     color = colorScheme.surfaceContainerLow.copy(alpha = 0.92f),
                     border = BorderStroke(1.dp, colorScheme.primary.copy(alpha = 0.22f)),
-                    modifier = Modifier.fillMaxWidth()
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(top = 24.dp)
                 ) {
                     Column(
                         modifier = Modifier
@@ -1210,7 +935,7 @@ fun DashboardScreen(
                             color = colorScheme.onSurface
                         )
                         Text(
-                            text = "Tahtan boş başlar — sadece kullanmak istediğin kartları ekle, istediğin yere sürükle ve köşeden boyutlandır.",
+                            text = "Tahtan boş başlar — müzik çalar, kronometre, takvim, motivasyon sözü veya diğer kartları ekleyip 1×1'den tam ekrana kadar boyutlandır. İstediğin zaman tahtaya uzun basarak veya ☰ menüden düzenleyebilirsin.",
                             style = MaterialTheme.typography.bodySmall,
                             color = colorScheme.onSurfaceVariant,
                             textAlign = TextAlign.Center
@@ -1225,7 +950,7 @@ fun DashboardScreen(
                             ) {
                                 Icon(Icons.Rounded.Add, contentDescription = null, modifier = Modifier.size(18.dp))
                                 Spacer(Modifier.width(5.dp))
-                                Text("Kart Ekle", fontWeight = FontWeight.Bold)
+                                Text("Widget Ekle", fontWeight = FontWeight.Bold)
                             }
                             OutlinedButton(
                                 onClick = { layoutPrefs.loadStarterTemplate() },
@@ -1262,6 +987,13 @@ fun DashboardScreen(
                             weatherState = weatherState,
                             formattedTemp = formattedTemp,
                             activeZenSound = activeZenSound,
+                            musicPlaybackState = musicPlaybackState,
+                            musicSelectedSkin = musicSelectedSkin,
+                            onSelectMusicSkin = { chosenSkin -> MusicPlayerHub.setSkin(context, chosenSkin) },
+                            todayCalendarEvents = todayCalendarEvents,
+                            headlineCalendarEvent = headlineCalendarEvent,
+                            hasCalendarReadPermission = hasCalendarReadPermission,
+                            onOpenTodayCalendar = { showTodayCalendarSheet = true },
                             timerState = timerState,
                             selectedTimerMode = selectedWidgetTimerMode,
                             onSelectTimerMode = { selectedWidgetTimerMode = it },
@@ -1302,46 +1034,112 @@ fun DashboardScreen(
                 )
             }
 
-            Spacer(Modifier.height(14.dp))
+            // Extra breathing room when floating Edit Mode Dock is visible
+            Spacer(Modifier.height(if (isEditMode) 76.dp else 18.dp))
         }
 
-        // Narrow phone scrim when left music drawer is open
-        if (!isWideLayout) {
-            AnimatedVisibility(
-                visible = panelVisible,
-                enter = fadeIn(tween(220)),
-                exit = fadeOut(tween(200))
-            ) {
-                Box(
-                    modifier = Modifier
-                        .fillMaxSize()
-                        .background(Color.Black.copy(alpha = 0.36f))
-                        .clickable { MusicPlayerHub.setHomePanelOpen(false) }
-                )
-            }
-        }
-
-        // Compact Left Music Player Panel (slides in smoothly from the left and shifts Board right on wide screens)
+        // Sleek Floating Bottom Edit Dock — visible ONLY in Edit Mode (disappears completely when done!)
         AnimatedVisibility(
-            visible = panelVisible,
-            enter = slideInHorizontally(tween(280)) { -it } + fadeIn(tween(220)),
-            exit = slideOutHorizontally(tween(240)) { -it } + fadeOut(tween(180)),
-            modifier = Modifier.align(Alignment.CenterStart)
+            visible = isEditMode,
+            enter = slideInVertically(tween(220)) { it } + fadeIn(tween(180)),
+            exit = slideOutVertically(tween(180)) { it } + fadeOut(tween(140)),
+            modifier = Modifier
+                .align(Alignment.BottomCenter)
+                .padding(horizontal = 16.dp, vertical = 12.dp)
         ) {
-            Box(
-                modifier = Modifier
-                    .width(panelWidth)
-                    .fillMaxHeight()
-                    .padding(start = 10.dp, top = 8.dp, bottom = 8.dp)
+            Surface(
+                shape = RoundedCornerShape(999.dp),
+                color = colorScheme.surfaceContainerHighest.copy(alpha = 0.96f),
+                border = BorderStroke(0.8.dp, colorScheme.primary.copy(alpha = 0.35f)),
+                shadowElevation = 10.dp
             ) {
-                ThemedMusicPlayerPage(
-                    playbackState = musicPlaybackState,
-                    selectedSkin = musicSelectedSkin,
-                    onSelectSkin = { chosenSkin -> MusicPlayerHub.setSkin(context, chosenSkin) },
-                    compactMode = false,
-                    showSlideToDeskHint = false,
-                    modifier = Modifier.fillMaxSize()
-                )
+                Row(
+                    modifier = Modifier.padding(horizontal = 10.dp, vertical = 7.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(6.dp)
+                ) {
+                    Surface(
+                        onClick = { showAddWidgetSheet = true },
+                        shape = RoundedCornerShape(999.dp),
+                        color = colorScheme.primary.copy(alpha = 0.14f)
+                    ) {
+                        Row(
+                            modifier = Modifier.padding(horizontal = 10.dp, vertical = 7.dp),
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(4.dp)
+                        ) {
+                            Icon(Icons.Rounded.Add, null, tint = colorScheme.primary, modifier = Modifier.size(15.dp))
+                            Text(
+                                text = "Ekle",
+                                style = MaterialTheme.typography.labelMedium,
+                                fontWeight = FontWeight.Bold,
+                                color = colorScheme.primary
+                            )
+                        }
+                    }
+
+                    // Cycle Board Texture (Noktalı -> Izgara -> Düz)
+                    Surface(
+                        onClick = {
+                            val list = DashboardBoardSurface.entries
+                            val next = list[(list.indexOf(layoutState.boardSurface) + 1) % list.size]
+                            layoutPrefs.setBoardSurface(next)
+                        },
+                        shape = RoundedCornerShape(999.dp),
+                        color = colorScheme.surface.copy(alpha = 0.9f)
+                    ) {
+                        Row(
+                            modifier = Modifier.padding(horizontal = 10.dp, vertical = 7.dp),
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(4.dp)
+                        ) {
+                            Icon(Icons.Rounded.GridView, null, tint = colorScheme.onSurfaceVariant, modifier = Modifier.size(14.dp))
+                            Text(
+                                text = layoutState.boardSurface.label,
+                                style = MaterialTheme.typography.labelSmall,
+                                fontWeight = FontWeight.SemiBold,
+                                color = colorScheme.onSurface
+                            )
+                        }
+                    }
+
+                    if (visibleBoardPlacements.isNotEmpty()) {
+                        IconButton(
+                            onClick = {
+                                layoutPrefs.clearBoard()
+                                Toast.makeText(context, "Tahta temizlendi.", Toast.LENGTH_SHORT).show()
+                            },
+                            modifier = Modifier.size(32.dp)
+                        ) {
+                            Icon(
+                                imageVector = Icons.Rounded.DeleteOutline,
+                                contentDescription = "Temizle",
+                                tint = colorScheme.error,
+                                modifier = Modifier.size(18.dp)
+                            )
+                        }
+                    }
+
+                    Surface(
+                        onClick = { isEditMode = false },
+                        shape = RoundedCornerShape(999.dp),
+                        color = colorScheme.primary
+                    ) {
+                        Row(
+                            modifier = Modifier.padding(horizontal = 12.dp, vertical = 7.dp),
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(4.dp)
+                        ) {
+                            Icon(Icons.Rounded.Check, null, tint = colorScheme.onPrimary, modifier = Modifier.size(15.dp))
+                            Text(
+                                text = "Bitti",
+                                style = MaterialTheme.typography.labelMedium,
+                                fontWeight = FontWeight.Bold,
+                                color = colorScheme.onPrimary
+                            )
+                        }
+                    }
+                }
             }
         }
     }
@@ -1658,11 +1456,11 @@ private fun BlynkInteractiveStudyBoard(
                     val renderOffsetX = if (isDraggingThis) (baseLeftPx + dragPixelDeltaX).roundToInt() else baseLeftPx.roundToInt()
                     val renderOffsetY = if (isDraggingThis) (baseTopPx + dragPixelDeltaY).coerceAtLeast(0f).roundToInt() else baseTopPx.roundToInt()
                     val renderWidthDp = with(density) {
+                        val minW = GridBoardLayoutEngine.MIN_COL_SPAN * cellWidthPx +
+                            (GridBoardLayoutEngine.MIN_COL_SPAN - 1).coerceAtLeast(0) * gapPx
+                        val maxW = gridCols * cellWidthPx + (gridCols - 1) * gapPx
                         val px = if (isResizingThis) {
-                            (baseWidthPx + resizePixelDeltaX).coerceIn(
-                                GridBoardLayoutEngine.MIN_COL_SPAN * cellWidthPx + gapPx,
-                                gridCols * cellWidthPx + (gridCols - 1) * gapPx
-                            )
+                            (baseWidthPx + resizePixelDeltaX).coerceIn(minW, maxW)
                         } else baseWidthPx
                         px.toDp()
                     }
@@ -1675,6 +1473,8 @@ private fun BlynkInteractiveStudyBoard(
                         } else baseHeightPx
                         px.toDp()
                     }
+                    val isMicroEditTile = effectiveColSpan <= 1 && effectiveRowSpan <= 1
+                    val cardCorner = if (isMicroEditTile) 18.dp else 22.dp
 
                     Box(
                         modifier = Modifier
@@ -1734,54 +1534,55 @@ private fun BlynkInteractiveStudyBoard(
                         Box(
                             modifier = Modifier
                                 .fillMaxSize()
-                                .clip(RoundedCornerShape(22.dp))
+                                .clip(RoundedCornerShape(cardCorner))
                         ) {
                             widgetContent(placement)
                         }
 
-                        // Edit Mode Overlay: Border, Drag Grip + Span Badge, Remove ×, Bottom-Right Corner Resize Handle
+                        // Edit Mode Overlay: Scales cleanly on 1×1 micro tiles so controls never crush content
                         if (isEditMode) {
                             Surface(
-                                shape = RoundedCornerShape(22.dp),
+                                shape = RoundedCornerShape(cardCorner),
                                 color = Color.Transparent,
                                 border = BorderStroke(
                                     width = if (isDraggingThis || isResizingThis) 2.dp else 1.2.dp,
-                                    color = if (isDraggingThis || isResizingThis) colorScheme.primary else colorScheme.primary.copy(alpha = 0.5f)
+                                    color = if (isDraggingThis || isResizingThis) colorScheme.primary else colorScheme.primary.copy(alpha = 0.52f)
                                 ),
                                 modifier = Modifier.fillMaxSize()
                             ) {}
 
-                            // Top-left drag badge
-                            Surface(
-                                shape = RoundedCornerShape(999.dp),
-                                color = colorScheme.surface.copy(alpha = 0.94f),
-                                border = BorderStroke(0.5.dp, colorScheme.primary.copy(alpha = 0.4f)),
-                                shadowElevation = 2.dp,
-                                modifier = Modifier
-                                    .align(Alignment.TopStart)
-                                    .padding(6.dp)
-                            ) {
-                                Row(
-                                    modifier = Modifier.padding(horizontal = 7.dp, vertical = 3.dp),
-                                    verticalAlignment = Alignment.CenterVertically,
-                                    horizontalArrangement = Arrangement.spacedBy(3.dp)
+                            if (!isMicroEditTile) {
+                                Surface(
+                                    shape = RoundedCornerShape(999.dp),
+                                    color = colorScheme.surface.copy(alpha = 0.94f),
+                                    border = BorderStroke(0.5.dp, colorScheme.primary.copy(alpha = 0.4f)),
+                                    shadowElevation = 2.dp,
+                                    modifier = Modifier
+                                        .align(Alignment.TopStart)
+                                        .padding(5.dp)
                                 ) {
-                                    Icon(
-                                        imageVector = Icons.Rounded.DragIndicator,
-                                        contentDescription = "Sürükle",
-                                        tint = colorScheme.primary,
-                                        modifier = Modifier.size(13.dp)
-                                    )
-                                    Text(
-                                        text = "${effectiveColSpan}×${effectiveRowSpan}",
-                                        fontSize = 10.sp,
-                                        fontWeight = FontWeight.Bold,
-                                        color = colorScheme.onSurface
-                                    )
+                                    Row(
+                                        modifier = Modifier.padding(horizontal = 6.dp, vertical = 2.dp),
+                                        verticalAlignment = Alignment.CenterVertically,
+                                        horizontalArrangement = Arrangement.spacedBy(2.dp)
+                                    ) {
+                                        Icon(
+                                            imageVector = Icons.Rounded.DragIndicator,
+                                            contentDescription = "Sürükle",
+                                            tint = colorScheme.primary,
+                                            modifier = Modifier.size(12.dp)
+                                        )
+                                        Text(
+                                            text = "${effectiveColSpan}×${effectiveRowSpan}",
+                                            fontSize = 9.5.sp,
+                                            fontWeight = FontWeight.Bold,
+                                            color = colorScheme.onSurface
+                                        )
+                                    }
                                 }
                             }
 
-                            // Top-right remove button
+                            // Top-right remove button (compact on 1×1)
                             Surface(
                                 onClick = { onRemoveWidget(placement.type) },
                                 shape = CircleShape,
@@ -1789,27 +1590,27 @@ private fun BlynkInteractiveStudyBoard(
                                 shadowElevation = 2.dp,
                                 modifier = Modifier
                                     .align(Alignment.TopEnd)
-                                    .padding(6.dp)
-                                    .size(26.dp)
+                                    .padding(if (isMicroEditTile) 4.dp else 6.dp)
+                                    .size(if (isMicroEditTile) 20.dp else 25.dp)
                             ) {
                                 Box(contentAlignment = Alignment.Center) {
                                     Icon(
                                         imageVector = Icons.Rounded.Close,
                                         contentDescription = "Kaldır",
                                         tint = colorScheme.onErrorContainer,
-                                        modifier = Modifier.size(14.dp)
+                                        modifier = Modifier.size(if (isMicroEditTile) 12.dp else 14.dp)
                                     )
                                 }
                             }
 
                             // Bottom-right Blynk/Arduino Cloud Corner Drag-to-Resize Handle
                             Surface(
-                                shape = RoundedCornerShape(topStart = 12.dp, bottomEnd = 20.dp),
+                                shape = RoundedCornerShape(topStart = 10.dp, bottomEnd = cardCorner),
                                 color = colorScheme.primary,
                                 shadowElevation = 3.dp,
                                 modifier = Modifier
                                     .align(Alignment.BottomEnd)
-                                    .size(32.dp)
+                                    .size(if (isMicroEditTile) 24.dp else 30.dp)
                                     .pointerInput(
                                         placement.type,
                                         effectiveColSpan,
@@ -1859,7 +1660,7 @@ private fun BlynkInteractiveStudyBoard(
                                         imageVector = Icons.Rounded.OpenInFull,
                                         contentDescription = "Boyutlandır",
                                         tint = colorScheme.onPrimary,
-                                        modifier = Modifier.size(15.dp)
+                                        modifier = Modifier.size(if (isMicroEditTile) 12.dp else 14.dp)
                                     )
                                 }
                             }
@@ -1885,6 +1686,13 @@ private fun RenderDashboardWidget(
     weatherState: WeatherUiState,
     formattedTemp: String,
     activeZenSound: ZenSound,
+    musicPlaybackState: MusicPlaybackState,
+    musicSelectedSkin: MusicPlayerSkin,
+    onSelectMusicSkin: (MusicPlayerSkin) -> Unit,
+    todayCalendarEvents: List<DeviceCalendarEvent>,
+    headlineCalendarEvent: DeviceCalendarEvent?,
+    hasCalendarReadPermission: Boolean,
+    onOpenTodayCalendar: () -> Unit,
     timerState: TimerState,
     selectedTimerMode: TimerMode,
     onSelectTimerMode: (TimerMode) -> Unit,
@@ -1905,11 +1713,43 @@ private fun RenderDashboardWidget(
     onLaunchSharkAiWithPrompt: (String) -> Unit
 ) {
     val size = placement.size
+    val colSpan = placement.colSpan
+    val rowSpan = placement.rowSpan
     val cardModifier = if (fillCardHeight) Modifier.fillMaxSize() else Modifier.fillMaxWidth().heightIn(min = size.minHeightDp.dp)
 
     when (placement.type) {
+        DashboardWidgetType.MUSIC_PLAYER -> FullMusicPlayerWidgetCard(
+            colSpan = colSpan,
+            rowSpan = rowSpan,
+            playbackState = musicPlaybackState,
+            selectedSkin = musicSelectedSkin,
+            activeZenSound = activeZenSound,
+            onSelectSkin = onSelectMusicSkin,
+            onToggleZenSound = onToggleZenSound,
+            modifier = cardModifier
+        )
+
+        DashboardWidgetType.MOTIVATION_QUOTE -> MotivationQuoteWidgetCard(
+            colSpan = colSpan,
+            rowSpan = rowSpan,
+            onLaunchSharkAi = { onNavigateToRoute(Screen.Shark.route) },
+            modifier = cardModifier
+        )
+
+        DashboardWidgetType.TODAY_CALENDAR -> TodayCalendarWidgetCard(
+            colSpan = colSpan,
+            rowSpan = rowSpan,
+            todayEvents = todayCalendarEvents,
+            headlineEvent = headlineCalendarEvent,
+            hasPermission = hasCalendarReadPermission,
+            onOpenCalendarSheet = onOpenTodayCalendar,
+            modifier = cardModifier
+        )
+
         DashboardWidgetType.HERO_FOCUS -> HeroFocusWidgetCard(
             size = size,
+            colSpan = colSpan,
+            rowSpan = rowSpan,
             snapshot = snapshot,
             onEditDailyGoal = onEditDailyGoal,
             onOpenStreakDialog = onOpenStreakDialog,
@@ -1919,6 +1759,8 @@ private fun RenderDashboardWidget(
 
         DashboardWidgetType.COACHING_ROADMAP -> CoachingRoadmapWidgetCard(
             size = size,
+            colSpan = colSpan,
+            rowSpan = rowSpan,
             targetTitle = coachingTargetTitle,
             focusProgressPercent = snapshot.focusProgressPercent,
             onOpenCoachingRoadmap = { onNavigateToRoute(SmartNavigationResolver.ROUTE_COACHING_ROADMAP) },
@@ -1928,6 +1770,8 @@ private fun RenderDashboardWidget(
 
         DashboardWidgetType.NEXT_COACHING_TASK -> NextCoachingTaskWidgetCard(
             size = size,
+            colSpan = colSpan,
+            rowSpan = rowSpan,
             nextTask = nextCoachingTask,
             targetTitle = coachingTargetTitle,
             onStartTask = onLaunchNextCoachingTask,
@@ -1937,6 +1781,8 @@ private fun RenderDashboardWidget(
 
         DashboardWidgetType.LIVE_TIMER -> EmbeddedLiveTimerWidgetCard(
             size = size,
+            colSpan = colSpan,
+            rowSpan = rowSpan,
             timerState = timerState,
             selectedMode = selectedTimerMode,
             isTimerActiveNow = isTimerActiveNow,
@@ -1951,6 +1797,8 @@ private fun RenderDashboardWidget(
 
         DashboardWidgetType.SHARK_AI -> SharkAiWidgetCard(
             size = size,
+            colSpan = colSpan,
+            rowSpan = rowSpan,
             onOpenShark = { onNavigateToRoute(Screen.Shark.route) },
             onLaunchPrompt = onLaunchSharkAiWithPrompt,
             modifier = cardModifier
@@ -1958,13 +1806,17 @@ private fun RenderDashboardWidget(
 
         DashboardWidgetType.ERROR_BANK -> ResizableBentoMetricCard(
             size = size,
+            colSpan = colSpan,
+            rowSpan = rowSpan,
             icon = Icons.Rounded.FitnessCenter,
             badge = snapshot.errorCardBadge,
+            microMetric = snapshot.errorCardBadge,
+            microLabel = "Hata",
             title = snapshot.errorCardTitle,
             subtitle = snapshot.errorCardSubtitle,
             accent = if (snapshot.errorCardHighlighted) MaterialTheme.colorScheme.tertiary else MaterialTheme.colorScheme.primary,
             highlighted = snapshot.errorCardHighlighted,
-            actionLabel = if (size != DashboardWidgetSize.MINI_1X1) "Hızlı Antrenman" else null,
+            actionLabel = if (rowSpan >= 2 && colSpan >= 2) "Hızlı Antrenman" else null,
             onActionClick = { onNavigateToRoute(Screen.ErrorTraining.route) },
             onClick = { onNavigateToRoute(Screen.ErrorBank.route) },
             modifier = cardModifier
@@ -1972,13 +1824,17 @@ private fun RenderDashboardWidget(
 
         DashboardWidgetType.STUDIO_NOTES -> ResizableBentoMetricCard(
             size = size,
+            colSpan = colSpan,
+            rowSpan = rowSpan,
             icon = Icons.Rounded.StickyNote2,
             badge = snapshot.studioCardBadge,
+            microMetric = "Stüdyo",
+            microLabel = "Not & PDF",
             title = snapshot.studioCardTitle,
             subtitle = snapshot.studioCardSubtitle,
             accent = MaterialTheme.colorScheme.secondary,
             highlighted = false,
-            actionLabel = if (size == DashboardWidgetSize.TALL_1X2 || size == DashboardWidgetSize.WIDE_2X3) "Stüdyoyu Aç" else null,
+            actionLabel = if (rowSpan >= 3) "Stüdyoyu Aç" else null,
             onActionClick = { onNavigateToRoute(Screen.Notes.route) },
             onClick = { onNavigateToRoute(Screen.Notes.route) },
             modifier = cardModifier
@@ -1986,8 +1842,12 @@ private fun RenderDashboardWidget(
 
         DashboardWidgetType.LIBRARY_BOOKS -> ResizableBentoMetricCard(
             size = size,
+            colSpan = colSpan,
+            rowSpan = rowSpan,
             icon = Icons.Rounded.LibraryBooks,
             badge = snapshot.libraryCardBadge,
+            microMetric = snapshot.libraryCardBadge,
+            microLabel = "Kitap",
             title = snapshot.libraryCardTitle,
             subtitle = snapshot.libraryCardSubtitle,
             accent = MaterialTheme.colorScheme.primary,
@@ -2001,8 +1861,12 @@ private fun RenderDashboardWidget(
 
         DashboardWidgetType.TODAY_PLAN -> ResizableBentoMetricCard(
             size = size,
+            colSpan = colSpan,
+            rowSpan = rowSpan,
             icon = Icons.Rounded.CalendarMonth,
             badge = snapshot.planCardBadge,
+            microMetric = snapshot.planCardBadge,
+            microLabel = "Plan",
             title = snapshot.planCardTitle,
             subtitle = snapshot.planCardSubtitle,
             accent = MaterialTheme.colorScheme.tertiary,
@@ -2013,6 +1877,8 @@ private fun RenderDashboardWidget(
 
         DashboardWidgetType.STICKY_NOTE -> StickyNoteBoardCard(
             size = size,
+            colSpan = colSpan,
+            rowSpan = rowSpan,
             noteText = stickyNoteText,
             onEdit = onEditStickyNote,
             modifier = cardModifier
@@ -2020,6 +1886,8 @@ private fun RenderDashboardWidget(
 
         DashboardWidgetType.QUICK_TOOLS -> QuickToolsWidgetCard(
             size = size,
+            colSpan = colSpan,
+            rowSpan = rowSpan,
             onNavigateToRoute = onNavigateToRoute,
             onOpenAllTools = onOpenAllTools,
             modifier = cardModifier
@@ -2027,8 +1895,12 @@ private fun RenderDashboardWidget(
 
         DashboardWidgetType.EXAM_COUNTDOWN -> ResizableBentoMetricCard(
             size = size,
+            colSpan = colSpan,
+            rowSpan = rowSpan,
             icon = Icons.Rounded.Event,
             badge = if (countdownText.isNotBlank()) "Aktif" else "Ayarla",
+            microMetric = if (countdownText.isNotBlank()) countdownText.substringBefore(" ") else "Sınav",
+            microLabel = "Sayaç",
             title = if (countdownText.isNotBlank()) countdownText else "Sınav Sayacı",
             subtitle = if (countdownText.isNotBlank()) "Hedef sınav gününe geri sayım sürüyor." else "Hedef sınav tarihini ekle ve tahtada takip et.",
             accent = MaterialTheme.colorScheme.primary,
@@ -2039,6 +1911,8 @@ private fun RenderDashboardWidget(
 
         DashboardWidgetType.WEATHER_AMBIENCE -> WeatherAmbienceBoardCard(
             size = size,
+            colSpan = colSpan,
+            rowSpan = rowSpan,
             weatherState = weatherState,
             formattedTemp = formattedTemp,
             activeZenSound = activeZenSound,
@@ -2049,8 +1923,12 @@ private fun RenderDashboardWidget(
 
         DashboardWidgetType.SHARK_LEAGUE -> ResizableBentoMetricCard(
             size = size,
+            colSpan = colSpan,
+            rowSpan = rowSpan,
             icon = Icons.Rounded.EmojiEvents,
             badge = "Lig",
+            microMetric = "Lig",
+            microLabel = "Sıralama",
             title = "Shark Ligi",
             subtitle = "Haftalık odak sıralaması, çalışma grupları ve arkadaş yarışı.",
             accent = MaterialTheme.colorScheme.secondary,
@@ -2061,8 +1939,12 @@ private fun RenderDashboardWidget(
 
         DashboardWidgetType.PACE_KEEP -> ResizableBentoMetricCard(
             size = size,
+            colSpan = colSpan,
+            rowSpan = rowSpan,
             icon = Icons.Rounded.Speed,
             badge = "Hız",
+            microMetric = "PACE",
+            microLabel = "Hız",
             title = "PACE / KEEP",
             subtitle = "Soru başına süre takibi ile deneme hızını ölç.",
             accent = MaterialTheme.colorScheme.tertiary,
@@ -2073,13 +1955,17 @@ private fun RenderDashboardWidget(
 
         DashboardWidgetType.COMMUNITY_DISCOVER -> ResizableBentoMetricCard(
             size = size,
+            colSpan = colSpan,
+            rowSpan = rowSpan,
             icon = Icons.Rounded.Star,
             badge = "Keşfet",
-            title = "Keşfet: Not & Sim",
-            subtitle = "Not & simülasyon paylaş, yıldızla puan, bonus token ve ❄️ hak kazan.",
+            microMetric = "Keşfet",
+            microLabel = "Topluluk",
+            title = "Keşfet",
+            subtitle = "Not, PDF, kart destesi ve simülasyon paylaş; ⭐ ile puan, token ve ❄️ hak kazan.",
             accent = MaterialTheme.colorScheme.primary,
             highlighted = true,
-            actionLabel = if (size != DashboardWidgetSize.MINI_1X1) "Keşfet'i Aç" else null,
+            actionLabel = if (rowSpan >= 2 && colSpan >= 2) "Keşfet'i Aç" else null,
             onActionClick = { onNavigateToRoute(SmartNavigationResolver.ROUTE_STUDIO_DISCOVER) },
             onClick = { onNavigateToRoute(SmartNavigationResolver.ROUTE_STUDIO_DISCOVER) },
             modifier = cardModifier
@@ -2090,6 +1976,8 @@ private fun RenderDashboardWidget(
 @Composable
 private fun NextCoachingTaskWidgetCard(
     size: DashboardWidgetSize,
+    colSpan: Int,
+    rowSpan: Int,
     nextTask: StudyTaskEntity?,
     targetTitle: String,
     onStartTask: () -> Unit,
@@ -2114,141 +2002,124 @@ private fun NextCoachingTaskWidgetCard(
         targetTitle.ifBlank { "Yeni koçluk adımını görmek için yol haritasını aç." }
     }
 
-    Surface(
-        onClick = onStartTask,
-        shape = RoundedCornerShape(22.dp),
-        color = colorScheme.primaryContainer.copy(alpha = 0.42f),
-        border = BorderStroke(0.8.dp, colorScheme.primary.copy(alpha = 0.34f)),
-        modifier = modifier
-    ) {
-        if (size == DashboardWidgetSize.STRIP_2X1) {
-            Row(
-                modifier = Modifier
-                    .fillMaxSize()
-                    .padding(horizontal = 14.dp, vertical = 10.dp),
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(10.dp)
-            ) {
-                Surface(
-                    shape = RoundedCornerShape(12.dp),
-                    color = colorScheme.primary,
-                    modifier = Modifier.size(36.dp)
-                ) {
-                    Box(contentAlignment = Alignment.Center) {
-                        Icon(
-                            imageVector = Icons.Rounded.PlayArrow,
-                            contentDescription = "Göreve Başla",
-                            tint = colorScheme.onPrimary,
-                            modifier = Modifier.size(20.dp)
-                        )
-                    }
-                }
-                Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(1.dp)) {
-                    Text(
-                        text = "SIRADAKİ GÖREV",
-                        fontSize = 9.5.sp,
-                        fontWeight = FontWeight.Bold,
-                        color = colorScheme.primary
-                    )
-                    Text(
-                        text = titleText,
-                        style = MaterialTheme.typography.titleSmall,
-                        fontWeight = FontWeight.Bold,
-                        color = colorScheme.onSurface,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis
-                    )
-                }
+    BoxWithConstraints(modifier = modifier.fillMaxSize()) {
+        val tier = WidgetLayoutTier.resolve(colSpan, rowSpan, maxWidth.value, maxHeight.value)
+        when (tier) {
+            WidgetLayoutTier.MICRO_1X1, WidgetLayoutTier.NARROW_TALL -> {
+                ResponsiveMicroTile(
+                    tier = tier,
+                    icon = Icons.Rounded.Flag,
+                    primaryMetric = nextTask?.subject?.trim()?.ifBlank { "Görev" }?.take(9) ?: "Tamam",
+                    label = "Sıradaki",
+                    accent = colorScheme.primary,
+                    highlighted = nextTask != null,
+                    secondaryHint = "Başla ▶",
+                    onClick = onStartTask
+                )
+            }
+
+            WidgetLayoutTier.SLIM_STRIP -> {
+                ResponsiveSlimStrip(
+                    icon = Icons.Rounded.PlayArrow,
+                    title = titleText,
+                    subtitle = subtitleText,
+                    accent = colorScheme.primary,
+                    highlighted = true,
+                    trailingBadge = if (nextTask != null) "Başla" else "Aç",
+                    onTrailingClick = onStartTask,
+                    onClick = onStartTask
+                )
+            }
+
+            else -> {
                 Surface(
                     onClick = onStartTask,
-                    shape = RoundedCornerShape(999.dp),
-                    color = colorScheme.primary
+                    shape = RoundedCornerShape(22.dp),
+                    color = colorScheme.primaryContainer.copy(alpha = 0.42f),
+                    border = BorderStroke(0.8.dp, colorScheme.primary.copy(alpha = 0.34f)),
+                    modifier = Modifier.fillMaxSize()
                 ) {
-                    Text(
-                        text = "Başla",
-                        style = MaterialTheme.typography.labelSmall,
-                        fontWeight = FontWeight.Bold,
-                        color = colorScheme.onPrimary,
-                        modifier = Modifier.padding(horizontal = 11.dp, vertical = 6.dp)
-                    )
-                }
-            }
-        } else {
-            Column(
-                modifier = Modifier
-                    .fillMaxSize()
-                    .padding(14.dp),
-                verticalArrangement = Arrangement.SpaceBetween
-            ) {
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.SpaceBetween,
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
-                    Surface(
-                        shape = RoundedCornerShape(999.dp),
-                        color = colorScheme.primary.copy(alpha = 0.16f)
+                    Column(
+                        modifier = Modifier
+                            .fillMaxSize()
+                            .padding(13.dp),
+                        verticalArrangement = Arrangement.SpaceBetween
                     ) {
                         Row(
-                            modifier = Modifier.padding(horizontal = 8.dp, vertical = 3.dp),
-                            verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.spacedBy(4.dp)
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.SpaceBetween,
+                            verticalAlignment = Alignment.CenterVertically
                         ) {
-                            Icon(Icons.Rounded.Flag, null, tint = colorScheme.primary, modifier = Modifier.size(12.dp))
+                            Surface(
+                                shape = RoundedCornerShape(999.dp),
+                                color = colorScheme.primary.copy(alpha = 0.16f)
+                            ) {
+                                Row(
+                                    modifier = Modifier.padding(horizontal = 8.dp, vertical = 3.dp),
+                                    verticalAlignment = Alignment.CenterVertically,
+                                    horizontalArrangement = Arrangement.spacedBy(4.dp)
+                                ) {
+                                    Icon(Icons.Rounded.Flag, null, tint = colorScheme.primary, modifier = Modifier.size(12.dp))
+                                    Text(
+                                        text = "Sıradaki Görev",
+                                        fontSize = 10.sp,
+                                        fontWeight = FontWeight.Bold,
+                                        color = colorScheme.primary,
+                                        maxLines = 1
+                                    )
+                                }
+                            }
+                            if (tier == WidgetLayoutTier.EXPANDED) {
+                                Surface(
+                                    onClick = onOpenRoadmap,
+                                    shape = RoundedCornerShape(999.dp),
+                                    color = colorScheme.surface.copy(alpha = 0.8f)
+                                ) {
+                                    Text(
+                                        text = "Yol Haritası",
+                                        fontSize = 10.sp,
+                                        fontWeight = FontWeight.SemiBold,
+                                        color = colorScheme.onSurfaceVariant,
+                                        modifier = Modifier.padding(horizontal = 8.dp, vertical = 3.dp)
+                                    )
+                                }
+                            }
+                        }
+
+                        Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
                             Text(
-                                text = "Sıradaki Görev",
-                                fontSize = 10.sp,
+                                text = titleText,
+                                style = if (tier == WidgetLayoutTier.EXPANDED) MaterialTheme.typography.titleMedium else MaterialTheme.typography.titleSmall,
                                 fontWeight = FontWeight.Bold,
-                                color = colorScheme.primary
+                                color = colorScheme.onSurface,
+                                maxLines = 2,
+                                overflow = TextOverflow.Ellipsis
+                            )
+                            Text(
+                                text = subtitleText,
+                                style = MaterialTheme.typography.bodySmall,
+                                color = colorScheme.onSurfaceVariant,
+                                maxLines = if (rowSpan >= 3) 2 else 1,
+                                overflow = TextOverflow.Ellipsis
+                            )
+                        }
+
+                        Button(
+                            onClick = onStartTask,
+                            shape = RoundedCornerShape(12.dp),
+                            contentPadding = PaddingValues(horizontal = 10.dp, vertical = 6.dp),
+                            modifier = Modifier.fillMaxWidth()
+                        ) {
+                            Icon(Icons.Rounded.PlayArrow, null, modifier = Modifier.size(15.dp))
+                            Spacer(Modifier.width(4.dp))
+                            Text(
+                                text = if (nextTask != null) "Başla" else "Yol Haritası",
+                                style = MaterialTheme.typography.labelMedium,
+                                fontWeight = FontWeight.Bold,
+                                maxLines = 1
                             )
                         }
                     }
-                    Surface(
-                        onClick = onOpenRoadmap,
-                        shape = RoundedCornerShape(999.dp),
-                        color = colorScheme.surface.copy(alpha = 0.8f)
-                    ) {
-                        Text(
-                            text = "Yol Haritası",
-                            fontSize = 10.sp,
-                            fontWeight = FontWeight.SemiBold,
-                            color = colorScheme.onSurfaceVariant,
-                            modifier = Modifier.padding(horizontal = 8.dp, vertical = 3.dp)
-                        )
-                    }
-                }
-
-                Column(verticalArrangement = Arrangement.spacedBy(3.dp)) {
-                    Text(
-                        text = titleText,
-                        style = MaterialTheme.typography.titleMedium,
-                        fontWeight = FontWeight.Bold,
-                        color = colorScheme.onSurface,
-                        maxLines = 2,
-                        overflow = TextOverflow.Ellipsis
-                    )
-                    Text(
-                        text = subtitleText,
-                        style = MaterialTheme.typography.bodySmall,
-                        color = colorScheme.onSurfaceVariant,
-                        maxLines = 2,
-                        overflow = TextOverflow.Ellipsis
-                    )
-                }
-
-                Button(
-                    onClick = onStartTask,
-                    shape = RoundedCornerShape(12.dp),
-                    contentPadding = PaddingValues(horizontal = 12.dp, vertical = 6.dp),
-                    modifier = Modifier.fillMaxWidth()
-                ) {
-                    Icon(Icons.Rounded.PlayArrow, null, modifier = Modifier.size(16.dp))
-                    Spacer(Modifier.width(4.dp))
-                    Text(
-                        text = if (nextTask != null) "Bu Göreve Başla" else "Koçluk Yolunu Aç",
-                        style = MaterialTheme.typography.labelMedium,
-                        fontWeight = FontWeight.Bold
-                    )
                 }
             }
         }
@@ -2258,6 +2129,8 @@ private fun NextCoachingTaskWidgetCard(
 @Composable
 private fun CoachingRoadmapWidgetCard(
     size: DashboardWidgetSize,
+    colSpan: Int,
+    rowSpan: Int,
     targetTitle: String,
     focusProgressPercent: Int,
     onOpenCoachingRoadmap: () -> Unit,
@@ -2265,139 +2138,111 @@ private fun CoachingRoadmapWidgetCard(
     modifier: Modifier = Modifier
 ) {
     val colorScheme = MaterialTheme.colorScheme
-    Surface(
-        onClick = onOpenCoachingRoadmap,
-        shape = RoundedCornerShape(22.dp),
-        color = colorScheme.surfaceContainer.copy(alpha = 0.95f),
-        border = BorderStroke(0.5.dp, colorScheme.primary.copy(alpha = 0.24f)),
-        modifier = modifier
-    ) {
-        if (size == DashboardWidgetSize.STRIP_2X1) {
-            Row(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(horizontal = 15.dp, vertical = 12.dp),
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(12.dp)
-            ) {
-                Surface(
-                    shape = RoundedCornerShape(12.dp),
-                    color = colorScheme.primary.copy(alpha = 0.14f),
-                    modifier = Modifier.size(38.dp)
-                ) {
-                    Box(contentAlignment = Alignment.Center) {
-                        Icon(Icons.Rounded.Route, null, tint = colorScheme.primary, modifier = Modifier.size(20.dp))
-                    }
-                }
-                Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                    Text(
-                        text = "Koçluk Yol Haritası",
-                        style = MaterialTheme.typography.titleSmall,
-                        color = colorScheme.onSurface,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis
-                    )
-                    Text(
-                        text = "$targetTitle • Günlük odak %$focusProgressPercent",
-                        style = MaterialTheme.typography.bodySmall,
-                        color = colorScheme.onSurfaceVariant,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis
-                    )
-                }
-                Surface(
-                    shape = RoundedCornerShape(999.dp),
-                    color = colorScheme.primary
-                ) {
-                    Row(
-                        modifier = Modifier.padding(horizontal = 10.dp, vertical = 6.dp),
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(3.dp)
-                    ) {
-                        Text(
-                            text = "Aç",
-                            style = MaterialTheme.typography.labelSmall,
-                            fontWeight = FontWeight.Bold,
-                            color = colorScheme.onPrimary
-                        )
-                        Icon(
-                            imageVector = Icons.AutoMirrored.Rounded.ArrowForward,
-                            contentDescription = null,
-                            tint = colorScheme.onPrimary,
-                            modifier = Modifier.size(13.dp)
-                        )
-                    }
-                }
+    BoxWithConstraints(modifier = modifier.fillMaxSize()) {
+        val tier = WidgetLayoutTier.resolve(colSpan, rowSpan, maxWidth.value, maxHeight.value)
+        when (tier) {
+            WidgetLayoutTier.MICRO_1X1, WidgetLayoutTier.NARROW_TALL -> {
+                ResponsiveMicroTile(
+                    tier = tier,
+                    icon = Icons.Rounded.Route,
+                    primaryMetric = "%$focusProgressPercent",
+                    label = "Koçluk",
+                    accent = colorScheme.primary,
+                    highlighted = false,
+                    secondaryHint = "Yol Haritası",
+                    onClick = onOpenCoachingRoadmap
+                )
             }
-        } else {
-            Column(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(if (size.isHalfWidth) 14.dp else 18.dp),
-                verticalArrangement = Arrangement.SpaceBetween
-            ) {
-                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                    Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.SpaceBetween,
-                        verticalAlignment = Alignment.CenterVertically
+
+            WidgetLayoutTier.SLIM_STRIP -> {
+                ResponsiveSlimStrip(
+                    icon = Icons.Rounded.Route,
+                    title = "Koçluk Yol Haritası",
+                    subtitle = "$targetTitle • Günlük odak %$focusProgressPercent",
+                    accent = colorScheme.primary,
+                    trailingBadge = "Aç",
+                    onClick = onOpenCoachingRoadmap
+                )
+            }
+
+            else -> {
+                Surface(
+                    onClick = onOpenCoachingRoadmap,
+                    shape = RoundedCornerShape(22.dp),
+                    color = colorScheme.surfaceContainer.copy(alpha = 0.95f),
+                    border = BorderStroke(0.5.dp, colorScheme.primary.copy(alpha = 0.24f)),
+                    modifier = Modifier.fillMaxSize()
+                ) {
+                    Column(
+                        modifier = Modifier
+                            .fillMaxSize()
+                            .padding(if (tier == WidgetLayoutTier.COMPACT_2X2) 12.dp else 16.dp),
+                        verticalArrangement = Arrangement.SpaceBetween
                     ) {
-                        Surface(
-                            shape = RoundedCornerShape(12.dp),
-                            color = colorScheme.primary.copy(alpha = 0.14f),
-                            modifier = Modifier.size(36.dp)
-                        ) {
-                            Box(contentAlignment = Alignment.Center) {
-                                Icon(Icons.Rounded.Route, null, tint = colorScheme.primary, modifier = Modifier.size(19.dp))
+                        Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                            Row(
+                                modifier = Modifier.fillMaxWidth(),
+                                horizontalArrangement = Arrangement.SpaceBetween,
+                                verticalAlignment = Alignment.CenterVertically
+                            ) {
+                                Surface(
+                                    shape = RoundedCornerShape(12.dp),
+                                    color = colorScheme.primary.copy(alpha = 0.14f),
+                                    modifier = Modifier.size(34.dp)
+                                ) {
+                                    Box(contentAlignment = Alignment.Center) {
+                                        Icon(Icons.Rounded.Route, null, tint = colorScheme.primary, modifier = Modifier.size(18.dp))
+                                    }
+                                }
+                                Surface(
+                                    shape = RoundedCornerShape(999.dp),
+                                    color = colorScheme.primary.copy(alpha = 0.12f)
+                                ) {
+                                    Text(
+                                        text = "%$focusProgressPercent",
+                                        fontSize = 10.sp,
+                                        fontWeight = FontWeight.Bold,
+                                        color = colorScheme.primary,
+                                        modifier = Modifier.padding(horizontal = 8.dp, vertical = 3.dp)
+                                    )
+                                }
                             }
-                        }
-                        Surface(
-                            shape = RoundedCornerShape(999.dp),
-                            color = colorScheme.primary.copy(alpha = 0.12f)
-                        ) {
                             Text(
-                                text = "Yol Haritası",
-                                fontSize = 10.sp,
+                                text = "Koçluk Yolu",
+                                style = MaterialTheme.typography.titleSmall,
                                 fontWeight = FontWeight.Bold,
-                                color = colorScheme.primary,
-                                modifier = Modifier.padding(horizontal = 8.dp, vertical = 3.dp)
+                                color = colorScheme.onSurface,
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis
+                            )
+                            Text(
+                                text = "$targetTitle adımlarını ve odak ritmini takip et.",
+                                style = MaterialTheme.typography.bodySmall,
+                                color = colorScheme.onSurfaceVariant,
+                                maxLines = if (rowSpan >= 3) 3 else 2,
+                                overflow = TextOverflow.Ellipsis
                             )
                         }
-                    }
-                    Text(
-                        text = "Koçluk Yolu",
-                        style = MaterialTheme.typography.titleMedium,
-                        color = colorScheme.onSurface,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis
-                    )
-                    Text(
-                        text = "$targetTitle için günlük adımlarını, odak ritmini ve koçluk görevlerini takip et.",
-                        style = MaterialTheme.typography.bodySmall,
-                        color = colorScheme.onSurfaceVariant,
-                        maxLines = if (size == DashboardWidgetSize.MINI_1X1) 2 else 3,
-                        overflow = TextOverflow.Ellipsis
-                    )
-                }
 
-                if (!size.isHalfWidth || size == DashboardWidgetSize.TALL_1X2) {
-                    Spacer(Modifier.height(10.dp))
-                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                        Button(
-                            onClick = onOpenCoachingRoadmap,
-                            shape = RoundedCornerShape(12.dp),
-                            contentPadding = PaddingValues(horizontal = 12.dp, vertical = 7.dp),
-                            modifier = Modifier.weight(1f)
-                        ) {
-                            Text("Yol Haritası", style = MaterialTheme.typography.labelMedium, maxLines = 1)
-                        }
-                        if (size == DashboardWidgetSize.WIDE_2X3) {
-                            OutlinedButton(
-                                onClick = onOpenTargets,
-                                shape = RoundedCornerShape(12.dp),
-                                contentPadding = PaddingValues(horizontal = 12.dp, vertical = 7.dp)
-                            ) {
-                                Text("Hedefler", style = MaterialTheme.typography.labelMedium)
+                        if (tier == WidgetLayoutTier.EXPANDED || rowSpan >= 3) {
+                            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                                Button(
+                                    onClick = onOpenCoachingRoadmap,
+                                    shape = RoundedCornerShape(12.dp),
+                                    contentPadding = PaddingValues(horizontal = 10.dp, vertical = 6.dp),
+                                    modifier = Modifier.weight(1f)
+                                ) {
+                                    Text("Yol Haritası", style = MaterialTheme.typography.labelMedium, maxLines = 1)
+                                }
+                                if (tier == WidgetLayoutTier.EXPANDED && rowSpan >= 3) {
+                                    OutlinedButton(
+                                        onClick = onOpenTargets,
+                                        shape = RoundedCornerShape(12.dp),
+                                        contentPadding = PaddingValues(horizontal = 10.dp, vertical = 6.dp)
+                                    ) {
+                                        Text("Hedefler", style = MaterialTheme.typography.labelMedium, maxLines = 1)
+                                    }
+                                }
                             }
                         }
                     }
@@ -2410,85 +2255,93 @@ private fun CoachingRoadmapWidgetCard(
 @Composable
 private fun StickyNoteBoardCard(
     size: DashboardWidgetSize,
+    colSpan: Int,
+    rowSpan: Int,
     noteText: String,
     onEdit: () -> Unit,
     modifier: Modifier = Modifier
 ) {
     val colorScheme = MaterialTheme.colorScheme
-    Surface(
-        onClick = onEdit,
-        shape = RoundedCornerShape(20.dp),
-        color = colorScheme.secondaryContainer.copy(alpha = 0.42f),
-        border = BorderStroke(0.5.dp, colorScheme.secondary.copy(alpha = 0.28f)),
-        modifier = modifier
-    ) {
-        if (size == DashboardWidgetSize.STRIP_2X1) {
-            Row(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(horizontal = 14.dp, vertical = 12.dp),
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(10.dp)
-            ) {
-                Icon(
-                    imageVector = Icons.Rounded.PushPin,
-                    contentDescription = null,
-                    tint = colorScheme.secondary,
-                    modifier = Modifier.size(18.dp)
-                )
-                Text(
-                    text = noteText,
-                    style = MaterialTheme.typography.bodySmall,
-                    fontWeight = FontWeight.Medium,
-                    color = colorScheme.onSurface,
-                    maxLines = 2,
-                    overflow = TextOverflow.Ellipsis,
-                    modifier = Modifier.weight(1f)
-                )
-                Icon(
-                    imageVector = Icons.Rounded.Edit,
-                    contentDescription = "Düzenle",
-                    tint = colorScheme.onSurfaceVariant.copy(alpha = 0.7f),
-                    modifier = Modifier.size(15.dp)
+    BoxWithConstraints(modifier = modifier.fillMaxSize()) {
+        val tier = WidgetLayoutTier.resolve(colSpan, rowSpan, maxWidth.value, maxHeight.value)
+        when (tier) {
+            WidgetLayoutTier.MICRO_1X1, WidgetLayoutTier.NARROW_TALL -> {
+                ResponsiveMicroTile(
+                    tier = tier,
+                    icon = Icons.Rounded.PushPin,
+                    primaryMetric = noteText.trim().take(8).ifBlank { "Not" },
+                    label = "Tahta Notu",
+                    accent = colorScheme.secondary,
+                    highlighted = true,
+                    secondaryHint = "Düzenle",
+                    onClick = onEdit
                 )
             }
-        } else {
-            Column(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(15.dp),
-                verticalArrangement = Arrangement.spacedBy(8.dp)
-            ) {
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.SpaceBetween,
-                    verticalAlignment = Alignment.CenterVertically
+
+            WidgetLayoutTier.SLIM_STRIP -> {
+                Surface(
+                    onClick = onEdit,
+                    shape = RoundedCornerShape(20.dp),
+                    color = colorScheme.secondaryContainer.copy(alpha = 0.42f),
+                    border = BorderStroke(0.5.dp, colorScheme.secondary.copy(alpha = 0.28f)),
+                    modifier = Modifier.fillMaxSize()
                 ) {
                     Row(
+                        modifier = Modifier
+                            .fillMaxSize()
+                            .padding(horizontal = 12.dp, vertical = 8.dp),
                         verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(6.dp)
+                        horizontalArrangement = Arrangement.spacedBy(8.dp)
                     ) {
-                        Icon(Icons.Rounded.PushPin, null, tint = colorScheme.secondary, modifier = Modifier.size(15.dp))
+                        Icon(Icons.Rounded.PushPin, null, tint = colorScheme.secondary, modifier = Modifier.size(17.dp))
                         Text(
-                            text = "Tahta Notu",
-                            style = MaterialTheme.typography.labelMedium,
-                            color = colorScheme.secondary
+                            text = noteText,
+                            style = MaterialTheme.typography.bodySmall,
+                            fontWeight = FontWeight.Medium,
+                            color = colorScheme.onSurface,
+                            maxLines = 2,
+                            overflow = TextOverflow.Ellipsis,
+                            modifier = Modifier.weight(1f)
+                        )
+                        Icon(Icons.Rounded.Edit, contentDescription = "Düzenle", tint = colorScheme.onSurfaceVariant.copy(alpha = 0.7f), modifier = Modifier.size(15.dp))
+                    }
+                }
+            }
+
+            else -> {
+                Surface(
+                    onClick = onEdit,
+                    shape = RoundedCornerShape(22.dp),
+                    color = colorScheme.secondaryContainer.copy(alpha = 0.42f),
+                    border = BorderStroke(0.5.dp, colorScheme.secondary.copy(alpha = 0.28f)),
+                    modifier = Modifier.fillMaxSize()
+                ) {
+                    Column(
+                        modifier = Modifier
+                            .fillMaxSize()
+                            .padding(14.dp),
+                        verticalArrangement = Arrangement.spacedBy(6.dp)
+                    ) {
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.SpaceBetween,
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(5.dp)) {
+                                Icon(Icons.Rounded.PushPin, null, tint = colorScheme.secondary, modifier = Modifier.size(15.dp))
+                                Text("Tahta Notu", style = MaterialTheme.typography.labelMedium, color = colorScheme.secondary)
+                            }
+                            Icon(Icons.Rounded.Edit, null, tint = colorScheme.onSurfaceVariant.copy(alpha = 0.7f), modifier = Modifier.size(14.dp))
+                        }
+                        Text(
+                            text = noteText,
+                            style = if (rowSpan >= 3) MaterialTheme.typography.bodyLarge else MaterialTheme.typography.bodyMedium,
+                            color = colorScheme.onSurface,
+                            maxLines = (rowSpan * 2).coerceIn(3, 9),
+                            overflow = TextOverflow.Ellipsis
                         )
                     }
-                    Icon(Icons.Rounded.Edit, null, tint = colorScheme.onSurfaceVariant.copy(alpha = 0.7f), modifier = Modifier.size(14.dp))
                 }
-                Text(
-                    text = noteText,
-                    style = if (size == DashboardWidgetSize.WIDE_2X3) MaterialTheme.typography.bodyLarge else MaterialTheme.typography.bodyMedium,
-                    color = colorScheme.onSurface,
-                    maxLines = when (size) {
-                        DashboardWidgetSize.MINI_1X1 -> 3
-                        DashboardWidgetSize.TALL_1X2 -> 6
-                        DashboardWidgetSize.WIDE_2X3 -> 8
-                        else -> 4
-                    },
-                    overflow = TextOverflow.Ellipsis
-                )
             }
         }
     }
@@ -2497,6 +2350,8 @@ private fun StickyNoteBoardCard(
 @Composable
 private fun WeatherAmbienceBoardCard(
     size: DashboardWidgetSize,
+    colSpan: Int,
+    rowSpan: Int,
     weatherState: WeatherUiState,
     formattedTemp: String,
     activeZenSound: ZenSound,
@@ -2506,88 +2361,144 @@ private fun WeatherAmbienceBoardCard(
 ) {
     val colorScheme = MaterialTheme.colorScheme
     val quickSounds = remember { listOf(ZenSound.RAIN, ZenSound.CAFE, ZenSound.FIRE) }
+    val wIcon = weatherIconForCode(weatherState.currentWeatherCode)
 
-    Surface(
-        onClick = onWeatherClick,
-        shape = RoundedCornerShape(22.dp),
-        color = colorScheme.surfaceContainerLow.copy(alpha = 0.96f),
-        border = BorderStroke(0.5.dp, colorScheme.outlineVariant.copy(alpha = 0.30f)),
-        modifier = modifier
-    ) {
-        Column(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(if (size == DashboardWidgetSize.STRIP_2X1) 13.dp else 15.dp),
-            verticalArrangement = Arrangement.spacedBy(10.dp)
-        ) {
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.SpaceBetween,
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                Row(
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(8.dp)
+    BoxWithConstraints(modifier = modifier.fillMaxSize()) {
+        val tier = WidgetLayoutTier.resolve(colSpan, rowSpan, maxWidth.value, maxHeight.value)
+        when (tier) {
+            WidgetLayoutTier.MICRO_1X1, WidgetLayoutTier.NARROW_TALL -> {
+                ResponsiveMicroTile(
+                    tier = tier,
+                    icon = wIcon,
+                    primaryMetric = formattedTemp,
+                    label = weatherState.city.ifBlank { "Hava" },
+                    accent = colorScheme.primary,
+                    highlighted = activeZenSound != ZenSound.NONE,
+                    secondaryHint = if (activeZenSound != ZenSound.NONE) activeZenSound.displayName.substringBefore(" ") else "Ambiyans",
+                    onClick = onWeatherClick
+                )
+            }
+
+            WidgetLayoutTier.SLIM_STRIP -> {
+                Surface(
+                    onClick = onWeatherClick,
+                    shape = RoundedCornerShape(20.dp),
+                    color = colorScheme.surfaceContainerLow.copy(alpha = 0.96f),
+                    border = BorderStroke(0.5.dp, colorScheme.outlineVariant.copy(alpha = 0.30f)),
+                    modifier = Modifier.fillMaxSize()
                 ) {
-                    Icon(
-                        imageVector = weatherIconForCode(weatherState.currentWeatherCode),
-                        contentDescription = null,
-                        tint = colorScheme.primary,
-                        modifier = Modifier.size(20.dp)
-                    )
-                    Column {
-                        Text(
-                            text = formattedTemp,
-                            style = MaterialTheme.typography.titleMedium,
-                            color = colorScheme.onSurface
-                        )
-                        if (weatherState.city.isNotBlank()) {
+                    Row(
+                        modifier = Modifier
+                            .fillMaxSize()
+                            .padding(horizontal = 12.dp, vertical = 8.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(10.dp)
+                    ) {
+                        Icon(wIcon, null, tint = colorScheme.primary, modifier = Modifier.size(22.dp))
+                        Column(modifier = Modifier.weight(1f)) {
                             Text(
-                                text = weatherState.city,
+                                text = formattedTemp,
+                                style = MaterialTheme.typography.titleSmall,
+                                fontWeight = FontWeight.Bold,
+                                color = colorScheme.onSurface,
+                                maxLines = 1
+                            )
+                            Text(
+                                text = weatherState.city.ifBlank { "Canlı Hava" },
                                 style = MaterialTheme.typography.labelSmall,
                                 color = colorScheme.onSurfaceVariant,
                                 maxLines = 1,
                                 overflow = TextOverflow.Ellipsis
                             )
                         }
-                    }
-                }
-                if (activeZenSound != ZenSound.NONE) {
-                    Surface(
-                        shape = RoundedCornerShape(999.dp),
-                        color = colorScheme.primary.copy(alpha = 0.14f)
-                    ) {
-                        Text(
-                            text = activeZenSound.displayName,
-                            fontSize = 10.sp,
-                            fontWeight = FontWeight.Bold,
-                            color = colorScheme.primary,
-                            modifier = Modifier.padding(horizontal = 8.dp, vertical = 3.dp)
-                        )
+                        if (maxWidth.value >= 210f) {
+                            Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+                                quickSounds.take(2).forEach { sound ->
+                                    val isPlaying = activeZenSound == sound
+                                    Surface(
+                                        onClick = { onToggleSound(sound) },
+                                        shape = RoundedCornerShape(9.dp),
+                                        color = if (isPlaying) colorScheme.primary else colorScheme.surface
+                                    ) {
+                                        Text(
+                                            text = sound.displayName.substringBefore(" "),
+                                            fontSize = 10.sp,
+                                            fontWeight = FontWeight.SemiBold,
+                                            color = if (isPlaying) colorScheme.onPrimary else colorScheme.onSurfaceVariant,
+                                            modifier = Modifier.padding(horizontal = 7.dp, vertical = 5.dp)
+                                        )
+                                    }
+                                }
+                            }
+                        }
                     }
                 }
             }
 
-            Row(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .horizontalScroll(rememberScrollState()),
-                horizontalArrangement = Arrangement.spacedBy(6.dp)
-            ) {
-                quickSounds.forEach { sound ->
-                    val isPlaying = activeZenSound == sound
-                    Surface(
-                        onClick = { onToggleSound(sound) },
-                        shape = RoundedCornerShape(10.dp),
-                        color = if (isPlaying) colorScheme.primary else colorScheme.surface
+            else -> {
+                Surface(
+                    onClick = onWeatherClick,
+                    shape = RoundedCornerShape(22.dp),
+                    color = colorScheme.surfaceContainerLow.copy(alpha = 0.96f),
+                    border = BorderStroke(0.5.dp, colorScheme.outlineVariant.copy(alpha = 0.30f)),
+                    modifier = Modifier.fillMaxSize()
+                ) {
+                    Column(
+                        modifier = Modifier
+                            .fillMaxSize()
+                            .padding(14.dp),
+                        verticalArrangement = Arrangement.SpaceBetween
                     ) {
-                        Text(
-                            text = sound.displayName.substringBefore(" "),
-                            fontSize = 11.sp,
-                            fontWeight = if (isPlaying) FontWeight.Bold else FontWeight.Medium,
-                            color = if (isPlaying) colorScheme.onPrimary else colorScheme.onSurfaceVariant,
-                            modifier = Modifier.padding(horizontal = 9.dp, vertical = 5.dp)
-                        )
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.SpaceBetween,
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                                Icon(wIcon, null, tint = colorScheme.primary, modifier = Modifier.size(22.dp))
+                                Column {
+                                    Text(formattedTemp, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold, color = colorScheme.onSurface, maxLines = 1)
+                                    if (weatherState.city.isNotBlank()) {
+                                        Text(weatherState.city, style = MaterialTheme.typography.labelSmall, color = colorScheme.onSurfaceVariant, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                                    }
+                                }
+                            }
+                            if (activeZenSound != ZenSound.NONE) {
+                                Surface(shape = RoundedCornerShape(999.dp), color = colorScheme.primary.copy(alpha = 0.14f)) {
+                                    Text(
+                                        text = activeZenSound.displayName.substringBefore(" "),
+                                        fontSize = 10.sp,
+                                        fontWeight = FontWeight.Bold,
+                                        color = colorScheme.primary,
+                                        modifier = Modifier.padding(horizontal = 8.dp, vertical = 3.dp)
+                                    )
+                                }
+                            }
+                        }
+
+                        Row(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .horizontalScroll(rememberScrollState()),
+                            horizontalArrangement = Arrangement.spacedBy(6.dp)
+                        ) {
+                            quickSounds.forEach { sound ->
+                                val isPlaying = activeZenSound == sound
+                                Surface(
+                                    onClick = { onToggleSound(sound) },
+                                    shape = RoundedCornerShape(10.dp),
+                                    color = if (isPlaying) colorScheme.primary else colorScheme.surface
+                                ) {
+                                    Text(
+                                        text = sound.displayName.substringBefore(" "),
+                                        fontSize = 11.sp,
+                                        fontWeight = if (isPlaying) FontWeight.Bold else FontWeight.Medium,
+                                        color = if (isPlaying) colorScheme.onPrimary else colorScheme.onSurfaceVariant,
+                                        modifier = Modifier.padding(horizontal = 9.dp, vertical = 5.dp)
+                                    )
+                                }
+                            }
+                        }
                     }
                 }
             }
@@ -2598,6 +2509,8 @@ private fun WeatherAmbienceBoardCard(
 @Composable
 private fun HeroFocusWidgetCard(
     size: DashboardWidgetSize,
+    colSpan: Int,
+    rowSpan: Int,
     snapshot: HomeDashboardSnapshot,
     onEditDailyGoal: () -> Unit,
     onOpenStreakDialog: () -> Unit,
@@ -2610,221 +2523,265 @@ private fun HeroFocusWidgetCard(
         animationSpec = tween(600),
         label = "hero_widget_ring"
     )
-    Surface(
-        onClick = onOpenFocusDesk,
-        shape = RoundedCornerShape(24.dp),
-        color = colorScheme.surfaceContainer.copy(alpha = 0.96f),
-        border = BorderStroke(0.5.dp, colorScheme.outlineVariant.copy(alpha = 0.28f)),
-        modifier = modifier
-    ) {
-        if (size == DashboardWidgetSize.STRIP_2X1) {
-            Row(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .background(
-                        Brush.horizontalGradient(
-                            listOf(
-                                colorScheme.primaryContainer.copy(alpha = 0.32f),
-                                colorScheme.surfaceContainer.copy(alpha = 0.96f)
-                            )
-                        )
-                    )
-                    .padding(horizontal = 16.dp, vertical = 12.dp),
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.SpaceBetween
-            ) {
-                Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                    Text(
-                        text = snapshot.greetingTitle,
-                        style = MaterialTheme.typography.titleSmall,
-                        color = colorScheme.onSurface,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis
-                    )
-                    Text(
-                        text = "${HomeDashboardEngine.formatDurationCompact(snapshot.todayFocusMinutes)} / ${HomeDashboardEngine.formatDurationCompact(snapshot.todayTargetMinutes)} • ${snapshot.streakDays} gün seri",
-                        style = MaterialTheme.typography.bodySmall,
-                        color = colorScheme.onSurfaceVariant,
-                        maxLines = 1
-                    )
-                }
+    val compactDone = HomeDashboardEngine.formatDurationCompact(snapshot.todayFocusMinutes)
+    val compactTarget = HomeDashboardEngine.formatDurationCompact(snapshot.todayTargetMinutes)
+
+    BoxWithConstraints(modifier = modifier.fillMaxSize()) {
+        val tier = WidgetLayoutTier.resolve(colSpan, rowSpan, maxWidth.value, maxHeight.value)
+        when (tier) {
+            WidgetLayoutTier.MICRO_1X1, WidgetLayoutTier.NARROW_TALL -> {
+                ResponsiveMicroTile(
+                    tier = tier,
+                    icon = Icons.Rounded.WaterDrop,
+                    primaryMetric = "%${snapshot.focusProgressPercent}",
+                    label = "${snapshot.streakDays}g • $compactDone",
+                    accent = colorScheme.primary,
+                    highlighted = snapshot.focusProgressPercent >= 100,
+                    secondaryHint = "$compactDone/$compactTarget",
+                    onClick = onOpenStreakDialog
+                )
+            }
+
+            WidgetLayoutTier.SLIM_STRIP -> {
                 Surface(
-                    onClick = onEditDailyGoal,
-                    shape = RoundedCornerShape(999.dp),
-                    color = colorScheme.primary.copy(alpha = 0.14f)
+                    onClick = onOpenFocusDesk,
+                    shape = RoundedCornerShape(20.dp),
+                    color = colorScheme.surfaceContainer.copy(alpha = 0.96f),
+                    border = BorderStroke(0.5.dp, colorScheme.outlineVariant.copy(alpha = 0.28f)),
+                    modifier = Modifier.fillMaxSize()
                 ) {
-                    Text(
-                        text = "%${snapshot.focusProgressPercent}",
-                        style = MaterialTheme.typography.labelMedium,
-                        fontWeight = FontWeight.Bold,
-                        color = colorScheme.primary,
-                        modifier = Modifier.padding(horizontal = 10.dp, vertical = 5.dp)
-                    )
+                    Row(
+                        modifier = Modifier
+                            .fillMaxSize()
+                            .background(
+                                Brush.horizontalGradient(
+                                    listOf(
+                                        colorScheme.primaryContainer.copy(alpha = 0.30f),
+                                        colorScheme.surfaceContainer.copy(alpha = 0.96f)
+                                    )
+                                )
+                            )
+                            .padding(horizontal = 13.dp, vertical = 8.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.SpaceBetween
+                    ) {
+                        Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(1.dp)) {
+                            Text(
+                                text = snapshot.greetingTitle,
+                                style = MaterialTheme.typography.titleSmall,
+                                fontWeight = FontWeight.Bold,
+                                color = colorScheme.onSurface,
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis
+                            )
+                            Text(
+                                text = "$compactDone / $compactTarget • ${snapshot.streakDays}g seri",
+                                style = MaterialTheme.typography.bodySmall,
+                                color = colorScheme.onSurfaceVariant,
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis
+                            )
+                        }
+                        Surface(
+                            onClick = onEditDailyGoal,
+                            shape = RoundedCornerShape(999.dp),
+                            color = colorScheme.primary.copy(alpha = 0.14f)
+                        ) {
+                            Text(
+                                text = "%${snapshot.focusProgressPercent}",
+                                style = MaterialTheme.typography.labelMedium,
+                                fontWeight = FontWeight.Bold,
+                                color = colorScheme.primary,
+                                modifier = Modifier.padding(horizontal = 9.dp, vertical = 5.dp)
+                            )
+                        }
+                    }
                 }
             }
-        } else {
-            Column(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .background(
-                        Brush.linearGradient(
-                            listOf(
-                                colorScheme.primaryContainer.copy(alpha = 0.34f),
-                                colorScheme.surfaceContainer.copy(alpha = 0.96f)
-                            )
-                        )
-                    )
-                    .padding(if (size.isHalfWidth) 14.dp else 18.dp),
-                verticalArrangement = Arrangement.spacedBy(12.dp)
-            ) {
-                if (size.isHalfWidth) {
-                    Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.SpaceBetween,
-                        verticalAlignment = Alignment.CenterVertically
-                    ) {
-                        Surface(
-                            onClick = onOpenStreakDialog,
-                            shape = RoundedCornerShape(999.dp),
-                            color = colorScheme.primary.copy(alpha = 0.13f)
-                        ) {
-                            Row(
-                                modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp),
-                                verticalAlignment = Alignment.CenterVertically,
-                                horizontalArrangement = Arrangement.spacedBy(3.dp)
-                            ) {
-                                Icon(Icons.Rounded.WaterDrop, null, tint = colorScheme.primary, modifier = Modifier.size(11.dp))
-                                Text("${snapshot.streakDays}g", fontSize = 10.sp, fontWeight = FontWeight.Bold, color = colorScheme.primary)
-                            }
-                        }
-                        Text(
-                            text = "%${snapshot.focusProgressPercent}",
-                            style = MaterialTheme.typography.labelMedium,
-                            color = colorScheme.primary
-                        )
-                    }
-                    Text(
-                        text = HomeDashboardEngine.formatDurationCompact(snapshot.todayFocusMinutes),
-                        style = MaterialTheme.typography.headlineSmall.copy(fontFeatureSettings = "tnum"),
-                        fontWeight = FontWeight.Bold,
-                        color = colorScheme.onSurface
-                    )
-                    Text(
-                        text = "Hedef ${HomeDashboardEngine.formatDurationCompact(snapshot.todayTargetMinutes)}",
-                        style = MaterialTheme.typography.bodySmall,
-                        color = colorScheme.onSurfaceVariant
-                    )
-                    LinearProgressIndicator(
-                        progress = { animatedProgress },
-                        color = colorScheme.primary,
-                        trackColor = colorScheme.outlineVariant.copy(alpha = 0.28f),
+
+            WidgetLayoutTier.COMPACT_2X2 -> {
+                Surface(
+                    onClick = onOpenFocusDesk,
+                    shape = RoundedCornerShape(22.dp),
+                    color = colorScheme.surfaceContainer.copy(alpha = 0.96f),
+                    border = BorderStroke(0.5.dp, colorScheme.outlineVariant.copy(alpha = 0.28f)),
+                    modifier = Modifier.fillMaxSize()
+                ) {
+                    Column(
                         modifier = Modifier
-                            .fillMaxWidth()
-                            .height(5.dp)
-                            .clip(RoundedCornerShape(999.dp))
-                    )
-                    if (size == DashboardWidgetSize.TALL_1X2) {
-                        OutlinedButton(
-                            onClick = onEditDailyGoal,
-                            shape = RoundedCornerShape(11.dp),
-                            contentPadding = PaddingValues(horizontal = 10.dp, vertical = 5.dp),
-                            modifier = Modifier.fillMaxWidth()
-                        ) {
-                            Text("Hedefi Düzenle", fontSize = 11.sp)
-                        }
-                    }
-                } else {
-                    Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(16.dp)
+                            .fillMaxSize()
+                            .background(
+                                Brush.linearGradient(
+                                    listOf(
+                                        colorScheme.primaryContainer.copy(alpha = 0.32f),
+                                        colorScheme.surfaceContainer.copy(alpha = 0.96f)
+                                    )
+                                )
+                            )
+                            .padding(12.dp),
+                        verticalArrangement = Arrangement.SpaceBetween
                     ) {
-                        Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.SpaceBetween,
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
                             Surface(
                                 onClick = onOpenStreakDialog,
                                 shape = RoundedCornerShape(999.dp),
                                 color = colorScheme.primary.copy(alpha = 0.13f)
                             ) {
                                 Row(
-                                    modifier = Modifier.padding(horizontal = 9.dp, vertical = 4.dp),
+                                    modifier = Modifier.padding(horizontal = 7.dp, vertical = 3.dp),
                                     verticalAlignment = Alignment.CenterVertically,
-                                    horizontalArrangement = Arrangement.spacedBy(4.dp)
+                                    horizontalArrangement = Arrangement.spacedBy(3.dp)
                                 ) {
-                                    Icon(Icons.Rounded.WaterDrop, null, tint = colorScheme.primary, modifier = Modifier.size(12.dp))
-                                    Text("${snapshot.streakDays} gün seri", fontSize = 11.sp, fontWeight = FontWeight.SemiBold, color = colorScheme.primary)
+                                    Icon(Icons.Rounded.WaterDrop, null, tint = colorScheme.primary, modifier = Modifier.size(11.dp))
+                                    Text("${snapshot.streakDays}g", fontSize = 10.sp, fontWeight = FontWeight.Bold, color = colorScheme.primary)
                                 }
                             }
                             Text(
-                                text = snapshot.greetingTitle,
-                                style = if (size == DashboardWidgetSize.WIDE_2X3) MaterialTheme.typography.headlineMedium else MaterialTheme.typography.titleLarge,
+                                text = "%${snapshot.focusProgressPercent}",
+                                style = MaterialTheme.typography.labelMedium,
+                                fontWeight = FontWeight.Bold,
+                                color = colorScheme.primary
+                            )
+                        }
+                        Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                            Text(
+                                text = compactDone,
+                                style = MaterialTheme.typography.headlineSmall.copy(fontFeatureSettings = "tnum"),
+                                fontWeight = FontWeight.Bold,
                                 color = colorScheme.onSurface,
-                                maxLines = 1,
-                                overflow = TextOverflow.Ellipsis
+                                maxLines = 1
                             )
                             Text(
-                                text = snapshot.greetingSubtitle,
+                                text = "Hedef $compactTarget",
                                 style = MaterialTheme.typography.bodySmall,
                                 color = colorScheme.onSurfaceVariant,
-                                maxLines = 2
+                                maxLines = 1
                             )
                         }
-
-                        Box(
+                        LinearProgressIndicator(
+                            progress = { animatedProgress },
+                            color = colorScheme.primary,
+                            trackColor = colorScheme.outlineVariant.copy(alpha = 0.28f),
                             modifier = Modifier
-                                .size(if (size == DashboardWidgetSize.WIDE_2X3) 86.dp else 72.dp)
-                                .clip(CircleShape)
-                                .clickable(onClick = onEditDailyGoal),
-                            contentAlignment = Alignment.Center
-                        ) {
-                            val trackColor = colorScheme.outlineVariant.copy(alpha = 0.30f)
-                            val progressColor = colorScheme.primary
-                            Canvas(modifier = Modifier.fillMaxSize().padding(4.dp)) {
-                                drawArc(
-                                    color = trackColor,
-                                    startAngle = -90f,
-                                    sweepAngle = 360f,
-                                    useCenter = false,
-                                    style = Stroke(width = 6.dp.toPx(), cap = StrokeCap.Round)
+                                .fillMaxWidth()
+                                .height(5.dp)
+                                .clip(RoundedCornerShape(999.dp))
+                        )
+                    }
+                }
+            }
+
+            WidgetLayoutTier.EXPANDED -> {
+                Surface(
+                    onClick = onOpenFocusDesk,
+                    shape = RoundedCornerShape(24.dp),
+                    color = colorScheme.surfaceContainer.copy(alpha = 0.96f),
+                    border = BorderStroke(0.5.dp, colorScheme.outlineVariant.copy(alpha = 0.28f)),
+                    modifier = Modifier.fillMaxSize()
+                ) {
+                    Column(
+                        modifier = Modifier
+                            .fillMaxSize()
+                            .background(
+                                Brush.linearGradient(
+                                    listOf(
+                                        colorScheme.primaryContainer.copy(alpha = 0.34f),
+                                        colorScheme.surfaceContainer.copy(alpha = 0.96f)
+                                    )
                                 )
-                                drawArc(
-                                    color = progressColor,
-                                    startAngle = -90f,
-                                    sweepAngle = (360f * animatedProgress).coerceAtLeast(if (snapshot.todayFocusMinutes > 0) 14f else 0f),
-                                    useCenter = false,
-                                    style = Stroke(width = 6.dp.toPx(), cap = StrokeCap.Round)
+                            )
+                            .padding(16.dp),
+                        verticalArrangement = Arrangement.SpaceBetween
+                    ) {
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(14.dp)
+                        ) {
+                            Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(5.dp)) {
+                                Surface(
+                                    onClick = onOpenStreakDialog,
+                                    shape = RoundedCornerShape(999.dp),
+                                    color = colorScheme.primary.copy(alpha = 0.13f)
+                                ) {
+                                    Row(
+                                        modifier = Modifier.padding(horizontal = 9.dp, vertical = 4.dp),
+                                        verticalAlignment = Alignment.CenterVertically,
+                                        horizontalArrangement = Arrangement.spacedBy(4.dp)
+                                    ) {
+                                        Icon(Icons.Rounded.WaterDrop, null, tint = colorScheme.primary, modifier = Modifier.size(12.dp))
+                                        Text("${snapshot.streakDays} gün seri", fontSize = 11.sp, fontWeight = FontWeight.SemiBold, color = colorScheme.primary)
+                                    }
+                                }
+                                Text(
+                                    text = snapshot.greetingTitle,
+                                    style = MaterialTheme.typography.titleLarge,
+                                    fontWeight = FontWeight.Bold,
+                                    color = colorScheme.onSurface,
+                                    maxLines = 1,
+                                    overflow = TextOverflow.Ellipsis
+                                )
+                                Text(
+                                    text = snapshot.greetingSubtitle,
+                                    style = MaterialTheme.typography.bodySmall,
+                                    color = colorScheme.onSurfaceVariant,
+                                    maxLines = 2,
+                                    overflow = TextOverflow.Ellipsis
                                 )
                             }
-                            Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                                Text(
-                                    text = HomeDashboardEngine.formatDurationCompact(snapshot.todayFocusMinutes),
-                                    fontSize = 12.sp,
-                                    fontWeight = FontWeight.Bold,
-                                    color = colorScheme.onSurface
-                                )
-                                Text(
-                                    text = "/ ${HomeDashboardEngine.formatDurationCompact(snapshot.todayTargetMinutes)}",
-                                    fontSize = 9.sp,
-                                    color = colorScheme.onSurfaceVariant
-                                )
+
+                            Box(
+                                modifier = Modifier
+                                    .size(72.dp)
+                                    .clip(CircleShape)
+                                    .clickable(onClick = onEditDailyGoal),
+                                contentAlignment = Alignment.Center
+                            ) {
+                                val trackColor = colorScheme.outlineVariant.copy(alpha = 0.30f)
+                                val progressColor = colorScheme.primary
+                                Canvas(modifier = Modifier.fillMaxSize().padding(4.dp)) {
+                                    drawArc(
+                                        color = trackColor,
+                                        startAngle = -90f,
+                                        sweepAngle = 360f,
+                                        useCenter = false,
+                                        style = Stroke(width = 6.dp.toPx(), cap = StrokeCap.Round)
+                                    )
+                                    drawArc(
+                                        color = progressColor,
+                                        startAngle = -90f,
+                                        sweepAngle = (360f * animatedProgress).coerceAtLeast(if (snapshot.todayFocusMinutes > 0) 14f else 0f),
+                                        useCenter = false,
+                                        style = Stroke(width = 6.dp.toPx(), cap = StrokeCap.Round)
+                                    )
+                                }
+                                Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                                    Text(compactDone, fontSize = 12.sp, fontWeight = FontWeight.Bold, color = colorScheme.onSurface)
+                                    Text("/ $compactTarget", fontSize = 9.sp, color = colorScheme.onSurfaceVariant)
+                                }
                             }
                         }
-                    }
-                    if (size == DashboardWidgetSize.WIDE_2X3) {
-                        Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                            Button(
-                                onClick = onOpenFocusDesk,
-                                shape = RoundedCornerShape(14.dp),
-                                modifier = Modifier.weight(1f)
-                            ) {
-                                Icon(Icons.Rounded.Timer, null, modifier = Modifier.size(16.dp))
-                                Spacer(Modifier.width(6.dp))
-                                Text("Odak Masası", style = MaterialTheme.typography.labelLarge)
-                            }
-                            OutlinedButton(
-                                onClick = onEditDailyGoal,
-                                shape = RoundedCornerShape(14.dp)
-                            ) {
-                                Text("Hedefi Düzenle", style = MaterialTheme.typography.labelMedium)
+                        if (rowSpan >= 3) {
+                            Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                                Button(
+                                    onClick = onOpenFocusDesk,
+                                    shape = RoundedCornerShape(14.dp),
+                                    modifier = Modifier.weight(1f)
+                                ) {
+                                    Icon(Icons.Rounded.Timer, null, modifier = Modifier.size(16.dp))
+                                    Spacer(Modifier.width(6.dp))
+                                    Text("Odak Masası", style = MaterialTheme.typography.labelLarge)
+                                }
+                                OutlinedButton(
+                                    onClick = onEditDailyGoal,
+                                    shape = RoundedCornerShape(14.dp)
+                                ) {
+                                    Text("Hedef", style = MaterialTheme.typography.labelMedium)
+                                }
                             }
                         }
                     }
@@ -2837,6 +2794,8 @@ private fun HeroFocusWidgetCard(
 @Composable
 private fun EmbeddedLiveTimerWidgetCard(
     size: DashboardWidgetSize,
+    colSpan: Int,
+    rowSpan: Int,
     timerState: TimerState,
     selectedMode: TimerMode,
     isTimerActiveNow: Boolean,
@@ -2855,311 +2814,326 @@ private fun EmbeddedLiveTimerWidgetCard(
     val isFocusing = timerState.timerPhase == TimerPhase.FOCUSING
     val isPaused = timerState.timerPhase == TimerPhase.PAUSED
     val modeChoices = remember { listOf(TimerMode.STOPWATCH, TimerMode.POMODORO, TimerMode.BLOCK_90) }
+    val primaryAction: () -> Unit = {
+        when {
+            isFocusing -> onPause()
+            isPaused -> onResume()
+            else -> onStart()
+        }
+    }
 
-    Surface(
-        shape = RoundedCornerShape(24.dp),
-        color = colorScheme.surfaceContainerLow.copy(alpha = 0.96f),
-        border = BorderStroke(
-            width = if (isFocusing) 1.dp else 0.5.dp,
-            color = if (isFocusing) colorScheme.primary.copy(alpha = 0.45f) else colorScheme.outlineVariant.copy(alpha = 0.28f)
-        ),
-        modifier = modifier
-    ) {
-        if (size == DashboardWidgetSize.STRIP_2X1) {
-            Row(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(horizontal = 15.dp, vertical = 11.dp),
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.SpaceBetween
-            ) {
-                Row(
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(10.dp)
+    BoxWithConstraints(modifier = modifier.fillMaxSize()) {
+        val tier = WidgetLayoutTier.resolve(colSpan, rowSpan, maxWidth.value, maxHeight.value)
+        when (tier) {
+            WidgetLayoutTier.MICRO_1X1, WidgetLayoutTier.NARROW_TALL -> {
+                ResponsiveMicroTile(
+                    tier = tier,
+                    icon = if (isFocusing) Icons.Rounded.Pause else Icons.Rounded.PlayArrow,
+                    primaryMetric = formattedClock,
+                    label = if (isFocusing) "Duraklat" else displayMode.displayName.take(8),
+                    accent = colorScheme.primary,
+                    highlighted = isFocusing,
+                    secondaryHint = if (isTimerActiveNow) "Aktif" else "Başlat",
+                    onClick = primaryAction
+                )
+            }
+
+            WidgetLayoutTier.SLIM_STRIP -> {
+                Surface(
+                    shape = RoundedCornerShape(20.dp),
+                    color = colorScheme.surfaceContainerLow.copy(alpha = 0.96f),
+                    border = BorderStroke(
+                        width = if (isFocusing) 1.dp else 0.5.dp,
+                        color = if (isFocusing) colorScheme.primary.copy(alpha = 0.45f) else colorScheme.outlineVariant.copy(alpha = 0.28f)
+                    ),
+                    modifier = Modifier.fillMaxSize()
                 ) {
-                    Icon(Icons.Rounded.Timer, null, tint = colorScheme.primary, modifier = Modifier.size(20.dp))
-                    Column {
-                        Text(
-                            text = formattedClock,
-                            fontSize = 20.sp,
-                            fontWeight = FontWeight.Bold,
-                            fontFamily = FontFamily.Monospace,
-                            color = colorScheme.onSurface
-                        )
-                        Text(
-                            text = displayMode.displayName,
-                            fontSize = 10.sp,
-                            color = colorScheme.onSurfaceVariant
-                        )
-                    }
-                }
-                Row(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically) {
-                    Button(
-                        onClick = {
-                            when {
-                                isFocusing -> onPause()
-                                isPaused -> onResume()
-                                else -> onStart()
-                            }
-                        },
-                        shape = RoundedCornerShape(12.dp),
-                        contentPadding = PaddingValues(horizontal = 12.dp, vertical = 7.dp)
+                    Row(
+                        modifier = Modifier
+                            .fillMaxSize()
+                            .padding(horizontal = 12.dp, vertical = 8.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.SpaceBetween
                     ) {
-                        Icon(
-                            imageVector = if (isFocusing) Icons.Rounded.Pause else Icons.Rounded.PlayArrow,
-                            contentDescription = null,
-                            modifier = Modifier.size(16.dp)
-                        )
-                        Spacer(Modifier.width(4.dp))
-                        Text(
-                            text = when {
-                                isFocusing -> "Duraklat"
-                                isPaused -> "Devam"
-                                else -> "Başlat"
-                            },
-                            fontSize = 11.5.sp,
-                            fontWeight = FontWeight.Bold
-                        )
-                    }
-                    if (isTimerActiveNow) {
-                        Surface(
-                            onClick = onReset,
-                            shape = RoundedCornerShape(12.dp),
-                            color = colorScheme.errorContainer
+                        Row(
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(8.dp),
+                            modifier = Modifier.weight(1f)
                         ) {
-                            Box(modifier = Modifier.padding(8.dp), contentAlignment = Alignment.Center) {
-                                Icon(Icons.Rounded.Stop, contentDescription = "Bitir", tint = colorScheme.onErrorContainer, modifier = Modifier.size(16.dp))
+                            Icon(Icons.Rounded.Timer, null, tint = colorScheme.primary, modifier = Modifier.size(18.dp))
+                            Column {
+                                Text(
+                                    text = formattedClock,
+                                    fontSize = if (maxWidth.value < 220f) 16.sp else 20.sp,
+                                    fontWeight = FontWeight.Bold,
+                                    fontFamily = FontFamily.Monospace,
+                                    color = colorScheme.onSurface,
+                                    maxLines = 1
+                                )
+                                Text(
+                                    text = displayMode.displayName,
+                                    fontSize = 9.5.sp,
+                                    color = colorScheme.onSurfaceVariant,
+                                    maxLines = 1,
+                                    overflow = TextOverflow.Ellipsis
+                                )
+                            }
+                        }
+                        Row(horizontalArrangement = Arrangement.spacedBy(5.dp), verticalAlignment = Alignment.CenterVertically) {
+                            Surface(
+                                onClick = primaryAction,
+                                shape = CircleShape,
+                                color = colorScheme.primary,
+                                modifier = Modifier.size(34.dp)
+                            ) {
+                                Box(contentAlignment = Alignment.Center) {
+                                    Icon(
+                                        imageVector = if (isFocusing) Icons.Rounded.Pause else Icons.Rounded.PlayArrow,
+                                        contentDescription = "Başlat/Duraklat",
+                                        tint = colorScheme.onPrimary,
+                                        modifier = Modifier.size(18.dp)
+                                    )
+                                }
+                            }
+                            if (isTimerActiveNow && maxWidth.value >= 200f) {
+                                Surface(
+                                    onClick = onReset,
+                                    shape = CircleShape,
+                                    color = colorScheme.errorContainer,
+                                    modifier = Modifier.size(32.dp)
+                                ) {
+                                    Box(contentAlignment = Alignment.Center) {
+                                        Icon(Icons.Rounded.Stop, contentDescription = "Bitir", tint = colorScheme.onErrorContainer, modifier = Modifier.size(15.dp))
+                                    }
+                                }
                             }
                         }
                     }
                 }
             }
-        } else {
-            Column(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(if (size.isHalfWidth) 14.dp else 18.dp),
-                verticalArrangement = Arrangement.spacedBy(12.dp)
-            ) {
-                if (size.isHalfWidth) {
-                    Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.SpaceBetween,
-                        verticalAlignment = Alignment.CenterVertically
-                    ) {
-                        Icon(Icons.Rounded.Timer, null, tint = colorScheme.primary, modifier = Modifier.size(18.dp))
-                        Text(
-                            text = displayMode.displayName,
-                            style = MaterialTheme.typography.labelSmall,
-                            color = colorScheme.primary,
-                            maxLines = 1,
-                            overflow = TextOverflow.Ellipsis
-                        )
-                    }
-                    Text(
-                        text = formattedClock,
-                        fontSize = if (size == DashboardWidgetSize.TALL_1X2) 25.sp else 22.sp,
-                        fontWeight = FontWeight.Bold,
-                        fontFamily = FontFamily.Monospace,
-                        color = colorScheme.onSurface,
-                        maxLines = 1
-                    )
-                    if (size == DashboardWidgetSize.TALL_1X2 && !isTimerActiveNow) {
-                        Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
-                            modeChoices.forEach { m ->
-                                val selected = selectedMode == m
-                                Surface(
-                                    onClick = { onSelectMode(m) },
-                                    shape = RoundedCornerShape(8.dp),
-                                    color = if (selected) colorScheme.primary.copy(alpha = 0.14f) else colorScheme.surfaceContainerHigh,
-                                    modifier = Modifier.weight(1f)
-                                ) {
-                                    Text(
-                                        text = m.displayName.take(4),
-                                        fontSize = 9.5.sp,
-                                        fontWeight = if (selected) FontWeight.Bold else FontWeight.Medium,
-                                        color = if (selected) colorScheme.primary else colorScheme.onSurfaceVariant,
-                                        textAlign = TextAlign.Center,
-                                        modifier = Modifier.padding(vertical = 5.dp)
-                                    )
-                                }
-                            }
-                        }
-                    }
-                    Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.spacedBy(6.dp)
-                    ) {
-                        Button(
-                            onClick = {
-                                when {
-                                    isFocusing -> onPause()
-                                    isPaused -> onResume()
-                                    else -> onStart()
-                                }
-                            },
-                            shape = RoundedCornerShape(12.dp),
-                            contentPadding = PaddingValues(horizontal = 8.dp, vertical = 6.dp),
-                            modifier = Modifier.weight(1f)
-                        ) {
-                            Icon(
-                                imageVector = if (isFocusing) Icons.Rounded.Pause else Icons.Rounded.PlayArrow,
-                                contentDescription = null,
-                                modifier = Modifier.size(15.dp)
-                            )
-                            Spacer(Modifier.width(3.dp))
-                            Text(
-                                text = when {
-                                    isFocusing -> "Duraklat"
-                                    isPaused -> "Devam"
-                                    else -> "Başlat"
-                                },
-                                fontSize = 11.sp,
-                                fontWeight = FontWeight.SemiBold,
-                                maxLines = 1
-                            )
-                        }
-                        if (isTimerActiveNow) {
-                            Surface(
-                                onClick = onReset,
-                                shape = RoundedCornerShape(12.dp),
-                                color = colorScheme.errorContainer
-                            ) {
-                                Box(modifier = Modifier.padding(8.dp), contentAlignment = Alignment.Center) {
-                                    Icon(Icons.Rounded.Stop, contentDescription = "Bitir", tint = colorScheme.onErrorContainer, modifier = Modifier.size(15.dp))
-                                }
-                            }
-                        }
-                    }
-                } else {
-                    Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.SpaceBetween,
-                        verticalAlignment = Alignment.CenterVertically
+
+            WidgetLayoutTier.COMPACT_2X2 -> {
+                Surface(
+                    shape = RoundedCornerShape(22.dp),
+                    color = colorScheme.surfaceContainerLow.copy(alpha = 0.96f),
+                    border = BorderStroke(
+                        width = if (isFocusing) 1.dp else 0.5.dp,
+                        color = if (isFocusing) colorScheme.primary.copy(alpha = 0.45f) else colorScheme.outlineVariant.copy(alpha = 0.28f)
+                    ),
+                    modifier = Modifier.fillMaxSize()
+                ) {
+                    Column(
+                        modifier = Modifier
+                            .fillMaxSize()
+                            .padding(12.dp),
+                        verticalArrangement = Arrangement.SpaceBetween
                     ) {
                         Row(
-                            verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.spacedBy(8.dp)
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.SpaceBetween,
+                            verticalAlignment = Alignment.CenterVertically
                         ) {
-                            Surface(
-                                shape = CircleShape,
-                                color = colorScheme.primary.copy(alpha = 0.12f),
-                                modifier = Modifier.size(30.dp)
-                            ) {
-                                Box(contentAlignment = Alignment.Center) {
-                                    Icon(Icons.Rounded.Timer, null, tint = colorScheme.primary, modifier = Modifier.size(16.dp))
-                                }
-                            }
+                            Icon(Icons.Rounded.Timer, null, tint = colorScheme.primary, modifier = Modifier.size(17.dp))
                             Text(
-                                text = "Canlı Odak Sayacı",
-                                style = MaterialTheme.typography.titleSmall,
-                                color = colorScheme.onSurface
+                                text = displayMode.displayName,
+                                style = MaterialTheme.typography.labelSmall,
+                                color = colorScheme.primary,
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis
                             )
                         }
-                        TextButton(
-                            onClick = onOpenFullDesk,
-                            contentPadding = PaddingValues(horizontal = 8.dp, vertical = 2.dp)
-                        ) {
-                            Text("Tam Masa", style = MaterialTheme.typography.labelMedium)
-                        }
-                    }
-
-                    if (!isTimerActiveNow) {
-                        Surface(
-                            shape = RoundedCornerShape(14.dp),
-                            color = colorScheme.surfaceContainerHigh.copy(alpha = 0.8f),
-                            modifier = Modifier.fillMaxWidth()
-                        ) {
-                            Row(
-                                modifier = Modifier
-                                    .fillMaxWidth()
-                                    .padding(3.dp),
-                                horizontalArrangement = Arrangement.spacedBy(3.dp)
-                            ) {
+                        Text(
+                            text = formattedClock,
+                            fontSize = if (rowSpan >= 3) 24.sp else 21.sp,
+                            fontWeight = FontWeight.Bold,
+                            fontFamily = FontFamily.Monospace,
+                            color = colorScheme.onSurface,
+                            maxLines = 1
+                        )
+                        if (rowSpan >= 3 && !isTimerActiveNow) {
+                            Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
                                 modeChoices.forEach { m ->
                                     val selected = selectedMode == m
                                     Surface(
                                         onClick = { onSelectMode(m) },
-                                        shape = RoundedCornerShape(11.dp),
-                                        color = if (selected) colorScheme.surface else Color.Transparent,
-                                        shadowElevation = if (selected) 1.dp else 0.dp,
+                                        shape = RoundedCornerShape(8.dp),
+                                        color = if (selected) colorScheme.primary.copy(alpha = 0.14f) else colorScheme.surfaceContainerHigh,
                                         modifier = Modifier.weight(1f)
                                     ) {
                                         Text(
-                                            text = m.displayName,
-                                            style = MaterialTheme.typography.labelSmall,
+                                            text = m.displayName.take(4),
+                                            fontSize = 9.5.sp,
                                             fontWeight = if (selected) FontWeight.Bold else FontWeight.Medium,
-                                            color = if (selected) colorScheme.onSurface else colorScheme.onSurfaceVariant,
+                                            color = if (selected) colorScheme.primary else colorScheme.onSurfaceVariant,
                                             textAlign = TextAlign.Center,
-                                            maxLines = 1,
-                                            modifier = Modifier.padding(vertical = 7.dp, horizontal = 4.dp)
+                                            modifier = Modifier.padding(vertical = 4.dp)
                                         )
                                     }
                                 }
                             }
                         }
-                    }
-
-                    Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.SpaceBetween
-                    ) {
-                        Column {
-                            Text(
-                                text = formattedClock,
-                                fontSize = if (size == DashboardWidgetSize.WIDE_2X3) 38.sp else 30.sp,
-                                fontWeight = FontWeight.Bold,
-                                fontFamily = FontFamily.Monospace,
-                                color = colorScheme.onSurface
-                            )
-                            if (isTimerActiveNow && timerState.activeSubject.isNotBlank()) {
-                                Text(
-                                    text = "${displayMode.displayName} • ${timerState.activeSubject}",
-                                    style = MaterialTheme.typography.labelSmall,
-                                    color = colorScheme.primary
-                                )
-                            }
-                        }
-
-                        Row(
-                            horizontalArrangement = Arrangement.spacedBy(8.dp),
-                            verticalAlignment = Alignment.CenterVertically
-                        ) {
+                        Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                             Button(
-                                onClick = {
-                                    when {
-                                        isFocusing -> onPause()
-                                        isPaused -> onResume()
-                                        else -> onStart()
-                                    }
-                                },
-                                shape = RoundedCornerShape(14.dp),
-                                contentPadding = PaddingValues(horizontal = 16.dp, vertical = 10.dp)
+                                onClick = primaryAction,
+                                shape = RoundedCornerShape(12.dp),
+                                contentPadding = PaddingValues(horizontal = 8.dp, vertical = 6.dp),
+                                modifier = Modifier.weight(1f)
                             ) {
-                                Icon(
-                                    imageVector = if (isFocusing) Icons.Rounded.Pause else Icons.Rounded.PlayArrow,
-                                    contentDescription = null,
-                                    modifier = Modifier.size(18.dp)
-                                )
-                                Spacer(Modifier.width(5.dp))
+                                Icon(if (isFocusing) Icons.Rounded.Pause else Icons.Rounded.PlayArrow, null, modifier = Modifier.size(15.dp))
+                                Spacer(Modifier.width(3.dp))
                                 Text(
                                     text = when {
                                         isFocusing -> "Duraklat"
                                         isPaused -> "Devam"
                                         else -> "Başlat"
                                     },
-                                    style = MaterialTheme.typography.labelLarge
+                                    fontSize = 11.sp,
+                                    fontWeight = FontWeight.SemiBold,
+                                    maxLines = 1
                                 )
                             }
                             if (isTimerActiveNow) {
                                 Surface(
                                     onClick = onReset,
-                                    shape = RoundedCornerShape(14.dp),
+                                    shape = RoundedCornerShape(12.dp),
                                     color = colorScheme.errorContainer
                                 ) {
-                                    Box(modifier = Modifier.padding(11.dp), contentAlignment = Alignment.Center) {
-                                        Icon(Icons.Rounded.Stop, contentDescription = "Bitir", tint = colorScheme.onErrorContainer, modifier = Modifier.size(18.dp))
+                                    Box(modifier = Modifier.padding(8.dp), contentAlignment = Alignment.Center) {
+                                        Icon(Icons.Rounded.Stop, contentDescription = "Bitir", tint = colorScheme.onErrorContainer, modifier = Modifier.size(15.dp))
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+
+            WidgetLayoutTier.EXPANDED -> {
+                Surface(
+                    shape = RoundedCornerShape(24.dp),
+                    color = colorScheme.surfaceContainerLow.copy(alpha = 0.96f),
+                    border = BorderStroke(
+                        width = if (isFocusing) 1.dp else 0.5.dp,
+                        color = if (isFocusing) colorScheme.primary.copy(alpha = 0.45f) else colorScheme.outlineVariant.copy(alpha = 0.28f)
+                    ),
+                    modifier = Modifier.fillMaxSize()
+                ) {
+                    Column(
+                        modifier = Modifier
+                            .fillMaxSize()
+                            .padding(16.dp),
+                        verticalArrangement = Arrangement.SpaceBetween
+                    ) {
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.SpaceBetween,
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                                Surface(
+                                    shape = CircleShape,
+                                    color = colorScheme.primary.copy(alpha = 0.12f),
+                                    modifier = Modifier.size(30.dp)
+                                ) {
+                                    Box(contentAlignment = Alignment.Center) {
+                                        Icon(Icons.Rounded.Timer, null, tint = colorScheme.primary, modifier = Modifier.size(16.dp))
+                                    }
+                                }
+                                Text("Canlı Odak Sayacı", style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Bold, color = colorScheme.onSurface)
+                            }
+                            TextButton(
+                                onClick = onOpenFullDesk,
+                                contentPadding = PaddingValues(horizontal = 8.dp, vertical = 2.dp)
+                            ) {
+                                Text("Tam Masa", style = MaterialTheme.typography.labelMedium)
+                            }
+                        }
+
+                        if (!isTimerActiveNow) {
+                            Surface(
+                                shape = RoundedCornerShape(14.dp),
+                                color = colorScheme.surfaceContainerHigh.copy(alpha = 0.8f),
+                                modifier = Modifier.fillMaxWidth()
+                            ) {
+                                Row(
+                                    modifier = Modifier.fillMaxWidth().padding(3.dp),
+                                    horizontalArrangement = Arrangement.spacedBy(3.dp)
+                                ) {
+                                    modeChoices.forEach { m ->
+                                        val selected = selectedMode == m
+                                        Surface(
+                                            onClick = { onSelectMode(m) },
+                                            shape = RoundedCornerShape(11.dp),
+                                            color = if (selected) colorScheme.surface else Color.Transparent,
+                                            shadowElevation = if (selected) 1.dp else 0.dp,
+                                            modifier = Modifier.weight(1f)
+                                        ) {
+                                            Text(
+                                                text = m.displayName,
+                                                style = MaterialTheme.typography.labelSmall,
+                                                fontWeight = if (selected) FontWeight.Bold else FontWeight.Medium,
+                                                color = if (selected) colorScheme.onSurface else colorScheme.onSurfaceVariant,
+                                                textAlign = TextAlign.Center,
+                                                maxLines = 1,
+                                                modifier = Modifier.padding(vertical = 6.dp, horizontal = 4.dp)
+                                            )
+                                        }
+                                    }
+                                }
+                            }
+                        }
+
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.SpaceBetween
+                        ) {
+                            Column(modifier = Modifier.weight(1f)) {
+                                Text(
+                                    text = formattedClock,
+                                    fontSize = if (rowSpan >= 3) 36.sp else 28.sp,
+                                    fontWeight = FontWeight.Bold,
+                                    fontFamily = FontFamily.Monospace,
+                                    color = colorScheme.onSurface,
+                                    maxLines = 1
+                                )
+                                if (isTimerActiveNow && timerState.activeSubject.isNotBlank()) {
+                                    Text(
+                                        text = "${displayMode.displayName} • ${timerState.activeSubject}",
+                                        style = MaterialTheme.typography.labelSmall,
+                                        color = colorScheme.primary,
+                                        maxLines = 1,
+                                        overflow = TextOverflow.Ellipsis
+                                    )
+                                }
+                            }
+
+                            Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
+                                Button(
+                                    onClick = primaryAction,
+                                    shape = RoundedCornerShape(14.dp),
+                                    contentPadding = PaddingValues(horizontal = 14.dp, vertical = 9.dp)
+                                ) {
+                                    Icon(if (isFocusing) Icons.Rounded.Pause else Icons.Rounded.PlayArrow, null, modifier = Modifier.size(18.dp))
+                                    Spacer(Modifier.width(4.dp))
+                                    Text(
+                                        text = when {
+                                            isFocusing -> "Duraklat"
+                                            isPaused -> "Devam"
+                                            else -> "Başlat"
+                                        },
+                                        style = MaterialTheme.typography.labelLarge
+                                    )
+                                }
+                                if (isTimerActiveNow) {
+                                    Surface(
+                                        onClick = onReset,
+                                        shape = RoundedCornerShape(14.dp),
+                                        color = colorScheme.errorContainer
+                                    ) {
+                                        Box(modifier = Modifier.padding(10.dp), contentAlignment = Alignment.Center) {
+                                            Icon(Icons.Rounded.Stop, contentDescription = "Bitir", tint = colorScheme.onErrorContainer, modifier = Modifier.size(18.dp))
+                                        }
                                     }
                                 }
                             }
@@ -3174,159 +3148,186 @@ private fun EmbeddedLiveTimerWidgetCard(
 @Composable
 private fun SharkAiWidgetCard(
     size: DashboardWidgetSize,
+    colSpan: Int,
+    rowSpan: Int,
     onOpenShark: () -> Unit,
     onLaunchPrompt: (String) -> Unit,
     modifier: Modifier = Modifier
 ) {
     val colorScheme = MaterialTheme.colorScheme
-    Surface(
-        onClick = onOpenShark,
-        shape = RoundedCornerShape(24.dp),
-        color = colorScheme.primaryContainer.copy(alpha = 0.44f),
-        border = BorderStroke(0.5.dp, colorScheme.primary.copy(alpha = 0.24f)),
-        modifier = modifier
-    ) {
-        if (size == DashboardWidgetSize.STRIP_2X1) {
-            Row(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(horizontal = 14.dp, vertical = 11.dp),
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(10.dp)
-            ) {
-                Surface(
-                    shape = RoundedCornerShape(11.dp),
-                    color = colorScheme.primary,
-                    modifier = Modifier.size(34.dp)
-                ) {
-                    Box(contentAlignment = Alignment.Center) {
-                        Icon(Icons.Rounded.AutoAwesome, null, tint = colorScheme.onPrimary, modifier = Modifier.size(18.dp))
-                    }
-                }
-                Text(
-                    text = "Shark AI",
-                    style = MaterialTheme.typography.titleSmall,
-                    color = colorScheme.onSurface,
-                    modifier = Modifier.weight(1f)
+    BoxWithConstraints(modifier = modifier.fillMaxSize()) {
+        val tier = WidgetLayoutTier.resolve(colSpan, rowSpan, maxWidth.value, maxHeight.value)
+        when (tier) {
+            WidgetLayoutTier.MICRO_1X1, WidgetLayoutTier.NARROW_TALL -> {
+                ResponsiveMicroTile(
+                    tier = tier,
+                    icon = Icons.Rounded.AutoAwesome,
+                    primaryMetric = "Shark",
+                    label = "AI Koç",
+                    accent = colorScheme.primary,
+                    highlighted = true,
+                    secondaryHint = "/detayli",
+                    onClick = onOpenShark
                 )
-                Row(horizontalArrangement = Arrangement.spacedBy(5.dp)) {
-                    listOf("/detayli" to "/detayli ", "/sim" to "/simulasyon ").forEach { (lbl, prm) ->
+            }
+
+            WidgetLayoutTier.SLIM_STRIP -> {
+                Surface(
+                    onClick = onOpenShark,
+                    shape = RoundedCornerShape(20.dp),
+                    color = colorScheme.primaryContainer.copy(alpha = 0.44f),
+                    border = BorderStroke(0.5.dp, colorScheme.primary.copy(alpha = 0.24f)),
+                    modifier = Modifier.fillMaxSize()
+                ) {
+                    Row(
+                        modifier = Modifier
+                            .fillMaxSize()
+                            .padding(horizontal = 12.dp, vertical = 8.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(8.dp)
+                    ) {
                         Surface(
-                            onClick = { onLaunchPrompt(prm) },
-                            shape = RoundedCornerShape(9.dp),
-                            color = colorScheme.surface.copy(alpha = 0.92f)
+                            shape = RoundedCornerShape(10.dp),
+                            color = colorScheme.primary,
+                            modifier = Modifier.size(32.dp)
                         ) {
-                            Text(
-                                text = lbl,
-                                fontSize = 10.5.sp,
-                                fontWeight = FontWeight.Bold,
-                                color = colorScheme.primary,
-                                modifier = Modifier.padding(horizontal = 8.dp, vertical = 5.dp)
-                            )
+                            Box(contentAlignment = Alignment.Center) {
+                                Icon(Icons.Rounded.AutoAwesome, null, tint = colorScheme.onPrimary, modifier = Modifier.size(17.dp))
+                            }
+                        }
+                        Text(
+                            text = "Shark AI",
+                            style = MaterialTheme.typography.titleSmall,
+                            fontWeight = FontWeight.Bold,
+                            color = colorScheme.onSurface,
+                            maxLines = 1,
+                            modifier = Modifier.weight(1f)
+                        )
+                        if (maxWidth.value >= 215f) {
+                            Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+                                listOf("/detayli" to "/detayli ", "/sim" to "/simulasyon ").forEach { (lbl, prm) ->
+                                    Surface(
+                                        onClick = { onLaunchPrompt(prm) },
+                                        shape = RoundedCornerShape(9.dp),
+                                        color = colorScheme.surface.copy(alpha = 0.92f)
+                                    ) {
+                                        Text(
+                                            text = lbl,
+                                            fontSize = 10.sp,
+                                            fontWeight = FontWeight.Bold,
+                                            color = colorScheme.primary,
+                                            modifier = Modifier.padding(horizontal = 7.dp, vertical = 5.dp)
+                                        )
+                                    }
+                                }
+                            }
                         }
                     }
                 }
             }
-        } else {
-            Column(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(if (size.isHalfWidth) 14.dp else 18.dp),
-                verticalArrangement = Arrangement.spacedBy(12.dp)
-            ) {
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(11.dp)
-                ) {
-                    Surface(
-                        shape = RoundedCornerShape(13.dp),
-                        color = colorScheme.primary,
-                        modifier = Modifier.size(if (size.isHalfWidth) 34.dp else 38.dp)
-                    ) {
-                        Box(contentAlignment = Alignment.Center) {
-                            Icon(Icons.Rounded.AutoAwesome, null, tint = colorScheme.onPrimary, modifier = Modifier.size(19.dp))
-                        }
-                    }
-                    Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                        Text(
-                            text = if (size.isHalfWidth) "Shark AI" else "Shark AI Stüdyosu",
-                            style = MaterialTheme.typography.titleSmall,
-                            color = colorScheme.onSurface,
-                            maxLines = 1,
-                            overflow = TextOverflow.Ellipsis
-                        )
-                        Text(
-                            text = if (size.isHalfWidth) "Grafikli çözüm & lab" else "Fonksiyon grafiği çizen çözücü, interaktif simülasyon ve plan koçu.",
-                            style = MaterialTheme.typography.bodySmall,
-                            color = colorScheme.onSurfaceVariant,
-                            maxLines = 2,
-                            overflow = TextOverflow.Ellipsis
-                        )
-                    }
-                    if (!size.isHalfWidth) {
-                        Icon(Icons.AutoMirrored.Rounded.ArrowForward, null, tint = colorScheme.primary, modifier = Modifier.size(18.dp))
-                    }
-                }
 
-                if (size.isHalfWidth) {
-                    Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                        Surface(
-                            onClick = { onLaunchPrompt("/detayli ") },
-                            shape = RoundedCornerShape(12.dp),
-                            color = colorScheme.surface.copy(alpha = 0.92f),
-                            modifier = Modifier.fillMaxWidth()
+            else -> {
+                Surface(
+                    onClick = onOpenShark,
+                    shape = RoundedCornerShape(22.dp),
+                    color = colorScheme.primaryContainer.copy(alpha = 0.44f),
+                    border = BorderStroke(0.5.dp, colorScheme.primary.copy(alpha = 0.24f)),
+                    modifier = Modifier.fillMaxSize()
+                ) {
+                    Column(
+                        modifier = Modifier
+                            .fillMaxSize()
+                            .padding(if (tier == WidgetLayoutTier.COMPACT_2X2) 12.dp else 16.dp),
+                        verticalArrangement = Arrangement.SpaceBetween
+                    ) {
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(10.dp)
                         ) {
-                            Text(
-                                text = "Grafikli Çöz",
-                                style = MaterialTheme.typography.labelMedium,
-                                color = colorScheme.primary,
-                                textAlign = TextAlign.Center,
-                                modifier = Modifier.padding(vertical = 8.dp, horizontal = 6.dp)
-                            )
-                        }
-                        if (size == DashboardWidgetSize.TALL_1X2) {
                             Surface(
-                                onClick = { onLaunchPrompt("/simulasyon ") },
                                 shape = RoundedCornerShape(12.dp),
-                                color = colorScheme.surface.copy(alpha = 0.85f),
-                                modifier = Modifier.fillMaxWidth()
+                                color = colorScheme.primary,
+                                modifier = Modifier.size(34.dp)
                             ) {
+                                Box(contentAlignment = Alignment.Center) {
+                                    Icon(Icons.Rounded.AutoAwesome, null, tint = colorScheme.onPrimary, modifier = Modifier.size(18.dp))
+                                }
+                            }
+                            Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(1.dp)) {
                                 Text(
-                                    text = "Simülasyon Lab",
-                                    style = MaterialTheme.typography.labelMedium,
+                                    text = if (tier == WidgetLayoutTier.COMPACT_2X2) "Shark AI" else "Shark AI Stüdyosu",
+                                    style = MaterialTheme.typography.titleSmall,
+                                    fontWeight = FontWeight.Bold,
                                     color = colorScheme.onSurface,
-                                    textAlign = TextAlign.Center,
-                                    modifier = Modifier.padding(vertical = 7.dp, horizontal = 6.dp)
+                                    maxLines = 1,
+                                    overflow = TextOverflow.Ellipsis
+                                )
+                                Text(
+                                    text = if (tier == WidgetLayoutTier.COMPACT_2X2) "Grafikli çözüm & lab" else "Grafik çözücü, simülasyon ve plan koçu.",
+                                    style = MaterialTheme.typography.bodySmall,
+                                    color = colorScheme.onSurfaceVariant,
+                                    maxLines = if (rowSpan >= 3) 2 else 1,
+                                    overflow = TextOverflow.Ellipsis
                                 )
                             }
                         }
-                    }
-                } else {
-                    Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.spacedBy(8.dp)
-                    ) {
-                        listOf(
-                            Triple("Grafikli Çöz", "/detayli", "/detayli "),
-                            Triple("Simülasyon", "/simulasyon", "/simulasyon "),
-                            Triple("Plan Kur", "/plan", "/plan ")
-                        ).forEach { (label, badge, prompt) ->
-                            Surface(
-                                onClick = { onLaunchPrompt(prompt) },
-                                shape = RoundedCornerShape(14.dp),
-                                color = colorScheme.surface.copy(alpha = 0.90f),
-                                modifier = Modifier.weight(1f)
-                            ) {
-                                Column(
-                                    modifier = Modifier
-                                        .fillMaxWidth()
-                                        .padding(horizontal = 6.dp, vertical = if (size == DashboardWidgetSize.WIDE_2X3) 12.dp else 9.dp),
-                                    horizontalAlignment = Alignment.CenterHorizontally,
-                                    verticalArrangement = Arrangement.spacedBy(1.dp)
+
+                        if (tier == WidgetLayoutTier.COMPACT_2X2) {
+                            Column(verticalArrangement = Arrangement.spacedBy(5.dp)) {
+                                Surface(
+                                    onClick = { onLaunchPrompt("/detayli ") },
+                                    shape = RoundedCornerShape(11.dp),
+                                    color = colorScheme.surface.copy(alpha = 0.92f),
+                                    modifier = Modifier.fillMaxWidth()
                                 ) {
-                                    Text(label, style = MaterialTheme.typography.labelMedium, color = colorScheme.onSurface, maxLines = 1)
-                                    Text(badge, fontSize = 10.sp, fontWeight = FontWeight.Medium, color = colorScheme.primary, maxLines = 1)
+                                    Text(
+                                        text = "Grafikli Çöz",
+                                        style = MaterialTheme.typography.labelMedium,
+                                        color = colorScheme.primary,
+                                        textAlign = TextAlign.Center,
+                                        modifier = Modifier.padding(vertical = 7.dp, horizontal = 6.dp)
+                                    )
+                                }
+                                if (rowSpan >= 3) {
+                                    Surface(
+                                        onClick = { onLaunchPrompt("/simulasyon ") },
+                                        shape = RoundedCornerShape(11.dp),
+                                        color = colorScheme.surface.copy(alpha = 0.85f),
+                                        modifier = Modifier.fillMaxWidth()
+                                    ) {
+                                        Text(
+                                            text = "Simülasyon Lab",
+                                            style = MaterialTheme.typography.labelMedium,
+                                            color = colorScheme.onSurface,
+                                            textAlign = TextAlign.Center,
+                                            modifier = Modifier.padding(vertical = 6.dp, horizontal = 6.dp)
+                                        )
+                                    }
+                                }
+                            }
+                        } else {
+                            Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                                listOf(
+                                    Triple("Grafikli Çöz", "/detayli", "/detayli "),
+                                    Triple("Simülasyon", "/simulasyon", "/simulasyon "),
+                                    Triple("Plan Kur", "/plan", "/plan ")
+                                ).forEach { (label, badge, prompt) ->
+                                    Surface(
+                                        onClick = { onLaunchPrompt(prompt) },
+                                        shape = RoundedCornerShape(13.dp),
+                                        color = colorScheme.surface.copy(alpha = 0.90f),
+                                        modifier = Modifier.weight(1f)
+                                    ) {
+                                        Column(
+                                            modifier = Modifier.fillMaxWidth().padding(horizontal = 6.dp, vertical = 8.dp),
+                                            horizontalAlignment = Alignment.CenterHorizontally,
+                                            verticalArrangement = Arrangement.spacedBy(1.dp)
+                                        ) {
+                                            Text(label, style = MaterialTheme.typography.labelMedium, color = colorScheme.onSurface, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                                            Text(badge, fontSize = 10.sp, fontWeight = FontWeight.Medium, color = colorScheme.primary, maxLines = 1)
+                                        }
+                                    }
                                 }
                             }
                         }
@@ -3340,8 +3341,12 @@ private fun SharkAiWidgetCard(
 @Composable
 private fun ResizableBentoMetricCard(
     size: DashboardWidgetSize,
+    colSpan: Int,
+    rowSpan: Int,
     icon: ImageVector,
     badge: String,
+    microMetric: String,
+    microLabel: String,
     title: String,
     subtitle: String,
     accent: Color,
@@ -3353,178 +3358,208 @@ private fun ResizableBentoMetricCard(
     modifier: Modifier = Modifier
 ) {
     val colorScheme = MaterialTheme.colorScheme
-    Surface(
-        onClick = onClick,
-        shape = RoundedCornerShape(22.dp),
-        color = if (highlighted) colorScheme.tertiaryContainer.copy(alpha = 0.40f) else colorScheme.surfaceContainerLow.copy(alpha = 0.96f),
-        border = BorderStroke(
-            width = 0.5.dp,
-            color = if (highlighted) accent.copy(alpha = 0.36f) else colorScheme.outlineVariant.copy(alpha = 0.28f)
-        ),
-        modifier = modifier
-    ) {
-        if (size == DashboardWidgetSize.STRIP_2X1 || size == DashboardWidgetSize.CARD_2X2) {
-            val isCompactStrip = size == DashboardWidgetSize.STRIP_2X1
-            Row(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(horizontal = 15.dp, vertical = if (isCompactStrip) 11.dp else 16.dp),
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(12.dp)
-            ) {
-                Surface(
-                    shape = RoundedCornerShape(12.dp),
-                    color = accent.copy(alpha = 0.13f),
-                    modifier = Modifier.size(if (isCompactStrip) 36.dp else 42.dp)
-                ) {
-                    Box(contentAlignment = Alignment.Center) {
-                        Icon(icon, null, tint = accent, modifier = Modifier.size(if (isCompactStrip) 18.dp else 21.dp))
-                    }
-                }
-                Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
-                    Row(
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(6.dp)
-                    ) {
-                        Text(
-                            text = title,
-                            style = MaterialTheme.typography.titleSmall,
-                            color = colorScheme.onSurface,
-                            maxLines = 1,
-                            overflow = TextOverflow.Ellipsis,
-                            modifier = Modifier.weight(1f, fill = false)
-                        )
-                        Surface(shape = RoundedCornerShape(999.dp), color = accent.copy(alpha = 0.13f)) {
-                            Text(
-                                text = badge,
-                                fontSize = 10.sp,
-                                fontWeight = FontWeight.SemiBold,
-                                color = accent,
-                                modifier = Modifier.padding(horizontal = 8.dp, vertical = 2.dp)
-                            )
-                        }
-                    }
-                    Text(
-                        text = subtitle,
-                        style = MaterialTheme.typography.bodySmall,
-                        color = colorScheme.onSurfaceVariant,
-                        maxLines = if (isCompactStrip) 1 else 2,
-                        overflow = TextOverflow.Ellipsis
-                    )
-                    if (progressFraction != null && !isCompactStrip) {
-                        LinearProgressIndicator(
-                            progress = { progressFraction.coerceIn(0f, 1f) },
-                            color = accent,
-                            trackColor = colorScheme.outlineVariant.copy(alpha = 0.25f),
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .padding(top = 4.dp)
-                                .height(5.dp)
-                                .clip(RoundedCornerShape(999.dp))
-                        )
-                    }
-                }
-                if (actionLabel != null && onActionClick != null && !isCompactStrip) {
-                    Surface(
-                        onClick = onActionClick,
-                        shape = RoundedCornerShape(11.dp),
-                        color = accent
-                    ) {
-                        Text(
-                            text = actionLabel,
-                            fontSize = 11.sp,
-                            fontWeight = FontWeight.Bold,
-                            color = colorScheme.onPrimary,
-                            modifier = Modifier.padding(horizontal = 10.dp, vertical = 7.dp)
-                        )
-                    }
-                } else {
-                    Icon(Icons.AutoMirrored.Rounded.ArrowForward, null, tint = accent.copy(alpha = 0.8f), modifier = Modifier.size(17.dp))
-                }
+    BoxWithConstraints(modifier = modifier.fillMaxSize()) {
+        val tier = WidgetLayoutTier.resolve(colSpan, rowSpan, maxWidth.value, maxHeight.value)
+        when (tier) {
+            WidgetLayoutTier.MICRO_1X1, WidgetLayoutTier.NARROW_TALL -> {
+                ResponsiveMicroTile(
+                    tier = tier,
+                    icon = icon,
+                    primaryMetric = microMetric,
+                    label = microLabel,
+                    accent = accent,
+                    highlighted = highlighted,
+                    secondaryHint = actionLabel?.substringBefore(" "),
+                    onClick = onClick
+                )
             }
-        } else {
-            Column(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(if (size == DashboardWidgetSize.WIDE_2X3) 18.dp else 14.dp),
-                verticalArrangement = Arrangement.SpaceBetween
-            ) {
-                Column(verticalArrangement = Arrangement.spacedBy(9.dp)) {
-                    Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.SpaceBetween,
-                        verticalAlignment = Alignment.CenterVertically
+
+            WidgetLayoutTier.SLIM_STRIP -> {
+                ResponsiveSlimStrip(
+                    icon = icon,
+                    title = title,
+                    subtitle = subtitle,
+                    accent = accent,
+                    highlighted = highlighted,
+                    trailingBadge = if (onActionClick != null && actionLabel != null && maxWidth.value >= 230f) actionLabel else badge,
+                    onTrailingClick = if (onActionClick != null && actionLabel != null && maxWidth.value >= 230f) onActionClick else null,
+                    onClick = onClick
+                )
+            }
+
+            WidgetLayoutTier.COMPACT_2X2 -> {
+                Surface(
+                    onClick = onClick,
+                    shape = RoundedCornerShape(22.dp),
+                    color = if (highlighted) colorScheme.tertiaryContainer.copy(alpha = 0.40f) else colorScheme.surfaceContainerLow.copy(alpha = 0.96f),
+                    border = BorderStroke(0.5.dp, if (highlighted) accent.copy(alpha = 0.36f) else colorScheme.outlineVariant.copy(alpha = 0.28f)),
+                    modifier = Modifier.fillMaxSize()
+                ) {
+                    Column(
+                        modifier = Modifier
+                            .fillMaxSize()
+                            .padding(12.dp),
+                        verticalArrangement = Arrangement.SpaceBetween
                     ) {
-                        Surface(
-                            shape = RoundedCornerShape(12.dp),
-                            color = accent.copy(alpha = 0.13f),
-                            modifier = Modifier.size(if (size == DashboardWidgetSize.WIDE_2X3) 40.dp else 34.dp)
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.SpaceBetween,
+                            verticalAlignment = Alignment.CenterVertically
                         ) {
-                            Box(contentAlignment = Alignment.Center) {
-                                Icon(icon, null, tint = accent, modifier = Modifier.size(if (size == DashboardWidgetSize.WIDE_2X3) 20.dp else 18.dp))
+                            Surface(
+                                shape = RoundedCornerShape(11.dp),
+                                color = accent.copy(alpha = 0.13f),
+                                modifier = Modifier.size(32.dp)
+                            ) {
+                                Box(contentAlignment = Alignment.Center) {
+                                    Icon(icon, null, tint = accent, modifier = Modifier.size(17.dp))
+                                }
+                            }
+                            Surface(shape = RoundedCornerShape(999.dp), color = accent.copy(alpha = 0.13f)) {
+                                Text(
+                                    text = badge,
+                                    fontSize = 9.5.sp,
+                                    fontWeight = FontWeight.SemiBold,
+                                    color = accent,
+                                    maxLines = 1,
+                                    overflow = TextOverflow.Ellipsis,
+                                    modifier = Modifier.padding(horizontal = 7.dp, vertical = 2.dp)
+                                )
                             }
                         }
-                        Surface(shape = RoundedCornerShape(999.dp), color = accent.copy(alpha = 0.13f)) {
+
+                        Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
                             Text(
-                                text = badge,
-                                fontSize = 10.sp,
-                                fontWeight = FontWeight.SemiBold,
-                                color = accent,
+                                text = title,
+                                style = MaterialTheme.typography.titleSmall,
+                                fontWeight = FontWeight.Bold,
+                                color = colorScheme.onSurface,
                                 maxLines = 1,
-                                modifier = Modifier.padding(horizontal = 8.dp, vertical = 3.dp)
+                                overflow = TextOverflow.Ellipsis
+                            )
+                            Text(
+                                text = subtitle,
+                                style = MaterialTheme.typography.bodySmall,
+                                color = colorScheme.onSurfaceVariant,
+                                maxLines = if (rowSpan >= 3) 3 else 2,
+                                overflow = TextOverflow.Ellipsis
                             )
                         }
-                    }
-                    Column(verticalArrangement = Arrangement.spacedBy(3.dp)) {
-                        Text(
-                            text = title,
-                            style = if (size == DashboardWidgetSize.WIDE_2X3) MaterialTheme.typography.titleMedium else MaterialTheme.typography.titleSmall,
-                            color = colorScheme.onSurface,
-                            maxLines = 1,
-                            overflow = TextOverflow.Ellipsis
-                        )
-                        Text(
-                            text = subtitle,
-                            style = MaterialTheme.typography.bodySmall,
-                            color = colorScheme.onSurfaceVariant,
-                            maxLines = when (size) {
-                                DashboardWidgetSize.MINI_1X1 -> 2
-                                DashboardWidgetSize.TALL_1X2 -> 3
-                                else -> 4
-                            },
-                            overflow = TextOverflow.Ellipsis
-                        )
+
+                        Column(verticalArrangement = Arrangement.spacedBy(5.dp)) {
+                            if (progressFraction != null) {
+                                LinearProgressIndicator(
+                                    progress = { progressFraction.coerceIn(0f, 1f) },
+                                    color = accent,
+                                    trackColor = colorScheme.outlineVariant.copy(alpha = 0.25f),
+                                    modifier = Modifier.fillMaxWidth().height(4.dp).clip(RoundedCornerShape(999.dp))
+                                )
+                            }
+                            if (actionLabel != null && onActionClick != null) {
+                                Surface(
+                                    onClick = onActionClick,
+                                    shape = RoundedCornerShape(10.dp),
+                                    color = accent.copy(alpha = 0.14f),
+                                    modifier = Modifier.fillMaxWidth()
+                                ) {
+                                    Text(
+                                        text = actionLabel,
+                                        fontSize = 10.5.sp,
+                                        fontWeight = FontWeight.Bold,
+                                        color = accent,
+                                        textAlign = TextAlign.Center,
+                                        maxLines = 1,
+                                        overflow = TextOverflow.Ellipsis,
+                                        modifier = Modifier.padding(vertical = 6.dp, horizontal = 6.dp)
+                                    )
+                                }
+                            }
+                        }
                     }
                 }
-                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                    if (progressFraction != null) {
-                        Spacer(Modifier.height(4.dp))
-                        LinearProgressIndicator(
-                            progress = { progressFraction.coerceIn(0f, 1f) },
-                            color = accent,
-                            trackColor = colorScheme.outlineVariant.copy(alpha = 0.25f),
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .height(5.dp)
-                                .clip(RoundedCornerShape(999.dp))
-                        )
-                    }
-                    if (actionLabel != null && onActionClick != null) {
-                        Spacer(Modifier.height(4.dp))
+            }
+
+            WidgetLayoutTier.EXPANDED -> {
+                Surface(
+                    onClick = onClick,
+                    shape = RoundedCornerShape(22.dp),
+                    color = if (highlighted) colorScheme.tertiaryContainer.copy(alpha = 0.40f) else colorScheme.surfaceContainerLow.copy(alpha = 0.96f),
+                    border = BorderStroke(0.5.dp, if (highlighted) accent.copy(alpha = 0.36f) else colorScheme.outlineVariant.copy(alpha = 0.28f)),
+                    modifier = Modifier.fillMaxSize()
+                ) {
+                    Row(
+                        modifier = Modifier
+                            .fillMaxSize()
+                            .padding(horizontal = 16.dp, vertical = 14.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(12.dp)
+                    ) {
                         Surface(
-                            onClick = onActionClick,
-                            shape = RoundedCornerShape(11.dp),
-                            color = accent.copy(alpha = 0.14f),
-                            modifier = Modifier.fillMaxWidth()
+                            shape = RoundedCornerShape(13.dp),
+                            color = accent.copy(alpha = 0.13f),
+                            modifier = Modifier.size(42.dp)
                         ) {
+                            Box(contentAlignment = Alignment.Center) {
+                                Icon(icon, null, tint = accent, modifier = Modifier.size(21.dp))
+                            }
+                        }
+                        Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
+                            Row(
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.spacedBy(6.dp)
+                            ) {
+                                Text(
+                                    text = title,
+                                    style = MaterialTheme.typography.titleSmall,
+                                    fontWeight = FontWeight.Bold,
+                                    color = colorScheme.onSurface,
+                                    maxLines = 1,
+                                    overflow = TextOverflow.Ellipsis,
+                                    modifier = Modifier.weight(1f, fill = false)
+                                )
+                                Surface(shape = RoundedCornerShape(999.dp), color = accent.copy(alpha = 0.13f)) {
+                                    Text(
+                                        text = badge,
+                                        fontSize = 10.sp,
+                                        fontWeight = FontWeight.SemiBold,
+                                        color = accent,
+                                        modifier = Modifier.padding(horizontal = 8.dp, vertical = 2.dp)
+                                    )
+                                }
+                            }
                             Text(
-                                text = actionLabel,
-                                style = MaterialTheme.typography.labelSmall,
-                                fontWeight = FontWeight.Bold,
-                                color = accent,
-                                textAlign = TextAlign.Center,
-                                modifier = Modifier.padding(vertical = 7.dp, horizontal = 8.dp)
+                                text = subtitle,
+                                style = MaterialTheme.typography.bodySmall,
+                                color = colorScheme.onSurfaceVariant,
+                                maxLines = if (rowSpan >= 3) 3 else 2,
+                                overflow = TextOverflow.Ellipsis
                             )
+                            if (progressFraction != null) {
+                                LinearProgressIndicator(
+                                    progress = { progressFraction.coerceIn(0f, 1f) },
+                                    color = accent,
+                                    trackColor = colorScheme.outlineVariant.copy(alpha = 0.25f),
+                                    modifier = Modifier.fillMaxWidth().padding(top = 3.dp).height(5.dp).clip(RoundedCornerShape(999.dp))
+                                )
+                            }
+                        }
+                        if (actionLabel != null && onActionClick != null) {
+                            Surface(
+                                onClick = onActionClick,
+                                shape = RoundedCornerShape(11.dp),
+                                color = accent
+                            ) {
+                                Text(
+                                    text = actionLabel,
+                                    fontSize = 11.sp,
+                                    fontWeight = FontWeight.Bold,
+                                    color = colorScheme.onPrimary,
+                                    maxLines = 1,
+                                    modifier = Modifier.padding(horizontal = 10.dp, vertical = 7.dp)
+                                )
+                            }
+                        } else {
+                            Icon(Icons.AutoMirrored.Rounded.ArrowForward, null, tint = accent.copy(alpha = 0.8f), modifier = Modifier.size(17.dp))
                         }
                     }
                 }
@@ -3536,6 +3571,8 @@ private fun ResizableBentoMetricCard(
 @Composable
 private fun QuickToolsWidgetCard(
     size: DashboardWidgetSize,
+    colSpan: Int,
+    rowSpan: Int,
     onNavigateToRoute: (String) -> Unit,
     onOpenAllTools: () -> Unit,
     modifier: Modifier = Modifier
@@ -3543,102 +3580,156 @@ private fun QuickToolsWidgetCard(
     val colorScheme = MaterialTheme.colorScheme
     val tools = remember {
         listOf(
-            Triple("Koçluk Yolu", Icons.Rounded.Route, SmartNavigationResolver.ROUTE_COACHING_ROADMAP),
-            Triple("Detaylı Analiz", Icons.Rounded.BarChart, Screen.DetailedAnalytics.route),
-            Triple("Shark Lig", Icons.Rounded.Star, Screen.SharkLeague.route),
-            Triple("PACE / KEEP", Icons.Rounded.Speed, Screen.PaceKeep.route),
-            Triple("Zen Odası", Icons.Rounded.SelfImprovement, "zen_room"),
-            Triple("Ders Programı", Icons.Rounded.Event, Screen.Schedule.route),
+            Triple("Koçluk", Icons.Rounded.Route, SmartNavigationResolver.ROUTE_COACHING_ROADMAP),
+            Triple("Analiz", Icons.Rounded.BarChart, Screen.DetailedAnalytics.route),
+            Triple("Lig", Icons.Rounded.Star, Screen.SharkLeague.route),
+            Triple("PACE", Icons.Rounded.Speed, Screen.PaceKeep.route),
+            Triple("Zen", Icons.Rounded.SelfImprovement, "zen_room"),
+            Triple("Program", Icons.Rounded.Event, Screen.Schedule.route),
             Triple("Geçmiş", Icons.Rounded.History, Screen.History.route)
         )
     }
 
-    Surface(
-        shape = RoundedCornerShape(22.dp),
-        color = colorScheme.surfaceContainerLow.copy(alpha = 0.96f),
-        border = BorderStroke(0.5.dp, colorScheme.outlineVariant.copy(alpha = 0.28f)),
-        modifier = modifier
-    ) {
-        Column(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(if (size == DashboardWidgetSize.STRIP_2X1) 13.dp else 16.dp),
-            verticalArrangement = Arrangement.spacedBy(10.dp)
-        ) {
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.SpaceBetween,
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                    Icon(Icons.Rounded.Bolt, null, tint = colorScheme.primary, modifier = Modifier.size(16.dp))
-                    Text(
-                        text = if (size.isHalfWidth) "Araçlar" else "Hızlı Araçlar",
-                        style = MaterialTheme.typography.titleSmall,
-                        color = colorScheme.onSurface
-                    )
-                }
-                Surface(
-                    onClick = onOpenAllTools,
-                    shape = RoundedCornerShape(999.dp),
-                    color = colorScheme.primary.copy(alpha = 0.12f)
-                ) {
-                    Text(
-                        text = "Tümünü Gör",
-                        style = MaterialTheme.typography.labelSmall,
-                        fontWeight = FontWeight.Bold,
-                        color = colorScheme.primary,
-                        modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp)
-                    )
-                }
+    BoxWithConstraints(modifier = modifier.fillMaxSize()) {
+        val tier = WidgetLayoutTier.resolve(colSpan, rowSpan, maxWidth.value, maxHeight.value)
+        when (tier) {
+            WidgetLayoutTier.MICRO_1X1, WidgetLayoutTier.NARROW_TALL -> {
+                ResponsiveMicroTile(
+                    tier = tier,
+                    icon = Icons.Rounded.Bolt,
+                    primaryMetric = "Araçlar",
+                    label = "Katalog",
+                    accent = colorScheme.primary,
+                    highlighted = false,
+                    secondaryHint = "Tümü",
+                    onClick = onOpenAllTools
+                )
             }
 
-            if (size == DashboardWidgetSize.WIDE_2X3) {
-                tools.take(6).chunked(3).forEach { rowTools ->
+            WidgetLayoutTier.SLIM_STRIP -> {
+                Surface(
+                    shape = RoundedCornerShape(20.dp),
+                    color = colorScheme.surfaceContainerLow.copy(alpha = 0.96f),
+                    border = BorderStroke(0.5.dp, colorScheme.outlineVariant.copy(alpha = 0.28f)),
+                    modifier = Modifier.fillMaxSize()
+                ) {
                     Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.spacedBy(8.dp)
+                        modifier = Modifier
+                            .fillMaxSize()
+                            .horizontalScroll(rememberScrollState())
+                            .padding(horizontal = 10.dp, vertical = 10.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(7.dp)
                     ) {
-                        rowTools.forEach { (label, icon, route) ->
+                        tools.forEach { (label, icon, route) ->
                             Surface(
                                 onClick = { onNavigateToRoute(route) },
-                                shape = RoundedCornerShape(14.dp),
-                                color = colorScheme.surface,
-                                modifier = Modifier.weight(1f)
+                                shape = RoundedCornerShape(13.dp),
+                                color = colorScheme.surface
                             ) {
-                                Column(
-                                    modifier = Modifier.padding(vertical = 12.dp, horizontal = 6.dp),
-                                    horizontalAlignment = Alignment.CenterHorizontally,
-                                    verticalArrangement = Arrangement.spacedBy(5.dp)
+                                Row(
+                                    modifier = Modifier.padding(horizontal = 10.dp, vertical = 8.dp),
+                                    verticalAlignment = Alignment.CenterVertically,
+                                    horizontalArrangement = Arrangement.spacedBy(5.dp)
                                 ) {
-                                    Icon(icon, null, tint = colorScheme.primary, modifier = Modifier.size(19.dp))
-                                    Text(label, style = MaterialTheme.typography.labelSmall, color = colorScheme.onSurface, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                                    Icon(icon, null, tint = colorScheme.primary, modifier = Modifier.size(15.dp))
+                                    Text(label, style = MaterialTheme.typography.labelMedium, color = colorScheme.onSurface, maxLines = 1)
                                 }
                             }
                         }
                     }
                 }
-            } else {
-                // Uses horizontalScroll Row (NOT LazyRow / SubcomposeLayout) so intrinsic measurements are 100% crash-free!
-                Row(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .horizontalScroll(rememberScrollState()),
-                    horizontalArrangement = Arrangement.spacedBy(8.dp)
+            }
+
+            else -> {
+                Surface(
+                    shape = RoundedCornerShape(22.dp),
+                    color = colorScheme.surfaceContainerLow.copy(alpha = 0.96f),
+                    border = BorderStroke(0.5.dp, colorScheme.outlineVariant.copy(alpha = 0.28f)),
+                    modifier = Modifier.fillMaxSize()
                 ) {
-                    tools.forEach { (label, icon, route) ->
-                        Surface(
-                            onClick = { onNavigateToRoute(route) },
-                            shape = RoundedCornerShape(14.dp),
-                            color = colorScheme.surface
+                    Column(
+                        modifier = Modifier
+                            .fillMaxSize()
+                            .padding(14.dp),
+                        verticalArrangement = Arrangement.SpaceBetween
+                    ) {
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.SpaceBetween,
+                            verticalAlignment = Alignment.CenterVertically
                         ) {
-                            Row(
-                                modifier = Modifier.padding(horizontal = 12.dp, vertical = 8.dp),
-                                verticalAlignment = Alignment.CenterVertically,
-                                horizontalArrangement = Arrangement.spacedBy(6.dp)
+                            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                                Icon(Icons.Rounded.Bolt, null, tint = colorScheme.primary, modifier = Modifier.size(16.dp))
+                                Text(
+                                    text = if (tier == WidgetLayoutTier.COMPACT_2X2) "Araçlar" else "Hızlı Araçlar",
+                                    style = MaterialTheme.typography.titleSmall,
+                                    fontWeight = FontWeight.Bold,
+                                    color = colorScheme.onSurface
+                                )
+                            }
+                            Surface(
+                                onClick = onOpenAllTools,
+                                shape = RoundedCornerShape(999.dp),
+                                color = colorScheme.primary.copy(alpha = 0.12f)
                             ) {
-                                Icon(icon, null, tint = colorScheme.primary, modifier = Modifier.size(15.dp))
-                                Text(label, style = MaterialTheme.typography.labelMedium, color = colorScheme.onSurface, maxLines = 1)
+                                Text(
+                                    text = "Tümü",
+                                    style = MaterialTheme.typography.labelSmall,
+                                    fontWeight = FontWeight.Bold,
+                                    color = colorScheme.primary,
+                                    modifier = Modifier.padding(horizontal = 9.dp, vertical = 4.dp)
+                                )
+                            }
+                        }
+
+                        if (tier == WidgetLayoutTier.EXPANDED && rowSpan >= 3) {
+                            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                                tools.take(6).chunked(3).forEach { rowTools ->
+                                    Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                                        rowTools.forEach { (label, icon, route) ->
+                                            Surface(
+                                                onClick = { onNavigateToRoute(route) },
+                                                shape = RoundedCornerShape(14.dp),
+                                                color = colorScheme.surface,
+                                                modifier = Modifier.weight(1f)
+                                            ) {
+                                                Column(
+                                                    modifier = Modifier.padding(vertical = 10.dp, horizontal = 6.dp),
+                                                    horizontalAlignment = Alignment.CenterHorizontally,
+                                                    verticalArrangement = Arrangement.spacedBy(4.dp)
+                                                ) {
+                                                    Icon(icon, null, tint = colorScheme.primary, modifier = Modifier.size(18.dp))
+                                                    Text(label, style = MaterialTheme.typography.labelSmall, color = colorScheme.onSurface, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                                                }
+                                            }
+                                        }
+                                    }
+                                }
+                            }
+                        } else {
+                            Row(
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .horizontalScroll(rememberScrollState()),
+                                horizontalArrangement = Arrangement.spacedBy(7.dp)
+                            ) {
+                                tools.forEach { (label, icon, route) ->
+                                    Surface(
+                                        onClick = { onNavigateToRoute(route) },
+                                        shape = RoundedCornerShape(13.dp),
+                                        color = colorScheme.surface
+                                    ) {
+                                        Row(
+                                            modifier = Modifier.padding(horizontal = 10.dp, vertical = 8.dp),
+                                            verticalAlignment = Alignment.CenterVertically,
+                                            horizontalArrangement = Arrangement.spacedBy(5.dp)
+                                        ) {
+                                            Icon(icon, null, tint = colorScheme.primary, modifier = Modifier.size(15.dp))
+                                            Text(label, style = MaterialTheme.typography.labelMedium, color = colorScheme.onSurface, maxLines = 1)
+                                        }
+                                    }
+                                }
                             }
                         }
                     }
