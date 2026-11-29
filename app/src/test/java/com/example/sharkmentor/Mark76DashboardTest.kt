@@ -35,7 +35,7 @@ class Mark76DashboardTest {
         assertTrue(snap.isColdStart)
         assertEquals("Günaydın, Ali", snap.greetingTitle)
         assertEquals(0f, snap.focusProgressFraction, 0.001f)
-        assertEquals("FSRS Hata Bankası", snap.errorCardTitle)
+        assertEquals("1-3-7 Hata Bankası", snap.errorCardTitle)
         assertEquals("Keşfet", snap.errorCardBadge)
         assertEquals("SharkStudio PDF & Not", snap.studioCardTitle)
         assertEquals("Kement AI", snap.studioCardBadge)

@@ -69,7 +69,7 @@ class Mark80CoreFixesTest {
         q = FsrsEngine.calculateNextReview(q, FsrsRating.GOOD, t0)
         assertEquals(1.0, q.stability, 0.01)
         assertEquals(t0 + 1L * dayMs, q.dueDateMillis)
-        assertEquals("1. Gün", FsrsEngine.stageLabelFor(q))
+        assertEquals("1. Gün Aşaması", FsrsEngine.stageLabelFor(q))
         assertFalse(FsrsEngine.isDueNow(q, t0 + 1_000L))
         assertTrue(FsrsEngine.isDueNow(q, t0 + 1L * dayMs))
 
@@ -78,14 +78,14 @@ class Mark80CoreFixesTest {
         q = FsrsEngine.calculateNextReview(q, FsrsRating.GOOD, t1)
         assertEquals(3.0, q.stability, 0.01)
         assertEquals(t1 + 3L * dayMs, q.dueDateMillis)
-        assertEquals("3. Gün", FsrsEngine.stageLabelFor(q))
+        assertEquals("3. Gün Aşaması", FsrsEngine.stageLabelFor(q))
 
         // Step 3: GOOD -> 7 days
         val t2 = q.dueDateMillis
         q = FsrsEngine.calculateNextReview(q, FsrsRating.GOOD, t2)
         assertEquals(7.0, q.stability, 0.01)
         assertEquals(t2 + 7L * dayMs, q.dueDateMillis)
-        assertEquals("7. Gün", FsrsEngine.stageLabelFor(q))
+        assertEquals("7. Gün Aşaması", FsrsEngine.stageLabelFor(q))
 
         // Step 4: GOOD -> 14 days
         val t3 = q.dueDateMillis
@@ -96,7 +96,7 @@ class Mark80CoreFixesTest {
         val t4 = q.dueDateMillis
         q = FsrsEngine.calculateNextReview(q, FsrsRating.GOOD, t4)
         assertEquals(30.0, q.stability, 0.01)
-        assertEquals("Usta", FsrsEngine.stageLabelFor(q))
+        assertEquals("Usta (30g)", FsrsEngine.stageLabelFor(q))
 
         // AGAIN -> resets to 10-min relearn and increments lapses exactly once
         val lapsesBefore = q.lapses
