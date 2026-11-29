@@ -1,4 +1,4 @@
-name: Build SharkMentor Mark 84 APK
+name: Build SharkMentor Mark 85 APK
 
 on:
   push:
@@ -28,6 +28,7 @@ on:
       - mark-79
       - mark-83
       - mark-84
+      - mark-85
   workflow_dispatch:
 
 permissions:
@@ -281,7 +282,7 @@ jobs:
       - name: Upload Debug APK Artifact
         uses: actions/upload-artifact@v4
         with:
-          name: SharkMentor-Mark84-debug-apk
+          name: SharkMentor-Mark85-debug-apk
           path: app/build/outputs/apk/debug/app-debug.apk
           if-no-files-found: error
           retention-days: 30
@@ -290,8 +291,8 @@ jobs:
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
-          cp app/build/outputs/apk/debug/app-debug.apk SharkMentor-Mark84-debug.apk
-          gh release delete mark84-apk --yes --cleanup-tag 2>/dev/null || true
-          gh release create mark84-apk SharkMentor-Mark84-debug.apk \
-            --title "Shark Mentor Study Mark 84 (Debug APK)" \
-            --notes "Mark 84 (Faz 1-4): Tam ekran saf Panel (üst bar ve sağ üst butonlar kaldırıldı; yalnızca Uygulama Logosu + Hamburger Menü, uzun basma veya menüden düzenleme, diğer sekmelerde üst bar korundu), gerçek 1×1'den 4×5'e bozulmadan ölçeklenen 5 kademeli responsive widget motoru, tam özellikli Müzik Çalar widgetı, Motivasyon Sözü widgetı, Bugün/Takvim widgetı, Stüdyo & Keşfet sahte veri temizliği, PDF ve Çalışma Kartı Destesi herkese açık paylaşımı, yayın öncesi 'Emin misiniz?' onay penceresi, kendi paylaşımlarını düzenleme/silme, başkasının kopyalanan içeriğini yeniden paylaşma koruması ve Keşfet ile açılan Mini Sergi'li yeni Stüdyo."
+          cp app/build/outputs/apk/debug/app-debug.apk SharkMentor-Mark85-debug.apk
+          gh release delete mark85-apk --yes --cleanup-tag 2>/dev/null || true
+          gh release create mark85-apk SharkMentor-Mark85-debug.apk \
+            --title "Shark Mentor Study Mark 85 (Debug APK)" \
+            --notes "Mark 85: Sayaç -> Shark Ligi otomatik bulut senkronizasyonu (SharkLeagueSyncEngine: seans bitiş/duraklatma/SyncWorker sonrası haftalık süre + günlük toplamlı seri anında weeklyLeague & students belgelerine işlenir, eski önbellekler anında yenilenir), Çan Eğrisi lig sistemi (yalnızca en zayıf son 3 kişi lig düşer, ilk 3 kişiye sıralamaya göre +150/+100/+60 Mentor Puanı + üst lig, orta grup sadece lig atlar, canlı lig ortalaması ve güvenli çan eşiği göstergesi) ve Panel ekranında yüksek kontrastlı canlı Takvim Spotlight Kartı & geliştirilmiş Bugün/Takvim widgetı."

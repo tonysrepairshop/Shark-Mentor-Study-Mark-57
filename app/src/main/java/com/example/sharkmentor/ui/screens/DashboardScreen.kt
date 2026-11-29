@@ -897,6 +897,15 @@ fun DashboardScreen(
                 }
             }
 
+            // Mark 85 Prominent Live Device Calendar Spotlight Banner on Panel
+            PanelCalendarSpotlightBanner(
+                todayEvents = todayCalendarEvents,
+                headlineEvent = headlineCalendarEvent,
+                hasCalendarPermission = hasCalendarReadPermission,
+                pendingStudyTasksToday = todayTasks.count { !it.isCompleted },
+                onOpenTodayCalendar = { showTodayCalendarSheet = true }
+            )
+
             // Empty Board Canvas OR Interactive 2D Blynk / Arduino Cloud Grid Canvas
             if (visibleBoardPlacements.isEmpty()) {
                 Surface(

@@ -207,6 +207,15 @@ class CloudSyncRepository(private val context: Context) {
                 Log.e(TAG, "Failed to sync session id=${session.id}: ${e.message}")
             }
         }
+        if (synced > 0) {
+            runCatching {
+                com.example.sharkmentor.core.league.SharkLeagueSyncEngine.pushWeeklyLeagueSnapshot(
+                    context = context,
+                    isStudyingNow = false,
+                    force = true
+                )
+            }
+        }
         return synced
     }
 
@@ -218,11 +227,15 @@ class CloudSyncRepository(private val context: Context) {
 
         return mapOf(
             "localId" to session.id,
+            "mode" to session.modeName,
             "modeName" to session.modeName,
             "durationSeconds" to totalSeconds,
             "durationMinutes" to minutes,
             "durationFormatted" to formattedDuration,
+            "timestamp" to session.completedAt,
             "completedAt" to session.completedAt,
+            "isFinalized" to true,
+            "isDeleted" to false,
             "afkScore" to session.afkScore,
             "phoneLiftCount" to session.phoneLiftCount,
             "screenOnMinutes" to session.screenOnMinutes,

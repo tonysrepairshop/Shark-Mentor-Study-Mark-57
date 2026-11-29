@@ -1,0 +1,506 @@
+package com.example.sharkmentor.core.league
+
+import android.content.Context
+import android.util.Log
+import com.example.sharkmentor.core.badges.SharkBadgeCatalog
+import com.example.sharkmentor.core.coaching.CoachingEngine
+import com.example.sharkmentor.core.service.FocusTimerService
+import com.example.sharkmentor.core.timer.FocusSessionRecorder
+import com.example.sharkmentor.core.timer.TimerMode
+import com.example.sharkmentor.core.timer.TimerPhase
+import com.example.sharkmentor.core.util.AvatarHelper
+import com.example.sharkmentor.core.util.GoogleServicesHelper
+import com.example.sharkmentor.data.local.SharkMentorDatabase
+import com.example.sharkmentor.data.local.preferences.UserPreferences
+import com.example.sharkmentor.data.repository.StreakRepository
+import com.example.sharkmentor.service.sync.SyncWorker
+import com.example.sharkmentor.ui.viewmodel.GLOBAL_LEAGUE_BUCKET
+import com.example.sharkmentor.ui.viewmodel.LeagueEntry
+import com.example.sharkmentor.ui.viewmodel.MAX_WEEKLY_BONUS_SECONDS
+import com.example.sharkmentor.ui.viewmodel.SharkTier
+import com.example.sharkmentor.ui.viewmodel.toTier
+import com.google.firebase.firestore.FieldValue
+import com.google.firebase.firestore.SetOptions
+import java.text.SimpleDateFormat
+import java.util.Date
+import java.util.Locale
+import java.util.concurrent.atomic.AtomicLong
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.async
+import kotlinx.coroutines.coroutineScope
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
+import kotlinx.coroutines.tasks.await
+import kotlinx.coroutines.withContext
+import kotlinx.coroutines.withTimeoutOrNull
+
+data class LocalWeeklyLeagueStats(
+    val weeklyFocusSeconds: Long,
+    val streakDays: Int
+)
+
+/**
+ * Mark 85 Authoritative Timer → Shark League Cloud Sync Engine.
+ *
+ * Root-cause fix for timer sessions not appearing on Shark League:
+ * Previously, `FocusSessionRecorder` and `SyncWorker` only wrote raw session documents to
+ * `students/{uid}/sessions` and `totalFocusSeconds` — they NEVER updated
+ * `institutions/GLOBAL_INDIVIDUAL/weeklyLeague/{uid}` or `students/{uid}.weeklyFocusSeconds` / `streakDays`.
+ * That meant any student studying via the Dashboard Live Timer widget (or SyncWorker) without opening
+ * `SharkLeagueScreen` — or hitting SharkLeagueViewModel's 3-min/5-min stale caches — never synced their
+ * study hours or streak to friends on Shark League.
+ *
+ * This engine runs automatically after every session pause checkpoint, 60-min cloud checkpoint,
+ * session finalization, external tool recording, and SyncWorker session batch.
+ */
+object SharkLeagueSyncEngine {
+
+    private const val TAG = "SharkLeagueSyncEngine"
+    private const val PREFS_NAME = "shark_league_sync_engine_prefs"
+    private const val KEY_LAST_SEEN_WEEK = "last_seen_week_key"
+    private const val KEY_LAST_WEEK_TIER = "last_week_tier"
+    private const val KEY_LAST_WEEK_RANK = "last_week_rank"
+    private const val KEY_LAST_WEEK_TOTAL = "last_week_total"
+    private const val KEY_LAST_SETTLED_WEEK = "last_settled_week_key"
+    private const val KEY_LAST_SETTLED_OUTCOME = "last_settled_outcome"
+    private const val KEY_LAST_SETTLED_TIER = "last_settled_tier"
+    private const val KEY_LAST_SETTLED_FROM_TIER = "last_settled_from_tier"
+    private const val KEY_LAST_SETTLED_BONUS_POINTS = "last_settled_bonus_points"
+
+    private const val PUSH_DEBOUNCE_MS = 10_000L
+    private const val FIRESTORE_OP_TIMEOUT_MS = 10_000L
+    private const val MIN_DAILY_STREAK_SECONDS = 600L // 10 minutes cumulative in a calendar day
+
+    private val syncScope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
+    private val pushMutex = Mutex()
+
+    /** Monotonic mutation timestamp incremented whenever local focus Room rows change. */
+    private val lastMutationMillisAtomic = AtomicLong(0L)
+    private val lastPushCompletedAtAtomic = AtomicLong(0L)
+
+    val lastLocalMutationMillis: Long
+        get() = lastMutationMillisAtomic.get()
+
+    fun markLocalFocusMutation() {
+        lastMutationMillisAtomic.set(System.currentTimeMillis())
+    }
+
+    /**
+     * Pure-JVM streak calculator that sums **all** study sessions per calendar day
+     * (`completedAt` -> `yyyy-MM-dd`) so multiple shorter sessions totalling >= 10 minutes
+     * count cleanly toward the student's active streak.
+     */
+    internal fun computeDailySummedStreakDays(
+        sessionTimestampsAndDurations: List<Pair<Long, Long>>,
+        nowMillis: Long = System.currentTimeMillis()
+    ): Int {
+        if (sessionTimestampsAndDurations.isEmpty()) return 0
+        val dateFmt = SimpleDateFormat("yyyy-MM-dd", Locale.US)
+        val totalsByDay = HashMap<String, Long>()
+        for ((completedAt, durationSec) in sessionTimestampsAndDurations) {
+            if (completedAt <= 0L || durationSec <= 0L) continue
+            val dayKey = dateFmt.format(Date(completedAt))
+            totalsByDay[dayKey] = (totalsByDay[dayKey] ?: 0L) + durationSec
+        }
+        val activeDays = totalsByDay.filterValues { it >= MIN_DAILY_STREAK_SECONDS }.keys
+        if (activeDays.isEmpty()) return 0
+
+        var streak = 0
+        val dayMs = 24L * 3600L * 1000L
+        for (offset in 0..30) {
+            val dayKey = dateFmt.format(Date(nowMillis - offset * dayMs))
+            if (activeDays.contains(dayKey)) {
+                streak++
+            } else if (offset == 0) {
+                // Today may not have reached 10 min yet; allow streak from yesterday to continue
+                continue
+            } else {
+                break
+            }
+        }
+        return streak
+    }
+
+    /**
+     * Authoritative 7-day rolling focus seconds + active streak computed from local Room + StreakRepository.
+     */
+    fun computeAuthoritativeLocalWeeklyStats(
+        context: Context,
+        excludeActiveSessionUuid: String? = null
+    ): LocalWeeklyLeagueStats {
+        return try {
+            val appCtx = context.applicationContext
+            val roomDb = SharkMentorDatabase.getDatabase(appCtx)
+            val now = System.currentTimeMillis()
+            val weekStart = now - 7L * 24L * 3600L * 1000L
+            val sessions = roomDb.sessionDao().getSessionsSince(weekStart)
+            val weeklySeconds = sessions
+                .filter { excludeActiveSessionUuid.isNullOrBlank() || it.cloudId != excludeActiveSessionUuid }
+                .sumOf { it.durationSeconds.coerceAtLeast(0L) }
+
+            val allRecent = roomDb.sessionDao().getSessionsSince(now - 30L * 24L * 3600L * 1000L)
+            val roomStreak = computeDailySummedStreakDays(
+                sessionTimestampsAndDurations = allRecent.map { it.completedAt to it.durationSeconds },
+                nowMillis = now
+            )
+            val waterStreak = runCatching {
+                StreakRepository(appCtx).streakState.value.streakCount
+            }.getOrDefault(0)
+
+            LocalWeeklyLeagueStats(
+                weeklyFocusSeconds = weeklySeconds,
+                streakDays = maxOf(roomStreak, waterStreak)
+            )
+        } catch (e: Throwable) {
+            Log.w(TAG, "computeAuthoritativeLocalWeeklyStats warning: ${e.message}")
+            LocalWeeklyLeagueStats(0L, 0)
+        }
+    }
+
+    /**
+     * Fire-and-forget wrapper safe to invoke from FocusSessionRecorder, FocusTimerService, or UI.
+     */
+    fun pushWeeklyLeagueSnapshotAsync(
+        context: Context,
+        isStudyingNow: Boolean = false,
+        activeSubject: String? = null,
+        force: Boolean = false
+    ) {
+        val appCtx = context.applicationContext
+        syncScope.launch {
+            pushWeeklyLeagueSnapshot(
+                context = appCtx,
+                isStudyingNow = isStudyingNow,
+                activeSubject = activeSubject,
+                force = force
+            )
+        }
+    }
+
+    /**
+     * Immediately computes the student's current 7-day focus seconds, streak, bonus seconds,
+     * and effective league tier, and upserts them independently to:
+     * 1. `institutions/GLOBAL_INDIVIDUAL/weeklyLeague/{uid}`
+     * 2. `institutions/{branchCode}/weeklyLeague/{uid}` (if enrolled in an institution)
+     * 3. `students/{uid}` summary mirror fields
+     */
+    suspend fun pushWeeklyLeagueSnapshot(
+        context: Context,
+        isStudyingNow: Boolean = false,
+        activeSubject: String? = null,
+        force: Boolean = false
+    ): Boolean = withContext(Dispatchers.IO) {
+        val appCtx = context.applicationContext
+        val nowMs = System.currentTimeMillis()
+        if (!force && (nowMs - lastPushCompletedAtAtomic.get()) < PUSH_DEBOUNCE_MS) {
+            return@withContext true
+        }
+
+        pushMutex.withLock {
+            val uid = GoogleServicesHelper.getCurrentUser(context = appCtx)?.uid
+            if (uid.isNullOrBlank() || uid == "local_student" || uid == "student_default") {
+                return@withLock false
+            }
+            val database = GoogleServicesHelper.getFirebaseFirestore(appCtx) ?: return@withLock false
+            val userPrefs = UserPreferences.getInstance(appCtx)
+            val currentWeekKey = SharkBadgeCatalog.currentIsoWeekKey()
+
+            val timerState = FocusTimerService.timerStateFlow.value
+            val isLiveActive = timerState.timerPhase == TimerPhase.FOCUSING ||
+                (timerState.timerPhase == TimerPhase.PAUSED && timerState.currentMode != TimerMode.BREAK)
+            val activeUuid = if (isLiveActive) FocusSessionRecorder.getActiveSessionId() else null
+            val liveExtraSecs = if (isLiveActive) (timerState.timeElapsedMillis / 1000L).coerceAtLeast(0L) else 0L
+
+            val localStats = computeAuthoritativeLocalWeeklyStats(
+                context = appCtx,
+                excludeActiveSessionUuid = activeUuid
+            )
+            val localTotalWeeklySecs = localStats.weeklyFocusSeconds + liveExtraSecs
+
+            // Quick non-fatal peek at existing weeklyLeague doc so multi-device study never regresses
+            // within the same ISO week AND we preserve any weekly bell-curve settlement assignment.
+            val existingLeagueSnap = runCatching {
+                withTimeoutOrNull(5_000L) {
+                    database.collection("institutions").document(GLOBAL_LEAGUE_BUCKET)
+                        .collection("weeklyLeague").document(uid)
+                        .get()
+                        .await()
+                }
+            }.getOrNull()
+
+            val existingWeekKey = existingLeagueSnap?.getString("weeklyBonusWeekKey")
+            val remoteSameWeekSecs = if (existingWeekKey == currentWeekKey) {
+                (existingLeagueSnap?.getLong("weeklyFocusSeconds") ?: 0L).coerceAtLeast(0L)
+            } else {
+                0L
+            }
+            val authoritativeWeeklySecs = maxOf(localTotalWeeklySecs, remoteSameWeekSecs)
+            val remoteStreak = (existingLeagueSnap?.getLong("streakDays")?.toInt() ?: 0).coerceAtLeast(0)
+            val authoritativeStreak = maxOf(localStats.streakDays, remoteStreak)
+
+            val localBonusSecs = SharkBadgeCatalog.getWeeklyBonusSeconds(appCtx, currentWeekKey).coerceAtLeast(0L)
+            val remoteBonusSecs = SharkBadgeCatalog.parseWeeklyBonusForWeek(
+                existingLeagueSnap?.get("weeklyBonusByWeek"),
+                currentWeekKey
+            ).coerceAtLeast(0L)
+            val mergedBonusSecs = maxOf(localBonusSecs, remoteBonusSecs)
+            val cappedBonusSecs = minOf(mergedBonusSecs, MAX_WEEKLY_BONUS_SECONDS)
+            val effectiveSeconds = authoritativeWeeklySecs + cappedBonusSecs
+            val dailyAverageMinutes = ((authoritativeWeeklySecs / 60L) / 7L).toInt()
+
+            val settledPrefs = appCtx.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
+            val assignedTier = SharkLeagueRules.parseTierOrNull(
+                existingLeagueSnap?.getString("assignedLeagueTier")
+                    ?: settledPrefs.getString(KEY_LAST_SETTLED_TIER, null)
+            )
+            val relegationWeekKey = existingLeagueSnap?.getString("relegationWeekKey")
+                ?.takeIf { it.isNotBlank() }
+                ?: settledPrefs.getString(KEY_LAST_SETTLED_WEEK, null)
+            val lastWeekOutcome = existingLeagueSnap?.getString("lastWeekOutcome")
+                ?.takeIf { it.isNotBlank() }
+                ?: settledPrefs.getString(KEY_LAST_SETTLED_OUTCOME, null)
+
+            val resolvedTier = SharkLeagueRules.resolveEffectiveTier(
+                earnedTier = effectiveSeconds.toTier(),
+                assignedTier = assignedTier,
+                relegationWeekKey = relegationWeekKey,
+                currentWeekKey = currentWeekKey,
+                lastWeekOutcome = lastWeekOutcome
+            )
+
+            val displayName = SyncWorker.sanitizeTurkishText(
+                userPrefs.studentName?.takeIf { it.isNotBlank() }
+                    ?: existingLeagueSnap?.getString("displayName")?.takeIf { it.isNotBlank() }
+                    ?: GoogleServicesHelper.getCurrentUser(context = appCtx)?.displayName
+                    ?: "Öğrenci"
+            ).ifBlank { "Öğrenci" }
+
+            val friendCode = userPrefs.getOrCreateFriendCode(uid)
+            val branchCode = userPrefs.institutionId
+                ?.takeIf { it.isNotBlank() && it != "INDIVIDUAL" && it != GLOBAL_LEAGUE_BUCKET }
+                ?: ""
+            val mentorPoints = maxOf(
+                SharkBadgeCatalog.getMentorPoints(appCtx),
+                existingLeagueSnap?.getLong("mentorPoints")?.toInt() ?: 0
+            )
+            val showcaseBadges = SharkBadgeCatalog.getShowcaseBadgeIds(appCtx)
+            val badgeProgress = SharkBadgeCatalog.getBadgeProgressCounts(appCtx)
+            val avatarBase64 = AvatarHelper.getSavedAvatarBase64(appCtx)
+            val avatarPresetId = if (avatarBase64.isNotBlank()) "" else AvatarHelper.getSavedAvatarPresetId(appCtx)
+            val cleanSubject = CoachingEngine.formatCleanLeagueSubject(activeSubject.orEmpty())
+
+            val leaguePayload = hashMapOf<String, Any>(
+                "studentId" to uid,
+                "displayName" to displayName,
+                "friendCode" to friendCode,
+                "weeklyFocusSeconds" to authoritativeWeeklySecs,
+                "weeklyBonusSeconds" to cappedBonusSecs,
+                "weeklyBonusWeekKey" to currentWeekKey,
+                "weeklyBonusByWeek" to mapOf(currentWeekKey to mergedBonusSecs),
+                "effectiveLeagueSeconds" to effectiveSeconds,
+                "dailyAverageMinutes" to dailyAverageMinutes,
+                "streakDays" to authoritativeStreak,
+                "tier" to resolvedTier.name,
+                "isStudying" to isStudyingNow,
+                "activeSubject" to cleanSubject,
+                "avatarBase64" to avatarBase64,
+                "avatarPresetId" to avatarPresetId,
+                "mentorPoints" to mentorPoints,
+                "showcaseBadges" to showcaseBadges,
+                "badgeProgress" to badgeProgress,
+                "lastSessionAt" to FieldValue.serverTimestamp(),
+                "updatedAtMillis" to System.currentTimeMillis()
+            )
+
+            val studentSummaryPayload = hashMapOf<String, Any>(
+                "id" to uid,
+                "friendCode" to friendCode,
+                "weeklyFocusSeconds" to authoritativeWeeklySecs,
+                "weeklyBonusSeconds" to cappedBonusSecs,
+                "weeklyBonusWeekKey" to currentWeekKey,
+                "weeklyBonusByWeek" to mapOf(currentWeekKey to mergedBonusSecs),
+                "effectiveLeagueSeconds" to effectiveSeconds,
+                "streakDays" to authoritativeStreak,
+                "streakCount" to authoritativeStreak,
+                "mentorPoints" to mentorPoints,
+                "lastActiveAt" to FieldValue.serverTimestamp()
+            )
+
+            var globalSuccess = false
+            coroutineScope {
+                val globalJob = async {
+                    runCatching {
+                        withTimeoutOrNull(FIRESTORE_OP_TIMEOUT_MS) {
+                            database.collection("institutions").document(GLOBAL_LEAGUE_BUCKET)
+                                .collection("weeklyLeague").document(uid)
+                                .set(leaguePayload, SetOptions.merge())
+                                .await()
+                            true
+                        } ?: false
+                    }.onFailure {
+                        Log.w(TAG, "GLOBAL_INDIVIDUAL weeklyLeague write failed: ${it.message}")
+                    }.getOrDefault(false)
+                }
+
+                val branchJob = if (branchCode.isNotBlank()) {
+                    async {
+                        runCatching {
+                            withTimeoutOrNull(FIRESTORE_OP_TIMEOUT_MS) {
+                                database.collection("institutions").document(branchCode)
+                                    .collection("weeklyLeague").document(uid)
+                                    .set(leaguePayload, SetOptions.merge())
+                                    .await()
+                                true
+                            } ?: false
+                        }.onFailure {
+                            Log.w(TAG, "Institution weeklyLeague write failed ($branchCode): ${it.message}")
+                        }.getOrDefault(false)
+                    }
+                } else null
+
+                val studentJob = async {
+                    runCatching {
+                        withTimeoutOrNull(FIRESTORE_OP_TIMEOUT_MS) {
+                            database.collection("students").document(uid)
+                                .set(studentSummaryPayload, SetOptions.merge())
+                                .await()
+                            true
+                        } ?: false
+                    }.onFailure {
+                        Log.w(TAG, "students/$uid weekly summary write failed: ${it.message}")
+                    }.getOrDefault(false)
+                }
+
+                globalSuccess = globalJob.await()
+                branchJob?.await()
+                studentJob.await()
+            }
+
+            if (globalSuccess) {
+                lastPushCompletedAtAtomic.set(System.currentTimeMillis())
+                Log.i(
+                    TAG,
+                    "Synced Shark League snapshot: uid=$uid, weeklySec=$authoritativeWeeklySecs, streak=$authoritativeStreak, tier=${resolvedTier.name}"
+                )
+            }
+            globalSuccess
+        }
+    }
+
+    /**
+     * Records the student's live position during the active ISO week so when the ISO week rolls over,
+     * [settlePreviousWeekIfRolledOver] can deterministically apply the Bell-Curve outcome:
+     * - Top 1/2/3 -> promote 1 tier + award +150 / +100 / +60 Mentor Points (idempotent per week)
+     * - Middle (`SAFE`) -> promote 1 tier (+0 bonus points)
+     * - Weakest Bottom 3 -> drop 1 tier (or repeat Camgöz)
+     */
+    fun recordCurrentWeekStandingSnapshot(
+        context: Context,
+        currentWeekKey: String,
+        myTier: SharkTier,
+        myTierRank: Int,
+        myTierTotal: Int
+    ) {
+        if (currentWeekKey.isBlank() || myTierRank <= 0 || myTierTotal <= 0) return
+        val prefs = context.applicationContext.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
+        prefs.edit()
+            .putString(KEY_LAST_SEEN_WEEK, currentWeekKey)
+            .putString(KEY_LAST_WEEK_TIER, myTier.name)
+            .putInt(KEY_LAST_WEEK_RANK, myTierRank)
+            .putInt(KEY_LAST_WEEK_TOTAL, myTierTotal)
+            .apply()
+    }
+
+    /**
+     * Applies weekly Bell-Curve settlement ONCE when transitioning into a new ISO week,
+     * awarding Top-3 rank Mentor Points and persisting the settled tier to Firestore.
+     */
+    suspend fun settlePreviousWeekIfRolledOver(
+        context: Context,
+        uid: String,
+        currentWeekKey: String,
+        branchCode: String = ""
+    ): WeeklyLeagueSettlementOutcome? = withContext(Dispatchers.IO) {
+        if (uid.isBlank() || uid == "local_student" || uid == "student_default") return@withContext null
+        val appCtx = context.applicationContext
+        val prefs = appCtx.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
+        val lastSeenWeek = prefs.getString(KEY_LAST_SEEN_WEEK, null)
+        val alreadySettledWeek = prefs.getString(KEY_LAST_SETTLED_WEEK, null)
+
+        // Only settle when we have a recorded prior week that differs from currentWeekKey and isn't already settled
+        if (lastSeenWeek.isNullOrBlank() || lastSeenWeek == currentWeekKey || alreadySettledWeek == currentWeekKey) {
+            return@withContext null
+        }
+
+        val prevTier = SharkLeagueRules.parseTierOrNull(prefs.getString(KEY_LAST_WEEK_TIER, null))
+            ?: return@withContext null
+        val prevRank = prefs.getInt(KEY_LAST_WEEK_RANK, 0)
+        val prevTotal = prefs.getInt(KEY_LAST_WEEK_TOTAL, 0)
+        if (prevRank <= 0 || prevTotal <= 0) return@withContext null
+
+        val outcome = SharkLeagueRules.evaluateWeeklySettlement(
+            currentTier = prevTier,
+            rank = prevRank,
+            totalInTier = prevTotal
+        )
+
+        // Idempotently award Top-3 podium Mentor Points once per settled ISO week
+        if (outcome.bonusMentorPoints > 0) {
+            SharkBadgeCatalog.addMentorPoints(appCtx, outcome.bonusMentorPoints)
+        }
+
+        prefs.edit()
+            .putString(KEY_LAST_SETTLED_WEEK, currentWeekKey)
+            .putString(KEY_LAST_SETTLED_OUTCOME, outcome.outcomeCode)
+            .putString(KEY_LAST_SETTLED_TIER, outcome.nextTier.name)
+            .putString(KEY_LAST_SETTLED_FROM_TIER, outcome.previousTier.name)
+            .putInt(KEY_LAST_SETTLED_BONUS_POINTS, outcome.bonusMentorPoints)
+            .apply()
+
+        val database = GoogleServicesHelper.getFirebaseFirestore(appCtx)
+        if (database != null) {
+            val settlementFields = hashMapOf<String, Any>(
+                "assignedLeagueTier" to outcome.nextTier.name,
+                "relegationWeekKey" to currentWeekKey,
+                "lastWeekOutcome" to outcome.outcomeCode,
+                "relegatedFromTier" to outcome.previousTier.name,
+                "lastWeekRank" to outcome.rank,
+                "lastWeekBonusPoints" to outcome.bonusMentorPoints,
+                "mentorPoints" to SharkBadgeCatalog.getMentorPoints(appCtx),
+                "updatedAtMillis" to System.currentTimeMillis()
+            )
+            runCatching {
+                database.collection("students").document(uid)
+                    .set(settlementFields, SetOptions.merge())
+                    .await()
+            }
+            runCatching {
+                database.collection("institutions").document(GLOBAL_LEAGUE_BUCKET)
+                    .collection("weeklyLeague").document(uid)
+                    .set(settlementFields, SetOptions.merge())
+                    .await()
+            }
+            if (branchCode.isNotBlank() && branchCode != GLOBAL_LEAGUE_BUCKET) {
+                runCatching {
+                    database.collection("institutions").document(branchCode)
+                        .collection("weeklyLeague").document(uid)
+                        .set(settlementFields, SetOptions.merge())
+                        .await()
+                }
+            }
+        }
+        outcome
+    }
+
+    fun getLastSettledBonusPointsForWeek(context: Context, currentWeekKey: String): Int {
+        val prefs = context.applicationContext.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
+        return if (prefs.getString(KEY_LAST_SETTLED_WEEK, null) == currentWeekKey) {
+            prefs.getInt(KEY_LAST_SETTLED_BONUS_POINTS, 0)
+        } else {
+            0
+        }
+    }
+}

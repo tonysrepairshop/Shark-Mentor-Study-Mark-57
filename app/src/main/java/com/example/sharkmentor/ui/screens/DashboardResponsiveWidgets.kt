@@ -1051,8 +1051,209 @@ internal fun MotivationQuoteWidgetCard(
 }
 
 /**
- * Mark 84 Bugün & Takvim Widget (`TODAY_CALENDAR`):
- * Shows today's date + next device calendar event and opens [TodayCalendarSheet] on tap.
+ * Mark 85 Prominent Panel Calendar Spotlight Banner:
+ * Always surfaces the student's live device calendar event (with bold date badge,
+ * live timing chip `ŞİMDİ` / `25 dk sonra`, exact time range, location, and next event preview)
+ * clearly right below the Logo + Hamburger row on the Panel screen.
+ */
+@Composable
+internal fun PanelCalendarSpotlightBanner(
+    todayEvents: List<DeviceCalendarEvent>,
+    headlineEvent: DeviceCalendarEvent?,
+    hasCalendarPermission: Boolean,
+    pendingStudyTasksToday: Int,
+    onOpenTodayCalendar: () -> Unit,
+    modifier: Modifier = Modifier
+) {
+    val colorScheme = MaterialTheme.colorScheme
+    val today = remember { LocalDate.now() }
+    val dayNumber = remember(today) { today.dayOfMonth.toString() }
+    val monthShort = remember(today) {
+        today.format(DateTimeFormatter.ofPattern("MMM", Locale("tr", "TR"))).uppercase(Locale("tr", "TR"))
+    }
+    val weekdayShort = remember(today) {
+        today.format(DateTimeFormatter.ofPattern("EEE", Locale("tr", "TR"))).uppercase(Locale("tr", "TR"))
+    }
+    val timingInfo = remember(headlineEvent) {
+        headlineEvent?.let { SharkCalendarManager.describeEventTimingStatus(it) }
+    }
+    val isUrgentOrLive = timingInfo?.second == true
+    val secondaryEvent = remember(todayEvents, headlineEvent) {
+        todayEvents.firstOrNull { ev -> headlineEvent == null || ev.id != headlineEvent.id || ev.startMillis != headlineEvent.startMillis }
+    }
+
+    val containerBg = when {
+        isUrgentOrLive -> colorScheme.primaryContainer.copy(alpha = 0.88f)
+        headlineEvent != null -> colorScheme.surfaceContainerHigh.copy(alpha = 0.96f)
+        else -> colorScheme.surfaceContainerLow.copy(alpha = 0.94f)
+    }
+    val borderColor = when {
+        isUrgentOrLive -> colorScheme.primary.copy(alpha = 0.65f)
+        headlineEvent != null -> colorScheme.primary.copy(alpha = 0.36f)
+        else -> colorScheme.outlineVariant.copy(alpha = 0.38f)
+    }
+
+    Surface(
+        onClick = onOpenTodayCalendar,
+        shape = RoundedCornerShape(22.dp),
+        color = containerBg,
+        border = BorderStroke(if (isUrgentOrLive) 1.3.dp else 0.9.dp, borderColor),
+        shadowElevation = if (headlineEvent != null) 2.dp else 0.dp,
+        modifier = modifier.fillMaxWidth()
+    ) {
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(horizontal = 12.dp, vertical = 11.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(12.dp)
+        ) {
+            // Bold Calendar Date Tile
+            Surface(
+                shape = RoundedCornerShape(15.dp),
+                color = colorScheme.primary,
+                modifier = Modifier.size(width = 52.dp, height = 56.dp)
+            ) {
+                Column(
+                    modifier = Modifier.fillMaxSize(),
+                    horizontalAlignment = Alignment.CenterHorizontally,
+                    verticalArrangement = Arrangement.Center
+                ) {
+                    Text(
+                        text = monthShort,
+                        fontSize = 9.sp,
+                        fontWeight = FontWeight.Black,
+                        letterSpacing = 0.6.sp,
+                        color = colorScheme.onPrimary.copy(alpha = 0.85f),
+                        maxLines = 1
+                    )
+                    Text(
+                        text = dayNumber,
+                        fontSize = 21.sp,
+                        lineHeight = 22.sp,
+                        fontWeight = FontWeight.Black,
+                        color = colorScheme.onPrimary,
+                        maxLines = 1
+                    )
+                    Text(
+                        text = weekdayShort,
+                        fontSize = 8.5.sp,
+                        fontWeight = FontWeight.Bold,
+                        color = colorScheme.onPrimary.copy(alpha = 0.82f),
+                        maxLines = 1
+                    )
+                }
+            }
+
+            // Center Event Headline & Time Range
+            Column(
+                modifier = Modifier.weight(1f),
+                verticalArrangement = Arrangement.spacedBy(3.dp)
+            ) {
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(6.dp)
+                ) {
+                    val statusLabel = when {
+                        timingInfo != null -> timingInfo.first
+                        !hasCalendarPermission -> "TAKVİM BAĞLA"
+                        else -> "BUGÜN"
+                    }
+                    Surface(
+                        shape = RoundedCornerShape(999.dp),
+                        color = if (isUrgentOrLive) colorScheme.primary else colorScheme.primary.copy(alpha = 0.16f)
+                    ) {
+                        Text(
+                            text = statusLabel,
+                            fontSize = 9.5.sp,
+                            fontWeight = FontWeight.Black,
+                            letterSpacing = 0.4.sp,
+                            color = if (isUrgentOrLive) colorScheme.onPrimary else colorScheme.primary,
+                            modifier = Modifier.padding(horizontal = 7.dp, vertical = 2.dp),
+                            maxLines = 1
+                        )
+                    }
+                    if (headlineEvent != null) {
+                        Text(
+                            text = SharkCalendarManager.formatEventTimeRange(headlineEvent),
+                            fontSize = 11.5.sp,
+                            fontWeight = FontWeight.Bold,
+                            color = if (isUrgentOrLive) colorScheme.onPrimaryContainer else colorScheme.primary,
+                            maxLines = 1
+                        )
+                    }
+                }
+
+                Text(
+                    text = when {
+                        headlineEvent != null -> headlineEvent.title
+                        !hasCalendarPermission -> "Cihaz takvimini bağla"
+                        pendingStudyTasksToday > 0 -> "Takvim boş • Bugün $pendingStudyTasksToday plan görevi var"
+                        else -> "Bugün takviminde kayıtlı etkinlik yok"
+                    },
+                    style = MaterialTheme.typography.titleSmall,
+                    fontWeight = FontWeight.ExtraBold,
+                    color = if (isUrgentOrLive) colorScheme.onPrimaryContainer else colorScheme.onSurface,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis
+                )
+
+                val footerMeta = when {
+                    headlineEvent != null && headlineEvent.location.isNotBlank() ->
+                        "${headlineEvent.location}" + if (secondaryEvent != null) " • Sonraki: ${secondaryEvent.title}" else ""
+                    secondaryEvent != null -> {
+                        val more = if (todayEvents.size > 2) " (+${todayEvents.size - 2})" else ""
+                        "Sonraki: ${SharkCalendarManager.formatEventTimeRange(secondaryEvent)} ${secondaryEvent.title}$more"
+                    }
+                    headlineEvent != null && headlineEvent.calendarName.isNotBlank() ->
+                        "${headlineEvent.calendarName} • Detay için dokun"
+                    !hasCalendarPermission ->
+                        "Ders, sınav ve randevuların panelde canlı görünsün"
+                    else ->
+                        "Günün tüm programını ve planlarını görmek için dokun"
+                }
+                Text(
+                    text = footerMeta,
+                    fontSize = 11.sp,
+                    color = if (isUrgentOrLive) colorScheme.onPrimaryContainer.copy(alpha = 0.8f) else colorScheme.onSurfaceVariant,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis
+                )
+            }
+
+            // Right Count Badge & Arrow
+            Column(
+                horizontalAlignment = Alignment.End,
+                verticalArrangement = Arrangement.spacedBy(4.dp)
+            ) {
+                if (todayEvents.isNotEmpty()) {
+                    Surface(
+                        shape = RoundedCornerShape(999.dp),
+                        color = colorScheme.primary.copy(alpha = 0.16f)
+                    ) {
+                        Text(
+                            text = "${todayEvents.size} iş",
+                            fontSize = 10.sp,
+                            fontWeight = FontWeight.ExtraBold,
+                            color = colorScheme.primary,
+                            modifier = Modifier.padding(horizontal = 7.dp, vertical = 2.dp)
+                        )
+                    }
+                }
+                Icon(
+                    imageVector = Icons.Rounded.Event,
+                    contentDescription = "Takvimi Aç",
+                    tint = colorScheme.primary,
+                    modifier = Modifier.size(18.dp)
+                )
+            }
+        }
+    }
+}
+
+/**
+ * Mark 84/85 Bugün & Takvim Widget (`TODAY_CALENDAR`):
+ * High-contrast live calendar card showing today's date, timing status, and bordered event rows.
  */
 @Composable
 internal fun TodayCalendarWidgetCard(
@@ -1072,6 +1273,9 @@ internal fun TodayCalendarWidgetCard(
     }
     val dateHeader = remember(today) {
         today.format(DateTimeFormatter.ofPattern("d MMMM EEEE", Locale("tr", "TR")))
+    }
+    val headlineTiming = remember(headlineEvent) {
+        headlineEvent?.let { SharkCalendarManager.describeEventTimingStatus(it) }
     }
     val subtitleText = remember(headlineEvent, todayEvents.size, hasPermission) {
         when {
@@ -1096,7 +1300,8 @@ internal fun TodayCalendarWidgetCard(
                     label = if (headlineEvent != null) headlineEvent.title else "Bugün",
                     accent = colorScheme.primary,
                     highlighted = headlineEvent != null,
-                    secondaryHint = if (todayEvents.isNotEmpty()) "${todayEvents.size} iş" else "Takvim",
+                    secondaryHint = headlineTiming?.first
+                        ?: if (todayEvents.isNotEmpty()) "${todayEvents.size} iş" else "Takvim",
                     onClick = onOpenCalendarSheet
                 )
             }
@@ -1104,11 +1309,14 @@ internal fun TodayCalendarWidgetCard(
             WidgetLayoutTier.SLIM_STRIP -> {
                 ResponsiveSlimStrip(
                     icon = Icons.Rounded.Event,
-                    title = "Bugün • $dayNumber $monthShort",
-                    subtitle = subtitleText,
+                    title = if (headlineEvent != null) headlineEvent.title else "Bugün • $dayNumber $monthShort",
+                    subtitle = if (headlineEvent != null) {
+                        val badge = headlineTiming?.first?.let { "$it • " }.orEmpty()
+                        "$badge${SharkCalendarManager.formatEventTimeRange(headlineEvent)}"
+                    } else subtitleText,
                     accent = colorScheme.primary,
                     highlighted = headlineEvent != null,
-                    trailingBadge = if (todayEvents.isNotEmpty()) "${todayEvents.size}" else "Aç",
+                    trailingBadge = if (todayEvents.isNotEmpty()) "${todayEvents.size} iş" else "Aç",
                     onClick = onOpenCalendarSheet
                 )
             }
@@ -1117,8 +1325,8 @@ internal fun TodayCalendarWidgetCard(
                 Surface(
                     onClick = onOpenCalendarSheet,
                     shape = RoundedCornerShape(22.dp),
-                    color = colorScheme.surfaceContainerLow.copy(alpha = 0.96f),
-                    border = BorderStroke(0.6.dp, colorScheme.primary.copy(alpha = 0.28f)),
+                    color = colorScheme.surfaceContainerHigh.copy(alpha = 0.96f),
+                    border = BorderStroke(1.dp, colorScheme.primary.copy(alpha = 0.36f)),
                     modifier = Modifier.fillMaxSize()
                 ) {
                     Column(
@@ -1132,65 +1340,116 @@ internal fun TodayCalendarWidgetCard(
                             horizontalArrangement = Arrangement.SpaceBetween,
                             verticalAlignment = Alignment.CenterVertically
                         ) {
-                            Column(modifier = Modifier.weight(1f)) {
-                                Text(
-                                    text = "Bugün",
-                                    style = MaterialTheme.typography.titleMedium,
-                                    fontWeight = FontWeight.Bold,
-                                    color = colorScheme.onSurface,
-                                    maxLines = 1
-                                )
-                                Text(
-                                    text = dateHeader,
-                                    style = MaterialTheme.typography.labelSmall,
-                                    color = colorScheme.onSurfaceVariant,
-                                    maxLines = 1,
-                                    overflow = TextOverflow.Ellipsis
-                                )
+                            Row(
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                                modifier = Modifier.weight(1f)
+                            ) {
+                                Surface(
+                                    shape = RoundedCornerShape(10.dp),
+                                    color = colorScheme.primary,
+                                    modifier = Modifier.size(34.dp)
+                                ) {
+                                    Box(contentAlignment = Alignment.Center) {
+                                        Text(
+                                            text = dayNumber,
+                                            fontSize = 15.sp,
+                                            fontWeight = FontWeight.Black,
+                                            color = colorScheme.onPrimary
+                                        )
+                                    }
+                                }
+                                Column(modifier = Modifier.weight(1f)) {
+                                    Text(
+                                        text = "Takvim • Bugün",
+                                        style = MaterialTheme.typography.titleSmall,
+                                        fontWeight = FontWeight.ExtraBold,
+                                        color = colorScheme.onSurface,
+                                        maxLines = 1
+                                    )
+                                    Text(
+                                        text = dateHeader,
+                                        style = MaterialTheme.typography.labelSmall,
+                                        color = colorScheme.onSurfaceVariant,
+                                        maxLines = 1,
+                                        overflow = TextOverflow.Ellipsis
+                                    )
+                                }
                             }
                             Surface(
                                 shape = RoundedCornerShape(999.dp),
-                                color = colorScheme.primary.copy(alpha = 0.14f)
+                                color = if (headlineTiming?.second == true) colorScheme.primary else colorScheme.primary.copy(alpha = 0.16f)
                             ) {
                                 Text(
-                                    text = if (todayEvents.isNotEmpty()) "${todayEvents.size} etkinlik" else "Takvim",
+                                    text = headlineTiming?.first
+                                        ?: if (todayEvents.isNotEmpty()) "${todayEvents.size} etkinlik" else "Takvim",
                                     fontSize = 10.sp,
-                                    fontWeight = FontWeight.Bold,
-                                    color = colorScheme.primary,
+                                    fontWeight = FontWeight.Black,
+                                    color = if (headlineTiming?.second == true) colorScheme.onPrimary else colorScheme.primary,
                                     modifier = Modifier.padding(horizontal = 8.dp, vertical = 3.dp)
                                 )
                             }
                         }
 
                         if (todayEvents.isEmpty()) {
-                            Text(
-                                text = subtitleText,
-                                style = MaterialTheme.typography.bodySmall,
-                                color = colorScheme.onSurfaceVariant,
-                                maxLines = 2,
-                                overflow = TextOverflow.Ellipsis
-                            )
+                            Surface(
+                                shape = RoundedCornerShape(12.dp),
+                                color = colorScheme.surface.copy(alpha = 0.72f),
+                                modifier = Modifier.fillMaxWidth()
+                            ) {
+                                Text(
+                                    text = subtitleText,
+                                    style = MaterialTheme.typography.bodySmall,
+                                    fontWeight = FontWeight.Medium,
+                                    color = colorScheme.onSurfaceVariant,
+                                    maxLines = 2,
+                                    overflow = TextOverflow.Ellipsis,
+                                    modifier = Modifier.padding(horizontal = 10.dp, vertical = 8.dp)
+                                )
+                            }
                         } else {
-                            Column(verticalArrangement = Arrangement.spacedBy(5.dp)) {
-                                todayEvents.take(if (rowSpan >= 3) 3 else 2).forEach { ev ->
-                                    Row(
-                                        verticalAlignment = Alignment.CenterVertically,
-                                        horizontalArrangement = Arrangement.spacedBy(6.dp)
+                            Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                                todayEvents.take(if (rowSpan >= 3) 4 else 2).forEachIndexed { idx, ev ->
+                                    val isHeadline = headlineEvent != null && ev.id == headlineEvent.id && ev.startMillis == headlineEvent.startMillis
+                                    Surface(
+                                        shape = RoundedCornerShape(11.dp),
+                                        color = if (isHeadline) colorScheme.primaryContainer.copy(alpha = 0.75f) else colorScheme.surface.copy(alpha = 0.75f),
+                                        border = BorderStroke(
+                                            0.7.dp,
+                                            if (isHeadline) colorScheme.primary.copy(alpha = 0.45f) else colorScheme.outlineVariant.copy(alpha = 0.3f)
+                                        ),
+                                        modifier = Modifier.fillMaxWidth()
                                     ) {
-                                        Box(
+                                        Row(
                                             modifier = Modifier
-                                                .size(6.dp)
-                                                .clip(CircleShape)
-                                                .background(colorScheme.primary)
-                                        )
-                                        Text(
-                                            text = "${SharkCalendarManager.formatEventTimeRange(ev)} • ${ev.title}",
-                                            style = MaterialTheme.typography.bodySmall,
-                                            fontWeight = FontWeight.Medium,
-                                            color = colorScheme.onSurface,
-                                            maxLines = 1,
-                                            overflow = TextOverflow.Ellipsis
-                                        )
+                                                .fillMaxWidth()
+                                                .padding(horizontal = 9.dp, vertical = 6.dp),
+                                            verticalAlignment = Alignment.CenterVertically,
+                                            horizontalArrangement = Arrangement.spacedBy(8.dp)
+                                        ) {
+                                            Surface(
+                                                shape = RoundedCornerShape(6.dp),
+                                                color = if (isHeadline) colorScheme.primary else colorScheme.primary.copy(alpha = 0.14f)
+                                            ) {
+                                                Text(
+                                                    text = SharkCalendarManager.formatEventTimeRange(ev),
+                                                    fontSize = 9.5.sp,
+                                                    fontWeight = FontWeight.Black,
+                                                    color = if (isHeadline) colorScheme.onPrimary else colorScheme.primary,
+                                                    modifier = Modifier.padding(horizontal = 6.dp, vertical = 2.dp),
+                                                    maxLines = 1
+                                                )
+                                            }
+                                            Text(
+                                                text = ev.title,
+                                                style = MaterialTheme.typography.bodySmall,
+                                                fontWeight = if (isHeadline || idx == 0) FontWeight.Bold else FontWeight.Medium,
+                                                color = if (isHeadline) colorScheme.onPrimaryContainer else colorScheme.onSurface,
+                                                maxLines = 1,
+                                                overflow = TextOverflow.Ellipsis,
+                                                modifier = Modifier.weight(1f)
+                                            )
+                                        }
                                     }
                                 }
                             }

@@ -320,6 +320,28 @@ object SharkCalendarManager {
     }
 
     /**
+     * Pure-JVM live status badge for a calendar event (`"ŞİMDİ"`, `"25 dk sonra"`, `"2 sa sonra"`, `"Tüm Gün"`, `"Tamamlandı"`).
+     */
+    fun describeEventTimingStatus(
+        event: DeviceCalendarEvent,
+        nowMillis: Long = System.currentTimeMillis()
+    ): Pair<String, Boolean> {
+        if (event.isAllDay) return "TÜM GÜN" to false
+        if (nowMillis in event.startMillis..event.endMillis) return "ŞİMDİ" to true
+        if (nowMillis > event.endMillis) return "BİTTİ" to false
+        val diffMins = ((event.startMillis - nowMillis) / 60_000L).coerceAtLeast(1L)
+        return when {
+            diffMins < 60L -> "$diffMins dk sonra" to (diffMins <= 30L)
+            else -> {
+                val hours = diffMins / 60L
+                val remMins = diffMins % 60L
+                val label = if (remMins >= 15L) "${hours}sa ${remMins}dk sonra" else "${hours} sa sonra"
+                label to false
+            }
+        }
+    }
+
+    /**
      * Formats upcoming device calendar events into a concise, anonymized busy-window block
      * for Shark AI `/plan` scheduling so study plans avoid real-life conflicts.
      */

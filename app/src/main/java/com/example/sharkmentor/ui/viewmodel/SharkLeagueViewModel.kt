@@ -8,7 +8,9 @@ import androidx.compose.runtime.Immutable
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
 import com.example.sharkmentor.core.badges.SharkBadgeCatalog
+import com.example.sharkmentor.core.league.LeagueBellCurveStats
 import com.example.sharkmentor.core.league.SharkLeagueRules
+import com.example.sharkmentor.core.league.SharkLeagueSyncEngine
 import com.example.sharkmentor.core.service.FocusTimerService
 import com.example.sharkmentor.core.timer.FocusSessionRecorder
 import com.example.sharkmentor.core.timer.TimerMode
@@ -202,7 +204,10 @@ data class SharkLeagueUiState(
     val myTierRank: Int = 0,
     val myTierTotal: Int = 0,
     val myLastWeekOutcome: String? = null,
-    val myRelegatedFromTier: SharkTier? = null
+    val myRelegatedFromTier: SharkTier? = null,
+    val myLastWeekBonusPoints: Int = 0,
+    val bellCurveByTier: Map<SharkTier, LeagueBellCurveStats> = emptyMap(),
+    val myBellCurveStats: LeagueBellCurveStats? = null
 )
 
 // ─── ViewModel ───────────────────────────────────────────────────────────────
@@ -269,7 +274,9 @@ class SharkLeagueViewModel(application: Application) : AndroidViewModel(applicat
         val entriesByTier: Map<SharkTier, List<LeagueEntry>>,
         val tierCounts: Map<SharkTier, Int>,
         val myTierRank: Int,
-        val myTierTotal: Int
+        val myTierTotal: Int,
+        val bellCurveByTier: Map<SharkTier, LeagueBellCurveStats>,
+        val myBellCurveStats: LeagueBellCurveStats?
     )
 
     init {
@@ -289,11 +296,20 @@ class SharkLeagueViewModel(application: Application) : AndroidViewModel(applicat
         } else {
             -1
         }
+        val bellCurveMap = SharkTier.entries.associateWith { tier ->
+            SharkLeagueRules.computeBellCurveStats(
+                tierEntries = grouped[tier].orEmpty(),
+                tier = tier,
+                myStudentId = myEntry?.studentId
+            )
+        }
         return TierBreakdown(
             entriesByTier = grouped,
             tierCounts = counts,
             myTierRank = if (myIdx >= 0) myIdx + 1 else 0,
-            myTierTotal = myTierList.size
+            myTierTotal = myTierList.size,
+            bellCurveByTier = bellCurveMap,
+            myBellCurveStats = bellCurveMap[myTier]
         )
     }
 
@@ -396,7 +412,9 @@ class SharkLeagueViewModel(application: Application) : AndroidViewModel(applicat
             entriesByTier = tierState.entriesByTier,
             tierCounts = tierState.tierCounts,
             myTierRank = tierState.myTierRank,
-            myTierTotal = tierState.myTierTotal
+            myTierTotal = tierState.myTierTotal,
+            bellCurveByTier = tierState.bellCurveByTier,
+            myBellCurveStats = tierState.myBellCurveStats
         )
     }
 
@@ -967,18 +985,40 @@ class SharkLeagueViewModel(application: Application) : AndroidViewModel(applicat
                 val myUnlocked = SharkBadgeCatalog.getUnlockedBadgeIds(appContext)
                 val finalProgress = SharkBadgeCatalog.getBadgeProgressCounts(appContext)
 
-                val assignedTier = SharkLeagueRules.parseTierOrNull(studentDoc?.getString("assignedLeagueTier"))
-                val relegationWeekKey = studentDoc?.getString("relegationWeekKey")?.takeIf { it.isNotBlank() }
-                val lastWeekOutcome = if (relegationWeekKey == currentWeekKey) {
+                val settledOutcome = runCatching {
+                    SharkLeagueSyncEngine.settlePreviousWeekIfRolledOver(
+                        context = appContext,
+                        uid = uid,
+                        currentWeekKey = currentWeekKey,
+                        branchCode = branchCode
+                    )
+                }.getOrNull()
+
+                val settledMergedPoints = maxOf(mergedPoints, SharkBadgeCatalog.getMentorPoints(appContext))
+                val assignedTier = settledOutcome?.nextTier
+                    ?: SharkLeagueRules.parseTierOrNull(studentDoc?.getString("assignedLeagueTier"))
+                val relegationWeekKey = if (settledOutcome != null) {
+                    currentWeekKey
+                } else {
+                    studentDoc?.getString("relegationWeekKey")?.takeIf { it.isNotBlank() }
+                }
+                val lastWeekOutcome = settledOutcome?.outcomeCode ?: if (relegationWeekKey == currentWeekKey) {
                     studentDoc?.getString("lastWeekOutcome")?.takeIf { it.isNotBlank() }
                 } else {
                     null
                 }
-                val relegatedFromTier = if (relegationWeekKey == currentWeekKey) {
+                val relegatedFromTier = settledOutcome?.previousTier ?: if (relegationWeekKey == currentWeekKey) {
                     SharkLeagueRules.parseTierOrNull(studentDoc?.getString("relegatedFromTier"))
                 } else {
                     null
                 }
+                val lastWeekBonusPoints = settledOutcome?.bonusMentorPoints
+                    ?: if (relegationWeekKey == currentWeekKey) {
+                        maxOf(
+                            studentDoc?.getLong("lastWeekBonusPoints")?.toInt() ?: 0,
+                            SharkLeagueSyncEngine.getLastSettledBonusPointsForWeek(appContext, currentWeekKey)
+                        )
+                    } else 0
                 myAssignedTierCache = assignedTier
                 myRelegationWeekKeyCache = relegationWeekKey
                 myLastWeekOutcomeCache = lastWeekOutcome
@@ -1016,38 +1056,39 @@ class SharkLeagueViewModel(application: Application) : AndroidViewModel(applicat
                     tierOverride = myEffectiveTier,
                     avatarBase64 = myAvatarBase64,
                     avatarPresetId = myAvatarPresetId,
-                    mentorPoints = mergedPoints,
+                    mentorPoints = settledMergedPoints,
                     showcaseBadges = myShowcase,
                     badgeProgress = finalProgress
                 )
 
-                // 3. Concurrently push profile/league stats (skip-unchanged) and pull leaderboard, then reuse entries for social circles
+                // 3. Push fresh weekly focus/streak/tier FIRST so leaderboard queries always see the latest values
                 val useInst = _uiState.value.useInstitutionFilter && branchCode.isNotBlank()
                 val targetBucket = if (useInst) branchCode else GLOBAL_LEAGUE_BUCKET
                 val activeSelectedGroup = _uiState.value.selectedGroupCode
 
+                registerFriendCodeAndProfile(
+                    uid = uid,
+                    name = myName,
+                    friendCode = effectiveFriendCode,
+                    weeklyFocusSeconds = weeklySeconds,
+                    weeklyBonusSeconds = mergedWeeklyBonusSecs,
+                    weekKey = currentWeekKey,
+                    streakDays = streakDays,
+                    branchCode = branchCode,
+                    effectiveTier = myEffectiveTier,
+                    isStudyingNow = liveFocusing,
+                    activeSubject = myActiveSubject,
+                    avatarBase64 = myAvatarBase64,
+                    avatarPresetId = myAvatarPresetId,
+                    mentorPoints = settledMergedPoints,
+                    showcaseBadges = myShowcase,
+                    unlockedBadges = myUnlocked,
+                    badgeProgress = finalProgress
+                )
+
                 val (globalEntries, socialPair) = coroutineScope {
-                    val pushProfileJob = async {
-                        registerFriendCodeAndProfile(
-                            uid = uid,
-                            name = myName,
-                            friendCode = effectiveFriendCode,
-                            weeklyFocusSeconds = weeklySeconds,
-                            weeklyBonusSeconds = mergedWeeklyBonusSecs,
-                            weekKey = currentWeekKey,
-                            streakDays = streakDays,
-                            branchCode = branchCode,
-                            effectiveTier = myEffectiveTier,
-                            isStudyingNow = liveFocusing,
-                            activeSubject = myActiveSubject,
-                            avatarBase64 = myAvatarBase64,
-                            avatarPresetId = myAvatarPresetId,
-                            mentorPoints = mergedPoints,
-                            showcaseBadges = myShowcase,
-                            unlockedBadges = myUnlocked,
-                            badgeProgress = finalProgress
-                        )
-                        if (isMeaningfulName(myName) && allGroupCodes.isNotEmpty()) {
+                    val groupNamesJob = if (isMeaningfulName(myName) && allGroupCodes.isNotEmpty()) {
+                        async {
                             val groupSyncSig = "$uid|$myName|${allGroupCodes.sorted().joinToString(",")}"
                             val prevGroupSig = quotaPrefs.getString("last_group_names_sig", null)
                             if (prevGroupSig != groupSyncSig) {
@@ -1063,7 +1104,7 @@ class SharkLeagueViewModel(application: Application) : AndroidViewModel(applicat
                                 quotaPrefs.edit().putString("last_group_names_sig", groupSyncSig).apply()
                             }
                         }
-                    }
+                    } else null
 
                     val leaderboardDeferred = async {
                         fetchLeaderboardBucket(
@@ -1086,7 +1127,7 @@ class SharkLeagueViewModel(application: Application) : AndroidViewModel(applicat
                         knownEntriesById = knownById
                     )
 
-                    pushProfileJob.await()
+                    groupNamesJob?.await()
                     fetchedGlobal to socialResult
                 }
 
@@ -1102,6 +1143,13 @@ class SharkLeagueViewModel(application: Application) : AndroidViewModel(applicat
                 }
 
                 val tierState = computeTierState(globalEntries, myEntry)
+                SharkLeagueSyncEngine.recordCurrentWeekStandingSnapshot(
+                    context = appContext,
+                    currentWeekKey = currentWeekKey,
+                    myTier = myEntry.tier,
+                    myTierRank = tierState.myTierRank,
+                    myTierTotal = tierState.myTierTotal
+                )
                 _uiState.value = _uiState.value.copy(
                     isLoading = false,
                     myEntry = myEntry,
@@ -1115,7 +1163,7 @@ class SharkLeagueViewModel(application: Application) : AndroidViewModel(applicat
                     myShowcaseBadges = myShowcase,
                     myUnlockedBadges = myUnlocked,
                     myBadgeProgress = finalProgress,
-                    myMentorPoints = mergedPoints,
+                    myMentorPoints = settledMergedPoints,
                     blockedUserIds = blockedSet,
                     entriesByTier = tierState.entriesByTier,
                     tierCounts = tierState.tierCounts,
@@ -1123,6 +1171,9 @@ class SharkLeagueViewModel(application: Application) : AndroidViewModel(applicat
                     myTierTotal = tierState.myTierTotal,
                     myLastWeekOutcome = lastWeekOutcome,
                     myRelegatedFromTier = relegatedFromTier,
+                    myLastWeekBonusPoints = lastWeekBonusPoints,
+                    bellCurveByTier = tierState.bellCurveByTier,
+                    myBellCurveStats = tierState.myBellCurveStats,
                     error = null
                 )
             } catch (e: CancellationException) {
@@ -1977,46 +2028,15 @@ try {
     }
 
     private fun computeLocalWeeklyStats(): Pair<Long, Int> {
-        return try {
-            val now = System.currentTimeMillis()
-            val weekStart = now - 7L * 24 * 3600 * 1000
-            val timerState = FocusTimerService.timerStateFlow.value
-            val activeSessionId = if (timerState.timerPhase != TimerPhase.IDLE) {
-                FocusSessionRecorder.getActiveSessionId()
-            } else null
-            val sessions = roomDb.sessionDao().getSessionsSince(weekStart)
-            val weeklySeconds = sessions
-                .filter { activeSessionId.isNullOrBlank() || it.cloudId != activeSessionId }
-                .sumOf { it.durationSeconds }
-
-            // Compute active streak days from local sessions
-            val allRecent = roomDb.sessionDao().getSessionsSince(now - 30L * 24 * 3600 * 1000)
-            val dateFmt = SimpleDateFormat("yyyy-MM-dd", Locale.US)
-            val activeDays = allRecent
-                .filter { it.durationSeconds >= 600L } // at least 10 mins in a day
-                .map { dateFmt.format(Date(it.completedAt)) }
-                .toSet()
-
-            var streak = 0
-            val dayMs = 24L * 3600L * 1000L
-            for (offset in 0..30) {
-                val dayKey = dateFmt.format(Date(now - offset * dayMs))
-                if (activeDays.contains(dayKey)) {
-                    streak++
-                } else if (offset == 0) {
-                    // Today might not have a completed session yet; check yesterday
-                    continue
-                } else {
-                    break
-                }
-            }
-            val syncedWaterStreak = runCatching {
-                com.example.sharkmentor.data.repository.StreakRepository(appContext).streakState.value.streakCount
-            }.getOrDefault(0)
-            weeklySeconds to maxOf(streak, syncedWaterStreak)
-        } catch (e: Exception) {
-            0L to 0
-        }
+        val timerState = FocusTimerService.timerStateFlow.value
+        val activeSessionId = if (timerState.timerPhase != TimerPhase.IDLE) {
+            FocusSessionRecorder.getActiveSessionId()
+        } else null
+        val stats = SharkLeagueSyncEngine.computeAuthoritativeLocalWeeklyStats(
+            context = appContext,
+            excludeActiveSessionUuid = activeSessionId
+        )
+        return stats.weeklyFocusSeconds to stats.streakDays
     }
 
     private suspend fun computeCloudWeeklyFocusSeconds(
@@ -2026,7 +2046,8 @@ try {
         return try {
             val now = System.currentTimeMillis()
             val cached = cachedCloudWeeklySeconds
-            if (cached != null && cached.first == uid && (now - cachedCloudWeeklyAtMs) < 5L * 60L * 1000L) {
+            val hasFreshLocalMutation = SharkLeagueSyncEngine.lastLocalMutationMillis > cachedCloudWeeklyAtMs
+            if (!hasFreshLocalMutation && cached != null && cached.first == uid && (now - cachedCloudWeeklyAtMs) < 5L * 60L * 1000L) {
                 return cached.second
             }
             val database = db ?: return 0L
@@ -2105,7 +2126,8 @@ try {
             val cleanSubj = com.example.sharkmentor.core.coaching.CoachingEngine
                 .formatCleanLeagueSubject(activeSubject.orEmpty())
 
-            // Quota guard: skip redundant Firestore writes if no meaningful league stat changed within 3 minutes
+            // Quota guard: skip redundant Firestore writes ONLY if no local session mutation occurred
+            // and no league stat changed within the last 90 seconds.
             val profileSignature = buildString {
                 append(uid).append('|').append(name).append('|').append(friendCode).append('|')
                 append(weeklyFocusSeconds / 60L).append('|').append(safeBonus).append('|').append(weekKey).append('|')
@@ -2114,7 +2136,8 @@ try {
                 append(effectivePresetId).append('|').append(mentorPoints).append('|').append(showcaseBadges)
             }
             val nowMs = System.currentTimeMillis()
-            if (lastPushedProfileSignature == profileSignature && (nowMs - lastPushedProfileAtMs) < 3L * 60L * 1000L) {
+            val hasFreshLocalMutation = SharkLeagueSyncEngine.lastLocalMutationMillis > lastPushedProfileAtMs
+            if (!hasFreshLocalMutation && lastPushedProfileSignature == profileSignature && (nowMs - lastPushedProfileAtMs) < 90L * 1000L) {
                 return
             }
 
@@ -2137,7 +2160,8 @@ try {
                 "mentorPoints" to mentorPoints,
                 "showcaseBadges" to showcaseBadges,
                 "badgeProgress" to badgeProgress,
-                "lastSessionAt" to FieldValue.serverTimestamp()
+                "lastSessionAt" to FieldValue.serverTimestamp(),
+                "updatedAtMillis" to nowMs
             )
 
             val studentPayload = hashMapOf<String, Any>(
@@ -2149,6 +2173,7 @@ try {
                 "weeklyBonusByWeek" to mapOf(weekKey to safeBonus),
                 "effectiveLeagueSeconds" to effectiveSeconds,
                 "streakDays" to streakDays,
+                "streakCount" to streakDays,
                 "mentorPoints" to mentorPoints,
                 "showcaseBadges" to showcaseBadges,
                 "unlockedBadges" to unlockedBadges.toList(),
@@ -2187,13 +2212,19 @@ try {
             val friendCodeSig = "$uid|$friendCode|$name"
             val needsFriendCodeWrite = quotaPrefs.getString("last_friend_code_sig", null) != friendCodeSig
 
+            var globalWriteSucceeded = false
             coroutineScope {
-                // 1. Always upsert into Bireysel Genel Lig (GLOBAL_INDIVIDUAL)
+                // 1. Always upsert into Bireysel Genel Lig (GLOBAL_INDIVIDUAL) — isolated runCatching so sibling errors never cancel it
                 val globalJob = async {
-                    database.collection("institutions").document(GLOBAL_LEAGUE_BUCKET)
-                        .collection("weeklyLeague").document(uid)
-                        .set(leaguePayload, SetOptions.merge())
-                        .await()
+                    runCatching {
+                        database.collection("institutions").document(GLOBAL_LEAGUE_BUCKET)
+                            .collection("weeklyLeague").document(uid)
+                            .set(leaguePayload, SetOptions.merge())
+                            .await()
+                        true
+                    }.onFailure {
+                        Log.w("SharkLeagueVM", "GLOBAL weeklyLeague upsert failed: ${it.message}")
+                    }.getOrDefault(false)
                 }
                 // 2. If user also belongs to an institution, upsert into institution weeklyLeague
                 val branchJob = if (branchCode.isNotBlank() && branchCode != GLOBAL_LEAGUE_BUCKET) {
@@ -2203,13 +2234,15 @@ try {
                                 .collection("weeklyLeague").document(uid)
                                 .set(leaguePayload, SetOptions.merge())
                                 .await()
+                        }.onFailure {
+                            Log.w("SharkLeagueVM", "Branch weeklyLeague upsert failed: ${it.message}")
                         }
                     }
                 } else null
                 // 3. Register friend_codes/{friendCode} ONLY when code or display name changed
                 val friendCodeJob = if (needsFriendCodeWrite) {
                     async {
-                        try {
+                        runCatching {
                             database.collection("friend_codes").document(friendCode)
                                 .set(
                                     mapOf(
@@ -2222,23 +2255,29 @@ try {
                                 )
                                 .await()
                             quotaPrefs.edit().putString("last_friend_code_sig", friendCodeSig).apply()
-                        } catch (_: Exception) {}
+                        }
                     }
                 } else null
                 // 4. Mirror summary stats on students/{uid} so friends & groups can read them
                 val studentJob = async {
-                    database.collection("students").document(uid)
-                        .set(studentPayload, SetOptions.merge())
-                        .await()
+                    runCatching {
+                        database.collection("students").document(uid)
+                            .set(studentPayload, SetOptions.merge())
+                            .await()
+                    }.onFailure {
+                        Log.w("SharkLeagueVM", "students/$uid mirror upsert failed: ${it.message}")
+                    }
                 }
 
-                globalJob.await()
+                globalWriteSucceeded = globalJob.await()
                 branchJob?.await()
                 friendCodeJob?.await()
                 studentJob.await()
             }
-            lastPushedProfileSignature = profileSignature
-            lastPushedProfileAtMs = System.currentTimeMillis()
+            if (globalWriteSucceeded) {
+                lastPushedProfileSignature = profileSignature
+                lastPushedProfileAtMs = System.currentTimeMillis()
+            }
         } catch (e: Exception) {
             Log.w("SharkLeagueVM", "registerFriendCodeAndProfile warning: ${e.message}")
         }

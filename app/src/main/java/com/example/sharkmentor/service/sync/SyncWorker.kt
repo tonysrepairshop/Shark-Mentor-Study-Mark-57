@@ -1222,6 +1222,17 @@ class SyncWorker(
                 Log.e(syncTag, "Session err", e)
             }
         }
+        if (count > 0) {
+            runCatching {
+                com.example.sharkmentor.core.league.SharkLeagueSyncEngine.pushWeeklyLeagueSnapshot(
+                    context = applicationContext,
+                    isStudyingNow = false,
+                    force = true
+                )
+            }.onFailure {
+                Log.w(syncTag, "Post-SyncWorker Shark League push warning: ${it.message}")
+            }
+        }
         return count
     }
 

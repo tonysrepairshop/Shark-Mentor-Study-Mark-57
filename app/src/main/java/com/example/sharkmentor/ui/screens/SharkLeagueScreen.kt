@@ -21,6 +21,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.ArrowDownward
+import androidx.compose.material.icons.filled.ArrowUpward
 import androidx.compose.material.icons.filled.ChevronRight
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.ContentCopy
@@ -65,6 +66,7 @@ import com.example.sharkmentor.core.badges.SharkBadgeCatalog
 import com.example.sharkmentor.core.badges.SharkBadgeChip
 import com.example.sharkmentor.core.badges.SharkBadgeDef
 import com.example.sharkmentor.core.badges.SharkBadgeShowcaseRow
+import com.example.sharkmentor.core.league.LeagueBellCurveStats
 import com.example.sharkmentor.core.league.LeagueRankZone
 import com.example.sharkmentor.core.league.SharkLeagueRules
 import com.example.sharkmentor.core.util.SharkAvatar
@@ -401,6 +403,7 @@ fun SharkLeagueScreen(
             myTier = uiState.myEntry?.tier,
             entriesByTier = uiState.entriesByTier,
             tierCounts = uiState.tierCounts,
+            bellCurveByTier = uiState.bellCurveByTier,
             onSelectTier = { sheetSelectedTierName = it.name },
             onApplyTierFilter = { tier ->
                 viewModel.selectTierFilter(tier)
@@ -692,6 +695,14 @@ private fun LeagueContent(
     } else {
         null
     }
+    val activeBellCurveStats = remember(activeList, activeTierFilter, uiState.myEntry?.studentId, isGroupsTab) {
+        if (isGroupsTab || activeList.isEmpty()) null
+        else SharkLeagueRules.computeBellCurveStats(
+            tierEntries = activeList,
+            tier = activeTierFilter ?: uiState.myEntry?.tier ?: SharkTier.CAMGOZ,
+            myStudentId = uiState.myEntry?.studentId
+        )
+    }
 
     val listHeaderTitle = when (uiState.activeTab) {
         LeagueTab.GLOBAL_INDIVIDUAL -> {
@@ -736,6 +747,8 @@ private fun LeagueContent(
                         myTierTotal = uiState.myTierTotal,
                         lastWeekOutcome = uiState.myLastWeekOutcome,
                         relegatedFromTier = uiState.myRelegatedFromTier,
+                        lastWeekBonusPoints = uiState.myLastWeekBonusPoints,
+                        bellCurveStats = uiState.myBellCurveStats,
                         onOpenLeagueTiers = { onOpenLeagueTiers(me.tier) },
                         onCopyFriendCode = { onCopyCode("Arkadaş kodun", uiState.myFriendCode) },
                         onShareFriendCode = {
@@ -833,12 +846,16 @@ private fun LeagueContent(
                         }
                         Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                             if (relegationStartRank != null && rank == relegationStartRank) {
-                                RelegationZoneDivider(tier = activeTierFilter)
+                                RelegationZoneDivider(
+                                    tier = activeTierFilter,
+                                    safeCutoffSeconds = activeBellCurveStats?.safeCutoffSeconds ?: 0L
+                                )
                             }
                             LeaderboardRow(
                                 rank = rank,
                                 entry = entry,
                                 rankZone = rankZone,
+                                showAdvanceBadge = !isGroupsTab && activeList.size > SharkLeagueRules.TOP_HIGHLIGHT_COUNT,
                                 showNudgeButton = isGroupsTab && !entry.isCurrentUser,
                                 onNudgeClick = { onNudgeMember(entry) },
                                 onMemberClick = { onMemberClick(entry) }
@@ -866,6 +883,8 @@ private fun LeagueContent(
                         myTierTotal = uiState.myTierTotal,
                         lastWeekOutcome = uiState.myLastWeekOutcome,
                         relegatedFromTier = uiState.myRelegatedFromTier,
+                        lastWeekBonusPoints = uiState.myLastWeekBonusPoints,
+                        bellCurveStats = uiState.myBellCurveStats,
                         onOpenLeagueTiers = { onOpenLeagueTiers(me.tier) },
                         onCopyFriendCode = { onCopyCode("Arkadaş kodun", uiState.myFriendCode) },
                         onShareFriendCode = {
@@ -965,12 +984,16 @@ private fun LeagueContent(
                     }
                     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                         if (relegationStartRank != null && rank == relegationStartRank) {
-                            RelegationZoneDivider(tier = activeTierFilter)
+                            RelegationZoneDivider(
+                                tier = activeTierFilter,
+                                safeCutoffSeconds = activeBellCurveStats?.safeCutoffSeconds ?: 0L
+                            )
                         }
                         LeaderboardRow(
                             rank = rank,
                             entry = entry,
                             rankZone = rankZone,
+                            showAdvanceBadge = !isGroupsTab && activeList.size > SharkLeagueRules.TOP_HIGHLIGHT_COUNT,
                             showNudgeButton = isGroupsTab && !entry.isCurrentUser,
                             onNudgeClick = { onNudgeMember(entry) },
                             onMemberClick = { onMemberClick(entry) }
@@ -1270,6 +1293,8 @@ private fun MyTierCard(
     myTierTotal: Int = 0,
     lastWeekOutcome: String? = null,
     relegatedFromTier: SharkTier? = null,
+    lastWeekBonusPoints: Int = 0,
+    bellCurveStats: LeagueBellCurveStats? = null,
     onOpenLeagueTiers: () -> Unit = {},
     onCopyFriendCode: () -> Unit,
     onShareFriendCode: () -> Unit,
@@ -1406,7 +1431,37 @@ private fun MyTierCard(
                 }
             }
 
-            if (lastWeekOutcome == "RELEGATED" && relegatedFromTier != null) {
+            if (lastWeekOutcome == "TOP_3") {
+                Spacer(Modifier.height(6.dp))
+                Surface(
+                    color = PODIUM_GOLD_COLOR.copy(alpha = 0.14f),
+                    shape = RoundedCornerShape(10.dp),
+                    border = BorderStroke(1.dp, PODIUM_GOLD_COLOR.copy(alpha = 0.4f)),
+                    modifier = Modifier.fillMaxWidth()
+                ) {
+                    val bonusText = if (lastWeekBonusPoints > 0) " +$lastWeekBonusPoints Mentor Puanı kazandın ve" else ""
+                    Text(
+                        text = "Geçen hafta ilk 3'te bitirdin!$bonusText ${tier.label} liginde yarışıyorsun.",
+                        style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.SemiBold),
+                        color = PODIUM_GOLD_COLOR,
+                        modifier = Modifier.padding(horizontal = 10.dp, vertical = 6.dp)
+                    )
+                }
+            } else if (lastWeekOutcome == "PROMOTED") {
+                Spacer(Modifier.height(6.dp))
+                Surface(
+                    color = MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.55f),
+                    shape = RoundedCornerShape(10.dp),
+                    modifier = Modifier.fillMaxWidth()
+                ) {
+                    Text(
+                        text = "Geçen hafta çan eğrisi güvenli grubunda kalarak ${tier.label} ligine yükseldin.",
+                        style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.SemiBold),
+                        color = MaterialTheme.colorScheme.onPrimaryContainer,
+                        modifier = Modifier.padding(horizontal = 10.dp, vertical = 6.dp)
+                    )
+                }
+            } else if (lastWeekOutcome == "RELEGATED" && relegatedFromTier != null) {
                 Spacer(Modifier.height(6.dp))
                 Surface(
                     color = MaterialTheme.colorScheme.errorContainer.copy(alpha = 0.55f),
@@ -1414,7 +1469,7 @@ private fun MyTierCard(
                     modifier = Modifier.fillMaxWidth()
                 ) {
                     Text(
-                        text = "Geçen hafta son 5 içinde yer aldığın için ${relegatedFromTier.label} liginden ${tier.label} ligine geçtin.",
+                        text = "Geçen hafta en zayıf son 3 içinde kaldığın için ${relegatedFromTier.label} liginden ${tier.label} ligine geçtin.",
                         style = MaterialTheme.typography.labelSmall,
                         color = MaterialTheme.colorScheme.onErrorContainer,
                         modifier = Modifier.padding(horizontal = 10.dp, vertical = 6.dp)
@@ -1428,7 +1483,7 @@ private fun MyTierCard(
                     modifier = Modifier.fillMaxWidth()
                 ) {
                     Text(
-                        text = "Geçen hafta son 5 içinde yer aldın; alt lig olmadığı için Camgöz ligini tekrar ediyorsun.",
+                        text = "Geçen hafta son 3 içinde kaldın; alt lig olmadığı için Camgöz ligini tekrar ediyorsun.",
                         style = MaterialTheme.typography.labelSmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                         modifier = Modifier.padding(horizontal = 10.dp, vertical = 6.dp)
@@ -1463,22 +1518,74 @@ private fun MyTierCard(
 
             Spacer(Modifier.height(8.dp))
 
+            // Çan Eğrisi (Bell-Curve) Canlı Lig Durumu
+            val bc = bellCurveStats
+            val zoneColor = when {
+                myRankZone.isTopThree -> PODIUM_GOLD_COLOR
+                myRankZone.isRelegationZone -> MaterialTheme.colorScheme.error
+                else -> MaterialTheme.colorScheme.primary
+            }
+            val zoneHeadline = when {
+                myRankZone == LeagueRankZone.TOP_1 -> "1. Sıra • Üst Lig + ${SharkLeagueRules.TOP_1_BONUS_POINTS}P"
+                myRankZone == LeagueRankZone.TOP_2 -> "2. Sıra • Üst Lig + ${SharkLeagueRules.TOP_2_BONUS_POINTS}P"
+                myRankZone == LeagueRankZone.TOP_3 -> "3. Sıra • Üst Lig + ${SharkLeagueRules.TOP_3_BONUS_POINTS}P"
+                myRankZone.isRelegationZone -> "Son 3 Düşme Hattı ($myTierRank/$myTierTotal)"
+                myTierRank > 0 && myTierTotal > 0 -> "Orta Grup ($myTierRank/$myTierTotal) • Lig Atlar ↑"
+                else -> "Çan Eğrisi • İlk 3 Ek Puan, Orta Lig Atlar, Son 3 Düşer"
+            }
+            val bellCurveDetail = if (bc != null && bc.totalInTier > 0) {
+                val avgStr = SharkLeagueRules.formatDurationShort(bc.tierAverageSeconds)
+                val safeStr = SharkLeagueRules.formatDurationShort(bc.safeCutoffSeconds)
+                when {
+                    bc.myZone.isRelegationZone && bc.gapToSafetySeconds > 0L ->
+                        "Lig Ort: $avgStr • Güvenli Çan: $safeStr • Çıkmak için +${SharkLeagueRules.formatDurationShort(bc.gapToSafetySeconds)} daha çalış!"
+                    bc.myZone.isTopThree ->
+                        "Lig Ort: $avgStr • Podyumdasın! Hafta sonu +${SharkLeagueRules.podiumBonusPointsForZone(bc.myZone)}P + Üst Lig"
+                    bc.relegationStartRank != null && bc.gapToPodiumSeconds > 0L ->
+                        "Lig Ort: $avgStr • Düşme hattının +${SharkLeagueRules.formatDurationShort(bc.marginAboveDropSeconds)} üstündesin • İlk 3 için +${SharkLeagueRules.formatDurationShort(bc.gapToPodiumSeconds)}"
+                    else ->
+                        "Lig Ort: $avgStr • Çan Sınırı: $safeStr • Herkes çalıştıkça eşik yükselir"
+                }
+            } else {
+                if (cappedBonusMins > 0L) {
+                    "Lig Sıralama Süresi: ${effHours}s ${effMins}dk (Odak + $cappedBonusMins dk bonus)"
+                } else {
+                    "İlk 3: Ek Puan + Üst Lig • Orta Grup: Sadece Lig Atlar • Son 3: Alt Lige Düşer"
+                }
+            }
+
             Surface(
-                shape = RoundedCornerShape(10.dp),
-                color = MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.42f),
-                border = BorderStroke(1.dp, MaterialTheme.colorScheme.primary.copy(alpha = 0.25f)),
+                shape = RoundedCornerShape(12.dp),
+                color = zoneColor.copy(alpha = 0.10f),
+                border = BorderStroke(1.dp, zoneColor.copy(alpha = 0.32f)),
                 modifier = Modifier.fillMaxWidth()
             ) {
-                Text(
-                    text = if (cappedBonusMins > 0L) {
-                        "Lig Sıralama Süresi: ${effHours}s ${effMins}dk (Odak + $cappedBonusMins dk / maks. 150 dk bonus)"
-                    } else {
-                        "Lig Sıralama Formülü: Haftalık Odak + maks. 150 dk (9000 sn) soru bonusu"
-                    },
-                    style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.SemiBold),
-                    color = MaterialTheme.colorScheme.onPrimaryContainer,
-                    modifier = Modifier.padding(horizontal = 10.dp, vertical = 6.dp)
-                )
+                Column(
+                    modifier = Modifier.padding(horizontal = 11.dp, vertical = 8.dp),
+                    verticalArrangement = Arrangement.spacedBy(3.dp)
+                ) {
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Text(
+                            text = "Çan Eğrisi Durumu",
+                            style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.Bold),
+                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                        )
+                        Text(
+                            text = zoneHeadline,
+                            style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.Black),
+                            color = zoneColor
+                        )
+                    }
+                    Text(
+                        text = bellCurveDetail,
+                        style = MaterialTheme.typography.labelSmall,
+                        color = MaterialTheme.colorScheme.onSurface
+                    )
+                }
             }
 
             Spacer(Modifier.height(12.dp))
@@ -1667,6 +1774,7 @@ private fun MetricStatBox(
 @Composable
 private fun RelegationZoneDivider(
     tier: SharkTier?,
+    safeCutoffSeconds: Long = 0L,
     modifier: Modifier = Modifier
 ) {
     val lineColor = MaterialTheme.colorScheme.error
@@ -1678,13 +1786,14 @@ private fun RelegationZoneDivider(
         verticalArrangement = Arrangement.spacedBy(2.dp)
     ) {
         Text(
-            text = "Lig düşme",
+            text = SharkLeagueRules.relegationBannerText(tier, safeCutoffSeconds),
             style = MaterialTheme.typography.labelSmall.copy(
                 fontSize = 10.sp,
-                fontWeight = FontWeight.SemiBold,
-                letterSpacing = 0.4.sp
+                fontWeight = FontWeight.Bold,
+                letterSpacing = 0.3.sp
             ),
-            color = lineColor
+            color = lineColor,
+            textAlign = TextAlign.Center
         )
         HorizontalDivider(
             modifier = Modifier.fillMaxWidth(),
@@ -1699,6 +1808,7 @@ private fun LeaderboardRow(
     rank: Int,
     entry: LeagueEntry,
     rankZone: LeagueRankZone = LeagueRankZone.SAFE,
+    showAdvanceBadge: Boolean = false,
     showNudgeButton: Boolean,
     onNudgeClick: () -> Unit,
     onMemberClick: () -> Unit
@@ -1719,9 +1829,9 @@ private fun LeaderboardRow(
         else -> null
     }
     val podiumBadgeLabel: String? = when (rankZone) {
-        LeagueRankZone.TOP_1 -> "1. LİDER"
-        LeagueRankZone.TOP_2 -> "2. SIRA"
-        LeagueRankZone.TOP_3 -> "3. SIRA"
+        LeagueRankZone.TOP_1 -> "1. LİDER • +${SharkLeagueRules.TOP_1_BONUS_POINTS}P"
+        LeagueRankZone.TOP_2 -> "2. SIRA • +${SharkLeagueRules.TOP_2_BONUS_POINTS}P"
+        LeagueRankZone.TOP_3 -> "3. SIRA • +${SharkLeagueRules.TOP_3_BONUS_POINTS}P"
         else -> null
     }
     val podiumIcon = when (rankZone) {
@@ -1873,12 +1983,27 @@ private fun LeaderboardRow(
                                 shape = RoundedCornerShape(6.dp)
                             ) {
                                 Text(
-                                    text = if (rankZone == LeagueRankZone.RELEGATION_REPEAT) "Tekrar" else "Düşme",
+                                    text = if (rankZone == LeagueRankZone.RELEGATION_REPEAT) "Son 3 • Tekrar" else "Son 3 • Düşme",
                                     style = MaterialTheme.typography.labelSmall.copy(
                                         fontSize = 9.sp,
                                         fontWeight = FontWeight.Bold
                                     ),
                                     color = MaterialTheme.colorScheme.error,
+                                    modifier = Modifier.padding(horizontal = 5.dp, vertical = 2.dp)
+                                )
+                            }
+                        } else if (showAdvanceBadge && rankZone == LeagueRankZone.SAFE) {
+                            Surface(
+                                color = MaterialTheme.colorScheme.primary.copy(alpha = 0.12f),
+                                shape = RoundedCornerShape(6.dp)
+                            ) {
+                                Text(
+                                    text = if (entry.tier == SharkTier.MEGALODON) "Zirvede" else "Lig Atlar ↑",
+                                    style = MaterialTheme.typography.labelSmall.copy(
+                                        fontSize = 9.sp,
+                                        fontWeight = FontWeight.Bold
+                                    ),
+                                    color = MaterialTheme.colorScheme.primary,
                                     modifier = Modifier.padding(horizontal = 5.dp, vertical = 2.dp)
                                 )
                             }
@@ -2024,6 +2149,7 @@ private fun SharkLeagueTiersSheet(
     myTier: SharkTier?,
     entriesByTier: Map<SharkTier, List<LeagueEntry>>,
     tierCounts: Map<SharkTier, Int>,
+    bellCurveByTier: Map<SharkTier, LeagueBellCurveStats> = emptyMap(),
     onSelectTier: (SharkTier) -> Unit,
     onApplyTierFilter: (SharkTier) -> Unit,
     onMemberClick: (LeagueEntry) -> Unit,
@@ -2031,8 +2157,10 @@ private fun SharkLeagueTiersSheet(
 ) {
     val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
     val selectedEntries = entriesByTier[selectedTier].orEmpty()
+    val selectedBellCurve = bellCurveByTier[selectedTier]
     val relegationStartRank = SharkLeagueRules.relegationStartRank(selectedEntries.size)
     val lowerTier = SharkLeagueRules.lowerTier(selectedTier)
+    val higherTier = SharkLeagueRules.higherTier(selectedTier)
 
     ModalBottomSheet(
         onDismissRequest = onDismiss,
@@ -2053,12 +2181,12 @@ private fun SharkLeagueTiersSheet(
             ) {
                 Column(modifier = Modifier.weight(1f)) {
                     Text(
-                        text = "Shark Ligleri (${SharkLeagueRules.TOTAL_LEAGUES} Lig)",
+                        text = "Shark Ligleri — Çan Eğrisi (${SharkLeagueRules.TOTAL_LEAGUES} Lig)",
                         style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Black),
                         color = MaterialTheme.colorScheme.onSurface
                     )
                     Text(
-                        text = "Her ligdeki öğrencileri ve sıralama kurallarını incele",
+                        text = "Herkes çok çalıştıkça güvenli çan eşiği yükselir",
                         style = MaterialTheme.typography.labelSmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
@@ -2072,56 +2200,86 @@ private fun SharkLeagueTiersSheet(
                 }
             }
 
-            // Kural özeti: İlk 3 Podyum + Son 5 Düşme Limiti
+            // Kural özeti: İlk 3 Ek Puan + Orta Grup Lig Atlar + Son 3 Düşer
             Row(
                 modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.spacedBy(8.dp)
+                horizontalArrangement = Arrangement.spacedBy(6.dp)
             ) {
                 Surface(
-                    modifier = Modifier.weight(1f),
+                    modifier = Modifier.weight(1.1f),
                     shape = RoundedCornerShape(10.dp),
                     color = PODIUM_GOLD_COLOR.copy(alpha = 0.12f),
                     border = BorderStroke(1.dp, PODIUM_GOLD_COLOR.copy(alpha = 0.35f))
                 ) {
                     Row(
-                        modifier = Modifier.padding(horizontal = 10.dp, vertical = 7.dp),
+                        modifier = Modifier.padding(horizontal = 8.dp, vertical = 7.dp),
                         verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(6.dp)
+                        horizontalArrangement = Arrangement.spacedBy(4.dp)
                     ) {
                         Icon(
                             imageVector = Icons.Default.EmojiEvents,
                             contentDescription = null,
                             tint = PODIUM_GOLD_COLOR,
-                            modifier = Modifier.size(15.dp)
+                            modifier = Modifier.size(14.dp)
                         )
                         Text(
-                            text = "İlk 3: Podyum",
-                            style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.Bold),
-                            color = PODIUM_GOLD_COLOR
+                            text = "İlk 3: +150/100/60P",
+                            style = MaterialTheme.typography.labelSmall.copy(fontSize = 10.sp, fontWeight = FontWeight.Bold),
+                            color = PODIUM_GOLD_COLOR,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis
                         )
                     }
                 }
                 Surface(
-                    modifier = Modifier.weight(1.3f),
+                    modifier = Modifier.weight(1f),
+                    shape = RoundedCornerShape(10.dp),
+                    color = MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.5f),
+                    border = BorderStroke(1.dp, MaterialTheme.colorScheme.primary.copy(alpha = 0.35f))
+                ) {
+                    Row(
+                        modifier = Modifier.padding(horizontal = 8.dp, vertical = 7.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(4.dp)
+                    ) {
+                        Icon(
+                            imageVector = Icons.Default.ArrowUpward,
+                            contentDescription = null,
+                            tint = MaterialTheme.colorScheme.primary,
+                            modifier = Modifier.size(14.dp)
+                        )
+                        Text(
+                            text = "Orta: Lig Atlar",
+                            style = MaterialTheme.typography.labelSmall.copy(fontSize = 10.sp, fontWeight = FontWeight.Bold),
+                            color = MaterialTheme.colorScheme.onPrimaryContainer,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis
+                        )
+                    }
+                }
+                Surface(
+                    modifier = Modifier.weight(0.95f),
                     shape = RoundedCornerShape(10.dp),
                     color = MaterialTheme.colorScheme.errorContainer.copy(alpha = 0.55f),
                     border = BorderStroke(1.dp, MaterialTheme.colorScheme.error.copy(alpha = 0.4f))
                 ) {
                     Row(
-                        modifier = Modifier.padding(horizontal = 10.dp, vertical = 7.dp),
+                        modifier = Modifier.padding(horizontal = 8.dp, vertical = 7.dp),
                         verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(6.dp)
+                        horizontalArrangement = Arrangement.spacedBy(4.dp)
                     ) {
                         Icon(
                             imageVector = Icons.Default.ArrowDownward,
                             contentDescription = null,
                             tint = MaterialTheme.colorScheme.error,
-                            modifier = Modifier.size(15.dp)
+                            modifier = Modifier.size(14.dp)
                         )
                         Text(
-                            text = "Son 5: Alt Lige Düşer",
-                            style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.Bold),
-                            color = MaterialTheme.colorScheme.onErrorContainer
+                            text = "Son 3: Düşer",
+                            style = MaterialTheme.typography.labelSmall.copy(fontSize = 10.sp, fontWeight = FontWeight.Bold),
+                            color = MaterialTheme.colorScheme.onErrorContainer,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis
                         )
                     }
                 }
@@ -2201,7 +2359,7 @@ private fun SharkLeagueTiersSheet(
                                 overflow = TextOverflow.Ellipsis
                             )
                             Text(
-                                text = "$count kişi • ${SharkLeagueRules.weeklyRequirementLabel(tier)}",
+                                text = "$count kişi • Son 3 düşer",
                                 style = MaterialTheme.typography.labelSmall.copy(fontSize = 10.sp),
                                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                                 maxLines = 1,
@@ -2235,12 +2393,13 @@ private fun SharkLeagueTiersSheet(
                             style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.Black),
                             color = MaterialTheme.colorScheme.onSurface
                         )
+                        val advanceHint = if (higherTier != null) "İlk 3 + Orta → ${higherTier.label}" else "Zirve Lig"
+                        val dropHint = if (lowerTier != null) "Son 3 → ${lowerTier.label}" else "Son 3 Camgöz tekrar"
+                        val bcSuffix = if (selectedBellCurve != null && selectedBellCurve.totalInTier > 0) {
+                            " • Ort: ${SharkLeagueRules.formatDurationShort(selectedBellCurve.tierAverageSeconds)} • Çan: ${SharkLeagueRules.formatDurationShort(selectedBellCurve.safeCutoffSeconds)}"
+                        } else ""
                         Text(
-                            text = if (lowerTier != null) {
-                                "Haftalık eşik: ${SharkLeagueRules.weeklyRequirementLabel(selectedTier)} • Son 5 → ${lowerTier.label}"
-                            } else {
-                                "Haftalık eşik: ${SharkLeagueRules.weeklyRequirementLabel(selectedTier)} • Alt lig yok (Son 5 tekrar)"
-                            },
+                            text = "$advanceHint • $dropHint$bcSuffix",
                             style = MaterialTheme.typography.labelSmall,
                             color = MaterialTheme.colorScheme.onSurfaceVariant
                         )
@@ -2277,7 +2436,7 @@ private fun SharkLeagueTiersSheet(
                                     textAlign = TextAlign.Center
                                 )
                                 Text(
-                                    text = "Bu lige yükselmek için hedef: ${SharkLeagueRules.weeklyRequirementLabel(selectedTier)}",
+                                    text = "Bu lige yükselmek için alt ligde son 3'e düşmeden haftayı tamamla.",
                                     style = MaterialTheme.typography.labelSmall,
                                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                                     textAlign = TextAlign.Center
@@ -2298,12 +2457,16 @@ private fun SharkLeagueTiersSheet(
                         )
                         Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                             if (relegationStartRank != null && rank == relegationStartRank) {
-                                RelegationZoneDivider(tier = selectedTier)
+                                RelegationZoneDivider(
+                                    tier = selectedTier,
+                                    safeCutoffSeconds = selectedBellCurve?.safeCutoffSeconds ?: 0L
+                                )
                             }
                             LeaderboardRow(
                                 rank = rank,
                                 entry = entry,
                                 rankZone = rankZone,
+                                showAdvanceBadge = selectedEntries.size > SharkLeagueRules.TOP_HIGHLIGHT_COUNT,
                                 showNudgeButton = false,
                                 onNudgeClick = {},
                                 onMemberClick = { onMemberClick(entry) }

@@ -133,8 +133,7 @@ object FocusSessionRecorder {
                 ?: return false
             val network = cm.activeNetwork ?: return false
             val caps = cm.getNetworkCapabilities(network) ?: return false
-            caps.hasCapability(NetworkCapabilities.NET_CAPABILITY_INTERNET) &&
-                caps.hasCapability(NetworkCapabilities.NET_CAPABILITY_VALIDATED)
+            caps.hasCapability(NetworkCapabilities.NET_CAPABILITY_INTERNET)
         }.getOrDefault(false)
     }
 
@@ -253,6 +252,16 @@ object FocusSessionRecorder {
                         TAG,
                         "Cloud sync succeeded: uuid=$sessionUuid, final=$isFinal, durationSec=${sessionEntity.durationSeconds}"
                     )
+                    runCatching {
+                        com.example.sharkmentor.core.league.SharkLeagueSyncEngine.pushWeeklyLeagueSnapshot(
+                            context = appContext,
+                            isStudyingNow = !isFinal,
+                            activeSubject = subjectName,
+                            force = true
+                        )
+                    }.onFailure {
+                        Log.w(TAG, "Post-session Shark League push warning: ${it.message}")
+                    }
                 } else {
                     SyncWorker.enqueueImmediateSync(appContext)
                     Log.w(
@@ -766,6 +775,16 @@ object FocusSessionRecorder {
                         activeRowId = saved.id
                         sp.edit().putLong(KEY_ACTIVE_ROW_ID, saved.id).apply()
                         evaluateWaterStreakAndRefreshWidgets(appContext)
+                        if (isNetworkConnected(appContext)) {
+                            com.example.sharkmentor.core.league.SharkLeagueSyncEngine.pushWeeklyLeagueSnapshotAsync(
+                                context = appContext,
+                                isStudyingNow = false,
+                                activeSubject = subjectName,
+                                force = true
+                            )
+                        } else {
+                            SyncWorker.enqueueImmediateSync(appContext)
+                        }
                     }.onFailure { Log.e(TAG, "Pause checkpoint Room upsert failed", it) }
                 }
             }
@@ -1023,6 +1042,7 @@ object FocusSessionRecorder {
 
         val rowId = sessionDao.upsertSession(entityToSave)
         val finalRowId = if (entityToSave.id > 0L) entityToSave.id else rowId
+        com.example.sharkmentor.core.league.SharkLeagueSyncEngine.markLocalFocusMutation()
         return entityToSave.copy(id = finalRowId)
     }
 
