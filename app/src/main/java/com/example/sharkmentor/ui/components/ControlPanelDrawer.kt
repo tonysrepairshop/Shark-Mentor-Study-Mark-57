@@ -163,9 +163,9 @@ fun ControlPanelContent(
         avatarBase64 = avatarState.avatarBase64,
         avatarPresetId = avatarState.avatarPresetId,
         isLinked = isLinked,
-        institutionName = institutionName,
-        hasUnreadDm = hasUnreadDm,
-        onCloseDrawer = onCloseDrawer,
+        onEditStudyBoard = onEditStudyBoard,
+        onAddStudyBoardWidget = onAddStudyBoardWidget,
+        onDismiss = onDismiss,
         onNavigate = onNavigate,
         onLogout = handleLogout,
         onOpenAbout = { showAboutDialog = true }
@@ -446,6 +446,62 @@ fun DrawerZenControlsSection(
                     }
                 }
             }
+        }
+    }
+}
+
+@Composable
+private fun DrawerActionRow(
+    icon: ImageVector,
+    label: String,
+    badge: String? = null,
+    onClick: () -> Unit
+) {
+    val colorScheme = MaterialTheme.colorScheme
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .clickable(onClick = onClick)
+            .padding(vertical = 12.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.SpaceBetween
+    ) {
+        Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.weight(1f)) {
+            Icon(icon, contentDescription = null, tint = colorScheme.primary, modifier = Modifier.size(20.dp))
+            Spacer(Modifier.width(12.dp))
+            Text(
+                text = label,
+                color = colorScheme.onSurface,
+                fontSize = 13.sp,
+                fontWeight = FontWeight.Medium,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis
+            )
+        }
+        Row(
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(6.dp)
+        ) {
+            if (!badge.isNullOrBlank()) {
+                Surface(
+                    shape = RoundedCornerShape(999.dp),
+                    color = colorScheme.primary.copy(alpha = 0.16f)
+                ) {
+                    Text(
+                        text = badge,
+                        fontSize = 10.sp,
+                        fontWeight = FontWeight.Bold,
+                        color = colorScheme.primary,
+                        modifier = Modifier.padding(horizontal = 7.dp, vertical = 2.dp)
+                    )
+                }
+            }
+            Icon(
+                Icons.AutoMirrored.Filled.ArrowForwardIos,
+                contentDescription = null,
+                tint = colorScheme.onSurfaceVariant,
+                modifier = Modifier.size(14.dp)
+            )
         }
     }
 }
