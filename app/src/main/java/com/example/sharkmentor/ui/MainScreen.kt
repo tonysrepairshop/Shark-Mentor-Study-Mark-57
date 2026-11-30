@@ -872,19 +872,59 @@ fun MainScreen(
                     )
                 }
 
-                // Personal J.A.R.V.I.S. Holographic Launch Briefing HUD (shown once per launch ONLY when JARVIS is unlocked)
+                // Personal J.A.R.V.I.S. / F.R.I.D.A.Y. Holographic Launch Briefing HUD (shown once per launch ONLY when unlocked)
                 LaunchedEffect(context) {
                     com.example.sharkmentor.core.ai.SharkTokenQuotaManager.ensureLoaded(context)
                 }
                 val jarvisQuotaSnapshot by com.example.sharkmentor.core.ai.SharkTokenQuotaManager.snapshot.collectAsStateWithLifecycle()
+                val activeStarkPersona = jarvisQuotaSnapshot.starkPersona
                 var jarvisBriefingDismissed by remember { mutableStateOf(false) }
-                LaunchedEffect(jarvisQuotaSnapshot.isUnlimitedUnlocked) {
-                    if (!jarvisQuotaSnapshot.isUnlimitedUnlocked) {
+                var lastShownStarkPersona by remember { mutableStateOf(activeStarkPersona) }
+                var starkStreakDays by remember { mutableStateOf(0) }
+                var starkTodayFocusMins by remember { mutableStateOf(0) }
+
+                // Silently replenish personalized AI line bank in background when online & Stark unlocked (0 Firebase cost)
+                LaunchedEffect(activeStarkPersona) {
+                    if (!activeStarkPersona.isActive) {
                         jarvisBriefingDismissed = false
+                    } else {
+                        if (lastShownStarkPersona != activeStarkPersona) {
+                            jarvisBriefingDismissed = false
+                            lastShownStarkPersona = activeStarkPersona
+                        }
+                        com.example.sharkmentor.core.ai.StarkAiLineBank.refreshInBackgroundIfNeeded(context)
+                        kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) {
+                            starkStreakDays = runCatching {
+                                context.getSharedPreferences("shark_streak_prefs", android.content.Context.MODE_PRIVATE)
+                                    .getInt("current_streak", 0)
+                            }.getOrDefault(0)
+                            starkTodayFocusMins = runCatching {
+                                val startOfDay = java.time.LocalDate.now()
+                                    .atStartOfDay(java.time.ZoneId.systemDefault())
+                                    .toInstant().toEpochMilli()
+                                (com.example.sharkmentor.data.local.SharkMentorDatabase.getDatabase(context)
+                                    .sessionDao().getSessionsSince(startOfDay)
+                                    .sumOf { it.durationSeconds } / 60L).toInt()
+                            }.getOrDefault(0)
+                        }
                     }
                 }
+
+                // Brief 4.5s "Protokol Devrede" mini Stark HUD banner when starting a focus timer
+                var previousFocusRunning by remember { mutableStateOf(isAnyFocusRunning) }
+                var starkTimerBannerMessage by remember { mutableStateOf<String?>(null) }
+                LaunchedEffect(isAnyFocusRunning, activeStarkPersona) {
+                    if (isAnyFocusRunning && !previousFocusRunning && activeStarkPersona.isActive) {
+                        starkTimerBannerMessage = com.example.sharkmentor.core.ai.StarkWitAndSuggestionEngine
+                            .nextTimerStartLine(context, activeStarkPersona)
+                        delay(4_500L)
+                        starkTimerBannerMessage = null
+                    }
+                    previousFocusRunning = isAnyFocusRunning
+                }
+
                 if (!showFirstTimeTutorial &&
-                    jarvisQuotaSnapshot.isUnlimitedUnlocked &&
+                    activeStarkPersona.isActive &&
                     !jarvisBriefingDismissed &&
                     currentDestination?.route != Screen.Login.route
                 ) {
@@ -892,9 +932,27 @@ fun MainScreen(
                         weatherState = weatherState,
                         weatherSettings = weatherSettings,
                         dueQuestionsCount = dueQuestionsCount,
+                        persona = activeStarkPersona,
+                        streakDays = starkStreakDays,
+                        todayFocusMinutes = starkTodayFocusMins,
                         onNavigate = { targetRoute -> navigateSmart(targetRoute) },
                         onDismiss = { jarvisBriefingDismissed = true }
                     )
+                }
+
+                AnimatedVisibility(
+                    visible = starkTimerBannerMessage != null && activeStarkPersona.isActive,
+                    enter = fadeIn(androidx.compose.animation.core.tween(220)),
+                    exit = fadeOut(androidx.compose.animation.core.tween(220)),
+                    modifier = Modifier.align(Alignment.TopCenter)
+                ) {
+                    starkTimerBannerMessage?.let { msg ->
+                        com.example.sharkmentor.ui.components.StarkFocusProtocolBanner(
+                            persona = activeStarkPersona,
+                            message = msg,
+                            onDismiss = { starkTimerBannerMessage = null }
+                        )
+                    }
                 }
 
                 com.example.sharkmentor.ui.components.WellnessReminderSmartwatchOverlay()

@@ -1,4 +1,4 @@
-name: Build SharkMentor Mark 87 APK
+name: Build SharkMentor Mark 88 APK
 
 on:
   push:
@@ -31,6 +31,7 @@ on:
       - mark-85
       - mark-86
       - mark-87
+      - mark-88
   workflow_dispatch:
 
 permissions:
@@ -284,7 +285,7 @@ jobs:
       - name: Upload Debug APK Artifact
         uses: actions/upload-artifact@v4
         with:
-          name: SharkMentor-Mark87-debug-apk
+          name: SharkMentor-Mark88-debug-apk
           path: app/build/outputs/apk/debug/app-debug.apk
           if-no-files-found: error
           retention-days: 30
@@ -293,8 +294,8 @@ jobs:
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
-          cp app/build/outputs/apk/debug/app-debug.apk SharkMentor-Mark87-debug.apk
-          gh release delete mark87-apk --yes --cleanup-tag 2>/dev/null || true
-          gh release create mark87-apk SharkMentor-Mark87-debug.apk \
-            --title "Shark Mentor Study Mark 87 (Debug APK)" \
-            --notes "Mark 87: (1) Canlı Birlikte Çalış Odası (CoStudyRoom): 6 haneli özel oda veya çalışma grubu masası, her arkadaşın seçtiği canlı ders + lokal akan kronometre + Discord tarzı canlı dinlenen müzik (Spotify/YT Music/Shark Zen + 'Müziğimi Göster' gizlilik anahtarı + tek tıkla eşlik et), Ortak Pomodoro (25/5, 50/10, 90/15), sessiz tepkiler, arkadaş davet dürtmesi, Ekranı Açık Tut ve sıfır arka plan okuması; (2) Haftalık Shark Raporu / Wrapped Paylaşım Kartı: %100 lokal 1080x1920 Story & 1080x1080 Kare PNG üretici, 3 tema, Pzt-Paz grafik, Çan Eğrisi lig derecesi, seri + dondurma kalkanı, ilk 3 ders ve tek tık WhatsApp/Instagram paylaşımı & galeri kaydı; (3) Yeni Nesil Android Ana Ekran Komuta Widget'ı: Seri + Dondurma üst şeridi, Bugünün Takvimi + Sıradaki Koçluk Görevi, tek tık Odaklan ve tek tık Birlikte Çalış Odası kısayolu."
+          cp app/build/outputs/apk/debug/app-debug.apk SharkMentor-Mark88-debug.apk
+          gh release delete mark88-apk --yes --cleanup-tag 2>/dev/null || true
+          gh release create mark88-apk SharkMentor-Mark88-debug.apk \
+            --title "Shark Mentor Study Mark 88 (Debug APK)" \
+            --notes "Mark 88: (1) Eksiksiz Toplu Kitap Tanımlama (51/51): INSERT_RESOURCES_BATCH aksiyonu, aynı yayınevinin Soru Bankası / Deneme / VDD / Fasikül ve alt konu kitaplarını ayıran ResourceBookMatcher, çıktı kesilmesine karşı yapıştırılan listeden otomatik tamamlama güvenlik ağı ve AI kütüphane görünürlüğünün 30 -> 120 kitaba çıkarılması; (2) Silinen Klasörlerin Geri Gelmesine & Tekrar Konu Eklemeye Kesin Son: DeletedFolderTombstoneStore kalıcı mezar taşı kalkanı (Plan klasörleri + Konu ders klasörleri + tekil konular için tüm bulut yollarında temizlik) ve normal sohbet/plan turlarında tekrarlı konu eklemeyi engelleyen isExplicitTopicBulkAddRequest koruması; (3) Çok Katmanlı & Çapraz Ders Önkoşul Grafı (TopicPrerequisiteGraph): Matematik, Geometri, Fizik, Kimya, Biyoloji, Türkçe, Edebiyat, Tarih, Coğrafya için temelden zora DAG zincirleri (İntegral <- Türev <- Limit <- Fonksiyonlar, Fizik Atışlar <- Mat Trigonometri, Kimya pH <- Mat Logaritma); (4) Hedef Saate Mutlak Saygı (8-14+ Saat) & Tek Ders Yığılmasına Son (PlanHourAndDiversityBalancer): Tüm planlayıcılarda seçilen günlük saatin %95-100'üne tam dolum ve günde en az 2-3 farklı ders dengesi; (5) Kodla Aktif Edilen Film Tadında J.A.R.V.I.S. ('efendim', Altın/Mavi HUD) & F.R.I.D.A.Y. ('patron', Camgöbeği/Kızıl Taktik HUD) Protokolü + Sayaç Başlangıcı 'Protokol Devrede' mini HUD; (6) 24'lü Tekrarsız Akıllı Öneri & Espri Motoru (günde maks 1 hava notu, klişe yasağı); (7) İnternet varken yalnızca JARVIS/FRIDAY modunda sessizce kendini yenileyen 0 Firebase maliyetli StarkAiLineBank."

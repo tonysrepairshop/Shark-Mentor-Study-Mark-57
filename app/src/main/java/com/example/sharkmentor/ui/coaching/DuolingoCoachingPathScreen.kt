@@ -3488,14 +3488,33 @@ fun buildBalancedMultiDayPlanSpecs(
     for ((dayPos, day) in orderedDays.withIndex()) {
         val isWeekend = day == 6 || day == 7
         val dayTargetMins = if (isWeekend) safeWe else safeWd
-        val blockCount = (dayTargetMins / 90).coerceIn(2, 11)
-        val minsPerBlock = (dayTargetMins / blockCount).coerceIn(45, 120)
-        val flexLabel = "Esnek • $minsPerBlock dk"
+        val blockCount = ((dayTargetMins + 44) / 90).coerceIn(2, 12)
+        val baseMinsPerBlock = (dayTargetMins / blockCount).coerceIn(45, 110)
+        val remainderMins = (dayTargetMins - baseMinsPerBlock * blockCount).coerceAtLeast(0)
+        val dayFamilyCounts = HashMap<String, Int>()
+        val maxSameFamilyToday = if (subjects.map { TopicPrerequisiteGraph.normalizeSubjectFamily(it) }.distinct().size >= 3) {
+            maxOf(2, (blockCount * 0.45).toInt())
+        } else {
+            maxOf(2, (blockCount + 1) / 2)
+        }
 
         for (slotIdx in 0 until blockCount) {
-            // Tier 1: Incomplete carry-over tasks FIRST
-            if (carryOverQueue.isNotEmpty()) {
-                val missed = carryOverQueue.removeFirst()
+            val minsPerBlock = if (slotIdx == blockCount - 1) {
+                (baseMinsPerBlock + remainderMins).coerceIn(45, 120)
+            } else {
+                baseMinsPerBlock
+            }
+            val flexLabel = "Esnek • $minsPerBlock dk"
+
+            // Tier 1: Incomplete carry-over tasks FIRST (respecting per-day subject diversity cap so Day 1 never becomes all-Math!)
+            val eligibleCarryIdx = carryOverQueue.indexOfFirst { cand ->
+                val fam = TopicPrerequisiteGraph.normalizeSubjectFamily(cand.subject)
+                (dayFamilyCounts[fam] ?: 0) < maxSameFamilyToday
+            }
+            if (eligibleCarryIdx >= 0) {
+                val missed = carryOverQueue.removeAt(eligibleCarryIdx)
+                val fam = TopicPrerequisiteGraph.normalizeSubjectFamily(missed.subject)
+                dayFamilyCounts[fam] = (dayFamilyCounts[fam] ?: 0) + 1
                 val rawCoreTopic = PlanProgressAuditor.extractCoreTopicName(missed.topic)
                 val gatedTopic = BookCampManager.enforcePrerequisiteFoundationGate(
                     subject = missed.subject,
@@ -3532,6 +3551,8 @@ fun buildBalancedMultiDayPlanSpecs(
             val readyReviewBucket = (0..dayPos).firstOrNull { pos -> dueReviewByDayPos[pos]?.isNotEmpty() == true }
             if (readyReviewBucket != null) {
                 val rev = dueReviewByDayPos[readyReviewBucket]!!.removeFirst()
+                val revFam = TopicPrerequisiteGraph.normalizeSubjectFamily(rev.subject)
+                dayFamilyCounts[revFam] = (dayFamilyCounts[revFam] ?: 0) + 1
                 val revisionBooks = BookCoachingRoleManager.getRevisionBooksForSubject(
                     rev.subject, activeResources, bookAssignments, verifiedVideoIds
                 )
@@ -3572,6 +3593,8 @@ fun buildBalancedMultiDayPlanSpecs(
             val readyPracticeIdx = sameWeekPracticeQueue.indexOfFirst { it.minDayPosition <= dayPos }
             if (readyPracticeIdx >= 0) {
                 val pending = sameWeekPracticeQueue.removeAt(readyPracticeIdx)
+                val pFam = TopicPrerequisiteGraph.normalizeSubjectFamily(pending.subject)
+                dayFamilyCounts[pFam] = (dayFamilyCounts[pFam] ?: 0) + 1
                 val label = if (pending.bookTitle.isNotBlank()) {
                     "${pending.bookTitle}: ${pending.topic} [Soru Pekiştirme]"
                 } else {
@@ -3592,8 +3615,14 @@ fun buildBalancedMultiDayPlanSpecs(
                 continue
             }
 
-            // Tier 4: Balanced New Topic Progression across subjects using assigned Book Roles
-            val subj = subjects[(globalSlot + day - 1) % subjects.size]
+            // Tier 4: Balanced New Topic Progression across subjects respecting daily diversity cap
+            val subj = (0 until subjects.size)
+                .map { offset -> subjects[(globalSlot + day - 1 + offset) % subjects.size] }
+                .firstOrNull { cand ->
+                    (dayFamilyCounts[TopicPrerequisiteGraph.normalizeSubjectFamily(cand)] ?: 0) < maxSameFamilyToday
+                } ?: subjects[(globalSlot + day - 1) % subjects.size]
+            val chosenFam = TopicPrerequisiteGraph.normalizeSubjectFamily(subj)
+            dayFamilyCounts[chosenFam] = (dayFamilyCounts[chosenFam] ?: 0) + 1
             globalSlot++
             val topicList = topicQueueBySubject[subj].orEmpty()
             val curIdx = cursorBySubject[subj] ?: 0

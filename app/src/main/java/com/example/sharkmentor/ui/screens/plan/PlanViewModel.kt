@@ -44,8 +44,9 @@ data class PlanUiState(
 class PlanViewModel @JvmOverloads constructor(
     application: Application,
     private val repository: PlanRepositoryImpl = PlanRepositoryImpl(
-        SharkMentorDatabase.getDatabase(application).planDao(),
-        SharkMentorDatabase.getDatabase(application).pendingDeletionDao()
+        planDao = SharkMentorDatabase.getDatabase(application).planDao(),
+        pendingDeletionDao = SharkMentorDatabase.getDatabase(application).pendingDeletionDao(),
+        appContext = application.applicationContext
     ),
     private val scannerEngine: ScheduleScannerEngine = ScheduleScannerEngine()
 ) : AndroidViewModel(application) {
@@ -60,10 +61,11 @@ class PlanViewModel @JvmOverloads constructor(
     private val _showAddTaskDialog = MutableStateFlow(false)
     val showAddTaskDialog: StateFlow<Boolean> = _showAddTaskDialog.asStateFlow()
 
-    // PlanSyncListener with tombstone awareness
+    // PlanSyncListener with Room + persistent tombstone awareness
     private val planSyncListener = PlanSyncListener(
-        SharkMentorDatabase.getDatabase(application).planDao(),
-        SharkMentorDatabase.getDatabase(application).pendingDeletionDao()
+        planDao = SharkMentorDatabase.getDatabase(application).planDao(),
+        pendingDeletionDao = SharkMentorDatabase.getDatabase(application).pendingDeletionDao(),
+        appContext = application.applicationContext
     )
 
     @OptIn(ExperimentalCoroutinesApi::class)

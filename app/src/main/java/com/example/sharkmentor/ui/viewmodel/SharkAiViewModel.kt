@@ -144,14 +144,41 @@ open class SharkAiViewModel(application: Application) : AndroidViewModel(applica
         private val OPTION_PAREN_REGEX = Regex("""\b[a-eA-E]\)""")
         private val OPTION_WORD_REGEX = Regex("""\b[a-eA-E]\s*şıkkı""")
         private val RESOURCE_MATCH_STOPWORDS = setOf(
-            "soru", "bankası", "bankasi", "deneme", "denemesi", "denemeleri",
             "kitap", "kitabı", "kitabi", "yayınları", "yayinlari", "yayın", "yayin",
-            "fasikül", "fasikul", "fasikülleri", "konu", "anlatımı", "anlatimi",
             "test", "sayfa", "tyt", "ayt", "yks", "lgs", "ve", "ile", "icin", "için", "serisi",
             "matematik", "geometri", "fizik", "kimya", "biyoloji",
             "türkçe", "turkce", "edebiyat", "tarih", "coğrafya", "cografya",
             "felsefe", "din", "ingilizce", "genel", "ders"
         )
+
+        /**
+         * Returns `true` ONLY when the student explicitly asks to add/import/save topics or
+         * curriculum lists — preventing AI from endlessly re-inserting previously given or
+         * deleted topic lists during normal study-plan or chat turns.
+         */
+        fun isExplicitTopicBulkAddRequest(prompt: String): Boolean {
+            val lower = prompt.lowercase(Locale("tr")).trim()
+            if (lower.isBlank()) return false
+            val hasAddVerb = listOf(
+                "ekle", "kaydet", "yükle", "yukle", "aktar", "tanımla", "tanimla",
+                "oluştur", "olustur", "aç", "ac", "işle", "isle"
+            ).any { lower.contains(it) }
+            val hasTopicNoun = listOf(
+                "konu", "müfredat", "mufredat", "hakimiyet", "konular"
+            ).any { lower.contains(it) }
+            if (!hasAddVerb || !hasTopicNoun) return false
+
+            val looksLikePurePlanRequest = (lower.contains("plan") || lower.contains("program")) &&
+                !lower.contains("konu listemi ekle") &&
+                !lower.contains("konuları ekle") &&
+                !lower.contains("konulari ekle") &&
+                !lower.contains("konuları kaydet") &&
+                !lower.contains("konulari kaydet") &&
+                !lower.contains("müfredat") &&
+                !lower.contains("mufredat") &&
+                !lower.contains("konu hakimiyet")
+            return !looksLikePurePlanRequest
+        }
     }
 
     private val gson = Gson()
@@ -165,8 +192,9 @@ open class SharkAiViewModel(application: Application) : AndroidViewModel(applica
         database.planFolderDao()
     )
     private val planRepositoryImpl = PlanRepositoryImpl(
-        database.planDao(),
-        database.pendingDeletionDao()
+        planDao = database.planDao(),
+        pendingDeletionDao = database.pendingDeletionDao(),
+        appContext = application.applicationContext
     )
     private val memoryRepository = AgentMemoryRepository(database.agentMemoryDao())
     private val netPredictionRepository: NetPredictionRepository = NetPredictionRepositoryImpl(
@@ -1234,14 +1262,17 @@ open class SharkAiViewModel(application: Application) : AndroidViewModel(applica
                 } else "Aktif hedef yok"
 
                 val librarySummary = if (allResources.isNotEmpty()) {
-                    allResources.take(30).joinToString(" | ") { r ->
+                    val header = "Toplam ${allResources.size} kitap -> "
+                    val compactBooks = allResources.take(120).joinToString(" | ") { r ->
                         val progressLabel = if (r.totalUnits > 0) {
                             "${r.completedUnits}/${r.totalUnits} ${r.unitType}"
                         } else {
-                            "${r.completedUnits} ${r.unitType} (Toplam belirtilmedi)"
+                            "${r.completedUnits} ${r.unitType}"
                         }
-                        "id=${r.id} \"${r.title}\" (Ders: ${r.subject}, İlerleme: $progressLabel)"
+                        "id=${r.id} \"${r.title}\" [${r.subject}] ($progressLabel)"
                     }
+                    val tailNote = if (allResources.size > 120) " (+${allResources.size - 120} daha)" else ""
+                    header + compactBooks + tailNote
                 } else "Kütüphanede kayıtlı kitap yok"
 
                 val topicSummary = if (allTopics.isNotEmpty()) {
@@ -1255,8 +1286,16 @@ open class SharkAiViewModel(application: Application) : AndroidViewModel(applica
                     "Toplam ${allTopics.size} alt konu -> $bySubject"
                 } else "Henüz konu eklenmedi"
 
+                val wdGoalMinsCtx = com.example.sharkmentor.core.coaching.CoachingEngine.weekdayGoalMinutes.value
+                val weGoalMinsCtx = com.example.sharkmentor.core.coaching.CoachingEngine.weekendGoalMinutes.value
+                val promptHoursHint = com.example.sharkmentor.core.coaching.PlanHourAndDiversityBalancer
+                    .detectExplicitDailyHoursFromPrompt(text)
+                val effWdGoalMins = promptHoursHint?.first ?: wdGoalMinsCtx
+                val effWeGoalMins = promptHoursHint?.second ?: weGoalMinsCtx
+
                 val userStatsAndLibrarySnapshot = """
                 - Net/Sıralama Hedefi: $targetInfo
+                - Günlük Çalışma Saati Hedefi (KESİN UYULACAK): Hafta içi ${effWdGoalMins / 60} saat ($effWdGoalMins dk) | Hafta sonu ${effWeGoalMins / 60} saat ($effWeGoalMins dk)
                 - [MEVCUT KÜTÜPHANE KAYNAKLARI (resources)]: $librarySummary
                 - [MEVCUT HEDEFLER (targets)]: $targetSummary
                 - [KONU HAKİMİYETİ ÖZETİ]: $topicSummary
@@ -1340,10 +1379,16 @@ open class SharkAiViewModel(application: Application) : AndroidViewModel(applica
                         append(com.example.sharkmentor.core.coaching.StudentDossierManager.SELECTIVE_SIMULATION_DIRECTIVE)
                     }
 
-                    // Two-way Calendar busy-slot awareness for /plan & coaching turns
+                    // Two-way Calendar busy-slot awareness & Multi-Hop Prerequisite DAG for /plan & coaching turns
                     if (dossierChannel == com.example.sharkmentor.core.coaching.DossierAiChannel.PLAN_ADD_AI ||
                         dossierChannel == com.example.sharkmentor.core.coaching.DossierAiChannel.COACHING_DIRECT
                     ) {
+                        val prereqPrompt = com.example.sharkmentor.core.coaching.TopicPrerequisiteGraph
+                            .buildCompactPrerequisitePrompt(allTopics)
+                        if (prereqPrompt.isNotBlank()) {
+                            append("\n\n")
+                            append(prereqPrompt)
+                        }
                         val busyCalendarBlock = runCatching {
                             if (com.example.sharkmentor.core.calendar.SharkCalendarManager.hasReadPermission(appCtx)) {
                                 val upcoming = com.example.sharkmentor.core.calendar.SharkCalendarManager.readUpcomingEvents(appCtx, days = 7)
@@ -1450,9 +1495,9 @@ open class SharkAiViewModel(application: Application) : AndroidViewModel(applica
                 } else ""
 
                 val isConversationalPeer = resolvedEngine == SharkAiEngine.CONVERSATIONAL_PEER
-                val isJarvisActive = com.example.sharkmentor.core.ai.SharkTokenQuotaManager.isUnlimitedUnlocked(getApplication())
+                val activeStarkPersona = com.example.sharkmentor.core.ai.SharkTokenQuotaManager.getActiveStarkPersona(getApplication())
                 val jarvisPersonaBlock = com.example.sharkmentor.core.ai.SharkTokenQuotaManager
-                    .buildJarvisPersonaDirective(isJarvisActive)
+                    .buildStarkPersonaDirective(activeStarkPersona)
                     .let { if (it.isNotBlank()) "\n$it\n" else "" }
                 val compressedSystemPrompt = """
                     ${getSystemPromptForPersona(currentPersona, includeActionInstructions = isConversationalPeer, includeMandatoryRules = isConversationalPeer)}
@@ -1912,6 +1957,80 @@ open class SharkAiViewModel(application: Application) : AndroidViewModel(applica
         return results
     }
 
+    private suspend fun balancePlanEntitiesWithMark88Engine(
+        rawTasks: List<PlanEntity>
+    ): List<PlanEntity> = withContext(Dispatchers.IO) {
+        if (rawTasks.isEmpty()) return@withContext rawTasks
+        val appCtx = getApplication<Application>()
+        com.example.sharkmentor.core.coaching.CoachingEngine.ensureInitialized(appCtx)
+        com.example.sharkmentor.core.coaching.BookCampManager.ensureLoaded(appCtx)
+        com.example.sharkmentor.core.coaching.BookCoachingRoleManager.ensureLoaded(appCtx)
+        com.example.sharkmentor.core.coaching.AiCoachLedgerManager.ensureLoaded(appCtx)
+
+        val wdGoalMins = com.example.sharkmentor.core.coaching.CoachingEngine.weekdayGoalMinutes.value
+        val weGoalMins = com.example.sharkmentor.core.coaching.CoachingEngine.weekendGoalMinutes.value
+        val topicGoals = runCatching { database.goalsDao().getAllTopicsRaw() }.getOrDefault(emptyList())
+        val resources = runCatching { database.goalsDao().getAllResourcesRaw() }.getOrDefault(emptyList())
+        val dueReviews = com.example.sharkmentor.core.coaching.AiCoachLedgerManager.getDueReviewTopics(
+            com.example.sharkmentor.core.coaching.AiCoachLedgerManager.ledger.value
+        )
+        val verifiedIds = com.example.sharkmentor.core.coaching.BookCampManager.bindingsByResourceId.value
+            .filterValues { it.hasVerifiedVideoSupport }.keys
+        val assignments = com.example.sharkmentor.core.coaching.BookCoachingRoleManager.assignmentsByResourceId.value
+        val errorHints = runCatching {
+            val nowMs = System.currentTimeMillis()
+            database.errorQuestionDao().getAllQuestionsRaw()
+                .filter { it.dueDateMillis <= nowMs + 7L * 86_400_000L || it.reps < 3 }
+                .groupBy { "${it.subject}::${it.aiTopic?.takeIf { t -> t.isNotBlank() } ?: it.topic}" }
+                .values
+                .mapNotNull { list ->
+                    val first = list.firstOrNull() ?: return@mapNotNull null
+                    com.example.sharkmentor.core.coaching.ErrorTopicHint(
+                        subject = first.subject,
+                        topic = first.aiTopic?.takeIf { it.isNotBlank() } ?: first.topic,
+                        dueCount = list.size
+                    )
+                }
+        }.getOrDefault(emptyList())
+        val examType = com.example.sharkmentor.core.coaching.CoachingEngine.targetContext.value.examType.ifBlank { "YKS" }
+
+        val balanced = com.example.sharkmentor.core.coaching.PlanHourAndDiversityBalancer.balanceWeeklyPlan(
+            rawTasks = rawTasks.map { p ->
+                com.example.sharkmentor.core.coaching.BalancedPlanItem(
+                    dayOfWeek = p.dayOfWeek,
+                    subject = p.subject,
+                    topic = p.topic.ifBlank { p.title },
+                    scheduledTime = p.scheduledTime,
+                    targetQuestions = p.targetQuestions
+                )
+            },
+            weekdayGoalMinutes = wdGoalMins,
+            weekendGoalMinutes = weGoalMins,
+            userPromptText = lastUserPromptText,
+            studentTopicGoals = topicGoals,
+            dueReviews = dueReviews,
+            errorBankTopics = errorHints,
+            activeResources = resources,
+            bookAssignments = assignments,
+            verifiedVideoIds = verifiedIds,
+            examType = examType
+        )
+
+        balanced.mapIndexed { idx, item ->
+            PlanEntity(
+                id = UUID.randomUUID().toString(),
+                folderId = "",
+                title = item.topic.ifBlank { item.subject },
+                subject = item.subject,
+                topic = item.topic,
+                dayOfWeek = item.dayOfWeek.coerceIn(1, 7),
+                scheduledTime = item.scheduledTime,
+                targetQuestions = if (item.targetQuestions > 0) item.targetQuestions else 30,
+                orderIndex = idx
+            )
+        }
+    }
+
     private suspend fun processActionAndRecordMemory(
         persona: AiPersona,
         rawResponse: String
@@ -1919,6 +2038,7 @@ open class SharkAiViewModel(application: Application) : AndroidViewModel(applica
         var cleanText = rawResponse
         var createdFolderId: String? = null
         var isPlan = false
+        var resourcesHandledCount = 0
 
         try {
             val actionPairs = extractActionsFromResponse(rawResponse)
@@ -1970,10 +2090,11 @@ open class SharkAiViewModel(application: Application) : AndroidViewModel(applica
                         }
 
                         if (parsedTasks.isNotEmpty()) {
+                            val balancedTasks = balancePlanEntitiesWithMark88Engine(parsedTasks)
                             val newFolderId = withContext(Dispatchers.IO) {
                                 val savedFolderId = planRepositoryImpl.saveGeneratedPlan(
                                     folderTitle = if (title.length > 38) title.take(38) + "…" else title,
-                                    tasks = parsedTasks
+                                    tasks = balancedTasks
                                 )
 
                                 // Dual persistence: active_study_plans & study_plan_tasks (StudyPlanDao)
@@ -1982,10 +2103,10 @@ open class SharkAiViewModel(application: Application) : AndroidViewModel(applica
                                     id = "CURRENT_ACTIVE_PLAN",
                                     title = title,
                                     strategyNote = summary,
-                                    totalTargetQuestions = parsedTasks.sumOf { it.targetQuestions },
+                                    totalTargetQuestions = balancedTasks.sumOf { it.targetQuestions },
                                     updatedAtTimestamp = System.currentTimeMillis()
                                 )
-                                val studyTasks = parsedTasks.mapIndexed { idx, p ->
+                                val studyTasks = balancedTasks.mapIndexed { idx, p ->
                                     val dName = dayNames.getOrElse(p.dayOfWeek - 1) { "Pazartesi" }
                                     StudyTaskEntity(
                                         localId = 0,
@@ -2453,6 +2574,130 @@ open class SharkAiViewModel(application: Application) : AndroidViewModel(applica
                         }
                     }
 
+                    "INSERT_RESOURCES_BATCH", "ADD_RESOURCES_BATCH", "CREATE_RESOURCES_BATCH", "BULK_RESOURCES" -> {
+                        val rawItems = (actionMap["resources"] as? List<*>)
+                            ?: (actionMap["books"] as? List<*>)
+                            ?: (actionMap["items"] as? List<*>)
+                            ?: emptyList<Any>()
+                        var batchInserted = 0
+                        var batchUpdated = 0
+
+                        withContext(Dispatchers.IO) {
+                            val currentResources = database.goalsDao().getAllResourcesRaw().toMutableList()
+                            val institutionId = com.example.sharkmentor.data.local.preferences.UserPreferences.getInstance(getApplication()).institutionId ?: "INDIVIDUAL"
+                            val firestore = GoogleServicesHelper.getFirebaseFirestore(getApplication())
+                            val uid = GoogleServicesHelper.getCurrentUser(context = getApplication())?.uid
+                            val now = System.currentTimeMillis()
+
+                            for (entry in rawItems) {
+                                val rMap = entry as? Map<*, *> ?: continue
+                                val title = (rMap["title"] as? String ?: rMap["book"] as? String ?: rMap["name"] as? String ?: "").trim()
+                                if (title.length < 2) continue
+                                val rawSubject = (rMap["subject"] as? String ?: rMap["course"] as? String ?: "").trim()
+                                val resolvedSubject = inferSubjectFromResourceTitle(title, rawSubject)
+                                val totalInput = (rMap["totalUnits"] as? Number)?.toInt()?.takeIf { it > 0 }
+                                val completedUnits = ((rMap["completedUnits"] as? Number)?.toInt()
+                                    ?: (rMap["currentUnits"] as? Number)?.toInt()
+                                    ?: (rMap["progress"] as? Number)?.toInt()
+                                    ?: 0).coerceAtLeast(0)
+                                val explicitUnitType = (rMap["unitType"] as? String)?.trim()?.takeIf { it.isNotBlank() }
+                                val unitType = explicitUnitType ?: com.example.sharkmentor.core.coaching.ResourceBookMatcher.inferUnitType(title)
+
+                                val existing = com.example.sharkmentor.core.coaching.ResourceBookMatcher.findMatchingResource(
+                                    resources = currentResources,
+                                    queryTitle = title,
+                                    querySubject = resolvedSubject,
+                                    strictForBulkInsert = true,
+                                    inferSubjectFn = { t, s -> inferSubjectFromResourceTitle(t, s) }
+                                )
+
+                                if (existing != null) {
+                                    val nextCompleted = if (completedUnits > 0) completedUnits else existing.completedUnits
+                                    val nextTotal = when {
+                                        totalInput != null && existing.totalUnits > 0 -> maxOf(existing.totalUnits, totalInput, nextCompleted)
+                                        totalInput != null -> maxOf(totalInput, nextCompleted)
+                                        existing.totalUnits > 0 -> maxOf(existing.totalUnits, nextCompleted)
+                                        else -> 0
+                                    }
+                                    val finalCompleted = if (nextTotal > 0) nextCompleted.coerceIn(0, nextTotal) else nextCompleted
+                                    val nextSubject = if ((existing.subject.isBlank() || existing.subject.equals("Genel", ignoreCase = true)) && resolvedSubject != "Genel") {
+                                        resolvedSubject
+                                    } else existing.subject
+                                    val updated = existing.copy(
+                                        subject = nextSubject,
+                                        completedUnits = finalCompleted,
+                                        totalUnits = nextTotal,
+                                        unitType = explicitUnitType ?: existing.unitType,
+                                        updatedAtMillis = now,
+                                        lastModifiedMillis = now,
+                                        isSynced = false
+                                    )
+                                    database.goalsDao().updateResource(updated)
+                                    val idx = currentResources.indexOfFirst { it.id == existing.id }
+                                    if (idx >= 0) currentResources[idx] = updated
+                                    batchUpdated++
+                                } else {
+                                    val resolvedTotal = totalInput?.let { maxOf(it, completedUnits) } ?: 0
+                                    val finalCompleted = if (resolvedTotal > 0) completedUnits.coerceIn(0, resolvedTotal) else completedUnits
+                                    val resEntity = ResourceEntity(
+                                        title = title,
+                                        subject = resolvedSubject,
+                                        totalUnits = resolvedTotal,
+                                        completedUnits = finalCompleted,
+                                        unitType = unitType,
+                                        institutionId = institutionId,
+                                        updatedAtMillis = now,
+                                        lastModifiedMillis = now,
+                                        isSynced = false
+                                    )
+                                    val insertedId = database.goalsDao().insertResource(resEntity)
+                                    val finalId = if (insertedId > 0L) insertedId else resEntity.id
+                                    val persisted = resEntity.copy(id = finalId)
+                                    currentResources.add(persisted)
+                                    batchInserted++
+                                    runCatching {
+                                        if (uid != null && firestore != null && finalId > 0L) {
+                                            val docId = "${uid}_${finalId}"
+                                            val resData = hashMapOf<String, Any>(
+                                                "id" to docId,
+                                                "localId" to finalId,
+                                                "title" to title,
+                                                "subject" to resolvedSubject,
+                                                "totalUnits" to resolvedTotal,
+                                                "totalTarget" to resolvedTotal,
+                                                "currentUnits" to finalCompleted,
+                                                "completedUnits" to finalCompleted,
+                                                "isCompleted" to (resolvedTotal > 0 && finalCompleted >= resolvedTotal),
+                                                "unitType" to unitType,
+                                                "isDeleted" to false,
+                                                "studentId" to uid,
+                                                "userId" to uid,
+                                                "createdAt" to now,
+                                                "updatedAt" to now
+                                            )
+                                            firestore.collection("students").document(uid).collection("resources").document(docId).set(resData, SetOptions.merge())
+                                            firestore.collection("resources").document(docId).set(resData, SetOptions.merge())
+                                        }
+                                    }
+                                }
+                            }
+                            if (batchInserted > 0 || batchUpdated > 0) {
+                                SyncWorker.enqueueImmediateSync(getApplication())
+                            }
+                        }
+                        resourcesHandledCount += (batchInserted + batchUpdated)
+                        if (batchInserted > 0 || batchUpdated > 0) {
+                            memoryRepository.recordInsight(
+                                persona = persona,
+                                memoryType = "DECISION",
+                                content = "Toplu Kaynak İşlendi: $batchInserted yeni eklendi, $batchUpdated güncellendi"
+                            )
+                            if (!cleanText.contains("#ACTION:NAV_RESOURCES")) {
+                                cleanText += "\n\n#ACTION:NAV_RESOURCES"
+                            }
+                        }
+                    }
+
                     "INSERT_RESOURCE" -> {
                         val title = (actionMap["title"] as? String ?: actionMap["book"] as? String ?: "Kaynak Kitap").trim()
                         val rawSubject = (actionMap["subject"] as? String ?: "").trim()
@@ -2484,7 +2729,13 @@ open class SharkAiViewModel(application: Application) : AndroidViewModel(applica
 
                         withContext(Dispatchers.IO) {
                             val allResources = database.goalsDao().getAllResourcesRaw()
-                            val existing = findMatchingResource(allResources, title, resolvedSubject)
+                            val existing = com.example.sharkmentor.core.coaching.ResourceBookMatcher.findMatchingResource(
+                                resources = allResources,
+                                queryTitle = title,
+                                querySubject = resolvedSubject,
+                                strictForBulkInsert = true,
+                                inferSubjectFn = { t, s -> inferSubjectFromResourceTitle(t, s) }
+                            )
                             val now = System.currentTimeMillis()
 
                             if (existing != null) {
@@ -2613,6 +2864,7 @@ open class SharkAiViewModel(application: Application) : AndroidViewModel(applica
                                 }
                             }
                         }
+                        resourcesHandledCount++
                         val progressDesc = if (savedTotal > 0) "$savedCompleted/$savedTotal $unitType" else "$savedCompleted $unitType"
                         memoryRepository.recordInsight(
                             persona = persona,
@@ -2696,6 +2948,10 @@ open class SharkAiViewModel(application: Application) : AndroidViewModel(applica
                     }
 
                     "INSERT_TOPICS_BATCH", "ADD_TOPICS_BATCH", "CREATE_TOPICS_BATCH", "BULK_TOPICS" -> {
+                        // Mark 88 Guard: Ignore spurious AI re-insertions of topic lists during normal chat/plan turns!
+                        if (!isExplicitTopicBulkAddRequest(lastUserPromptText)) {
+                            continue
+                        }
                         val preset = (actionMap["preset"] as? String)?.trim()?.takeIf { it.isNotBlank() }
                         val exam = (actionMap["exam"] as? String ?: "").trim()
                         val effectiveExamHint = exam.ifBlank {
@@ -2800,14 +3056,16 @@ open class SharkAiViewModel(application: Application) : AndroidViewModel(applica
                             ?: (actionMap["targetMasteryScore"] as? Number)?.toInt()
                             ?: 5).coerceIn(1, 5)
 
-                        // Expand broad placeholders on INSERT (or when prompt asks for all curriculum topics)
+                        // Expand broad placeholders on INSERT ONLY when user explicitly asks to add bulk curriculum topics
                         val promptLower = lastUserPromptText.lowercase(Locale("tr"))
-                        val asksBulkFromPrompt = promptLower.contains("tüm konular") ||
-                            promptLower.contains("tum konular") ||
-                            promptLower.contains("bütün konular") ||
-                            promptLower.contains("müfredat") ||
-                            promptLower.contains("mufredat")
-                        if ((!isUpdateOnly && (YksCurriculumCatalog.isPlaceholderOrBroadTopic(rawTopic) || YksCurriculumCatalog.isPlaceholderOrBroadTopic(rawSubject))) || asksBulkFromPrompt) {
+                        val asksBulkFromPrompt = isExplicitTopicBulkAddRequest(lastUserPromptText) && (
+                            promptLower.contains("tüm konular") ||
+                                promptLower.contains("tum konular") ||
+                                promptLower.contains("bütün konular") ||
+                                promptLower.contains("müfredat") ||
+                                promptLower.contains("mufredat")
+                            )
+                        if ((!isUpdateOnly && isExplicitTopicBulkAddRequest(lastUserPromptText) && (YksCurriculumCatalog.isPlaceholderOrBroadTopic(rawTopic) || YksCurriculumCatalog.isPlaceholderOrBroadTopic(rawSubject))) || asksBulkFromPrompt) {
                             val expandedFromPrompt = YksCurriculumCatalog.expandFromPresetOrPrompt(
                                 preset = null,
                                 exam = rawSubject.ifBlank { null },
@@ -2890,6 +3148,14 @@ open class SharkAiViewModel(application: Application) : AndroidViewModel(applica
                                         !it.subject.equals("Genel", ignoreCase = true)
                                 }?.subject
                                 val folderSubject = if (catalogMatch != null) catalogMatch.first else (existingSameCoreSubject ?: resolvedSubject)
+                                // Lift tombstone only if user explicitly requested adding this topic
+                                if (isExplicitTopicBulkAddRequest(lastUserPromptText)) {
+                                    com.example.sharkmentor.data.sync.DeletedFolderTombstoneStore.clearTopicAndSubjectTombstone(
+                                        context = getApplication(),
+                                        subjectName = folderSubject,
+                                        topicName = resolvedTopic
+                                    )
+                                }
                                 val institutionId = com.example.sharkmentor.data.local.preferences.UserPreferences.getInstance(getApplication()).institutionId ?: "INDIVIDUAL"
                                 val topicEntity = TopicGoalEntity(
                                     subject = folderSubject,
@@ -2928,12 +3194,91 @@ open class SharkAiViewModel(application: Application) : AndroidViewModel(applica
                 }
             }
 
-            // ── FALLBACK: Kullanıcı "TYT tüm konular" / "AYT tüm konular" istediyse ve AI tekil/eksik bıraktıysa ──
-            if (!cleanText.contains("#ACTION:NAV_TOPICS")) {
+            // ── MARK 88 SAFETY NET: 51 kitap gibi toplu kitap listesinde LLM çıktı limiti yüzünden eksilenleri otomatik tamamla ──
+            val parsedPromptBooks = com.example.sharkmentor.core.coaching.ResourceBookMatcher
+                .parseBulkBookLinesFromPrompt(lastUserPromptText)
+            val promptLowerForBooks = lastUserPromptText.lowercase(Locale("tr"))
+            val promptHasBookAddIntent = resourcesHandledCount > 0 || (
+                (promptLowerForBooks.contains("kitap") || promptLowerForBooks.contains("kaynak") || promptLowerForBooks.contains("kütüphane")) &&
+                    (promptLowerForBooks.contains("ekle") || promptLowerForBooks.contains("kaydet") || promptLowerForBooks.contains("tanımla") || promptLowerForBooks.contains("listem"))
+                )
+            if (parsedPromptBooks.size >= 4 && promptHasBookAddIntent && resourcesHandledCount < parsedPromptBooks.size) {
+                var recoveredCount = 0
+                withContext(Dispatchers.IO) {
+                    val existingResources = database.goalsDao().getAllResourcesRaw().toMutableList()
+                    val institutionId = com.example.sharkmentor.data.local.preferences.UserPreferences.getInstance(getApplication()).institutionId ?: "INDIVIDUAL"
+                    val firestore = GoogleServicesHelper.getFirebaseFirestore(getApplication())
+                    val uid = GoogleServicesHelper.getCurrentUser(context = getApplication())?.uid
+                    val now = System.currentTimeMillis()
+
+                    for (book in parsedPromptBooks) {
+                        val alreadyExists = com.example.sharkmentor.core.coaching.ResourceBookMatcher.findMatchingResource(
+                            resources = existingResources,
+                            queryTitle = book.title,
+                            querySubject = book.subject,
+                            strictForBulkInsert = true,
+                            inferSubjectFn = { t, s -> inferSubjectFromResourceTitle(t, s) }
+                        )
+                        if (alreadyExists == null) {
+                            val entity = ResourceEntity(
+                                title = book.title,
+                                subject = book.subject,
+                                totalUnits = book.totalUnits,
+                                completedUnits = book.completedUnits,
+                                unitType = book.unitType,
+                                institutionId = institutionId,
+                                updatedAtMillis = now,
+                                lastModifiedMillis = now,
+                                isSynced = false
+                            )
+                            val insertedId = database.goalsDao().insertResource(entity)
+                            val finalId = if (insertedId > 0L) insertedId else entity.id
+                            existingResources.add(entity.copy(id = finalId))
+                            recoveredCount++
+                            runCatching {
+                                if (uid != null && firestore != null && finalId > 0L) {
+                                    val docId = "${uid}_${finalId}"
+                                    val resData = hashMapOf<String, Any>(
+                                        "id" to docId,
+                                        "localId" to finalId,
+                                        "title" to book.title,
+                                        "subject" to book.subject,
+                                        "totalUnits" to book.totalUnits,
+                                        "totalTarget" to book.totalUnits,
+                                        "currentUnits" to book.completedUnits,
+                                        "completedUnits" to book.completedUnits,
+                                        "isCompleted" to false,
+                                        "unitType" to book.unitType,
+                                        "isDeleted" to false,
+                                        "studentId" to uid,
+                                        "userId" to uid,
+                                        "createdAt" to now,
+                                        "updatedAt" to now
+                                    )
+                                    firestore.collection("students").document(uid).collection("resources").document(docId).set(resData, SetOptions.merge())
+                                    firestore.collection("resources").document(docId).set(resData, SetOptions.merge())
+                                }
+                            }
+                        }
+                    }
+                    if (recoveredCount > 0) {
+                        SyncWorker.enqueueImmediateSync(getApplication())
+                    }
+                }
+                if (recoveredCount > 0) {
+                    val totalSaved = resourcesHandledCount + recoveredCount
+                    cleanText += "\n\n**Kütüphane Doğrulaması:** Listendeki toplam **${parsedPromptBooks.size}** kaynak tarandı ($recoveredCount eksik kayıt otomatik tamamlandı; toplam **$totalSaved** kaynak kütüphanene eksiksiz işlendi)."
+                    if (!cleanText.contains("#ACTION:NAV_RESOURCES")) {
+                        cleanText += "\n\n#ACTION:NAV_RESOURCES"
+                    }
+                }
+            }
+
+            // ── FALLBACK: Kullanıcı açıkça "TYT tüm konular" / "AYT tüm konular" ekle dediyse ve AI tekil/eksik bıraktıysa ──
+            if (!cleanText.contains("#ACTION:NAV_TOPICS") && isExplicitTopicBulkAddRequest(lastUserPromptText)) {
                 val promptLower = lastUserPromptText.lowercase(Locale("tr"))
                 val asksBulkTopics = (promptLower.contains("tüm konular") || promptLower.contains("tum konular") || promptLower.contains("bütün konular") || promptLower.contains("müfredat")) &&
-                    (promptLower.contains("tyt") || promptLower.contains("ayt")) &&
-                    (promptLower.contains("ekle") || promptLower.contains("oluştur") || promptLower.contains("kaydet") || promptLower.contains("aç"))
+                    (promptLower.contains("tyt") || promptLower.contains("ayt"))
                 if (asksBulkTopics) {
                     val autoExpanded = YksCurriculumCatalog.expandFromPresetOrPrompt(
                         preset = null,
@@ -2992,10 +3337,11 @@ open class SharkAiViewModel(application: Application) : AndroidViewModel(applica
                         }
 
                         if (parsedTasks.isNotEmpty()) {
+                            val balancedFallbackTasks = balancePlanEntitiesWithMark88Engine(parsedTasks)
                             val newFolderId = withContext(Dispatchers.IO) {
                                 val savedFolderId = planRepositoryImpl.saveGeneratedPlan(
                                     folderTitle = if (title.length > 38) title.take(38) + "…" else title,
-                                    tasks = parsedTasks
+                                    tasks = balancedFallbackTasks
                                 )
 
                                 val dayNames = listOf("Pazartesi", "Salı", "Çarşamba", "Perşembe", "Cuma", "Cumartesi", "Pazar")
@@ -3003,10 +3349,10 @@ open class SharkAiViewModel(application: Application) : AndroidViewModel(applica
                                     id = "CURRENT_ACTIVE_PLAN",
                                     title = title,
                                     strategyNote = summary,
-                                    totalTargetQuestions = parsedTasks.sumOf { it.targetQuestions },
+                                    totalTargetQuestions = balancedFallbackTasks.sumOf { it.targetQuestions },
                                     updatedAtTimestamp = System.currentTimeMillis()
                                 )
-                                val studyTasks = parsedTasks.mapIndexed { idx, p ->
+                                val studyTasks = balancedFallbackTasks.mapIndexed { idx, p ->
                                     val dName = dayNames.getOrElse(p.dayOfWeek - 1) { "Pazartesi" }
                                     StudyTaskEntity(
                                         localId = 0,
@@ -3108,12 +3454,18 @@ open class SharkAiViewModel(application: Application) : AndroidViewModel(applica
         candidates: List<Triple<String, String, Int>>
     ): Int = withContext(Dispatchers.IO) {
         if (candidates.isEmpty()) return@withContext 0
+        val appCtx = getApplication<Application>()
         val existingTopics = database.goalsDao().getAllTopicsRaw()
         val existingKeySet = existingTopics.map {
             "${normalizeForMatch(it.subject)}::${normalizeForMatch(it.topic)}"
         }.toMutableSet()
 
-        val institutionId = com.example.sharkmentor.data.local.preferences.UserPreferences.getInstance(getApplication()).institutionId ?: "INDIVIDUAL"
+        val deletedSubjects = com.example.sharkmentor.data.sync.DeletedFolderTombstoneStore.getDeletedTopicSubjects(appCtx)
+        val deletedTopicKeys = com.example.sharkmentor.data.sync.DeletedFolderTombstoneStore.getDeletedTopicKeys(appCtx)
+        val promptNorm = normalizeForMatch(lastUserPromptText)
+        val explicitBulkAdd = isExplicitTopicBulkAddRequest(lastUserPromptText)
+
+        val institutionId = com.example.sharkmentor.data.local.preferences.UserPreferences.getInstance(appCtx).institutionId ?: "INDIVIDUAL"
         val now = System.currentTimeMillis()
         val entitiesToInsert = mutableListOf<TopicGoalEntity>()
 
@@ -3132,6 +3484,30 @@ open class SharkAiViewModel(application: Application) : AndroidViewModel(applica
                 }
             }
             if (subj.isBlank() || YksCurriculumCatalog.isPlaceholderOrBroadTopic(top)) continue
+
+            // Mark 88 Tombstone Guard: NEVER silently resurrect deleted subject folders or topics
+            val isBlockedByDeletion = com.example.sharkmentor.data.sync.DeletedFolderTombstoneStore.isTopicBlockedByTombstones(
+                subject = subj,
+                topic = top,
+                candidateUpdatedAtMillis = 0L,
+                tombstonedSubjects = deletedSubjects,
+                tombstonedTopicKeys = deletedTopicKeys
+            )
+            if (isBlockedByDeletion) {
+                val coreSubjNorm = normalizeForMatch(YksCurriculumCatalog.coreSubjectName(subj))
+                val promptExplicitlyNamedThisSubject = explicitBulkAdd &&
+                    coreSubjNorm.length >= 3 &&
+                    promptNorm.contains(coreSubjNorm)
+                if (!promptExplicitlyNamedThisSubject) {
+                    continue
+                } else {
+                    com.example.sharkmentor.data.sync.DeletedFolderTombstoneStore.clearTopicAndSubjectTombstone(
+                        context = appCtx,
+                        subjectName = subj,
+                        topicName = top
+                    )
+                }
+            }
 
             val key = "${normalizeForMatch(subj)}::${normalizeForMatch(top)}"
             val alreadyTracked = key in existingKeySet ||
@@ -3156,10 +3532,10 @@ open class SharkAiViewModel(application: Application) : AndroidViewModel(applica
             // Packs all inserted topics into 1 SINGLE Firestore write (99.7% quota savings vs per-doc writes)
             val pushed = runCatching {
                 com.example.sharkmentor.data.sync.TopicCloudSyncManager
-                    .pushSnapshotNow(getApplication())
+                    .pushSnapshotNow(appCtx)
             }.getOrDefault(false)
             if (!pushed) {
-                SyncWorker.enqueueImmediateSync(getApplication())
+                SyncWorker.enqueueImmediateSync(appCtx)
             }
         }
         entitiesToInsert.size
@@ -3281,102 +3657,13 @@ open class SharkAiViewModel(application: Application) : AndroidViewModel(applica
         resources: List<ResourceEntity>,
         queryTitle: String,
         querySubject: String = ""
-    ): ResourceEntity? {
-        if (resources.isEmpty()) return null
-        val normQuery = normalizeForMatch(queryTitle)
-        val cleanSubject = querySubject.trim()
-        val titleInferredSubject = inferSubjectFromResourceTitle(queryTitle, "")
-        val effectiveSubject = when {
-            cleanSubject.isNotBlank() && !cleanSubject.equals("Genel", ignoreCase = true) && !cleanSubject.equals("Ders", ignoreCase = true) ->
-                cleanSubject
-            titleInferredSubject != "Genel" -> titleInferredSubject
-            else -> ""
-        }
-
-        val queryCombined = "$querySubject $queryTitle".lowercase(Locale("tr"))
-        val qHasTyt = Regex("""\btyt\b""").containsMatchIn(queryCombined)
-        val qHasAyt = Regex("""\bayt\b""").containsMatchIn(queryCombined)
-
-        val subjectCompatiblePool = resources.filter { res ->
-            val resEffectiveSubj = inferSubjectFromResourceTitle(res.title, res.subject)
-            val subjOk = effectiveSubject.isBlank() || YksCurriculumCatalog.areSubjectsCompatible(resEffectiveSubj, effectiveSubject)
-            val titleSubjOk = titleInferredSubject == "Genel" || YksCurriculumCatalog.areSubjectsCompatible(resEffectiveSubj, titleInferredSubject)
-            val resCombined = "${res.subject} ${res.title}".lowercase(Locale("tr"))
-            val resHasTyt = Regex("""\btyt\b""").containsMatchIn(resCombined)
-            val resHasAyt = Regex("""\bayt\b""").containsMatchIn(resCombined)
-            val examOk = when {
-                qHasTyt && !qHasAyt && resHasAyt && !resHasTyt -> false
-                qHasAyt && !qHasTyt && resHasTyt && !resHasAyt -> false
-                else -> true
-            }
-            subjOk && titleSubjOk && examOk
-        }
-
-        if (subjectCompatiblePool.isEmpty()) return null
-
-        if (normQuery.isBlank()) {
-            return if (effectiveSubject.isNotBlank()) subjectCompatiblePool.singleOrNull() else null
-        }
-
-        // 1. Exact title match within subject-compatible pool
-        subjectCompatiblePool.firstOrNull { normalizeForMatch(it.title) == normQuery }?.let { return it }
-
-        val queryTokens = normQuery.split(" ").filter { it.length >= 2 }
-        val distinctiveQueryTokens = queryTokens.filter { it !in RESOURCE_MATCH_STOPWORDS }
-
-        // 2. Substring/containment match only when query has meaningful tokens
-        if (normQuery.length >= 5 && (distinctiveQueryTokens.isNotEmpty() || queryTokens.size >= 2)) {
-            val containmentMatches = subjectCompatiblePool.filter { res ->
-                val normRes = normalizeForMatch(res.title)
-                normRes.contains(normQuery) || (normQuery.contains(normRes) && normRes.length >= 5)
-            }
-            if (containmentMatches.size == 1) return containmentMatches.first()
-            if (containmentMatches.size > 1) {
-                val scoredContainment = containmentMatches.map { res ->
-                    val resNorm = normalizeForMatch(res.title)
-                    res to distinctiveQueryTokens.count { tok -> resNorm.contains(tok) }
-                }
-                val topScore = scoredContainment.maxOf { it.second }
-                val winners = scoredContainment.filter { it.second == topScore && topScore > 0 }.map { it.first }
-                if (winners.size == 1) return winners.first()
-            }
-        }
-
-        // 3. Distinctive token overlap against res.title ONLY (never matching res.subject or generic words)
-        if (distinctiveQueryTokens.isNotEmpty()) {
-            val scored = subjectCompatiblePool.mapNotNull { res ->
-                val resTitleNorm = normalizeForMatch(res.title)
-                val resTokens = resTitleNorm.split(" ").filter { it.length >= 2 }
-                val distinctiveResTokens = resTokens.filter { it !in RESOURCE_MATCH_STOPWORDS }
-                val distMatches = distinctiveQueryTokens.count { dt ->
-                    distinctiveResTokens.any { rt ->
-                        rt == dt || (dt.length >= 4 && rt.startsWith(dt)) || (rt.length >= 4 && dt.startsWith(rt))
-                    }
-                }
-                val passesThreshold = if (distinctiveQueryTokens.size <= 2) {
-                    distMatches == distinctiveQueryTokens.size
-                } else {
-                    distMatches >= distinctiveQueryTokens.size - 1 && distMatches * 10 >= distinctiveQueryTokens.size * 6
-                }
-                if (!passesThreshold) return@mapNotNull null
-                val bonusAll = queryTokens.count { qt -> qt in resTokens }
-                res to (distMatches * 100 + bonusAll)
-            }
-            if (scored.isNotEmpty()) {
-                val topScore = scored.maxOf { it.second }
-                val winners = scored.filter { it.second == topScore }.map { it.first }
-                if (winners.size == 1) return winners.first()
-            }
-        } else {
-            val genericMatches = subjectCompatiblePool.filter { res ->
-                val resTokens = normalizeForMatch(res.title).split(" ").filter { it.length >= 2 }
-                queryTokens.all { qt -> qt in resTokens }
-            }
-            return genericMatches.singleOrNull()
-        }
-
-        return null
-    }
+    ): ResourceEntity? = com.example.sharkmentor.core.coaching.ResourceBookMatcher.findMatchingResource(
+        resources = resources,
+        queryTitle = queryTitle,
+        querySubject = querySubject,
+        strictForBulkInsert = false,
+        inferSubjectFn = { t, s -> inferSubjectFromResourceTitle(t, s) }
+    )
 
     private fun findMatchingTarget(
         targets: List<TargetEntity>,
@@ -3487,10 +3774,11 @@ open class SharkAiViewModel(application: Application) : AndroidViewModel(applica
                             )
                         }
 
+                        val balancedFallbackTasks = balancePlanEntitiesWithMark88Engine(parsedTasks)
                         val newFolderId = withContext(Dispatchers.IO) {
                             val savedFolderId = planRepositoryImpl.saveGeneratedPlan(
                                 folderTitle = if (summary.length > 38) summary.take(38) + "…" else summary,
-                                tasks = parsedTasks
+                                tasks = balancedFallbackTasks
                             )
 
                             val dayNames = listOf("Pazartesi", "Salı", "Çarşamba", "Perşembe", "Cuma", "Cumartesi", "Pazar")
@@ -3498,10 +3786,10 @@ open class SharkAiViewModel(application: Application) : AndroidViewModel(applica
                                 id = "CURRENT_ACTIVE_PLAN",
                                 title = summary,
                                 strategyNote = summary,
-                                totalTargetQuestions = parsedTasks.sumOf { it.targetQuestions },
+                                totalTargetQuestions = balancedFallbackTasks.sumOf { it.targetQuestions },
                                 updatedAtTimestamp = System.currentTimeMillis()
                             )
-                            val studyTasks = parsedTasks.mapIndexed { idx, p ->
+                            val studyTasks = balancedFallbackTasks.mapIndexed { idx, p ->
                                 val dName = dayNames.getOrElse(p.dayOfWeek - 1) { "Pazartesi" }
                                 StudyTaskEntity(
                                     localId = 0,
@@ -3591,17 +3879,23 @@ open class SharkAiViewModel(application: Application) : AndroidViewModel(applica
         val actionInstruction = if (includeActionInstructions) """
 
             AKSİYON VE EYLEM TALİMATLARI (HEM METİN HEM GÖRSEL ANALİZİNDE GEÇERLİDİR):
-            - Eğer öğrenci çalışma planı, haftalık program veya ders çalışma çizelgesi istiyorsa 7 güne ve çoklu derse dengeli, katı saat aralığı olmadan esnek sürelerle (`"Esnek • 90 dk"`) mesajının EN SONUNA plan eylemini ekle. KRİTİK KURAL: (1) Önceki plandan EKSİK/TAMAMLANMAMIŞ görevleri yeni planın ilk günlerine devret; (2) [ÖĞRENCİNİN DERS BAZLI KİTAP ROLLERİ VE ÖNCELİK SIRASI]'na uy (yeni konuyu #1 Konu/Video kaynağından öğret, AYNI HAFTA #1 İlerleme/Soru kaynağından soru çözdür, 1-3-7 ve Aylık tekrarları Tekrar Kaynağı + Hata Bankası ile planla, PASİF kitapları plana koyma); (3) Öğrenilmiş/tamamlanmış konuları asla sıfırdan konu anlatımı gibi tekrar tekrar yazma:
+            - Eğer öğrenci çalışma planı, haftalık program veya ders çalışma çizelgesi istiyorsa 7 güne ve çoklu derse dengeli, katı saat aralığı olmadan esnek sürelerle (`"Esnek • 90 dk"`) mesajının EN SONUNA plan eylemini ekle. KRİTİK KURALLAR:
+              (1) HEDEF SAATE MUTLAK SAYGI: Öğrencinin [Günlük Çalışma Saati Hedefi]'ne (örn. 8, 10, 12 saat) gün gün eksiksiz ulaş; ASLA 6-7 saatte kesme!
+              (2) ÇOKLU DERS DENGESİ: Öğrenci açıkça "sadece matematik" gibi tek ders istemedikçe bir günü ASLA tek derse yığma; her gün en az 2-3 farklı ders dengesi kur.
+              (3) TEMELDEN ZORA ÖNKOŞUL ZİNCİRİ: [KONU ÖNKOŞUL GRAFİ]'ne uy; Fonksiyon/Limit oturmadan Türev/İntegral, Trigonometri oturmadan Fizik Atışlar/Harmonik, Logaritma oturmadan Kimya pH/Asit-Baz Dengesi yazma.
+              (4) EKSİK DEVİR & KİTAP ROLLERİ: Önceki plandan EKSİK görevleri ilk günlere devret; yeni konuyu #1 Konu/Video kaynağından verip AYNI HAFTA #1 İlerleme/Soru kaynağından soru çözdür, 1-3-7 tekrarlarını Tekrar Kaynağı + Hata Bankası ile ekle, PASİF kitapları plana koyma:
             #ACTION:{"type":"CREATE_WEEKLY_PLAN","title":"Haftalık Çalışma Programı","summary":"Haftalık odak stratejisi","schedule":[{"dayOfWeek":1,"timeSlot":"Esnek • 90 dk","subject":"AYT Kimya","topic":"Ferrum AYT Kimya: Modern Atom Teorisi [Konu Anlatım]","targetQuestions":25}]}#
-            - Eğer öğrenci "TYT tüm konular", "AYT tüm konular" veya bir dersin tüm konularını/müfredatını eklemek istiyorsa ASLA ders başına tek boş klasör açma; INSERT_TOPICS_BATCH kullan:
+            - KONU LİSTESİ KURALI (ÇOK ÖNEMLİ): Öğrenci AÇIKÇA "konu listemi ekle / müfredatı ekle / şu konuları kaydet" DEMEDİKÇE ASLA `INSERT_TOPICS_BATCH` veya `INSERT_TOPIC` KULLANMA! Plan yaparken veya sohbet ederken mevcut [KONU HAKİMİYETİ ÖZETİ]'ndeki ya da kullanıcının daha önce verdiği/sildiği konuları TEKRAR EKLEME! Yalnızca öğrenci açıkça toplu konu eklemeyi istediğinde kullan:
             #ACTION:{"type":"INSERT_TOPICS_BATCH","exam":"TYT","preset":"TYT_ALL","topics":[{"subject":"TYT Türkçe","topic":"Sözcükte Anlam","targetLevel":5},{"subject":"TYT Matematik","topic":"Temel Kavramlar","targetLevel":5}]}#
-            - Eğer öğrenci tek bir konu hedefi eklemek veya seviyesini güncellemek istiyorsa, doğru ders adını (TYT/AYT ayrımıyla, örn. Türev için AYT Matematik) ve konuyu seç:
+            - Eğer öğrenci açıkça tek bir konu hedefi eklemek veya seviyesini güncellemek istiyorsa, doğru ders adını (TYT/AYT ayrımıyla) ve konuyu seç:
             #ACTION:{"type":"INSERT_TOPIC","subject":"Ders Adı","topic":"Konu Adı","currentLevel":1,"targetLevel":5}#
             - Eğer öğrenci mevcut kütüphanesindeki bir kitabı ("X kitabını 45. sayfaya/teste kadar çözdüm işaretle") güncellemek istiyorsa YENİ KİTAP EKLEME, [MEVCUT KÜTÜPHANE KAYNAKLARI] listesindeki doğru `resourceId`, tam kitap adı ve dersiyle UPDATE_RESOURCE_PROGRESS kullan:
             #ACTION:{"type":"UPDATE_RESOURCE_PROGRESS","resourceId":0,"title":"Kitap Adı","subject":"Ders Adı","completedUnits":45,"unitType":"Sayfa","isIncremental":false}#
             - Eğer öğrenci bir kitabın koçluk rolünü, öncelik sırasını veya videosuz/pasif durumunu belirliyorsa (örn: "Aydın'ı kimyanın 1. ilerleme kitabı yap", "Orbital'ı 1. tekrar kaynağı yap", "Bu kitabı pasif yap plana koyma", "Bu kitapta video olmasın"), `role` değerini `CONCEPT_VIDEO`, `PRIMARY_PRACTICE`, `REVISION_BOOK`, `MOCK_EXAM` veya `PASSIVE` olarak SET_BOOK_ROLE ile kaydet:
             #ACTION:{"type":"SET_BOOK_ROLE","resourceId":0,"title":"Kitap Adı","subject":"Ders Adı","role":"REVISION_BOOK","priorityOrder":1,"videoDisabled":false}#
-            - Eğer öğrenci kütüphanede henüz olmayan YENİ bir kaynak/kitap eklemek istiyorsa (toplam sayfa/test belirtilmediyse `totalUnits`: 0 yaz, ASLA tahmini sayı uydurma; öğrenci rol/öncelik de söylediyse `role` ve `priorityOrder` alanlarını doldur):
+            - TOPLU KİTAP EKLEME (2 VE DAHA FAZLA KİTAP / 50+ KİTAP LİSTESİ): Öğrenci birden fazla kitap/kaynak listesi verdiğinde ASLA tek tek INSERT_RESOURCE açma ve ASLA listeden kitap atlama! Aynı yayınevinin Soru Bankası, Deneme, VDD ve Fasikül kitaplarını AYRI AYRI tam adıyla TEK BİR `INSERT_RESOURCES_BATCH` içine EKSİKSİZ koy (toplam sayfa/test belirtilmediyse `totalUnits`: 0 bırak):
+            #ACTION:{"type":"INSERT_RESOURCES_BATCH","resources":[{"title":"3D TYT Matematik Soru Bankası","subject":"TYT Matematik","totalUnits":0,"completedUnits":0,"unitType":"Test"},{"title":"3D TYT Matematik VDD","subject":"TYT Matematik","totalUnits":0,"completedUnits":0,"unitType":"Bölüm"}]}#
+            - Eğer öğrenci kütüphanede henüz olmayan TEK bir yeni kaynak/kitap eklemek istiyorsa (toplam sayfa/test belirtilmediyse `totalUnits`: 0 yaz, ASLA tahmini sayı uydurma):
             #ACTION:{"type":"INSERT_RESOURCE","title":"Kitap Adı","subject":"Ders Adı","totalUnits":0,"completedUnits":0,"unitType":"Test","role":"PRIMARY_PRACTICE","priorityOrder":1,"videoDisabled":false}#
             - Eğer öğrenci tekil veya toplu hedef belirlemek ya da mevcut hedef ilerlemesini güncellemek istiyorsa:
             #ACTION:{"type":"INSERT_TARGET","title":"Hedef Başlığı","description":"Açıklama","type":"SHORT_TERM","period":"WEEKLY","targetQuestions":100,"priority":"HIGH"}#

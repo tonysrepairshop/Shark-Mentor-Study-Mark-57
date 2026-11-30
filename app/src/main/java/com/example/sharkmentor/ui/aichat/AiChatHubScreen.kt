@@ -79,27 +79,43 @@ fun PersonalizedGreetingHeader(
         com.example.sharkmentor.core.ai.SharkTokenQuotaManager.ensureLoaded(context)
     }
     val quotaSnapshot by com.example.sharkmentor.core.ai.SharkTokenQuotaManager.snapshot.collectAsState()
-    val isJarvisActive = quotaSnapshot.isUnlimitedUnlocked
+    val starkPersona = quotaSnapshot.starkPersona
+    val isStarkActive = starkPersona.isActive
 
     val firstName = remember(userName) {
         userName.trim().split(" ").firstOrNull()?.takeIf { it.isNotBlank() && !it.equals("Şampiyon", ignoreCase = true) }?.replaceFirstChar { it.uppercase() }
     }
 
     val currentHour = remember { LocalTime.now().hour }
-    val (timeGreeting, invitationText) = remember(currentHour, firstName, selectedMode, isJarvisActive) {
-        if (isJarvisActive) {
+    val (timeGreeting, invitationText) = remember(currentHour, firstName, selectedMode, starkPersona) {
+        if (starkPersona == com.example.sharkmentor.core.ai.StarkAssistantPersona.FRIDAY) {
+            val fridayHeader = when (currentHour) {
+                in 5..11 -> "Günaydın patron! Taktik sistem çevrimiçi."
+                in 12..17 -> "Hazırız patron, sahaya inelim."
+                in 18..22 -> "İyi akşamlar patron, son etaba geçiyoruz."
+                else -> "Gece mesaisi devrede patron."
+            }
+            val fridaySub = when (selectedMode) {
+                AiPersona.STUDY_PLANNER -> "Hedef saatine tam oturan haftalık rotayı çıkarmaya hazırım patron. Hangi derslere yükleniyoruz?"
+                AiPersona.GOAL_SETTER -> "Net projeksiyonunu ve eksik açığını anlık tarayalım patron."
+                AiPersona.DOPAMINE_COACH -> "Dikkat dağıtıcıları kesip tam odak sprinti açıyoruz patron."
+                AiPersona.ZEN_CALM -> "Savaş odasını sakinleştirip 3 dakikalık nefes resetiyle tempoyu toparlayalım patron."
+                else -> "Bana doğrudan F.R.I.D.A.Y. de patron. Soru, kitap listesi, grafik veya plan — hedefi göster."
+            }
+            fridayHeader to fridaySub
+        } else if (starkPersona == com.example.sharkmentor.core.ai.StarkAssistantPersona.JARVIS) {
             val jarvisHeader = when (currentHour) {
-                in 5..11 -> "Günaydın efendim. Hoş geldiniz."
-                in 12..17 -> "Hoş geldiniz efendim, sistemler hazır."
-                in 18..21 -> "İyi akşamlar efendim, sistemler hazır."
-                else -> "İyi geceler efendim. Gece protokolü aktif."
+                in 5..11 -> "Günaydın efendim. Tüm sistemler çevrimiçi."
+                in 12..17 -> "Hoş geldiniz efendim, telemetri hazır."
+                in 18..22 -> "İyi akşamlar efendim, sistemler emrinizde."
+                else -> "İyi geceler efendim. Atölye gece protokolü aktif."
             }
             val jarvisSub = when (selectedMode) {
-                AiPersona.STUDY_PLANNER -> "Program ve etüt düzeninizi oluşturmak için hazırım efendim. Hangi derslerle başlayalım?"
-                AiPersona.GOAL_SETTER -> "Hedef analizlerinizi ve net projeksiyonunuzu güncelleyebilirim efendim."
+                AiPersona.STUDY_PLANNER -> "Hedef saatinize tam uyumlu ve temelden zora kurgulanmış programınız için hazırım efendim."
+                AiPersona.GOAL_SETTER -> "Hedef analizlerinizi ve net projeksiyonunuzu hassasiyetle güncelleyebilirim efendim."
                 AiPersona.DOPAMINE_COACH -> "Derin odak protokolünü başlatmaya hazırım efendim."
                 AiPersona.ZEN_CALM -> "Zihninizi dinlendirmek için sakin bir nefes seansı hazırlayabilirim efendim."
-                else -> "Bana doğrudan J.A.R.V.I.S. diye seslenebilirsiniz efendim. Soru, grafik veya plan — emrinizdeyim."
+                else -> "Bana doğrudan J.A.R.V.I.S. diye seslenebilirsiniz efendim. Soru, grafik, kaynak listesi veya strateji — buyurun."
             }
             jarvisHeader to jarvisSub
         } else {
@@ -151,18 +167,20 @@ fun PersonalizedGreetingHeader(
             .padding(horizontal = 20.dp, vertical = 24.dp),
         horizontalAlignment = Alignment.CenterHorizontally
     ) {
-        if (isJarvisActive) {
+        if (isStarkActive) {
+            val isFriday = starkPersona == com.example.sharkmentor.core.ai.StarkAssistantPersona.FRIDAY
+            val badgeAccent = if (isFriday) androidx.compose.ui.graphics.Color(0xFF00E5FF) else androidx.compose.ui.graphics.Color(0xFFFFB703)
             Surface(
                 shape = RoundedCornerShape(999.dp),
-                color = MaterialTheme.colorScheme.primary.copy(alpha = 0.14f),
-                border = BorderStroke(1.dp, MaterialTheme.colorScheme.primary.copy(alpha = 0.4f))
+                color = badgeAccent.copy(alpha = 0.14f),
+                border = BorderStroke(1.dp, badgeAccent.copy(alpha = 0.45f))
             ) {
                 Text(
-                    text = "J.A.R.V.I.S. • ÇEVRİMİÇİ",
+                    text = if (isFriday) "F.R.I.D.A.Y. • TAKTİK MOD" else "J.A.R.V.I.S. • ÇEVRİMİÇİ",
                     fontSize = 10.sp,
                     fontWeight = FontWeight.Bold,
                     letterSpacing = 1.1.sp,
-                    color = MaterialTheme.colorScheme.primary,
+                    color = badgeAccent,
                     modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp)
                 )
             }

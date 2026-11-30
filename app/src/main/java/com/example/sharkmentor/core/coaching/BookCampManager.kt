@@ -881,6 +881,25 @@ object BookCampManager {
             )
         }
 
+        // 0. Mark 88 Multi-Hop & Cross-Subject DAG check (covers Matematik, Geometri, Fizik, Kimya, Biyoloji, Türkçe, Edebiyat, Tarih, Coğrafya)
+        val dagChain = TopicPrerequisiteGraph.resolvePrerequisiteChain(
+            subject = subject,
+            requestedTopic = cleanRequested,
+            studentTopicGoals = studentTopicGoals,
+            detectUnrecordedDirectPrereqs = false
+        )
+        if (dagChain.blockingWeakPrereq != null) {
+            val prereq = dagChain.blockingWeakPrereq
+            val crossSuffix = if (dagChain.isCrossSubjectDependency) " (${prereq.subjectFamily} Ön Koşulu)" else " • $cleanRequested Ön Koşulu"
+            return PrerequisiteGateResult(
+                effectiveTopic = "${prereq.canonicalName} (Temel Zemin Takviyesi$crossSuffix)",
+                originalTopic = cleanRequested,
+                isGatedByPrerequisite = true,
+                missingPrerequisite = prereq.canonicalName,
+                masteryLevel = dagChain.blockingGoalLevel
+            )
+        }
+
         val reqLower = cleanRequested.lowercase(TR_LOCALE)
         val subjectGoals = studentTopicGoals.filter { goal ->
             !goal.isDeleted && (

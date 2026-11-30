@@ -941,7 +941,9 @@ class SyncWorker(
                 Log.d(syncTag, "Pulling from collection '$colName': fetched ${snapshot.size()} documents. Processing in single batch...")
 
                 val pendingDeletions = db.pendingDeletionDao().getAllPendingDeletions()
-                val deletedEntityIds = pendingDeletions.map { it.entityId }.toSet()
+                val persistentDeletedFolders = com.example.sharkmentor.data.sync.DeletedFolderTombstoneStore
+                    .getDeletedPlanFolderIds(applicationContext)
+                val deletedEntityIds = pendingDeletions.map { it.entityId }.toSet() + persistentDeletedFolders
 
                 val entitiesToInsert = mutableListOf<PlanEntity>()
 
@@ -1131,6 +1133,21 @@ class SyncWorker(
                                 val batch = firestore.batch()
                                 childTasks.documents.forEach { batch.delete(it.reference) }
                                 batch.commit().await()
+                            }
+                            runCatching {
+                                val studentChildTasks = firestore.collection("students").document(uid).collection("plans")
+                                    .whereEqualTo("folderId", deletion.entityId)
+                                    .limit(100)
+                                    .get()
+                                    .await()
+                                if (!studentChildTasks.isEmpty) {
+                                    val batch = firestore.batch()
+                                    studentChildTasks.documents.forEach { batch.delete(it.reference) }
+                                    batch.commit().await()
+                                }
+                            }
+                            runCatching {
+                                firestore.collection("plan_folders").document(deletion.entityId).delete().await()
                             }
                         }
                         anyDeleted = true

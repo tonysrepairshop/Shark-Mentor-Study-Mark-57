@@ -341,6 +341,12 @@ class GoalsViewModel(application: Application) : AndroidViewModel(application) {
     fun insertTopicGoal(subject: String, topic: String, targetLevel: Int) {
         viewModelScope.launch(Dispatchers.IO) {
             val context = getApplication<android.app.Application>()
+            // User explicitly added this subject/topic manually -> lift any prior deletion tombstone
+            com.example.sharkmentor.data.sync.DeletedFolderTombstoneStore.clearTopicAndSubjectTombstone(
+                context = context,
+                subjectName = subject,
+                topicName = topic
+            )
             val institutionId = com.example.sharkmentor.data.local.preferences.UserPreferences.getInstance(context).institutionId ?: "INDIVIDUAL"
             val now = System.currentTimeMillis()
             val entity = TopicGoalEntity(
@@ -361,8 +367,13 @@ class GoalsViewModel(application: Application) : AndroidViewModel(application) {
     fun deleteTopic(topic: TopicGoalEntity) {
         viewModelScope.launch(Dispatchers.IO) {
             val context = getApplication<android.app.Application>()
+            com.example.sharkmentor.data.sync.DeletedFolderTombstoneStore.markTopicDeleted(
+                context = context,
+                subjectName = topic.subject,
+                topicName = topic.topic
+            )
             dao?.softDeleteTopicGoal(topic.id)
-            com.example.sharkmentor.data.sync.TopicCloudSyncManager.scheduleDebouncedPush(context)
+            com.example.sharkmentor.data.sync.TopicCloudSyncManager.scheduleDebouncedPush(context, delayMs = 400L)
             com.example.sharkmentor.core.coaching.StudentDossierManager.syncInBackground(context)
         }
     }
@@ -370,8 +381,12 @@ class GoalsViewModel(application: Application) : AndroidViewModel(application) {
     fun deleteSubjectFolder(subjectName: String) {
         viewModelScope.launch(Dispatchers.IO) {
             val context = getApplication<android.app.Application>()
+            com.example.sharkmentor.data.sync.DeletedFolderTombstoneStore.markTopicSubjectDeleted(
+                context = context,
+                subjectName = subjectName
+            )
             dao?.softDeleteBySubject(subjectName)
-            com.example.sharkmentor.data.sync.TopicCloudSyncManager.scheduleDebouncedPush(context)
+            com.example.sharkmentor.data.sync.TopicCloudSyncManager.scheduleDebouncedPush(context, delayMs = 400L)
             com.example.sharkmentor.core.coaching.StudentDossierManager.syncInBackground(context)
         }
     }

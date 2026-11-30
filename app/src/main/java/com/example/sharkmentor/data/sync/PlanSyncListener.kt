@@ -29,7 +29,8 @@ import kotlinx.coroutines.tasks.await
  */
 class PlanSyncListener(
     private val planDao: PlanDao,
-    private val pendingDeletionDao: com.example.sharkmentor.data.local.dao.PendingDeletionDao? = null
+    private val pendingDeletionDao: com.example.sharkmentor.data.local.dao.PendingDeletionDao? = null,
+    private val appContext: android.content.Context? = null
 ) {
     companion object {
         const val PULL_COOLDOWN_MS = 15L * 60L * 1000L
@@ -102,9 +103,13 @@ class PlanSyncListener(
 
                 lastPullAtByUid[uid] = now
 
-                val tombstones = runCatching {
+                val pendingTombstones = runCatching {
                     pendingDeletionDao?.getAllPendingDeletions()?.map { it.entityId }?.toSet().orEmpty()
                 }.getOrDefault(emptySet())
+                val persistentTombstones = runCatching {
+                    appContext?.let { DeletedFolderTombstoneStore.getDeletedPlanFolderIds(it) }.orEmpty()
+                }.getOrDefault(emptySet())
+                val tombstones = pendingTombstones + persistentTombstones
 
                 // 1. Bounded one-shot fetch for plan_folders
                 val folderSnap = try {

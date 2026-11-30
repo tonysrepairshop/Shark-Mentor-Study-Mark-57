@@ -46,6 +46,7 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
@@ -447,6 +448,11 @@ fun TopBarAiShortcutBox(
     onNavigateRoute: ((String) -> Unit)? = null,
     onWellnessAck: ((String) -> Unit)? = null
 ) {
+    val context = androidx.compose.ui.platform.LocalContext.current
+    val quotaSnapshot by com.example.sharkmentor.core.ai.SharkTokenQuotaManager.snapshot.collectAsState()
+    val starkPersona = quotaSnapshot.starkPersona
+    val sessionRotationSeed = remember { (System.currentTimeMillis() / 1000L).toInt() }
+
     val smartSuggestions = remember(
         weatherState?.currentWeatherCode,
         weatherState?.currentTempCelsius,
@@ -456,14 +462,42 @@ fun TopBarAiShortcutBox(
         topBarSettings.hydrationReminderEnabled,
         topBarSettings.hydrationIntervalMinutes,
         topBarSettings.postureReminderEnabled,
-        topBarSettings.postureIntervalMinutes
+        topBarSettings.postureIntervalMinutes,
+        starkPersona
     ) {
-        buildSmartTopBarSuggestions(
+        val base = buildSmartTopBarSuggestions(
             weatherState = weatherState,
             isAnyFocusRunning = isAnyFocusRunning,
             elapsedFocusMinutes = elapsedFocusMinutes,
             settings = topBarSettings
         )
+        val merged = mutableListOf<TopBarSuggestionEntry>()
+        if (starkPersona.isActive) {
+            // Prioritize fresh AI-generated Stark lines + movie-authentic persona wit lines FIRST
+            val aiQueued = com.example.sharkmentor.core.ai.StarkAiLineBank.peekTopBarLines(context, starkPersona)
+            aiQueued.forEach { line ->
+                val clean = capitalizeTurkishSentence(line)
+                merged.add(TopBarSuggestionEntry(clean, TopBarSuggestionAction.OpenAiPrompt(clean)))
+            }
+            com.example.sharkmentor.core.ai.StarkWitAndSuggestionEngine.getTopBarWitLines(starkPersona).forEach { wit ->
+                val clean = capitalizeTurkishSentence(wit.text)
+                merged.add(TopBarSuggestionEntry(clean, TopBarSuggestionAction.OpenAiPrompt(clean)))
+            }
+        }
+        // Append standard prompts & move weather Zen suggestions to the back so cold-weather tips NEVER spam index 0 every day!
+        val nonWeatherBase = base.filterNot { it.action is TopBarSuggestionAction.StartZenSound }
+        val weatherBase = base.filter { it.action is TopBarSuggestionAction.StartZenSound }
+        merged.addAll(nonWeatherBase)
+        if (com.example.sharkmentor.core.ai.StarkWitAndSuggestionEngine.isWeatherNoteAllowedTodayPeek(context)) {
+            merged.addAll(weatherBase.take(1))
+        }
+        val deduped = merged.distinctBy { it.text }
+        if (deduped.size > 1) {
+            val shift = kotlin.math.abs(sessionRotationSeed) % deduped.size
+            deduped.drop(shift) + deduped.take(shift)
+        } else {
+            deduped
+        }
     }
 
     val activeEntries: List<TopBarSuggestionEntry> = remember(

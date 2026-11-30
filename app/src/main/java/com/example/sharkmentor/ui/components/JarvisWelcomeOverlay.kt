@@ -286,15 +286,203 @@ object JarvisBriefingEngine {
         )
     }
 
+    fun buildStarkGreeting(hour: Int, persona: com.example.sharkmentor.core.ai.StarkAssistantPersona): String {
+        val safeHour = ((hour % 24) + 24) % 24
+        if (persona == com.example.sharkmentor.core.ai.StarkAssistantPersona.FRIDAY) {
+            return when (safeHour) {
+                in 5..11 -> "Günaydın patron."
+                in 12..17 -> "Hazırız patron."
+                in 18..22 -> "İyi akşamlar patron."
+                else -> "Gece mesaisi patron."
+            }
+        }
+        return buildGreeting(safeHour)
+    }
+
+    fun buildStarkStatusBadge(
+        hour: Int,
+        persona: com.example.sharkmentor.core.ai.StarkAssistantPersona,
+        dueErrorQuestions: Int = 0,
+        streakDays: Int = 0,
+        todayFocusMinutes: Int = 0
+    ): String {
+        val safeHour = ((hour % 24) + 24) % 24
+        val isFriday = persona == com.example.sharkmentor.core.ai.StarkAssistantPersona.FRIDAY
+        return when {
+            safeHour in 0..4 ->
+                if (isFriday) "GECE RADARI • TAKTİK MOD" else "ATÖLYE GECE PROTOKOLÜ • ÇEVRİMİÇİ"
+            dueErrorQuestions >= 5 ->
+                if (isFriday) "HATA BANKASI ALARMI • TAKTİK" else "KRİTİK TEKRAR TARAMASI • ÇEVRİMİÇİ"
+            todayFocusMinutes >= 240 ->
+                if (isFriday) "UÇUŞ TESTİ REKORU • TAM GÜÇ" else "YÜKSEK İRTİFA TELEMETRİSİ • ÇEVRİMİÇİ"
+            streakDays >= 7 ->
+                if (isFriday) "${streakDays}G SERİ KALKANI • AKTİF" else "${streakDays}G İSTİKRAR PROTOKOLÜ • ÇEVRİMİÇİ"
+            safeHour in 5..11 ->
+                if (isFriday) "SABAH TAARRUZU • ÇEVRİMİÇİ" else "SABAH PROTOKOLÜ • ÇEVRİMİÇİ"
+            safeHour in 12..17 ->
+                if (isFriday) "SAHA OPERASYONU • ÇEVRİMİÇİ" else "AKTİF OPERASYON • ÇEVRİMİÇİ"
+            else ->
+                if (isFriday) "AKŞAM FİNALİ • ÇEVRİMİÇİ" else "AKŞAM ANALİZİ • ÇEVRİMİÇİ"
+        }
+    }
+
+    fun buildStarkBriefing(
+        persona: com.example.sharkmentor.core.ai.StarkAssistantPersona,
+        hour: Int,
+        recommendationOverride: String,
+        dueErrorQuestions: Int = 0,
+        streakDays: Int = 0,
+        todayFocusMinutes: Int = 0
+    ): JarvisBriefing {
+        val safeHour = ((hour % 24) + 24) % 24
+        val isFriday = persona == com.example.sharkmentor.core.ai.StarkAssistantPersona.FRIDAY
+        val assistantTitle = if (isFriday) "F.R.I.D.A.Y." else "J.A.R.V.I.S."
+        val greeting = buildStarkGreeting(safeHour, persona)
+        val statusBadge = buildStarkStatusBadge(
+            hour = safeHour,
+            persona = persona,
+            dueErrorQuestions = dueErrorQuestions,
+            streakDays = streakDays,
+            todayFocusMinutes = todayFocusMinutes
+        )
+
+        val actions = buildList {
+            if (dueErrorQuestions > 0) {
+                add(
+                    JarvisQuickAction(
+                        id = "error_bank",
+                        title = "Hata Bankasına Git",
+                        subtitle = "$dueErrorQuestions tekrar sorusu bekliyor",
+                        route = Screen.ErrorBank.route
+                    )
+                )
+            }
+            when (safeHour) {
+                in 5..11 -> {
+                    add(
+                        JarvisQuickAction(
+                            id = "focus",
+                            title = "Odak Masasını Aç",
+                            subtitle = if (isFriday) "İlk derin sprint bloğunu başlat" else "Sabah derin odak seansı başlat",
+                            route = Screen.Focus.route
+                        )
+                    )
+                    add(
+                        JarvisQuickAction(
+                            id = "plans",
+                            title = "Günlük Planı Gör",
+                            subtitle = "Bugünün etüt bloklarını kontrol et",
+                            route = Screen.Dashboard.route
+                        )
+                    )
+                    add(
+                        JarvisQuickAction(
+                            id = "jarvis_ai",
+                            title = "$assistantTitle ile Sohbet",
+                            subtitle = "Soru, grafik veya strateji iste",
+                            route = Screen.Shark.route
+                        )
+                    )
+                }
+                in 12..17 -> {
+                    add(
+                        JarvisQuickAction(
+                            id = "books",
+                            title = "Kitaplarımı Aç",
+                            subtitle = "Kaynak ve konu ilerlemesine devam et",
+                            route = Screen.Resources.route
+                        )
+                    )
+                    add(
+                        JarvisQuickAction(
+                            id = "jarvis_ai",
+                            title = "$assistantTitle Görselli Çözüm",
+                            subtitle = if (isFriday) "Takıldığın soruyu anında çözelim" else "Takıldığınız soruyu grafikli çözelim",
+                            route = Screen.Shark.route
+                        )
+                    )
+                    add(
+                        JarvisQuickAction(
+                            id = "focus",
+                            title = "Odak Masasına Geç",
+                            subtitle = "Kesintisiz etüt sayacını başlat",
+                            route = Screen.Focus.route
+                        )
+                    )
+                }
+                in 18..22 -> {
+                    add(
+                        JarvisQuickAction(
+                            id = "notes",
+                            title = "Notlar & PDF'leri Aç",
+                            subtitle = "Akşam konu tekrarı ve özetler",
+                            route = Screen.Notes.route
+                        )
+                    )
+                    add(
+                        JarvisQuickAction(
+                            id = "jarvis_ai",
+                            title = "$assistantTitle Analiz",
+                            subtitle = "Günü özetle veya soru çöz",
+                            route = Screen.Shark.route
+                        )
+                    )
+                    add(
+                        JarvisQuickAction(
+                            id = "error_bank_evening",
+                            title = "Hata Bankasını İncele",
+                            subtitle = "Yanlış soruların üstünden geç",
+                            route = Screen.ErrorBank.route
+                        )
+                    )
+                }
+                else -> {
+                    add(
+                        JarvisQuickAction(
+                            id = "zen_room",
+                            title = "Zen Odasına Geç",
+                            subtitle = "Gece için sakin zihin protokolü",
+                            route = "zen_room"
+                        )
+                    )
+                    add(
+                        JarvisQuickAction(
+                            id = "focus",
+                            title = "Gece Odak Seansı",
+                            subtitle = "Sessiz ve kısa bir çalışma bloğu",
+                            route = Screen.Focus.route
+                        )
+                    )
+                    add(
+                        JarvisQuickAction(
+                            id = "jarvis_ai",
+                            title = "$assistantTitle ile Konuş",
+                            subtitle = "Yarının planını birlikte hazırlayalım",
+                            route = Screen.Shark.route
+                        )
+                    )
+                }
+            }
+        }.distinctBy { it.route }.take(3)
+
+        return JarvisBriefing(
+            greeting = greeting,
+            statusBadge = statusBadge,
+            recommendation = recommendationOverride,
+            navigationPrompt = if (isFriday) "İlk hedef hangisi patron?" else "Nereden başlamak istersiniz efendim?",
+            actions = actions
+        )
+    }
+
     private fun buildWeatherContextNote(tempC: Double?, code: Int?): String {
         if (tempC == null || code == null) return ""
         return when {
             code in setOf(51, 53, 55, 56, 57, 61, 63, 65, 66, 67, 80, 81, 82, 95, 96, 99) ->
-                "Dışarıda yağış var, içeride sıcak bir odak ortamı için harika bir an."
+                "Dışarıda yağış var, içeride sakin bir odak atmosferi kurmak için elverişli bir an."
             code in setOf(71, 73, 75, 77, 85, 86) ->
                 "Dışarıda kar yağışı hakim, masanızda kesintisiz ilerlemek için ideal bir atmosfer."
             tempC <= 5.0 ->
-                "Hava oldukça serin, sıcak bir içecekle odak bloğunuza eşlik edebilirim."
+                "Dışarısı hayli serin; odak ivmesini masada korumak için rasyonel bir gün."
             tempC >= 30.0 ->
                 "Hava oldukça sıcak, çalışma aralarında su tüketiminizi aksatmamanızı öneririm."
             else -> ""
@@ -314,21 +502,22 @@ private fun iconForJarvisRoute(route: String): ImageVector = when (route) {
 }
 
 /**
- * Animated 60fps Iron Man-inspired J.A.R.V.I.S. holographic core emblem:
- * counter-rotating golden-amber & cyan HUD telemetry rings, radial tick dial,
- * rotating neural hexagon lattice, orbiting data nodes, and pulsing energy core.
+ * Animated 60fps Iron Man-inspired holographic core emblem supporting BOTH:
+ * - J.A.R.V.I.S. (golden-amber & ice-blue Arc Reactor telemetry rings)
+ * - F.R.I.D.A.Y. (electric cyan-teal & tactical crimson HUD telemetry rings)
  */
 @Composable
 fun JarvisHolographicCoreEmblem(
     modifier: Modifier = Modifier,
-    size: Dp = 124.dp
+    size: Dp = 124.dp,
+    isFridayMode: Boolean = false
 ) {
     val infiniteTransition = rememberInfiniteTransition(label = "jarvis_holo_core")
     val outerAngle by infiniteTransition.animateFloat(
         initialValue = 0f,
         targetValue = 360f,
         animationSpec = infiniteRepeatable(
-            animation = tween(durationMillis = 18000, easing = LinearEasing),
+            animation = tween(durationMillis = if (isFridayMode) 13000 else 18000, easing = LinearEasing),
             repeatMode = RepeatMode.Restart
         ),
         label = "jarvis_outer_ring"
@@ -337,7 +526,7 @@ fun JarvisHolographicCoreEmblem(
         initialValue = 360f,
         targetValue = 0f,
         animationSpec = infiniteRepeatable(
-            animation = tween(durationMillis = 11000, easing = LinearEasing),
+            animation = tween(durationMillis = if (isFridayMode) 8500 else 11000, easing = LinearEasing),
             repeatMode = RepeatMode.Restart
         ),
         label = "jarvis_mid_ring"
@@ -346,7 +535,7 @@ fun JarvisHolographicCoreEmblem(
         initialValue = 0f,
         targetValue = 360f,
         animationSpec = infiniteRepeatable(
-            animation = tween(durationMillis = 7000, easing = LinearEasing),
+            animation = tween(durationMillis = if (isFridayMode) 5500 else 7000, easing = LinearEasing),
             repeatMode = RepeatMode.Restart
         ),
         label = "jarvis_inner_hex"
@@ -355,16 +544,17 @@ fun JarvisHolographicCoreEmblem(
         initialValue = 0.86f,
         targetValue = 1.12f,
         animationSpec = infiniteRepeatable(
-            animation = tween(durationMillis = 1900, easing = LinearEasing),
+            animation = tween(durationMillis = if (isFridayMode) 1450 else 1900, easing = LinearEasing),
             repeatMode = RepeatMode.Reverse
         ),
         label = "jarvis_core_pulse"
     )
 
-    val amberCore = Color(0xFFFFB703)
-    val goldBright = Color(0xFFFFDDA1)
-    val deepOrange = Color(0xFFFB8500)
-    val holoCyan = Color(0xFF38BDF8)
+    val primaryCore = if (isFridayMode) Color(0xFF00E5FF) else Color(0xFFFFB703)
+    val primaryBright = if (isFridayMode) Color(0xFFA5F3FC) else Color(0xFFFFDDA1)
+    val primaryDeep = if (isFridayMode) Color(0xFF0284C7) else Color(0xFFFB8500)
+    val secondaryAccent = if (isFridayMode) Color(0xFFFF3B5C) else Color(0xFF38BDF8)
+    val centerWhite = if (isFridayMode) Color(0xFFECFEFF) else Color(0xFFFFFBEB)
 
     Canvas(modifier = modifier.size(size)) {
         val cx = this.size.width / 2f
@@ -376,9 +566,9 @@ fun JarvisHolographicCoreEmblem(
         drawCircle(
             brush = Brush.radialGradient(
                 colors = listOf(
-                    amberCore.copy(alpha = 0.34f * (pulse / 1.12f)),
-                    deepOrange.copy(alpha = 0.14f),
-                    holoCyan.copy(alpha = 0.06f),
+                    primaryCore.copy(alpha = 0.34f * (pulse / 1.12f)),
+                    primaryDeep.copy(alpha = 0.14f),
+                    secondaryAccent.copy(alpha = 0.08f),
                     Color.Transparent
                 ),
                 center = center,
@@ -405,7 +595,7 @@ fun JarvisHolographicCoreEmblem(
                 cy + (sin(rad) * outerR).toFloat()
             )
             drawLine(
-                color = if (isMajor) amberCore.copy(alpha = 0.85f) else holoCyan.copy(alpha = 0.42f),
+                color = if (isMajor) primaryCore.copy(alpha = 0.85f) else secondaryAccent.copy(alpha = 0.45f),
                 start = start,
                 end = end,
                 strokeWidth = if (isMajor) 2.2f else 1.2f,
@@ -413,10 +603,10 @@ fun JarvisHolographicCoreEmblem(
             )
         }
 
-        // 3. Outer Dashed HUD Arc Ring (rotating clockwise)
+        // 3. Outer Dashed HUD Arc Ring
         val arcR1 = radius * 0.80f
         drawCircle(
-            color = holoCyan.copy(alpha = 0.25f),
+            color = secondaryAccent.copy(alpha = 0.28f),
             radius = arcR1,
             center = center,
             style = Stroke(
@@ -426,9 +616,9 @@ fun JarvisHolographicCoreEmblem(
         )
         for (seg in 0 until 3) {
             drawArc(
-                color = amberCore.copy(alpha = 0.88f),
+                color = primaryCore.copy(alpha = 0.88f),
                 startAngle = outerAngle + seg * 120f,
-                sweepAngle = 52f,
+                sweepAngle = if (isFridayMode) 64f else 52f,
                 useCenter = false,
                 topLeft = Offset(cx - arcR1, cy - arcR1),
                 size = Size(arcR1 * 2f, arcR1 * 2f),
@@ -436,11 +626,11 @@ fun JarvisHolographicCoreEmblem(
             )
         }
 
-        // 4. Counter-Rotating Mid Hologram Segments (amber + cyan)
+        // 4. Counter-Rotating Mid Hologram Segments
         val arcR2 = radius * 0.64f
         for (seg in 0 until 4) {
             drawArc(
-                color = if (seg % 2 == 0) goldBright.copy(alpha = 0.85f) else holoCyan.copy(alpha = 0.72f),
+                color = if (seg % 2 == 0) primaryBright.copy(alpha = 0.85f) else secondaryAccent.copy(alpha = 0.78f),
                 startAngle = midAngle + seg * 90f,
                 sweepAngle = 44f,
                 useCenter = false,
@@ -459,50 +649,50 @@ fun JarvisHolographicCoreEmblem(
                 cy + (sin(rad) * arcR2).toFloat()
             )
             drawCircle(
-                color = if (node == 0) holoCyan else goldBright,
+                color = if (node == 0) secondaryAccent else primaryBright,
                 radius = 3.6f,
                 center = nodePos
             )
         }
 
-        // 6. Inner Rotating Neural Hexagon Lattice
+        // 6. Inner Rotating Lattice (Hexagon for J.A.R.V.I.S., Tactical Diamond-Octagon for F.R.I.D.A.Y.)
+        val sides = if (isFridayMode) 4 else 6
         val hexR = radius * 0.44f
-        val hexPath = Path()
-        val hexVertices = Array(6) { i ->
-            val rad = (innerAngle + i * 60f) * (PI / 180.0)
+        val polyPath = Path()
+        val vertices = Array(sides) { i ->
+            val rad = (innerAngle + i * (360f / sides)) * (PI / 180.0)
             Offset(
                 cx + (cos(rad) * hexR).toFloat(),
                 cy + (sin(rad) * hexR).toFloat()
             )
         }
-        hexPath.moveTo(hexVertices[0].x, hexVertices[0].y)
-        for (i in 1 until 6) hexPath.lineTo(hexVertices[i].x, hexVertices[i].y)
-        hexPath.close()
+        polyPath.moveTo(vertices[0].x, vertices[0].y)
+        for (i in 1 until sides) polyPath.lineTo(vertices[i].x, vertices[i].y)
+        polyPath.close()
 
         drawPath(
-            path = hexPath,
-            color = amberCore.copy(alpha = 0.78f),
-            style = Stroke(width = 2.0f)
+            path = polyPath,
+            color = primaryCore.copy(alpha = 0.80f),
+            style = Stroke(width = 2.1f)
         )
-        // Neural filaments connecting vertices through center
-        for (i in 0 until 3) {
+        for (i in 0 until sides / 2) {
             drawLine(
-                color = goldBright.copy(alpha = 0.32f),
-                start = hexVertices[i],
-                end = hexVertices[i + 3],
+                color = primaryBright.copy(alpha = 0.34f),
+                start = vertices[i],
+                end = vertices[i + sides / 2],
                 strokeWidth = 1.2f
             )
         }
 
-        // 7. Pulsing Central J.A.R.V.I.S. Energy Core
+        // 7. Pulsing Central Energy Core
         val coreR = radius * 0.25f * pulse
         drawCircle(
             brush = Brush.radialGradient(
                 colors = listOf(
-                    Color(0xFFFFFBEB),
-                    goldBright,
-                    amberCore,
-                    deepOrange.copy(alpha = 0.15f)
+                    centerWhite,
+                    primaryBright,
+                    primaryCore,
+                    primaryDeep.copy(alpha = 0.15f)
                 ),
                 center = center,
                 radius = coreR * 1.35f
@@ -511,7 +701,7 @@ fun JarvisHolographicCoreEmblem(
             center = center
         )
         drawCircle(
-            color = Color(0xFFFFFBEB).copy(alpha = 0.92f),
+            color = centerWhite.copy(alpha = 0.92f),
             radius = radius * 0.10f,
             center = center
         )
@@ -520,7 +710,7 @@ fun JarvisHolographicCoreEmblem(
 
 /**
  * Full-screen translucent holographic launch briefing shown ONCE per app launch
- * exclusively when the personal `JARVIS` code is unlocked (reverted completely by `ULTRON`).
+ * exclusively when the personal `JARVIS` or `FRIDAY` code is unlocked (reverted completely by `ULTRON`).
  */
 @Composable
 fun JarvisLaunchBriefingOverlay(
@@ -529,9 +719,15 @@ fun JarvisLaunchBriefingOverlay(
     dueQuestionsCount: Int,
     onNavigate: (String) -> Unit,
     onDismiss: () -> Unit,
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
+    persona: com.example.sharkmentor.core.ai.StarkAssistantPersona = com.example.sharkmentor.core.ai.StarkAssistantPersona.JARVIS,
+    streakDays: Int = 0,
+    todayFocusMinutes: Int = 0
 ) {
     BackHandler { onDismiss() }
+
+    val context = androidx.compose.ui.platform.LocalContext.current
+    val isFriday = persona == com.example.sharkmentor.core.ai.StarkAssistantPersona.FRIDAY
 
     var nowTime by remember { mutableStateOf(LocalTime.now()) }
     var nowDate by remember { mutableStateOf(LocalDate.now()) }
@@ -555,25 +751,46 @@ fun JarvisLaunchBriefingOverlay(
         nowDate.format(dateFormatter).replaceFirstChar { it.titlecase(turkishLocale) }
     }
 
-    val briefing = remember(
-        nowTime.hour,
-        dueQuestionsCount,
-        weatherState.currentTempCelsius,
-        weatherState.currentWeatherCode
-    ) {
-        JarvisBriefingEngine.buildBriefing(
-            hour = nowTime.hour,
-            dueErrorQuestions = dueQuestionsCount,
-            weatherTempC = weatherState.currentTempCelsius,
-            weatherCode = weatherState.currentWeatherCode
+    // Consume a fresh, non-repeating AI or contextual recommendation ONCE per HUD mount!
+    val recommendationText = remember(persona) {
+        com.example.sharkmentor.core.ai.StarkWitAndSuggestionEngine.nextBriefingRecommendation(
+            context = context,
+            persona = persona,
+            ctx = com.example.sharkmentor.core.ai.WitContext(
+                hour = LocalTime.now().hour,
+                dayOfWeek = LocalDate.now().dayOfWeek.value,
+                dueErrorQuestions = dueQuestionsCount,
+                streakDays = streakDays,
+                todayFocusMinutes = todayFocusMinutes,
+                weatherTempC = weatherState.currentTempCelsius,
+                weatherCode = weatherState.currentWeatherCode
+            )
         )
     }
 
-    val hudBgTop = Color(0xFF060C17)
-    val hudBgMid = Color(0xFF0A1424)
-    val hudAmber = Color(0xFFFFB703)
-    val hudAmberSoft = Color(0xFFFFDDA1)
-    val hudCyan = Color(0xFF38BDF8)
+    val briefing = remember(
+        persona,
+        nowTime.hour,
+        dueQuestionsCount,
+        streakDays,
+        todayFocusMinutes,
+        recommendationText
+    ) {
+        JarvisBriefingEngine.buildStarkBriefing(
+            persona = persona,
+            hour = nowTime.hour,
+            recommendationOverride = recommendationText,
+            dueErrorQuestions = dueQuestionsCount,
+            streakDays = streakDays,
+            todayFocusMinutes = todayFocusMinutes
+        )
+    }
+
+    val hudBgTop = if (isFriday) Color(0xFF040D16) else Color(0xFF060C17)
+    val hudBgMid = if (isFriday) Color(0xFF071625) else Color(0xFF0A1424)
+    val hudPrimary = if (isFriday) Color(0xFF00E5FF) else Color(0xFFFFB703)
+    val hudPrimarySoft = if (isFriday) Color(0xFFA5F3FC) else Color(0xFFFFDDA1)
+    val hudSecondary = if (isFriday) Color(0xFFFF3B5C) else Color(0xFF38BDF8)
     val hudTextPrimary = Color(0xFFF8FAFC)
     val hudTextMuted = Color(0xFF94A3B8)
 
@@ -604,14 +821,14 @@ fun JarvisLaunchBriefingOverlay(
                 .fillMaxWidth()
                 .widthIn(max = 440.dp),
             shape = RoundedCornerShape(28.dp),
-            color = Color(0xFF0B1628).copy(alpha = 0.92f),
+            color = if (isFriday) Color(0xFF081726).copy(alpha = 0.93f) else Color(0xFF0B1628).copy(alpha = 0.92f),
             border = BorderStroke(
                 width = 1.2.dp,
                 brush = Brush.linearGradient(
                     colors = listOf(
-                        hudAmber.copy(alpha = 0.58f),
-                        hudCyan.copy(alpha = 0.35f),
-                        hudAmber.copy(alpha = 0.48f)
+                        hudPrimary.copy(alpha = 0.62f),
+                        hudSecondary.copy(alpha = 0.42f),
+                        hudPrimary.copy(alpha = 0.48f)
                     )
                 )
             ),
@@ -632,8 +849,8 @@ fun JarvisLaunchBriefingOverlay(
                 ) {
                     Surface(
                         shape = RoundedCornerShape(999.dp),
-                        color = hudAmber.copy(alpha = 0.13f),
-                        border = BorderStroke(1.dp, hudAmber.copy(alpha = 0.42f))
+                        color = hudPrimary.copy(alpha = 0.13f),
+                        border = BorderStroke(1.dp, hudPrimary.copy(alpha = 0.44f))
                     ) {
                         Row(
                             modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp),
@@ -643,11 +860,11 @@ fun JarvisLaunchBriefingOverlay(
                             Box(
                                 modifier = Modifier
                                     .size(7.dp)
-                                    .background(hudAmber, CircleShape)
+                                    .background(if (isFriday) hudSecondary else hudPrimary, CircleShape)
                             )
                             Text(
                                 text = briefing.statusBadge,
-                                color = hudAmberSoft,
+                                color = hudPrimarySoft,
                                 fontSize = 9.5.sp,
                                 fontWeight = FontWeight.Bold,
                                 letterSpacing = 1.0.sp
@@ -670,12 +887,12 @@ fun JarvisLaunchBriefingOverlay(
 
                 Spacer(modifier = Modifier.height(8.dp))
 
-                // Animated Rotating Holographic J.A.R.V.I.S. Core Emblem
-                JarvisHolographicCoreEmblem(size = 122.dp)
+                // Animated Rotating Holographic Core Emblem (J.A.R.V.I.S. or F.R.I.D.A.Y.)
+                JarvisHolographicCoreEmblem(size = 122.dp, isFridayMode = isFriday)
 
                 Text(
-                    text = "J.A.R.V.I.S.",
-                    color = hudAmber,
+                    text = if (isFriday) "F.R.I.D.A.Y." else "J.A.R.V.I.S.",
+                    color = hudPrimary,
                     fontSize = 11.sp,
                     fontWeight = FontWeight.ExtraBold,
                     letterSpacing = 4.sp,
@@ -700,7 +917,7 @@ fun JarvisLaunchBriefingOverlay(
                     Spacer(modifier = Modifier.width(4.dp))
                     Text(
                         text = ":$formattedSeconds",
-                        color = hudCyan.copy(alpha = 0.85f),
+                        color = hudSecondary.copy(alpha = 0.88f),
                         fontSize = 16.sp,
                         fontWeight = FontWeight.Medium,
                         fontFamily = FontFamily.Monospace,
@@ -720,8 +937,8 @@ fun JarvisLaunchBriefingOverlay(
                 // Live Weather Pill Directly Underneath the Clock
                 Surface(
                     shape = RoundedCornerShape(999.dp),
-                    color = hudCyan.copy(alpha = 0.10f),
-                    border = BorderStroke(1.dp, hudCyan.copy(alpha = 0.30f))
+                    color = hudPrimary.copy(alpha = 0.09f),
+                    border = BorderStroke(1.dp, hudPrimary.copy(alpha = 0.28f))
                 ) {
                     Row(
                         modifier = Modifier.padding(horizontal = 14.dp, vertical = 6.dp),
@@ -731,7 +948,7 @@ fun JarvisLaunchBriefingOverlay(
                         Icon(
                             imageVector = weatherIconForCode(weatherState.currentWeatherCode),
                             contentDescription = null,
-                            tint = hudCyan,
+                            tint = hudPrimary,
                             modifier = Modifier.size(16.dp)
                         )
                         val weatherLabel = remember(weatherState, weatherSettings.useFahrenheit) {
@@ -758,11 +975,11 @@ fun JarvisLaunchBriefingOverlay(
 
                 Spacer(modifier = Modifier.height(16.dp))
 
-                // Time-of-day Greeting & Contextual Recommendation Card
+                // Living Scene Greeting & Anti-Repeat AI / Contextual Recommendation Card
                 Surface(
                     shape = RoundedCornerShape(18.dp),
-                    color = Color(0xFF102038).copy(alpha = 0.72f),
-                    border = BorderStroke(1.dp, hudAmber.copy(alpha = 0.24f)),
+                    color = if (isFriday) Color(0xFF0C2236).copy(alpha = 0.78f) else Color(0xFF102038).copy(alpha = 0.72f),
+                    border = BorderStroke(1.dp, hudPrimary.copy(alpha = 0.28f)),
                     modifier = Modifier.fillMaxWidth()
                 ) {
                     Column(
@@ -772,14 +989,14 @@ fun JarvisLaunchBriefingOverlay(
                     ) {
                         Text(
                             text = briefing.greeting,
-                            color = hudAmberSoft,
+                            color = hudPrimarySoft,
                             fontSize = 18.sp,
                             fontWeight = FontWeight.Bold,
                             textAlign = TextAlign.Center
                         )
                         Text(
                             text = briefing.recommendation,
-                            color = hudTextPrimary.copy(alpha = 0.88f),
+                            color = hudTextPrimary.copy(alpha = 0.90f),
                             fontSize = 12.5.sp,
                             lineHeight = 18.sp,
                             textAlign = TextAlign.Center
@@ -792,7 +1009,7 @@ fun JarvisLaunchBriefingOverlay(
                 // Interactive In-App Navigation Prompt
                 Text(
                     text = briefing.navigationPrompt,
-                    color = hudCyan.copy(alpha = 0.92f),
+                    color = hudPrimarySoft.copy(alpha = 0.94f),
                     fontSize = 11.5.sp,
                     fontWeight = FontWeight.SemiBold,
                     letterSpacing = 0.4.sp,
@@ -807,7 +1024,7 @@ fun JarvisLaunchBriefingOverlay(
                     verticalArrangement = Arrangement.spacedBy(8.dp)
                 ) {
                     briefing.actions.forEachIndexed { index, action ->
-                        val accent = if (index == 0) hudAmber else hudCyan
+                        val accent = if (index == 0) hudPrimary else hudSecondary
                         Surface(
                             onClick = {
                                 onDismiss()
@@ -874,17 +1091,82 @@ fun JarvisLaunchBriefingOverlay(
                     onClick = onDismiss,
                     shape = RoundedCornerShape(14.dp),
                     colors = ButtonDefaults.buttonColors(
-                        containerColor = hudAmber,
-                        contentColor = Color(0xFF0A101D)
+                        containerColor = hudPrimary,
+                        contentColor = Color(0xFF06101B)
                     ),
                     modifier = Modifier.fillMaxWidth()
                 ) {
                     Text(
-                        text = "Ana Ekrana Geç",
+                        text = if (isFriday) "Sahaya Geç" else "Ana Ekrana Geç",
                         fontWeight = FontWeight.Bold,
                         fontSize = 13.5.sp
                     )
                 }
+            }
+        }
+    }
+}
+
+/**
+ * Brief, non-intrusive holographic Stark mini HUD toast strip shown at the top of the screen
+ * for ~4.5 seconds when the student starts a focus timer while `JARVIS` or `FRIDAY` is active.
+ */
+@Composable
+fun StarkFocusProtocolBanner(
+    persona: com.example.sharkmentor.core.ai.StarkAssistantPersona,
+    message: String,
+    onDismiss: () -> Unit,
+    modifier: Modifier = Modifier
+) {
+    val isFriday = persona == com.example.sharkmentor.core.ai.StarkAssistantPersona.FRIDAY
+    val accent = if (isFriday) Color(0xFF00E5FF) else Color(0xFFFFB703)
+    val secondary = if (isFriday) Color(0xFFFF3B5C) else Color(0xFF38BDF8)
+
+    Surface(
+        onClick = onDismiss,
+        modifier = modifier
+            .statusBarsPadding()
+            .padding(horizontal = 16.dp, vertical = 10.dp)
+            .fillMaxWidth()
+            .widthIn(max = 460.dp),
+        shape = RoundedCornerShape(16.dp),
+        color = Color(0xFF081424).copy(alpha = 0.94f),
+        border = BorderStroke(
+            width = 1.2.dp,
+            brush = Brush.horizontalGradient(listOf(accent.copy(alpha = 0.72f), secondary.copy(alpha = 0.45f)))
+        ),
+        shadowElevation = 12.dp
+    ) {
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(horizontal = 14.dp, vertical = 10.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(10.dp)
+        ) {
+            Box(
+                modifier = Modifier
+                    .size(10.dp)
+                    .background(accent, CircleShape)
+            )
+            Column(modifier = Modifier.weight(1f)) {
+                Text(
+                    text = if (isFriday) "F.R.I.D.A.Y. • PROTOKOL DEVREDE" else "J.A.R.V.I.S. • PROTOKOL DEVREDE",
+                    color = accent,
+                    fontSize = 9.5.sp,
+                    fontWeight = FontWeight.ExtraBold,
+                    letterSpacing = 1.2.sp,
+                    fontFamily = FontFamily.Monospace
+                )
+                Spacer(modifier = Modifier.height(2.dp))
+                Text(
+                    text = message,
+                    color = Color(0xFFF8FAFC),
+                    fontSize = 12.sp,
+                    lineHeight = 16.sp,
+                    maxLines = 2,
+                    overflow = TextOverflow.Ellipsis
+                )
             }
         }
     }

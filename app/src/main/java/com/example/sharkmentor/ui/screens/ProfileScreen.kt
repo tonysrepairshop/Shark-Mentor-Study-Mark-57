@@ -877,11 +877,17 @@ fun ProfileScreen(
                                         return@Button
                                     }
                                     val cleanCode = inputCode.trim()
-                                    if (com.example.sharkmentor.core.ai.SharkTokenQuotaManager.isUnlimitedTokenCode(cleanCode)) {
-                                        com.example.sharkmentor.core.ai.SharkTokenQuotaManager.unlockUnlimitedAccess(context)
+                                    val activatedStark = com.example.sharkmentor.core.ai.SharkTokenQuotaManager.unlockFromCode(context, cleanCode)
+                                    if (activatedStark != null) {
                                         inputCode = ""
                                         linkError = ""
-                                        Toast.makeText(context, "Hoş geldiniz efendim. Token limiti kaldırıldı.", Toast.LENGTH_SHORT).show()
+                                        val toastMsg = if (activatedStark == com.example.sharkmentor.core.ai.StarkAssistantPersona.FRIDAY) {
+                                            "F.R.I.D.A.Y. çevrimiçi patron! Taktik protokol ve limitsiz erişim devrede."
+                                        } else {
+                                            "J.A.R.V.I.S. çevrimiçi efendim. Tüm sistemler ve limitsiz erişim hazır."
+                                        }
+                                        Toast.makeText(context, toastMsg, Toast.LENGTH_SHORT).show()
+                                        com.example.sharkmentor.core.ai.StarkAiLineBank.refreshInBackgroundIfNeeded(context)
                                         return@Button
                                     }
                                     if (com.example.sharkmentor.core.ai.SharkTokenQuotaManager.isResetTokenCode(cleanCode)) {
@@ -889,7 +895,7 @@ fun ProfileScreen(
                                         inputCode = ""
                                         linkError = ""
                                         if (wasUnlocked) {
-                                            Toast.makeText(context, "Token limiti eski haline getirildi.", Toast.LENGTH_SHORT).show()
+                                            Toast.makeText(context, "Stark protokolü kapatıldı. Standart moda dönüldü.", Toast.LENGTH_SHORT).show()
                                         }
                                         return@Button
                                     }

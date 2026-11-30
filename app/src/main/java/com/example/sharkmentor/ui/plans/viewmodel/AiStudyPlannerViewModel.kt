@@ -383,10 +383,41 @@ class AiStudyPlannerViewModel(application: Application) : AndroidViewModel(appli
                     listOf(rolesPrompt, ledgerPrompt).filter { it.isNotBlank() }.joinToString("\n\n")
                 }.getOrDefault("")
 
+                val allResourcesForBalancer = runCatching { database.goalsDao().getAllResourcesRaw() }.getOrDefault(emptyList())
+                val verifiedVideoIdsForBalancer = com.example.sharkmentor.core.coaching.BookCampManager.bindingsByResourceId.value
+                    .filterValues { it.hasVerifiedVideoSupport }.keys
+                val bookAssignmentsForBalancer = com.example.sharkmentor.core.coaching.BookCoachingRoleManager.assignmentsByResourceId.value
+                val dueReviewsList = com.example.sharkmentor.core.coaching.AiCoachLedgerManager.getDueReviewTopics(
+                    com.example.sharkmentor.core.coaching.AiCoachLedgerManager.ledger.value
+                )
+                val errorHintsForBalancer = runCatching {
+                    val nowMs = System.currentTimeMillis()
+                    database.errorQuestionDao().getAllQuestionsRaw()
+                        .filter { it.dueDateMillis <= nowMs + 7L * 86_400_000L || it.reps < 3 }
+                        .groupBy { "${it.subject}::${it.aiTopic?.takeIf { t -> t.isNotBlank() } ?: it.topic}" }
+                        .values
+                        .mapNotNull { list ->
+                            val first = list.firstOrNull() ?: return@mapNotNull null
+                            val resolvedTopic = first.aiTopic?.takeIf { it.isNotBlank() } ?: first.topic
+                            com.example.sharkmentor.core.coaching.ErrorTopicHint(
+                                subject = first.subject,
+                                topic = resolvedTopic,
+                                dueCount = list.size
+                            )
+                        }
+                }.getOrDefault(emptyList())
+
+                val prerequisiteMapPrompt = com.example.sharkmentor.core.coaching.TopicPrerequisiteGraph
+                    .buildCompactPrerequisitePrompt(localTopicGoals)
+
                 val wdGoalMins = com.example.sharkmentor.core.coaching.CoachingEngine.weekdayGoalMinutes.value
                 val weGoalMins = com.example.sharkmentor.core.coaching.CoachingEngine.weekendGoalMinutes.value
-                val wdBlocksTarget = (wdGoalMins / 90).coerceIn(2, 10)
-                val weBlocksTarget = (weGoalMins / 90).coerceIn(2, 11)
+                val promptHoursOverride = com.example.sharkmentor.core.coaching.PlanHourAndDiversityBalancer
+                    .detectExplicitDailyHoursFromPrompt(userCustomNote)
+                val effectiveWdMins = promptHoursOverride?.first ?: wdGoalMins
+                val effectiveWeMins = promptHoursOverride?.second ?: weGoalMins
+                val wdBlocksTarget = ((effectiveWdMins + 45) / 90).coerceIn(2, 12)
+                val weBlocksTarget = ((effectiveWeMins + 45) / 90).coerceIn(2, 12)
 
                 // 2. System Instruction
                 val systemPrompt = """
@@ -397,13 +428,15 @@ class AiStudyPlannerViewModel(application: Application) : AndroidViewModel(appli
 
                     $mark67CoachingContext
 
+                    $prerequisiteMapPrompt
+
                     ÖĞRENCİNİN KİLİTLİ OKUL/DERS SAATLERİ (Yalnızca yoğunluk dengelemesi için referans):
                     $scheduleConstraintsPrompt
 
                     KESİN TALİMATLAR:
                     1. ESNEK SÜRE ZORUNLULUĞU: 'timeSlot' alanına ASLA '09:00 - 10:30' veya '10:00 - 11:30' gibi katı saat aralığı YAZMA! Her görev için yalnızca esnek süre etiketi yaz: örn. "Esnek • 90 dk", "Esnek • 60 dk", "Esnek • 75 dk". Öğrenci gün içinde kendi müsait anında esnek olarak tamamlayabilsin.
-                    2. SEÇİLEN HEDEF SAATİNE MUTLAK SAYGI: Öğrencinin günlük hedefi hafta içi ${wdGoalMins / 60} saat (~$wdBlocksTarget etüt bloğu), hafta sonu ${weGoalMins / 60} saat (~$weBlocksTarget etüt bloğu). Bu saat hedefini ASLA sessizce 4-5 saate düşürme!
-                    3. 7 GÜN & ÇOKLU DERS DENGESİ: Görevleri Pazartesi'den Pazar'a (1..7) tüm haftaya dengeli dağıt. Görevleri ASLA tek güne (örn. sadece Pazar) veya tek derse (örn. sadece Kimya) yığma! Her gün en az 2-3 farklı ders dengesi kur.
+                    2. SEÇİLEN HEDEF SAATİNE MUTLAK SAYGI: Öğrencinin günlük hedefi hafta içi ${effectiveWdMins / 60} saat (${effectiveWdMins} dk, ~$wdBlocksTarget etüt bloğu), hafta sonu ${effectiveWeMins / 60} saat (${effectiveWeMins} dk, ~$weBlocksTarget etüt bloğu). Her günün toplam dakikasını MUTLAKA bu hedefe tam doldur — ASLA 6-7 saatte kesme!
+                    3. 7 GÜN & ÇOKLU DERS DENGESİ: Görevleri Pazartesi'den Pazar'a (1..7) tüm haftaya dengeli dağıt. Görevleri ASLA tek güne (örn. sadece Pazar) veya tek derse (örn. sadece Matematik) yığma! Kullanıcı açıkça "sadece tek ders" demedikçe her gün en az 2-3 farklı ders dengesi kur.
                     4. KÜMÜLATİF EKSİK DEVRİ, KİTAP ROLLERİ VE 1-3-7 TEKRAR DİSİPLİNİ:
                        - 'incompleteCarryOverTasks' listesindeki tamamlanmamış/eksik görevleri yeni haftanın ilk günlerine (Gün 1-3) öncelikli devret.
                        - Yeni bir konuyu o dersin #1 Konu/Video kaynağından verip AYNI HAFTA içinde #1 İlerleme/Soru kaynağından soru pekiştirmesi ekle (asla tüm haftayı tek video kitabıyla sorusuz doldurma).
@@ -411,7 +444,7 @@ class AiStudyPlannerViewModel(application: Application) : AndroidViewModel(appli
                        - PASİF kitapları plana ASLA yazma; daha önce öğrenilmiş/tamamlanmış konuları (hakimiyet > 2/5) sıfırdan konu anlatımı gibi tekrar tekrar yazma.
 
                     EK KURALLAR (Müfredat Bütünlüğü, Ön Koşul Zemini ve Eksik Konu Takibi):
-                    - MÜFREDAT SIRALAMASI VE DERS BÜTÜNLÜĞÜ: Konuları ders içindeki pedagojik sırasına göre diz. Asla ilk güne Fonksiyonlar veya Limit'ten önce Türev/İntegral yazma.
+                    - MÜFREDAT SIRALAMASI VE DERS BÜTÜNLÜĞÜ: Konuları ders içindeki pedagojik sırasına göre temelden zora diz. Asla ilk güne Fonksiyonlar veya Limit'ten önce Türev/İntegral, Trigonometri oturmadan Atışlar/Harmonik, Logaritma oturmadan pH/Asit-Baz Dengesi yazma.
                     - EKSİK KONUNUN PEŞİNİ BIRAKMA: Konu hakimiyetinde seviyesi 1 veya 2 olan zayıf konulara hafta içinde birden fazla etüt bloğu vererek ağırlık tanı.
                     - ZEMİN OTURTMADAN GEÇİRTME: Temel ön koşul konunun hakimiyeti düşükse ileri konuyu yazma, önce ön koşulu sağlamlaştır.
                     - Her çalışma bloğunda kitap adı + net konu başlığı ve uygun soru hedefi belirt.
@@ -434,9 +467,7 @@ class AiStudyPlannerViewModel(application: Application) : AndroidViewModel(appli
                     }
                 """.trimIndent()
 
-                val dueReviewsPayload = com.example.sharkmentor.core.coaching.AiCoachLedgerManager.getDueReviewTopics(
-                    com.example.sharkmentor.core.coaching.AiCoachLedgerManager.ledger.value
-                ).take(16).map { rec ->
+                val dueReviewsPayload = dueReviewsList.take(16).map { rec ->
                     mapOf(
                         "subject" to rec.subject,
                         "topic" to rec.topic,
@@ -448,8 +479,8 @@ class AiStudyPlannerViewModel(application: Application) : AndroidViewModel(appli
                 // 3. Prepare payload context with FULL structured completed vs incomplete carry-over + 1-3-7 due reviews
                 val promptPayload = mapOf(
                     "userGoal" to activeGoal,
-                    "weekdayTargetMinutes" to wdGoalMins,
-                    "weekendTargetMinutes" to weGoalMins,
+                    "weekdayTargetMinutes" to effectiveWdMins,
+                    "weekendTargetMinutes" to effectiveWeMins,
                     "competencies" to prunedCompetencies,
                     "planCompletionPercent" to effectivePlanAudit.completionPercent,
                     "dueSpacedRepetitionReviews" to dueReviewsPayload,
@@ -486,42 +517,43 @@ class AiStudyPlannerViewModel(application: Application) : AndroidViewModel(appli
                 }
                 val parsedResponse = gson.fromJson(jsonString, AiWeeklyPlanResponse::class.java)
 
-                // Programmatic Validation:
-                // (a) Normalize any accidental rigid clock range (e.g. "09:00 - 10:30") into flexible duration ("Esnek • 90 dk")
-                // (b) Prerequisite Foundation Gatekeeping (don't allow Türev if Fonksiyonlar/Limit mastery <= 2)
-                // (c) Canonical Curriculum Ordering across days within each subject (Fonksiyonlar always before Türev)
-                val collisionChecked = parsedResponse.schedule.map { task ->
-                    val normalizedSlot = normalizeToFlexibleDurationSlot(task.timeSlot)
-                    val gate = com.example.sharkmentor.core.coaching.BookCampManager.enforcePrerequisiteFoundationGate(
-                        subject = task.subject,
-                        requestedTopic = task.topic,
-                        studentTopicGoals = localTopicGoals
-                    )
-                    task.copy(
-                        timeSlot = normalizedSlot,
-                        topic = gate.effectiveTopic
+                // Mark 88 Deterministic Validation & Balancing:
+                // (a) Multi-hop & cross-subject prerequisite gatekeeping + foundation-to-advanced ordering
+                // (b) Exact daily target hour respect (8-14h+ never silently capped at 6-7h!)
+                // (c) Multi-subject diversity enforcement (no accidental all-Math days!)
+                val balancedItems = com.example.sharkmentor.core.coaching.PlanHourAndDiversityBalancer.balanceWeeklyPlan(
+                    rawTasks = parsedResponse.schedule.map { task ->
+                        com.example.sharkmentor.core.coaching.BalancedPlanItem(
+                            dayOfWeek = task.dayOfWeek,
+                            subject = task.subject,
+                            topic = task.topic,
+                            scheduledTime = normalizeToFlexibleDurationSlot(task.timeSlot),
+                            targetQuestions = task.targetQuestions,
+                            focusStrategy = task.focusStrategy
+                        )
+                    },
+                    weekdayGoalMinutes = effectiveWdMins,
+                    weekendGoalMinutes = effectiveWeMins,
+                    userPromptText = userCustomNote,
+                    studentTopicGoals = localTopicGoals,
+                    dueReviews = dueReviewsList,
+                    errorBankTopics = errorHintsForBalancer,
+                    activeResources = allResourcesForBalancer,
+                    bookAssignments = bookAssignmentsForBalancer,
+                    verifiedVideoIds = verifiedVideoIdsForBalancer,
+                    examType = com.example.sharkmentor.core.coaching.CoachingEngine.targetContext.value.examType.ifBlank { "YKS" }
+                )
+
+                val validatedSchedule = balancedItems.map { item ->
+                    AiScheduleItem(
+                        dayOfWeek = item.dayOfWeek,
+                        timeSlot = item.scheduledTime,
+                        subject = item.subject,
+                        topic = item.topic,
+                        targetQuestions = item.targetQuestions,
+                        focusStrategy = item.focusStrategy
                     )
                 }
-
-                // Ensure within each subject across the 7-day week, earlier curriculum topics come on earlier days
-                val validatedSchedule = collisionChecked
-                    .groupBy { it.subject.trim().lowercase() }
-                    .values
-                    .flatMap { subjectTasks ->
-                        val chronologicalSlots = subjectTasks.sortedWith(compareBy({ it.dayOfWeek }, { it.timeSlot }))
-                        val pedagogicalOrder = subjectTasks.sortedBy {
-                            com.example.sharkmentor.core.coaching.BookCampManager.canonicalTopicIndex(it.subject, it.topic)
-                        }
-                        chronologicalSlots.mapIndexed { idx, slotTask ->
-                            val orderedTopicTask = pedagogicalOrder[idx]
-                            slotTask.copy(
-                                topic = orderedTopicTask.topic,
-                                targetQuestions = orderedTopicTask.targetQuestions,
-                                focusStrategy = orderedTopicTask.focusStrategy
-                            )
-                        }
-                    }
-                    .sortedWith(compareBy({ it.dayOfWeek }, { it.timeSlot }))
 
                 // 5. PRIMARY PERSISTENCE: Save generated items into Room Database for instant UI rendering
                 val tasksToSave = validatedSchedule.map { raw ->

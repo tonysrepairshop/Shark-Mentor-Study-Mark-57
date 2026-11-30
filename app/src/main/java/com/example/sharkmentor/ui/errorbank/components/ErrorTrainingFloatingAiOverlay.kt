@@ -187,8 +187,8 @@ fun ErrorTrainingFloatingAiOverlay(
                 loadQuestionBitmapSafely(context, question.questionImageUri)
             }
             try {
-                val isJarvisActive = SharkTokenQuotaManager.isUnlimitedUnlocked(context)
-                val jarvisDirective = SharkTokenQuotaManager.buildJarvisPersonaDirective(isJarvisActive)
+                val starkPersona = SharkTokenQuotaManager.getActiveStarkPersona(context)
+                val jarvisDirective = SharkTokenQuotaManager.buildStarkPersonaDirective(starkPersona)
                 val effectiveSystemDirective = if (jarvisDirective.isNotBlank()) {
                     "$systemDirective\n\n$jarvisDirective"
                 } else {

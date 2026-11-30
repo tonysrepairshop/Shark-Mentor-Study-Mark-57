@@ -25,8 +25,7 @@ class CoachCodeRepository(private val context: Context) {
     }
 
     fun submitCoachCode(inputCode: String, onSuccess: () -> Unit, onError: (String) -> Unit) {
-        if (SharkTokenQuotaManager.isUnlimitedTokenCode(inputCode)) {
-            SharkTokenQuotaManager.unlockUnlimitedAccess(context)
+        if (SharkTokenQuotaManager.unlockFromCode(context, inputCode) != null) {
             onSuccess()
             return
         }

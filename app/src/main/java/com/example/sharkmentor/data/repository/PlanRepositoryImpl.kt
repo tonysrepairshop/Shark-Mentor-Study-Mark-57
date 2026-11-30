@@ -31,7 +31,8 @@ class PlanRepositoryImpl(
         GoogleServicesHelper.getFirebaseFirestore(),
         GoogleServicesHelper.getFirebaseAuth(),
         planDao
-    )
+    ),
+    private val appContext: android.content.Context? = null
 ) {
     companion object {
         /**
@@ -61,10 +62,15 @@ class PlanRepositoryImpl(
     suspend fun deleteFolder(folderId: String) = withContext(Dispatchers.IO) {
         val uid = GoogleServicesHelper.getCurrentUser()?.uid
 
+        // 0. Mark persistent per-UID tombstone so no cache/legacy pull can EVER resurrect this folder
+        appContext?.let { ctx ->
+            com.example.sharkmentor.data.sync.DeletedFolderTombstoneStore.markPlanFolderDeleted(ctx, folderId)
+        }
+
         // 1. Delete associated tasks and folder locally in Room
         planDao.cascadeDeleteFolder(folderId)
 
-        // 2. Mark tombstone so background SyncWorker never resurrects it
+        // 2. Mark Room PendingDeletion tombstone for SyncWorker retry
         pendingDeletionDao?.insert(
             PendingDeletionEntity(
                 entityId = folderId,
@@ -72,7 +78,7 @@ class PlanRepositoryImpl(
             )
         )
 
-        // 3. Delete from Firestore immediately
+        // 3. Delete from ALL canonical & legacy Firestore paths immediately
         if (!uid.isNullOrBlank()) {
             try {
                 val firestore = GoogleServicesHelper.getFirebaseFirestore()
@@ -81,16 +87,32 @@ class PlanRepositoryImpl(
                     val folderRef = firestore.collection("users").document(uid).collection("plan_folders").document(folderId)
                     batch.delete(folderRef)
 
-                    val tasksSnapshot = firestore.collection("users").document(uid).collection("plans")
-                        .whereEqualTo("folderId", folderId)
-                        .get()
-                        .await()
+                    val tasksSnapshot = runCatching {
+                        firestore.collection("users").document(uid).collection("plans")
+                            .whereEqualTo("folderId", folderId)
+                            .get()
+                            .await()
+                    }.getOrNull()
 
-                    for (doc in tasksSnapshot.documents) {
+                    tasksSnapshot?.documents?.forEach { doc ->
                         batch.delete(doc.reference)
                     }
+
+                    val studentPlansSnapshot = runCatching {
+                        firestore.collection("students").document(uid).collection("plans")
+                            .whereEqualTo("folderId", folderId)
+                            .get()
+                            .await()
+                    }.getOrNull()
+
+                    studentPlansSnapshot?.documents?.forEach { doc ->
+                        batch.delete(doc.reference)
+                    }
+
                     batch.commit().await()
                 }
+                // Also purge legacy top-level plan_folders / plans paths cleanly
+                syncManager.deleteFolderFromCloud(folderId)
             } catch (e: Exception) {
                 Log.e("PlanRepository", "Remote folder deletion failed: ${e.message}")
             }

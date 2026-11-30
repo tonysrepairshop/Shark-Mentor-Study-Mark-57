@@ -266,7 +266,9 @@ object TopicCloudSyncManager {
     fun reconcileMergedTopicsWithLocal(
         localTopics: List<TopicGoalEntity>,
         mergedRemote: List<RemoteTopicRecord>,
-        canSafelyPruneSyncedOrphans: Boolean
+        canSafelyPruneSyncedOrphans: Boolean,
+        tombstonedSubjects: Map<String, Long> = emptyMap(),
+        tombstonedTopicKeys: Map<String, Long> = emptyMap()
     ): TopicReconcilePlan {
         val localByKey = HashMap<String, TopicGoalEntity>(localTopics.size)
         for (local in localTopics) {
@@ -285,6 +287,21 @@ object TopicCloudSyncManager {
         for (remote in mergedRemote) {
             val key = normalizeTopicKey(remote.subject, remote.topic)
             val existing = localByKey[key]
+
+            // Mark 88 Persistent Tombstone Guard: never resurrect locally deleted subject folders or topics
+            if (DeletedFolderTombstoneStore.isTopicBlockedByTombstones(
+                    subject = remote.subject,
+                    topic = remote.topic,
+                    candidateUpdatedAtMillis = remote.updatedAtMillis,
+                    tombstonedSubjects = tombstonedSubjects,
+                    tombstonedTopicKeys = tombstonedTopicKeys
+                )
+            ) {
+                if (existing != null && !existing.isDeleted) {
+                    toDeleteIds.add(existing.id)
+                }
+                continue
+            }
 
             if (remote.isDeleted) {
                 if (existing != null && !existing.isDeleted) {
@@ -665,10 +682,14 @@ object TopicCloudSyncManager {
             val db = SharkMentorDatabase.getDatabase(context)
             val goalsDao = db.goalsDao()
             val localTopics = goalsDao.getAllTopicsIncludingDeletedRaw()
+            val tombstonedSubjects = DeletedFolderTombstoneStore.getDeletedTopicSubjects(context)
+            val tombstonedTopicKeys = DeletedFolderTombstoneStore.getDeletedTopicKeys(context)
             val plan = reconcileMergedTopicsWithLocal(
                 localTopics = localTopics,
                 mergedRemote = mergedRemote,
-                canSafelyPruneSyncedOrphans = canSafelyPruneSyncedOrphans
+                canSafelyPruneSyncedOrphans = canSafelyPruneSyncedOrphans,
+                tombstonedSubjects = tombstonedSubjects,
+                tombstonedTopicKeys = tombstonedTopicKeys
             )
 
             plan.toDeleteIds.forEach { id ->

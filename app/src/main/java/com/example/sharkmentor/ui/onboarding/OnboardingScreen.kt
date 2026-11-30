@@ -283,10 +283,11 @@ fun OnboardingScreen(
                             )
 
                             val cleanCode = institutionCode.trim().uppercase()
-                            val isJarvisUnlimitedCode = com.example.sharkmentor.core.ai.SharkTokenQuotaManager.isUnlimitedTokenCode(cleanCode)
+                            val activatedStarkCode = com.example.sharkmentor.core.ai.SharkTokenQuotaManager.resolveStarkPersonaFromCode(cleanCode)
+                            val isJarvisUnlimitedCode = activatedStarkCode != null
                             val isUltronResetCode = com.example.sharkmentor.core.ai.SharkTokenQuotaManager.isResetTokenCode(cleanCode)
-                            if (isJarvisUnlimitedCode) {
-                                com.example.sharkmentor.core.ai.SharkTokenQuotaManager.unlockUnlimitedAccess(context)
+                            if (activatedStarkCode != null) {
+                                com.example.sharkmentor.core.ai.SharkTokenQuotaManager.activateStarkPersona(context, activatedStarkCode)
                             } else if (isUltronResetCode) {
                                 com.example.sharkmentor.core.ai.SharkTokenQuotaManager.lockUnlimitedAccess(context)
                             }
@@ -426,10 +427,11 @@ fun OnboardingScreen(
                         }
 
                         val prefs = UserPreferences.getInstance(context)
-                        val enteredJarvisCode = com.example.sharkmentor.core.ai.SharkTokenQuotaManager.isUnlimitedTokenCode(institutionCode)
+                        val resolvedStarkPersona = com.example.sharkmentor.core.ai.SharkTokenQuotaManager.resolveStarkPersonaFromCode(institutionCode)
+                        val enteredJarvisCode = resolvedStarkPersona != null
                         val enteredUltronCode = com.example.sharkmentor.core.ai.SharkTokenQuotaManager.isResetTokenCode(institutionCode)
-                        if (enteredJarvisCode) {
-                            com.example.sharkmentor.core.ai.SharkTokenQuotaManager.unlockUnlimitedAccess(context)
+                        if (resolvedStarkPersona != null) {
+                            com.example.sharkmentor.core.ai.SharkTokenQuotaManager.activateStarkPersona(context, resolvedStarkPersona)
                         } else if (enteredUltronCode) {
                             com.example.sharkmentor.core.ai.SharkTokenQuotaManager.lockUnlimitedAccess(context)
                         }
