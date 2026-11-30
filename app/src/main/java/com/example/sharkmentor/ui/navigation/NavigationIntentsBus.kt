@@ -104,7 +104,8 @@ data class ResolvedNavigationTarget(
     val isPrimaryTab: Boolean,
     val plansModuleName: String? = null,
     val studioTabName: String? = null,
-    val openCoachingPath: Boolean = false
+    val openCoachingPath: Boolean = false,
+    val openCoStudyRoom: Boolean = false
 )
 
 object SmartNavigationResolver {
@@ -112,6 +113,7 @@ object SmartNavigationResolver {
     const val ROUTE_PLANS_LIBRARY = "resources"
     const val ROUTE_PLANS_TARGETS = "plans_targets"
     const val ROUTE_STUDIO_DISCOVER = "studio_discover"
+    const val ROUTE_CO_STUDY_ROOM = "co_study_room"
 
     private val primaryTabRoutes: Set<String>
         get() = Screen.bottomBarItems.map { it.route }.toSet()
@@ -133,6 +135,11 @@ object SmartNavigationResolver {
                 route = Screen.Focus.route,
                 isPrimaryTab = true,
                 openCoachingPath = true
+            )
+            ROUTE_CO_STUDY_ROOM -> ResolvedNavigationTarget(
+                route = Screen.SharkLeague.route,
+                isPrimaryTab = false,
+                openCoStudyRoom = true
             )
             ROUTE_STUDIO_DISCOVER -> ResolvedNavigationTarget(
                 route = Screen.Notes.route,

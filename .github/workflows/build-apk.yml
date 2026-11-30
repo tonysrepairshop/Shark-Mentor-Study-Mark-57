@@ -1,4 +1,4 @@
-name: Build SharkMentor Mark 86 APK
+name: Build SharkMentor Mark 87 APK
 
 on:
   push:
@@ -30,6 +30,7 @@ on:
       - mark-84
       - mark-85
       - mark-86
+      - mark-87
   workflow_dispatch:
 
 permissions:
@@ -283,7 +284,7 @@ jobs:
       - name: Upload Debug APK Artifact
         uses: actions/upload-artifact@v4
         with:
-          name: SharkMentor-Mark86-debug-apk
+          name: SharkMentor-Mark87-debug-apk
           path: app/build/outputs/apk/debug/app-debug.apk
           if-no-files-found: error
           retention-days: 30
@@ -292,8 +293,8 @@ jobs:
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
-          cp app/build/outputs/apk/debug/app-debug.apk SharkMentor-Mark86-debug.apk
-          gh release delete mark86-apk --yes --cleanup-tag 2>/dev/null || true
-          gh release create mark86-apk SharkMentor-Mark86-debug.apk \
-            --title "Shark Mentor Study Mark 86 (Debug APK)" \
-            --notes "Mark 86: Tam kapsamlı Firebase maliyet & kota zırhlama güncellemesi (~%75-85 daha az Firestore okuma/yazma ve Storage egress, sıfır özellik kaybı): (1) Keşfet bulut yenilemesine 10 dk soğuma süresi + 40 belge sınırı + 8 MB PDF üst limiti + yerel önbellek yeniden kullanımı, (2) SocialNotificationMonitor/MainViewModel/SharkLeagueViewModel arasındaki çift canlı dinleyicilerin tekilleştirilmesi ve grup dinleyici limiti (maks 5 grup / 25 mesaj), (3) Sayaç canlı durum (presence) yazımlarının CoachingEngine üzerinden tekilleştirilerek 3x gereksiz yazımın önlenmesi, (4) Shark Ligi 2 dk otomatik yeniden giriş soğuması + 12 saatlik bulut seans tarama koruması + 40 belge sınırı, (5) PlanSyncListener'ın 2 açık canlı dinleyiciden 15 dk soğumalı tek seferlik sınırlı çekime (get) dönüştürülmesi ve Chat/Meetings/Blocked/CoachCode/Competencies/SyncWorker sorgularının tamamına üst limit eklenmesi, (6) SharkLeagueSyncEngine 30 dk bellek önbelleği + 5 dk duraklatma eşiği ile BookCoachingRoleManager & AiCoachLedgerManager içerik hash tabanlı gereksiz yazım engeli ve 15 dk çekim soğuması."
+          cp app/build/outputs/apk/debug/app-debug.apk SharkMentor-Mark87-debug.apk
+          gh release delete mark87-apk --yes --cleanup-tag 2>/dev/null || true
+          gh release create mark87-apk SharkMentor-Mark87-debug.apk \
+            --title "Shark Mentor Study Mark 87 (Debug APK)" \
+            --notes "Mark 87: (1) Canlı Birlikte Çalış Odası (CoStudyRoom): 6 haneli özel oda veya çalışma grubu masası, her arkadaşın seçtiği canlı ders + lokal akan kronometre + Discord tarzı canlı dinlenen müzik (Spotify/YT Music/Shark Zen + 'Müziğimi Göster' gizlilik anahtarı + tek tıkla eşlik et), Ortak Pomodoro (25/5, 50/10, 90/15), sessiz tepkiler, arkadaş davet dürtmesi, Ekranı Açık Tut ve sıfır arka plan okuması; (2) Haftalık Shark Raporu / Wrapped Paylaşım Kartı: %100 lokal 1080x1920 Story & 1080x1080 Kare PNG üretici, 3 tema, Pzt-Paz grafik, Çan Eğrisi lig derecesi, seri + dondurma kalkanı, ilk 3 ders ve tek tık WhatsApp/Instagram paylaşımı & galeri kaydı; (3) Yeni Nesil Android Ana Ekran Komuta Widget'ı: Seri + Dondurma üst şeridi, Bugünün Takvimi + Sıradaki Koçluk Görevi, tek tık Odaklan ve tek tık Birlikte Çalış Odası kısayolu."

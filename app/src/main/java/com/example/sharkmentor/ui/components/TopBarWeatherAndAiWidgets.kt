@@ -313,6 +313,9 @@ object PendingAiPromptBus {
 
 object PendingLeagueNavigationBus {
     val openDmInboxDirectly = MutableStateFlow(false)
+    val openCoStudyRoomDirectly = MutableStateFlow(false)
+    val pendingCoStudyRoomCode = MutableStateFlow<String?>(null)
+    val pendingCoStudyRoomName = MutableStateFlow<String?>(null)
 }
 
 sealed interface TopBarSuggestionAction {

@@ -27,6 +27,7 @@ import androidx.compose.material.icons.filled.Grade
 import androidx.compose.material.icons.filled.PhotoLibrary
 import androidx.compose.material.icons.filled.Refresh
 import androidx.compose.material.icons.filled.School
+import androidx.compose.material.icons.filled.Share
 import androidx.compose.material.icons.filled.Star
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.material3.*
@@ -61,6 +62,7 @@ import com.example.sharkmentor.ui.components.SharkStatsCardView
 import com.example.sharkmentor.ui.screens.leaguechat.BadgeShowcaseSelectorSheet
 import com.example.sharkmentor.ui.screens.profile.ProfileBadgesTab
 import com.example.sharkmentor.ui.screens.profile.ProfileViewModel
+import com.example.sharkmentor.ui.screens.sharecard.WeeklySharkCardSheet
 import com.google.firebase.auth.userProfileChangeRequest
 import com.google.firebase.firestore.SetOptions
 import kotlinx.coroutines.launch
@@ -450,6 +452,7 @@ fun ProfileScreen(
     }
 
     var selectedTabIndex by rememberSaveable { mutableIntStateOf(0) }
+    var showWeeklyCardSheet by rememberSaveable { mutableStateOf(false) }
 
     Scaffold(
         topBar = {
@@ -460,6 +463,20 @@ fun ProfileScreen(
                     navigationIcon = {
                         IconButton(onClick = onBackClick) {
                             Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Geri")
+                        }
+                    },
+                    actions = {
+                        TextButton(onClick = { showWeeklyCardSheet = true }) {
+                            Icon(
+                                imageVector = Icons.Default.Share,
+                                contentDescription = "Haftalık Shark Kartım",
+                                modifier = Modifier.size(16.dp)
+                            )
+                            Spacer(Modifier.width(4.dp))
+                            Text(
+                                text = "Haftalık Kart",
+                                style = MaterialTheme.typography.labelLarge.copy(fontWeight = FontWeight.Bold)
+                            )
                         }
                     }
                 )
@@ -1089,6 +1106,13 @@ fun ProfileScreen(
                     Text("İptal")
                 }
             }
+        )
+    }
+
+    if (showWeeklyCardSheet) {
+        WeeklySharkCardSheet(
+            displayNameOverride = studentName.takeIf { it.isNotBlank() },
+            onDismiss = { showWeeklyCardSheet = false }
         )
     }
 

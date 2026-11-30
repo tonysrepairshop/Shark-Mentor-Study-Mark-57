@@ -213,6 +213,9 @@ fun MainScreen(
             if (resolved.openCoachingPath) {
                 com.example.sharkmentor.ui.navigation.PendingFocusModeBus.requestCoachingPath()
             }
+            if (resolved.openCoStudyRoom) {
+                com.example.sharkmentor.ui.components.PendingLeagueNavigationBus.openCoStudyRoomDirectly.value = true
+            }
 
             val activeRoute = navController.currentDestination?.route
             val isOnPrimaryTab = activeRoute in bottomBarRouteSet

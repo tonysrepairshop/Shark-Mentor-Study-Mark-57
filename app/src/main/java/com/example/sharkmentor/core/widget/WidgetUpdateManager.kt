@@ -5,6 +5,8 @@ import androidx.compose.ui.graphics.Color
 import androidx.glance.appwidget.updateAll
 import androidx.glance.color.ColorProvider
 import com.example.sharkmentor.core.analytics.MasteryScoreEngine
+import com.example.sharkmentor.core.calendar.SharkCalendarManager
+import com.example.sharkmentor.core.coaching.CoachingEngine
 import com.example.sharkmentor.core.service.FocusTimerService
 import com.example.sharkmentor.core.timer.FocusSessionRecorder
 import com.example.sharkmentor.core.timer.TimerMode
@@ -17,6 +19,7 @@ import com.example.sharkmentor.ui.widget.FocusTimerGlanceWidget
 import com.example.sharkmentor.widget.DeskGlanceWidget
 import com.example.sharkmentor.widget.SharkStreakWidget
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.flow.firstOrNull
 import kotlinx.coroutines.withContext
 import java.time.Instant
 import java.time.LocalDate
@@ -45,7 +48,13 @@ data class WidgetSnapshot(
     val last7Days: List<DayFocusStatus> = emptyList(),
     val timerState: TimerState = TimerState(),
     val isSessionManagerActive: Boolean = false,
-    val isDeskActive: Boolean = false
+    val isDeskActive: Boolean = false,
+    val nextCalendarTitle: String = "",
+    val nextCalendarTimeLabel: String = "",
+    val nextCalendarUrgent: Boolean = false,
+    val coachingPathEnabled: Boolean = false,
+    val nextCoachingTaskTitle: String = "",
+    val nextCoachingTaskSubject: String = ""
 )
 
 object WidgetThemeTokens {
@@ -231,6 +240,44 @@ object WidgetUpdateManager {
         val resolvedStreak = dbSnapshot.syncedStreakState
         val isStreakDoneToday = resolvedStreak.lastStreakDate == todayStr || dbSnapshot.todayFocusMinutes >= 20L
 
+        // Mark 87: 100% local Today's Calendar Headline + Coaching Path Next Task (0 Firestore reads)
+        val nowMs = System.currentTimeMillis()
+        val calendarHeadline = runCatching {
+            val todayEvents = SharkCalendarManager.readTodayEvents(context)
+            val pick = SharkCalendarManager.pickHeadlineEvent(todayEvents, nowMs)
+            if (pick != null) {
+                val (statusLabel, urgent) = SharkCalendarManager.describeEventTimingStatus(pick, nowMs)
+                Triple(pick.title.take(36), statusLabel, urgent)
+            } else {
+                Triple("", "", false)
+            }
+        }.getOrDefault(Triple("", "", false))
+
+        val coachingEnabled = runCatching {
+            CoachingEngine.ensureInitialized(context)
+            CoachingEngine.comprehensiveSupportEnabled.value
+        }.getOrDefault(false)
+
+        val nextCoachingPair = if (coachingEnabled) {
+            runCatching {
+                val allTasks = SharkMentorDatabase.getDatabase(context)
+                    .studyPlanDao()
+                    .observeAllTasks()
+                    .firstOrNull()
+                    .orEmpty()
+                val todayIdx = (today.dayOfWeek.value - 1).coerceIn(0, 6)
+                val nextTask = allTasks.firstOrNull { !it.isCompleted && it.dayIndex == todayIdx }
+                    ?: allTasks.firstOrNull { !it.isCompleted }
+                if (nextTask != null) {
+                    nextTask.topic.ifBlank { nextTask.goal }.take(34) to nextTask.subject.take(18)
+                } else {
+                    "" to ""
+                }
+            }.getOrDefault("" to "")
+        } else {
+            "" to ""
+        }
+
         WidgetSnapshot(
             masteryScore = dbSnapshot.masteryScore,
             todayFocusMinutes = dbSnapshot.todayFocusMinutes,
@@ -245,7 +292,13 @@ object WidgetUpdateManager {
             last7Days = dbSnapshot.last7Days,
             timerState = timerState,
             isSessionManagerActive = isSessionActive,
-            isDeskActive = isDeskActive
+            isDeskActive = isDeskActive,
+            nextCalendarTitle = calendarHeadline.first,
+            nextCalendarTimeLabel = calendarHeadline.second,
+            nextCalendarUrgent = calendarHeadline.third,
+            coachingPathEnabled = coachingEnabled,
+            nextCoachingTaskTitle = nextCoachingPair.first,
+            nextCoachingTaskSubject = nextCoachingPair.second
         )
     }
 

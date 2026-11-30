@@ -30,6 +30,7 @@ import androidx.compose.material.icons.filled.Email
 import androidx.compose.material.icons.filled.EmojiEvents
 import androidx.compose.material.icons.filled.Forum
 import androidx.compose.material.icons.filled.GroupAdd
+import androidx.compose.material.icons.filled.Headphones
 import androidx.compose.material.icons.filled.Layers
 import androidx.compose.material.icons.rounded.WaterDrop
 import androidx.compose.material.icons.filled.MilitaryTech
@@ -71,11 +72,13 @@ import com.example.sharkmentor.core.league.LeagueRankZone
 import com.example.sharkmentor.core.league.SharkLeagueRules
 import com.example.sharkmentor.core.util.SharkAvatar
 import com.example.sharkmentor.core.util.SharkVisualKit
+import com.example.sharkmentor.ui.screens.costudy.CoStudyRoomScreen
 import com.example.sharkmentor.ui.screens.leaguechat.BadgeShowcaseSelectorSheet
 import com.example.sharkmentor.ui.screens.leaguechat.BadgeTierDetailDialog
 import com.example.sharkmentor.ui.screens.leaguechat.LeagueChatDestination
 import com.example.sharkmentor.ui.screens.leaguechat.LeagueChatScreen
 import com.example.sharkmentor.ui.screens.leaguechat.LeagueMemberProfileSheet
+import com.example.sharkmentor.ui.screens.sharecard.WeeklySharkCardSheet
 import com.example.sharkmentor.ui.viewmodel.IncomingStudyInvite
 import com.example.sharkmentor.ui.viewmodel.LeagueEntry
 import com.example.sharkmentor.ui.viewmodel.LeagueTab
@@ -128,6 +131,17 @@ fun SharkLeagueScreen(
     var selectedMemberForProfile by remember { mutableStateOf<LeagueEntry?>(null) }
     var inspectedMyShowcaseBadge by remember { mutableStateOf<SharkBadgeDef?>(null) }
     var activeChatDestination by remember { mutableStateOf<LeagueChatDestination?>(null) }
+    var showCoStudyRoom by rememberSaveable { mutableStateOf(false) }
+    var coStudyInitialCode by rememberSaveable { mutableStateOf<String?>(null) }
+    var coStudyInitialName by rememberSaveable { mutableStateOf<String?>(null) }
+    var openedDirectlyToCoStudy by remember { mutableStateOf(false) }
+    var showWeeklyCardSheet by rememberSaveable { mutableStateOf(false) }
+
+    fun openCoStudyRoom(roomCode: String? = null, roomName: String? = null) {
+        coStudyInitialCode = roomCode
+        coStudyInitialName = roomName
+        showCoStudyRoom = true
+    }
 
     fun openLeagueTiersExplorer(initialTier: SharkTier? = null) {
         val targetTier = initialTier ?: uiState.selectedTierFilter ?: uiState.myEntry?.tier ?: SharkTier.CAMGOZ
@@ -135,7 +149,20 @@ fun SharkLeagueScreen(
         showLeagueTiersSheet = true
     }
 
-    BackHandler(enabled = activeChatDestination != null) {
+    BackHandler(enabled = showCoStudyRoom) {
+        if (openedDirectlyToCoStudy) {
+            openedDirectlyToCoStudy = false
+            showCoStudyRoom = false
+            onBackClick()
+        } else {
+            showCoStudyRoom = false
+            coStudyInitialCode = null
+            coStudyInitialName = null
+            viewModel.loadLeague(preserveTab = true, force = false)
+        }
+    }
+
+    BackHandler(enabled = activeChatDestination != null && !showCoStudyRoom) {
         activeChatDestination = null
         viewModel.loadLeague(preserveTab = true, force = false)
     }
@@ -143,12 +170,42 @@ fun SharkLeagueScreen(
     var openedDirectlyToDm by remember { mutableStateOf(false) }
 
     LaunchedEffect(Unit) {
-        if (com.example.sharkmentor.ui.components.PendingLeagueNavigationBus.openDmInboxDirectly.value) {
+        if (com.example.sharkmentor.ui.components.PendingLeagueNavigationBus.openCoStudyRoomDirectly.value) {
+            com.example.sharkmentor.ui.components.PendingLeagueNavigationBus.openCoStudyRoomDirectly.value = false
+            val code = com.example.sharkmentor.ui.components.PendingLeagueNavigationBus.pendingCoStudyRoomCode.value
+            val name = com.example.sharkmentor.ui.components.PendingLeagueNavigationBus.pendingCoStudyRoomName.value
+            com.example.sharkmentor.ui.components.PendingLeagueNavigationBus.pendingCoStudyRoomCode.value = null
+            com.example.sharkmentor.ui.components.PendingLeagueNavigationBus.pendingCoStudyRoomName.value = null
+            openedDirectlyToCoStudy = true
+            openCoStudyRoom(code, name)
+        } else if (com.example.sharkmentor.ui.components.PendingLeagueNavigationBus.openDmInboxDirectly.value) {
             com.example.sharkmentor.ui.components.PendingLeagueNavigationBus.openDmInboxDirectly.value = false
             com.example.sharkmentor.core.notification.SocialNotificationMonitor.clearUnreadDmIndicator()
             openedDirectlyToDm = true
             activeChatDestination = LeagueChatDestination.DmInbox
         }
+    }
+
+    if (showCoStudyRoom) {
+        CoStudyRoomScreen(
+            initialRoomCode = coStudyInitialCode,
+            initialRoomName = coStudyInitialName,
+            joinedGroups = uiState.joinedGroups,
+            invitableFriends = uiState.friendsAndGroupMembers.ifEmpty { uiState.leaderboard },
+            onBackClick = {
+                if (openedDirectlyToCoStudy) {
+                    openedDirectlyToCoStudy = false
+                    showCoStudyRoom = false
+                    onBackClick()
+                } else {
+                    showCoStudyRoom = false
+                    coStudyInitialCode = null
+                    coStudyInitialName = null
+                    viewModel.loadLeague(preserveTab = true, force = false)
+                }
+            }
+        )
+        return
     }
 
     if (activeChatDestination != null) {
@@ -262,6 +319,20 @@ fun SharkLeagueScreen(
                         }
                     },
                     actions = {
+                        IconButton(onClick = { openCoStudyRoom(null, null) }) {
+                            Icon(
+                                imageVector = Icons.Default.Headphones,
+                                contentDescription = "Birlikte Çalış Odası",
+                                tint = MaterialTheme.colorScheme.primary
+                            )
+                        }
+                        IconButton(onClick = { showWeeklyCardSheet = true }) {
+                            Icon(
+                                imageVector = Icons.Default.Share,
+                                contentDescription = "Haftalık Shark Kartım",
+                                tint = MaterialTheme.colorScheme.primary
+                            )
+                        }
                         IconButton(onClick = { activeChatDestination = LeagueChatDestination.DmInbox }) {
                             Box(contentAlignment = Alignment.TopEnd) {
                                 Icon(
@@ -350,7 +421,18 @@ fun SharkLeagueScreen(
             uiState.incomingStudyInvite?.let { invite ->
                 IncomingStudyInviteBanner(
                     invite = invite,
-                    onAcceptAndStartFocus = { viewModel.acceptIncomingInviteAndStartFocus(invite.id) },
+                    onAcceptAndStartFocus = {
+                        val rawGroup = invite.groupId.orEmpty()
+                        if (rawGroup.startsWith("COSTUDY:")) {
+                            viewModel.dismissIncomingInvite(invite.id)
+                            val payload = rawGroup.removePrefix("COSTUDY:")
+                            val code = payload.substringBefore("|").trim()
+                            val name = payload.substringAfter("|", "").trim()
+                            openCoStudyRoom(code, name)
+                        } else {
+                            viewModel.acceptIncomingInviteAndStartFocus(invite.id)
+                        }
+                    },
                     onDismiss = { viewModel.dismissIncomingInvite(invite.id) }
                 )
             }
@@ -376,7 +458,10 @@ fun SharkLeagueScreen(
                         onShareText = ::shareInviteText,
                         onOpenCreateGroup = { showCreateGroupDialog = true },
                         onOpenJoinByCode = { showJoinByCodeDialog = true },
-                        onOpenGroupChat = ::openActiveGroupChat, onManageGroup = { managingGroup = it },
+                        onOpenGroupChat = ::openActiveGroupChat,
+                        onOpenCoStudyRoom = { code, name -> openCoStudyRoom(code, name) },
+                        onOpenWeeklyCard = { showWeeklyCardSheet = true },
+                        onManageGroup = { managingGroup = it },
                         onOpenDmInbox = { activeChatDestination = LeagueChatDestination.DmInbox },
                         onOpenBadgeShowcase = { showBadgeShowcaseSheet = true },
                         onShowcaseBadgeClick = { inspectedMyShowcaseBadge = it },
@@ -392,6 +477,17 @@ fun SharkLeagueScreen(
                 }
             }
         }
+    }
+
+    if (showWeeklyCardSheet) {
+        WeeklySharkCardSheet(
+            displayNameOverride = uiState.myEntry?.displayName,
+            tierOverride = uiState.myEntry?.tier,
+            leagueRank = uiState.myTierRank.takeIf { it > 0 },
+            leagueTotalInTier = uiState.myTierTotal.takeIf { it > 0 },
+            weeklyFocusSecondsHint = uiState.myEntry?.weeklyFocusSeconds ?: 0L,
+            onDismiss = { showWeeklyCardSheet = false }
+        )
     }
 
     if (showLeagueTiersSheet) {
@@ -667,7 +763,10 @@ private fun LeagueContent(
     onShareText: (String) -> Unit,
     onOpenCreateGroup: () -> Unit,
     onOpenJoinByCode: () -> Unit,
-    onOpenGroupChat: () -> Unit, onManageGroup: (StudyGroupSummary) -> Unit,
+    onOpenGroupChat: () -> Unit,
+    onOpenCoStudyRoom: (String?, String?) -> Unit,
+    onOpenWeeklyCard: () -> Unit,
+    onManageGroup: (StudyGroupSummary) -> Unit,
     onOpenDmInbox: () -> Unit,
     onOpenBadgeShowcase: () -> Unit,
     onShowcaseBadgeClick: (SharkBadgeDef) -> Unit,
@@ -770,6 +869,15 @@ private fun LeagueContent(
                     onOpenJoinByCode = onOpenJoinByCode,
                     onCopyFriendCode = { onCopyCode("Arkadaş kodun", uiState.myFriendCode) },
                     onOpenGroupChat = onOpenGroupChat,
+                    onOpenCoStudyRoom = {
+                        val activeGroup = uiState.joinedGroups.firstOrNull { it.inviteCode == uiState.selectedGroupCode }
+                        if (activeGroup != null) {
+                            onOpenCoStudyRoom(activeGroup.inviteCode, "${activeGroup.name} Masası")
+                        } else {
+                            onOpenCoStudyRoom(null, null)
+                        }
+                    },
+                    onOpenWeeklyCard = onOpenWeeklyCard,
                     onOpenDmInbox = onOpenDmInbox
                 )
             }
@@ -795,7 +903,9 @@ private fun LeagueContent(
                                     "SharkMentor'da \"${group.name}\" çalışma grubuna katıl. 6 Haneli Grup Kodu: ${group.inviteCode}"
                                 )
                             },
-                            onOpenGroupChat = onOpenGroupChat, onManageGroup = onManageGroup
+                            onOpenGroupChat = onOpenGroupChat,
+                            onOpenGroupCoStudy = { group -> onOpenCoStudyRoom(group.inviteCode, "${group.name} Masası") },
+                            onManageGroup = onManageGroup
                         )
                     }
                 }
@@ -909,6 +1019,15 @@ private fun LeagueContent(
                     onOpenJoinByCode = onOpenJoinByCode,
                     onCopyFriendCode = { onCopyCode("Arkadaş kodun", uiState.myFriendCode) },
                     onOpenGroupChat = onOpenGroupChat,
+                    onOpenCoStudyRoom = {
+                        val activeGroup = uiState.joinedGroups.firstOrNull { it.inviteCode == uiState.selectedGroupCode }
+                        if (activeGroup != null) {
+                            onOpenCoStudyRoom(activeGroup.inviteCode, "${activeGroup.name} Masası")
+                        } else {
+                            onOpenCoStudyRoom(null, null)
+                        }
+                    },
+                    onOpenWeeklyCard = onOpenWeeklyCard,
                     onOpenDmInbox = onOpenDmInbox
                 )
             }
@@ -927,7 +1046,9 @@ private fun LeagueContent(
                                 "SharkMentor'da \"${group.name}\" çalışma grubuna katıl. 6 Haneli Grup Kodu: ${group.inviteCode}"
                             )
                         },
-                        onOpenGroupChat = onOpenGroupChat, onManageGroup = onManageGroup
+                        onOpenGroupChat = onOpenGroupChat,
+                        onOpenGroupCoStudy = { group -> onOpenCoStudyRoom(group.inviteCode, "${group.name} Masası") },
+                        onManageGroup = onManageGroup
                     )
                 }
             }
@@ -1014,7 +1135,9 @@ private fun LeagueFilterSection(
     onToggleInstitutionFilter: (Boolean) -> Unit,
     onCopyGroupCode: (String) -> Unit,
     onShareGroupCode: (StudyGroupSummary) -> Unit,
-    onOpenGroupChat: () -> Unit, onManageGroup: (StudyGroupSummary) -> Unit
+    onOpenGroupChat: () -> Unit,
+    onOpenGroupCoStudy: (StudyGroupSummary) -> Unit,
+    onManageGroup: (StudyGroupSummary) -> Unit
 ) {
     if (uiState.activeTab == LeagueTab.GLOBAL_INDIVIDUAL) {
         if (uiState.institutionCode.isNotBlank()) {
@@ -1101,6 +1224,13 @@ private fun LeagueFilterSection(
                                 modifier = Modifier.weight(1f)
                             )
                             Row(horizontalArrangement = Arrangement.spacedBy(2.dp)) {
+                                IconButton(onClick = { onOpenGroupCoStudy(selectedGroup) }) {
+                                    Icon(
+                                        imageVector = Icons.Default.Headphones,
+                                        contentDescription = "Birlikte Çalış Odası",
+                                        tint = MaterialTheme.colorScheme.primary
+                                    )
+                                }
                                 IconButton(onClick = onOpenGroupChat) {
                                     Icon(
                                         imageVector = Icons.Default.Forum,
@@ -1121,8 +1251,14 @@ private fun LeagueFilterSection(
                                         contentDescription = "Paylaş",
                                         tint = MaterialTheme.colorScheme.primary
                                     )
-                                } 
-IconButton(onClick = { onManageGroup(selectedGroup) }) { Icon(imageVector = Icons.Default.Edit, contentDescription = "Grubu Yönet", tint = MaterialTheme.colorScheme.primary) }
+                                }
+                                IconButton(onClick = { onManageGroup(selectedGroup) }) {
+                                    Icon(
+                                        imageVector = Icons.Default.Edit,
+                                        contentDescription = "Grubu Yönet",
+                                        tint = MaterialTheme.colorScheme.primary
+                                    )
+                                }
                             }
                         }
                     }
@@ -1142,6 +1278,8 @@ private fun SocialCodeActionCard(
     onOpenJoinByCode: () -> Unit,
     onCopyFriendCode: () -> Unit,
     onOpenGroupChat: () -> Unit,
+    onOpenCoStudyRoom: () -> Unit,
+    onOpenWeeklyCard: () -> Unit,
     onOpenDmInbox: () -> Unit
 ) {
     Card(
@@ -1189,6 +1327,56 @@ private fun SocialCodeActionCard(
                             )
                         }
                     }
+                }
+            }
+
+            // Mark 87 Quick Row: Birlikte Çalış Odası + Haftalık Shark Kartım
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(10.dp)
+            ) {
+                Button(
+                    onClick = onOpenCoStudyRoom,
+                    modifier = Modifier.weight(1.2f),
+                    shape = RoundedCornerShape(12.dp),
+                    colors = ButtonDefaults.buttonColors(
+                        containerColor = MaterialTheme.colorScheme.tertiary,
+                        contentColor = MaterialTheme.colorScheme.onTertiary
+                    )
+                ) {
+                    Icon(
+                        imageVector = Icons.Default.Headphones,
+                        contentDescription = null,
+                        modifier = Modifier.size(17.dp)
+                    )
+                    Spacer(Modifier.width(6.dp))
+                    Text(
+                        text = "Birlikte Çalış Odası",
+                        fontSize = 12.sp,
+                        fontWeight = FontWeight.Bold,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis
+                    )
+                }
+
+                OutlinedButton(
+                    onClick = onOpenWeeklyCard,
+                    modifier = Modifier.weight(0.95f),
+                    shape = RoundedCornerShape(12.dp)
+                ) {
+                    Icon(
+                        imageVector = Icons.Default.Share,
+                        contentDescription = null,
+                        modifier = Modifier.size(16.dp)
+                    )
+                    Spacer(Modifier.width(5.dp))
+                    Text(
+                        text = "Haftalık Kart",
+                        fontSize = 12.sp,
+                        fontWeight = FontWeight.Bold,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis
+                    )
                 }
             }
 

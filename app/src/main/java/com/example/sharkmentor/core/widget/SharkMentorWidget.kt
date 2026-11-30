@@ -41,13 +41,21 @@ import androidx.glance.text.Text
 import androidx.glance.text.TextStyle
 import com.example.sharkmentor.MainActivity
 import com.example.sharkmentor.R
+import com.example.sharkmentor.ui.navigation.SmartNavigationResolver
 
+/**
+ * Mark 87 Next-Gen Android Home Screen Command Widget:
+ * - Header: Live Streak (`🔥 Xg`) + Freeze Shield (`❄️ Y`) + Refresh
+ * - Middle Context Strip (Medium/Expanded): Today's Calendar Headline + Next Coaching Task (only when Coaching Path enabled)
+ * - Action Row: Today Focus Time + One-Tap Start Focus + One-Tap Birlikte Çalış Odası
+ * - Expanded Footer: Daily Goal Progress Bar + Error Bank Queue Badge
+ */
 class SharkMentorWidget : GlanceAppWidget() {
 
     companion object {
-        private val SIZE_COMPACT = DpSize(180.dp, 80.dp)
-        private val SIZE_MEDIUM = DpSize(250.dp, 120.dp)
-        private val SIZE_EXPANDED = DpSize(300.dp, 170.dp)
+        private val SIZE_COMPACT = DpSize(180.dp, 84.dp)
+        private val SIZE_MEDIUM = DpSize(250.dp, 130.dp)
+        private val SIZE_EXPANDED = DpSize(300.dp, 185.dp)
     }
 
     override val sizeMode: SizeMode = SizeMode.Responsive(
@@ -68,16 +76,20 @@ class SharkMentorWidget : GlanceAppWidget() {
     private fun WidgetLayout(snapshot: WidgetSnapshot) {
         val context = LocalContext.current
         val size = LocalSize.current
-        val isCompact = size.height < 110.dp
-        val isExpanded = size.height >= 155.dp
+        val isCompact = size.height < 115.dp
+        val isExpanded = size.height >= 165.dp
 
-        val openHomeIntent = Intent(context, MainActivity::class.java).apply {
+        val openPanelIntent = Intent(context, MainActivity::class.java).apply {
             flags = Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP
-            putExtra("EXTRA_TARGET_ROUTE", "home")
+            putExtra("EXTRA_TARGET_ROUTE", "dashboard_home")
         }
-        val openAnalyticsIntent = Intent(context, MainActivity::class.java).apply {
+        val openCoStudyIntent = Intent(context, MainActivity::class.java).apply {
             flags = Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP
-            putExtra("EXTRA_TARGET_ROUTE", "analytics")
+            putExtra("EXTRA_TARGET_ROUTE", SmartNavigationResolver.ROUTE_CO_STUDY_ROOM)
+        }
+        val openCoachingPathIntent = Intent(context, MainActivity::class.java).apply {
+            flags = Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP
+            putExtra("EXTRA_TARGET_ROUTE", SmartNavigationResolver.ROUTE_COACHING_ROADMAP)
         }
         val openErrorBankIntent = Intent(context, MainActivity::class.java).apply {
             flags = Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP
@@ -92,6 +104,7 @@ class SharkMentorWidget : GlanceAppWidget() {
         val hasPending = snapshot.pendingReviews > 0
         val goalProgress = (snapshot.todayFocusMinutes.toFloat() / snapshot.dailyGoalMinutes.toFloat())
             .coerceIn(0f, 1f)
+        val isTimerRunning = snapshot.timerState.isRunning
 
         Box(
             modifier = GlanceModifier
@@ -99,10 +112,10 @@ class SharkMentorWidget : GlanceAppWidget() {
                 .background(WidgetThemeTokens.DeepOceanBg)
                 .cornerRadius(24.dp)
                 .padding(if (isCompact) 10.dp else 12.dp)
-                .clickable(actionStartActivity(openHomeIntent))
+                .clickable(actionStartActivity(openPanelIntent))
         ) {
             Column(modifier = GlanceModifier.fillMaxSize()) {
-                // Header Row
+                // ── Top Header: Brand + Streak + Freeze Shield + Refresh ─────
                 Row(
                     modifier = GlanceModifier.fillMaxWidth(),
                     verticalAlignment = Alignment.CenterVertically
@@ -119,123 +132,149 @@ class SharkMentorWidget : GlanceAppWidget() {
 
                     Spacer(modifier = GlanceModifier.defaultWeight())
 
-                    // Pending Errors / Queue Status Badge (Direct jump to Error Bank)
-                    Box(
+                    // Live Streak Pill
+                    Row(
                         modifier = GlanceModifier
-                            .background(if (hasPending) WidgetThemeTokens.AlertAmberBg else WidgetThemeTokens.SuccessGreenBg)
+                            .background(WidgetThemeTokens.WaterDropBg)
                             .cornerRadius(10.dp)
-                            .padding(horizontal = 8.dp, vertical = 3.dp)
-                            .clickable(actionStartActivity(openErrorBankIntent))
+                            .padding(horizontal = 7.dp, vertical = 3.dp),
+                        verticalAlignment = Alignment.CenterVertically
                     ) {
                         Text(
-                            text = if (hasPending) "${snapshot.pendingReviews} Tekrar" else "Kuyruk Temiz",
+                            text = "🔥 ${snapshot.streakCount}g",
                             style = TextStyle(
-                                color = if (hasPending) WidgetThemeTokens.AlertAmber else WidgetThemeTokens.SuccessGreen,
+                                color = WidgetThemeTokens.WaterDropAqua,
                                 fontSize = 10.sp,
                                 fontWeight = FontWeight.Bold
                             ),
                             maxLines = 1
                         )
-                    }
-
-                    Spacer(modifier = GlanceModifier.width(6.dp))
-
-                    // Refresh Action Button
-                    Box(
-                        modifier = GlanceModifier
-                            .size(26.dp)
-                            .background(WidgetThemeTokens.ElevatedCardBg)
-                            .cornerRadius(13.dp)
-                            .clickable(actionRunCallback<RefreshWidgetAction>()),
-                        contentAlignment = Alignment.Center
-                    ) {
-                        Image(
-                            provider = ImageProvider(R.drawable.ic_widget_refresh),
-                            contentDescription = "Yenile",
-                            modifier = GlanceModifier.size(14.dp),
-                            colorFilter = ColorFilter.tint(WidgetThemeTokens.IceBlue)
-                        )
-                    }
-                }
-
-                Spacer(modifier = GlanceModifier.height(8.dp))
-
-                // Metric Cards Row
-                Row(
-                    modifier = GlanceModifier
-                        .fillMaxWidth()
-                        .defaultWeight(),
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
-                    // Card 1: Mastery Score -> Analytics
-                    Box(
-                        modifier = GlanceModifier
-                            .defaultWeight()
-                            .fillMaxHeight()
-                            .background(WidgetThemeTokens.ElevatedCardBg)
-                            .cornerRadius(16.dp)
-                            .padding(6.dp)
-                            .clickable(actionStartActivity(openAnalyticsIntent)),
-                        contentAlignment = Alignment.Center
-                    ) {
-                        Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                            if (!isCompact) {
-                                Image(
-                                    provider = ImageProvider(R.drawable.ic_widget_trophy),
-                                    contentDescription = null,
-                                    modifier = GlanceModifier.size(16.dp),
-                                    colorFilter = ColorFilter.tint(WidgetThemeTokens.IceBlue)
-                                )
-                                Spacer(modifier = GlanceModifier.height(2.dp))
-                            }
+                        if (snapshot.streakFreezeAvailable > 0) {
+                            Spacer(modifier = GlanceModifier.width(4.dp))
                             Text(
-                                text = "%${snapshot.masteryScore}",
+                                text = "❄️${snapshot.streakFreezeAvailable}",
                                 style = TextStyle(
                                     color = WidgetThemeTokens.OffWhite,
-                                    fontSize = 16.sp,
+                                    fontSize = 10.sp,
                                     fontWeight = FontWeight.Bold
-                                ),
-                                maxLines = 1
-                            )
-                            Text(
-                                text = "Ustalık",
-                                style = TextStyle(
-                                    color = WidgetThemeTokens.MutedBlue,
-                                    fontSize = 10.sp
                                 ),
                                 maxLines = 1
                             )
                         }
                     }
 
-                    Spacer(modifier = GlanceModifier.width(8.dp))
+                    Spacer(modifier = GlanceModifier.width(6.dp))
 
-                    // Card 2: Today Focus -> Home
+                    // Refresh Action Button (0 network calls)
+                    Box(
+                        modifier = GlanceModifier
+                            .size(24.dp)
+                            .background(WidgetThemeTokens.ElevatedCardBg)
+                            .cornerRadius(12.dp)
+                            .clickable(actionRunCallback<RefreshWidgetAction>()),
+                        contentAlignment = Alignment.Center
+                    ) {
+                        Image(
+                            provider = ImageProvider(R.drawable.ic_widget_refresh),
+                            contentDescription = "Yenile",
+                            modifier = GlanceModifier.size(13.dp),
+                            colorFilter = ColorFilter.tint(WidgetThemeTokens.IceBlue)
+                        )
+                    }
+                }
+
+                // ── Middle Context Strip (Medium & Expanded): Calendar + Coaching Task ──
+                if (!isCompact) {
+                    Spacer(modifier = GlanceModifier.height(6.dp))
+                    val hasCalendar = snapshot.nextCalendarTitle.isNotBlank()
+                    val hasCoachingTask = snapshot.coachingPathEnabled && snapshot.nextCoachingTaskTitle.isNotBlank()
+
+                    Row(
+                        modifier = GlanceModifier.fillMaxWidth(),
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        // Today's Calendar Pill
+                        Box(
+                            modifier = GlanceModifier
+                                .defaultWeight()
+                                .background(
+                                    if (snapshot.nextCalendarUrgent) WidgetThemeTokens.AlertAmberBg
+                                    else WidgetThemeTokens.ElevatedCardBg
+                                )
+                                .cornerRadius(10.dp)
+                                .padding(horizontal = 8.dp, vertical = 5.dp)
+                                .clickable(actionStartActivity(openPanelIntent))
+                        ) {
+                            val calText = if (hasCalendar) {
+                                val prefix = if (snapshot.nextCalendarTimeLabel.isNotBlank()) {
+                                    "${snapshot.nextCalendarTimeLabel} • "
+                                } else ""
+                                "📅 $prefix${snapshot.nextCalendarTitle}"
+                            } else {
+                                "📅 Bugün takvim sakin"
+                            }
+                            Text(
+                                text = calText,
+                                style = TextStyle(
+                                    color = if (snapshot.nextCalendarUrgent) WidgetThemeTokens.AlertAmber
+                                    else WidgetThemeTokens.OffWhite,
+                                    fontSize = 10.sp,
+                                    fontWeight = FontWeight.Bold
+                                ),
+                                maxLines = 1
+                            )
+                        }
+
+                        if (hasCoachingTask) {
+                            Spacer(modifier = GlanceModifier.width(6.dp))
+                            Box(
+                                modifier = GlanceModifier
+                                    .defaultWeight()
+                                    .background(WidgetThemeTokens.SoftCardBg)
+                                    .cornerRadius(10.dp)
+                                    .padding(horizontal = 8.dp, vertical = 5.dp)
+                                    .clickable(actionStartActivity(openCoachingPathIntent))
+                            ) {
+                                Text(
+                                    text = "🎯 ${snapshot.nextCoachingTaskSubject}: ${snapshot.nextCoachingTaskTitle}",
+                                    style = TextStyle(
+                                        color = WidgetThemeTokens.IceBlue,
+                                        fontSize = 10.sp,
+                                        fontWeight = FontWeight.Bold
+                                    ),
+                                    maxLines = 1
+                                )
+                            }
+                        }
+                    }
+                }
+
+                Spacer(modifier = GlanceModifier.height(7.dp))
+
+                // ── Main 3-Card Action Row: Today Focus | Quick Focus | Birlikte Çalış ──
+                Row(
+                    modifier = GlanceModifier
+                        .fillMaxWidth()
+                        .defaultWeight(),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    // Card 1: Today Focus Duration
                     Box(
                         modifier = GlanceModifier
                             .defaultWeight()
                             .fillMaxHeight()
                             .background(WidgetThemeTokens.ElevatedCardBg)
-                            .cornerRadius(16.dp)
+                            .cornerRadius(14.dp)
                             .padding(6.dp)
-                            .clickable(actionStartActivity(openHomeIntent)),
+                            .clickable(actionStartActivity(openPanelIntent)),
                         contentAlignment = Alignment.Center
                     ) {
                         Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                            if (!isCompact) {
-                                Image(
-                                    provider = ImageProvider(R.drawable.ic_widget_desk),
-                                    contentDescription = null,
-                                    modifier = GlanceModifier.size(16.dp),
-                                    colorFilter = ColorFilter.tint(WidgetThemeTokens.OceanTeal)
-                                )
-                                Spacer(modifier = GlanceModifier.height(2.dp))
-                            }
                             Text(
                                 text = WidgetUpdateManager.formatMinutesCompact(snapshot.todayFocusMinutes),
                                 style = TextStyle(
                                     color = WidgetThemeTokens.OffWhite,
-                                    fontSize = 15.sp,
+                                    fontSize = 14.sp,
                                     fontWeight = FontWeight.Bold
                                 ),
                                 maxLines = 1
@@ -251,10 +290,9 @@ class SharkMentorWidget : GlanceAppWidget() {
                         }
                     }
 
-                    Spacer(modifier = GlanceModifier.width(8.dp))
+                    Spacer(modifier = GlanceModifier.width(7.dp))
 
-                    // Card 3: Quick Focus CTA
-                    val isTimerRunning = snapshot.timerState.isRunning
+                    // Card 2: One-Tap Start / Resume Focus Timer
                     Box(
                         modifier = GlanceModifier
                             .defaultWeight()
@@ -262,7 +300,7 @@ class SharkMentorWidget : GlanceAppWidget() {
                             .background(
                                 if (isTimerRunning) WidgetThemeTokens.OceanTeal else WidgetThemeTokens.SignaturePurple
                             )
-                            .cornerRadius(16.dp)
+                            .cornerRadius(14.dp)
                             .padding(6.dp)
                             .clickable(actionStartActivity(startFocusIntent)),
                         contentAlignment = Alignment.Center
@@ -270,8 +308,8 @@ class SharkMentorWidget : GlanceAppWidget() {
                         Column(horizontalAlignment = Alignment.CenterHorizontally) {
                             Image(
                                 provider = ImageProvider(R.drawable.ic_widget_bolt),
-                                contentDescription = "Odaklan",
-                                modifier = GlanceModifier.size(16.dp),
+                                contentDescription = "Sayaç",
+                                modifier = GlanceModifier.size(15.dp),
                                 colorFilter = ColorFilter.tint(
                                     if (isTimerRunning) WidgetThemeTokens.DarkOnAccent else WidgetThemeTokens.OffWhite
                                 )
@@ -288,11 +326,43 @@ class SharkMentorWidget : GlanceAppWidget() {
                             )
                         }
                     }
+
+                    Spacer(modifier = GlanceModifier.width(7.dp))
+
+                    // Card 3: One-Tap Birlikte Çalış Odası
+                    Box(
+                        modifier = GlanceModifier
+                            .defaultWeight()
+                            .fillMaxHeight()
+                            .background(WidgetThemeTokens.SoftCardBg)
+                            .cornerRadius(14.dp)
+                            .padding(6.dp)
+                            .clickable(actionStartActivity(openCoStudyIntent)),
+                        contentAlignment = Alignment.Center
+                    ) {
+                        Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                            Text(
+                                text = "🎧",
+                                style = TextStyle(fontSize = 14.sp),
+                                maxLines = 1
+                            )
+                            Spacer(modifier = GlanceModifier.height(1.dp))
+                            Text(
+                                text = "Birlikte",
+                                style = TextStyle(
+                                    color = WidgetThemeTokens.IceBlue,
+                                    fontSize = 11.sp,
+                                    fontWeight = FontWeight.Bold
+                                ),
+                                maxLines = 1
+                            )
+                        }
+                    }
                 }
 
-                // Expanded Footer: Daily Goal Progress + Streak Pill
+                // ── Expanded Footer: Daily Goal Bar + Error Bank Badge ───────
                 if (isExpanded) {
-                    Spacer(modifier = GlanceModifier.height(8.dp))
+                    Spacer(modifier = GlanceModifier.height(7.dp))
                     Row(
                         modifier = GlanceModifier
                             .fillMaxWidth()
@@ -330,34 +400,27 @@ class SharkMentorWidget : GlanceAppWidget() {
                                 progress = goalProgress,
                                 modifier = GlanceModifier
                                     .fillMaxWidth()
-                                    .height(6.dp)
+                                    .height(5.dp)
                                     .cornerRadius(3.dp),
                                 color = WidgetThemeTokens.IceBlue,
                                 backgroundColor = WidgetThemeTokens.TrackBg
                             )
                         }
 
-                        Spacer(modifier = GlanceModifier.width(10.dp))
+                        Spacer(modifier = GlanceModifier.width(8.dp))
 
-                        Row(
+                        Box(
                             modifier = GlanceModifier
-                                .background(WidgetThemeTokens.SoftCardBg)
+                                .background(if (hasPending) WidgetThemeTokens.AlertAmberBg else WidgetThemeTokens.SuccessGreenBg)
                                 .cornerRadius(10.dp)
-                                .padding(horizontal = 8.dp, vertical = 4.dp),
-                            verticalAlignment = Alignment.CenterVertically
+                                .padding(horizontal = 8.dp, vertical = 4.dp)
+                                .clickable(actionStartActivity(openErrorBankIntent))
                         ) {
-                            Image(
-                                provider = ImageProvider(R.drawable.ic_widget_water_drop),
-                                contentDescription = "Su Serisi",
-                                modifier = GlanceModifier.size(12.dp),
-                                colorFilter = ColorFilter.tint(WidgetThemeTokens.WaterDropAqua)
-                            )
-                            Spacer(modifier = GlanceModifier.width(4.dp))
                             Text(
-                                text = "${snapshot.streakCount}g",
+                                text = if (hasPending) "${snapshot.pendingReviews} Tekrar" else "Temiz ✓",
                                 style = TextStyle(
-                                    color = WidgetThemeTokens.OffWhite,
-                                    fontSize = 11.sp,
+                                    color = if (hasPending) WidgetThemeTokens.AlertAmber else WidgetThemeTokens.SuccessGreen,
+                                    fontSize = 10.sp,
                                     fontWeight = FontWeight.Bold
                                 ),
                                 maxLines = 1

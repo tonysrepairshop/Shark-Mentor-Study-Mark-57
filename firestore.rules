@@ -2,68 +2,14 @@ rules_version = '2';
 service cloud.firestore {
   match /databases/{database}/documents {
 
-    // ===============================================================
-    // Assumed Data Model
-    // ===============================================================
-    //
-    // Collection: students/{studentId}
-    // Document ID: Firebase Auth UID of the student
-    // Fields:
-    //   - id: string (optional) - student UID
-    //   - name / displayName: string (optional) - student name
-    //   - email: string (optional) - student email
-    //   - coachId / assignedCoachId: string (optional) - UID of assigned coach
-    //   - coachCode / institutionCode: string (optional) - institution or coach pairing code
-    //   - lastActiveAt / updatedAt: timestamp (optional)
-    //   - activeStudyPlan: map (optional) - active weekly study plan
-    //   - customScheduleData: map (optional) - coach assigned schedule
-    //
-    // Subcollections under students/{studentId}:
-    //   - /resources/{resourceId}: Resources tracked for the student
-    //   - /goals/{goalId}: Specific goals assigned to or created by student
-    //   - /targets/{targetId}: Targets tracked for the student
-    //   - /topics/{topicId}: Subject topics tracked for the student
-    //   - /focus_sessions/{sessionId}: Study focus sessions recorded by student
-    //   - /questions/{questionId}: Error notebook questions recorded by student
-    //   - /messages/{messageId}: Chat messages between student and assigned coach
-    //   - /sessions/{sessionId}: Session logs created by student
-    //   - /plans/{planId}: Study plans scoped to student
-    //   - /competencies/{competencyId}: Subject competencies
-    //   - /meta/{metaId}: Metadata (e.g. dopamine protocol)
-    //   - /trialExams/{examId}, /exams/{examId}: Trial exam net results
-    //   - /{allSubcollections=**}: All personal and synced subcollections
-    //
-    // Top-Level Collections:
-    //   - plans/{planId}: Study plans containing studentId, tasks, status
-    //   - plan_folders/{folderId}: Study plan folders
-    //   - targets/{targetId}: Targets containing studentId, title, deadline
-    //   - resources/{resourceId}: Educational resources containing studentId
-    //   - topics/{topicId}: Subject topics containing studentId, masteryLevel
-    //   - coaches/{coachId}: Coach public profiles and assigned students
-    //   - coach_codes/{code}: Coach onboarding codes
-    //   - institutions/{institutionCode}: Institution data, weekly league, students
-    //   - institution_codes/{code}: Institution pairing codes
-    //   - users/{userId}: User profile and offline sync items (notes, schedules, plans, training, etc.)
-    //   - hedeflerim/...: Legacy target, resource, and topic paths
-    //   - pairingCodes/{codeId}: Pairing codes
-    //   - meetings/{meetingId}: Video / audio meeting records
-    //   - notifications/{notificationId}: Push / in-app notifications
-    //
-    // ===============================================================
-
-    // ─── Helper Functions ──────────────────────────────────────────
-
-    /** Returns true if the caller is authenticated */
     function isAuthenticated() {
       return request.auth != null;
     }
 
-    /** Returns true if the caller owns this student document */
     function isStudent(studentId) {
       return isAuthenticated() && request.auth.uid == studentId;
     }
 
-    /** Returns true if data has coachId or assignedCoachId matching caller */
     function isDocCoach(data) {
       return isAuthenticated() && data != null && (
         (('coachId' in data) && request.auth.uid == data.coachId) ||
@@ -71,7 +17,6 @@ service cloud.firestore {
       );
     }
 
-    /** Returns true if caller is assigned coach recorded in student's doc */
     function isAssignedCoachForStudent(studentId) {
       return isAuthenticated() &&
         studentId != null &&
@@ -79,17 +24,9 @@ service cloud.firestore {
         isDocCoach(get(/databases/$(database)/documents/students/$(studentId)).data);
     }
 
-    // ─── Students Collection ───────────────────────────────────────
-    //
-    // Read:   student themselves OR assigned coach
-    // List:   authenticated (supports coach queries by assignedCoachId / institutionCode)
-    // Create: student for their own doc OR assigned coach
-    // Update: student updating their own doc OR assigned coach
-    // Delete: student OR assigned coach
-    //
+    // --- Students Collection ---
     match /students/{studentId} {
       allow get: if isAuthenticated();
-
       allow list: if isAuthenticated();
 
       allow create: if isAuthenticated() && (
@@ -100,7 +37,6 @@ service cloud.firestore {
       allow update: if isAuthenticated() && (
         request.auth.uid == studentId ||
         (resource != null && isDocCoach(resource.data)) ||
-        isAssignedCoachForStudent(studentId) ||
         (request.resource.data.diff(resource.data).affectedKeys().hasOnly(['friendIds'])) ||
         (request.resource.data.diff(resource.data).affectedKeys().hasOnly([
           'mentorPoints',
@@ -114,11 +50,24 @@ service cloud.firestore {
           'showcaseBadges',
           'showcaseBadgeIds',
           'badgeProgress',
+          'badgeTier',
           'blockedUserIds',
           'weeklyFocusSeconds',
           'updatedAt'
         ])) ||
-        isAuthenticated()
+        (
+          resource != null &&
+          !request.resource.data.diff(resource.data).affectedKeys().hasAny([
+            'email',
+            'coachId',
+            'assignedCoachId',
+            'institutionCode',
+            'role',
+            'isCoach',
+            'userMode',
+            'joinedGroupCodes'
+          ])
+        )
       );
 
       allow delete: if isAuthenticated() && (
@@ -126,9 +75,6 @@ service cloud.firestore {
         (resource != null && isDocCoach(resource.data))
       );
 
-      // ── Subcollections Catch-All Wildcard ─────────────────────────
-      // Ensures complete access for student owner and assigned coach
-      // to all subcollections (resources, goals, targets, topics, questions, etc.)
       match /{allSubcollections=**} {
         allow read, write: if isAuthenticated() && (
           request.auth.uid == studentId ||
@@ -136,7 +82,6 @@ service cloud.firestore {
         );
       }
 
-      // ── Resources subcollection ──────────────────────────────────
       match /resources/{resourceId} {
         allow read, write: if isAuthenticated() && (
           request.auth.uid == studentId ||
@@ -144,7 +89,6 @@ service cloud.firestore {
         );
       }
 
-      // ── Topics subcollection ─────────────────────────────────────
       match /topics/{topicId} {
         allow read, write: if isAuthenticated() && (
           request.auth.uid == studentId ||
@@ -152,7 +96,6 @@ service cloud.firestore {
         );
       }
 
-      // ── Goals subcollection ──────────────────────────────────────
       match /goals/{goalId} {
         allow read, write: if isAuthenticated() && (
           request.auth.uid == studentId ||
@@ -160,7 +103,6 @@ service cloud.firestore {
         );
       }
 
-      // ── Targets subcollection ────────────────────────────────────
       match /targets/{targetId} {
         allow read, write: if isAuthenticated() && (
           request.auth.uid == studentId ||
@@ -168,7 +110,6 @@ service cloud.firestore {
         );
       }
 
-      // ── Focus Sessions subcollection ─────────────────────────────
       match /focus_sessions/{sessionId} {
         allow read, write: if isAuthenticated() && (
           request.auth.uid == studentId ||
@@ -176,7 +117,6 @@ service cloud.firestore {
         );
       }
 
-      // ── Questions (Error Notebook) subcollection ─────────────────
       match /questions/{questionId} {
         allow read, write: if isAuthenticated() && (
           request.auth.uid == studentId ||
@@ -184,27 +124,14 @@ service cloud.firestore {
         );
       }
 
-      // ── Messages subcollection ───────────────────────────────────
       match /messages/{messageId} {
-        allow read: if isAuthenticated() && (
+        allow read, create, update: if isAuthenticated() && (
           request.auth.uid == studentId ||
           isAssignedCoachForStudent(studentId)
         );
-
-        allow create: if isAuthenticated() && (
-          request.auth.uid == studentId ||
-          isAssignedCoachForStudent(studentId)
-        );
-
-        allow update: if isAuthenticated() && (
-          request.auth.uid == studentId ||
-          isAssignedCoachForStudent(studentId)
-        );
-
         allow delete: if false;
       }
 
-      // ── Sessions subcollection ───────────────────────────────────
       match /sessions/{sessionId} {
         allow read, write: if isAuthenticated() && (
           request.auth.uid == studentId ||
@@ -212,7 +139,6 @@ service cloud.firestore {
         );
       }
 
-      // ── Additional Student Subcollections ────────────────────────
       match /plans/{planId} {
         allow read, write: if isAuthenticated() && (
           request.auth.uid == studentId ||
@@ -246,15 +172,11 @@ service cloud.firestore {
       }
 
       match /badges/{badgeId} {
-        allow read: if isAuthenticated();
-        allow write: if isAuthenticated();
+        allow read, write: if isAuthenticated();
       }
     }
 
-    // ─── Top-Level Plans Collection ────────────────────────────────
-    // Read: authenticated student owner OR assigned coach
-    // List: authenticated (client queries where("studentId", "==", uid))
-    // Create/Update/Delete: authenticated student owner OR assigned coach
+    // --- Top-Level Plans, Folders, Targets, Resources, Topics ---
     match /plans/{planId} {
       allow list: if isAuthenticated();
       allow get: if isAuthenticated() && (
@@ -263,13 +185,11 @@ service cloud.firestore {
         resource.data.studentId == request.auth.uid ||
         isAssignedCoachForStudent(resource.data.studentId)
       );
-
       allow create: if isAuthenticated() && (
         !('studentId' in request.resource.data) ||
         request.resource.data.studentId == request.auth.uid ||
         isAssignedCoachForStudent(request.resource.data.studentId)
       );
-
       allow update, delete: if isAuthenticated() && (
         resource == null ||
         !('studentId' in resource.data) ||
@@ -278,15 +198,10 @@ service cloud.firestore {
       );
     }
 
-    // ─── Top-Level Plan Folders Collection ─────────────────────────
     match /plan_folders/{folderId} {
       allow read, write: if isAuthenticated();
     }
 
-    // ─── Top-Level Targets Collection ──────────────────────────────
-    // Read: authenticated user where resource.data.studentId == request.auth.uid
-    // List: authenticated (client queries where("studentId", "==", uid))
-    // Create/Update/Delete: authenticated student owner OR assigned coach
     match /targets/{targetId} {
       allow list: if isAuthenticated();
       allow get: if isAuthenticated() && (
@@ -295,13 +210,11 @@ service cloud.firestore {
         resource.data.studentId == request.auth.uid ||
         isAssignedCoachForStudent(resource.data.studentId)
       );
-
       allow create: if isAuthenticated() && (
         !('studentId' in request.resource.data) ||
         request.resource.data.studentId == request.auth.uid ||
         isAssignedCoachForStudent(request.resource.data.studentId)
       );
-
       allow update, delete: if isAuthenticated() && (
         resource == null ||
         !('studentId' in resource.data) ||
@@ -310,10 +223,6 @@ service cloud.firestore {
       );
     }
 
-    // ─── Top-Level Resources Collection ────────────────────────────
-    // Read: authenticated user where resource.data.studentId == request.auth.uid
-    // List: authenticated (client queries where("studentId", "==", uid))
-    // Create/Update/Delete: authenticated student owner OR assigned coach
     match /resources/{resourceId} {
       allow list: if isAuthenticated();
       allow get: if isAuthenticated() && (
@@ -322,13 +231,11 @@ service cloud.firestore {
         resource.data.studentId == request.auth.uid ||
         isAssignedCoachForStudent(resource.data.studentId)
       );
-
       allow create: if isAuthenticated() && (
         !('studentId' in request.resource.data) ||
         request.resource.data.studentId == request.auth.uid ||
         isAssignedCoachForStudent(request.resource.data.studentId)
       );
-
       allow update, delete: if isAuthenticated() && (
         resource == null ||
         !('studentId' in resource.data) ||
@@ -337,10 +244,6 @@ service cloud.firestore {
       );
     }
 
-    // ─── Top-Level Topics Collection ───────────────────────────────
-    // Read: authenticated user where resource.data.studentId == request.auth.uid
-    // List: authenticated (client queries where("studentId", "==", uid))
-    // Create/Update/Delete: authenticated student owner OR assigned coach
     match /topics/{topicId} {
       allow list: if isAuthenticated();
       allow get: if isAuthenticated() && (
@@ -349,13 +252,11 @@ service cloud.firestore {
         resource.data.studentId == request.auth.uid ||
         isAssignedCoachForStudent(resource.data.studentId)
       );
-
       allow create: if isAuthenticated() && (
         !('studentId' in request.resource.data) ||
         request.resource.data.studentId == request.auth.uid ||
         isAssignedCoachForStudent(request.resource.data.studentId)
       );
-
       allow update, delete: if isAuthenticated() && (
         resource == null ||
         !('studentId' in resource.data) ||
@@ -364,9 +265,7 @@ service cloud.firestore {
       );
     }
 
-    // ─── Coaches Collection ────────────────────────────────────────
-    // Any authenticated user can read coach profile for pairing.
-    // Only the coach themselves can write their own document.
+    // --- Coaches Collection ---
     match /coaches/{coachId} {
       allow read: if isAuthenticated();
       allow write: if isAuthenticated() && request.auth.uid == coachId;
@@ -387,16 +286,32 @@ service cloud.firestore {
       }
     }
 
-    // ─── Institutions / Shark League ───────────────────────────────
-    // Any authenticated user can READ the league.
-    // Students can only WRITE their own entry.
+    // --- Institutions / Shark League ---
     match /institutions/{institutionCode} {
       allow read: if isAuthenticated();
-      allow write: if false; // Institution docs managed server-side only
+      allow write: if false;
 
       match /weeklyLeague/{studentId} {
         allow read: if isAuthenticated();
-        allow write: if isAuthenticated();
+        allow create: if isAuthenticated() && (
+          request.auth.uid == studentId ||
+          request.resource.data.studentId == studentId
+        );
+        allow update: if isAuthenticated() && (
+          request.auth.uid == studentId ||
+          request.resource.data.diff(resource.data).affectedKeys().hasOnly([
+            'studentId',
+            'displayName',
+            'weeklyFocusSeconds',
+            'mentorPoints',
+            'weeklyQuestionBonusSeconds',
+            'showcaseBadgeIds',
+            'showcaseBadges',
+            'badgeTier',
+            'updatedAt'
+          ])
+        );
+        allow delete: if isAuthenticated() && request.auth.uid == studentId;
       }
 
       match /students/{studentId}/{allSubcollections=**} {
@@ -419,7 +334,7 @@ service cloud.firestore {
       }
     }
 
-    // ─── Users Collection (App Sync / Local State) ─────────────────
+    // --- Users Collection ---
     match /users/{userId} {
       allow get: if isAuthenticated() && (
         request.auth.uid == userId ||
@@ -434,7 +349,7 @@ service cloud.firestore {
       }
     }
 
-    // ─── Legacy & Supporting Collections ───────────────────────────
+    // --- Legacy & Supporting Collections ---
     match /hedeflerim/{document=**} {
       allow read, write: if isAuthenticated();
     }
@@ -470,7 +385,7 @@ service cloud.firestore {
       allow read, write: if isAuthenticated();
     }
 
-    // ─── Shark League: Friend Codes (SHK-XXXX) ─────────────────────
+    // --- Shark League: Friend Codes (SHK-XXXX) ---
     match /friend_codes/{friendCode} {
       allow read: if isAuthenticated();
       allow create, update: if isAuthenticated() &&
@@ -479,7 +394,7 @@ service cloud.firestore {
         resource != null && resource.data.studentId == request.auth.uid;
     }
 
-    // ─── Shark League: 6-Digit Study Groups & Peer Question Chat ───
+    // --- Shark League: 6-Digit Study Groups & Peer Question Chat ---
     match /study_groups/{groupCode} {
       allow read: if isAuthenticated();
       allow create: if isAuthenticated() &&
@@ -517,7 +432,7 @@ service cloud.firestore {
       }
     }
 
-    // ─── Shark League: Request-Approved Direct Messages (`dm_threads`) ─
+    // --- Shark League: Request-Approved Direct Messages (dm_threads) ---
     match /dm_threads/{threadId} {
       allow read: if isAuthenticated() && (
         resource == null ||
@@ -560,7 +475,7 @@ service cloud.firestore {
       }
     }
 
-    // ─── Shark League: Request-Approved Direct Messages (DM) ───────
+    // --- Shark League: Request-Approved Direct Messages (direct_messages) ---
     match /direct_messages/{threadId} {
       allow read: if isAuthenticated() && (
         resource == null ||
@@ -603,7 +518,7 @@ service cloud.firestore {
       }
     }
 
-    // ─── Shark League: Unified Chat Rooms (`league_chats/{roomId}`) ─
+    // --- Shark League: Unified Chat Rooms (league_chats) ---
     match /league_chats/{roomId} {
       allow read: if isAuthenticated();
       allow create, update: if isAuthenticated();
@@ -629,7 +544,7 @@ service cloud.firestore {
       }
     }
 
-    // ─── Shark League: User Blocks (`user_blocks/{uid}/blocked/{targetUid}`) ─
+    // --- Shark League: User Blocks ---
     match /user_blocks/{uid} {
       allow read, write: if isAuthenticated() && request.auth.uid == uid;
 
@@ -642,7 +557,7 @@ service cloud.firestore {
       }
     }
 
-    // ─── Shark League: Moderation Reports (`moderation_reports/{reportId}`) ─
+    // --- Shark League: Moderation Reports ---
     match /moderation_reports/{reportId} {
       allow read: if isAuthenticated() && (
         resource == null ||
@@ -653,7 +568,7 @@ service cloud.firestore {
       allow update, delete: if false;
     }
 
-    // ─── Shark League: Nudges ("Dürtme") with Spam Protection ──────
+    // --- Shark League: Nudges ---
     match /nudges/{nudgeId} {
       allow read: if isAuthenticated() && (
         resource == null ||
@@ -685,21 +600,55 @@ service cloud.firestore {
       allow delete: if false;
     }
 
-    // ─── Mark 83: Keşfet Community Hub (`community_items/{itemId}`) ─
+    // --- Mark 83-86: Kesfet Community Hub (Cost + Anti-Spam Hardened) ---
     match /community_items/{itemId} {
-      allow read: if isAuthenticated();
+      allow get: if isAuthenticated();
+      allow list: if isAuthenticated() && request.query.limit <= 80;
       allow create: if isAuthenticated() &&
         request.resource.data.authorUid == request.auth.uid &&
-        request.resource.data.starCount == 0;
+        request.resource.data.starCount == 0 &&
+        request.resource.data.forkCount == 0 &&
+        request.resource.data.reportCount == 0 &&
+        request.resource.data.title is string &&
+        request.resource.data.title.size() > 0 &&
+        request.resource.data.title.size() <= 120 &&
+        request.resource.data.contentOrHtml is string &&
+        request.resource.data.contentOrHtml.size() <= 200000;
       allow update: if isAuthenticated() && (
-        resource.data.authorUid == request.auth.uid ||
-        request.resource.data.diff(resource.data).affectedKeys().hasOnly([
-          'starCount',
-          'starredByUids',
-          'forkCount',
-          'reportCount',
-          'updatedAtMillis'
-        ])
+        (
+          resource.data.authorUid == request.auth.uid &&
+          request.resource.data.authorUid == resource.data.authorUid &&
+          request.resource.data.starCount == resource.data.starCount &&
+          request.resource.data.forkCount == resource.data.forkCount &&
+          request.resource.data.title is string &&
+          request.resource.data.title.size() > 0 &&
+          request.resource.data.title.size() <= 120 &&
+          request.resource.data.contentOrHtml is string &&
+          request.resource.data.contentOrHtml.size() <= 200000
+        ) || (
+          request.resource.data.diff(resource.data).affectedKeys().hasOnly([
+            'starCount',
+            'starredByUids',
+            'forkCount',
+            'reportCount',
+            'updatedAtMillis'
+          ]) &&
+          (!request.resource.data.diff(resource.data).affectedKeys().hasAny(['starCount', 'starredByUids']) || (
+            resource.data.authorUid != request.auth.uid &&
+            (
+              (!('starCount' in resource.data) && request.resource.data.starCount == 1) ||
+              request.resource.data.starCount == resource.data.starCount + 1
+            )
+          )) &&
+          (!request.resource.data.diff(resource.data).affectedKeys().hasAny(['forkCount']) || (
+            (!('forkCount' in resource.data) && request.resource.data.forkCount == 1) ||
+            request.resource.data.forkCount == resource.data.forkCount + 1
+          )) &&
+          (!request.resource.data.diff(resource.data).affectedKeys().hasAny(['reportCount']) || (
+            (!('reportCount' in resource.data) && request.resource.data.reportCount == 1) ||
+            request.resource.data.reportCount == resource.data.reportCount + 1
+          ))
+        )
       );
       allow delete: if isAuthenticated() && resource.data.authorUid == request.auth.uid;
     }
