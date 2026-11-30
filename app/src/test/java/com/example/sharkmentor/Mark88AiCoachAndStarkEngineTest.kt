@@ -1,6 +1,5 @@
 package com.example.sharkmentor
 
-import com.example.sharkmentor.core.ai.WitContext
 import com.example.sharkmentor.core.coaching.BalancedPlanItem
 import com.example.sharkmentor.core.coaching.BookCampManager
 import com.example.sharkmentor.core.coaching.BookFormatKind
