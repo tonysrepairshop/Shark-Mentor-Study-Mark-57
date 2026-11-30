@@ -266,8 +266,7 @@ object WidgetUpdateManager {
                     .firstOrNull()
                     .orEmpty()
                 val todayIdx = (today.dayOfWeek.value - 1).coerceIn(0, 6)
-                val nextTask = allTasks.firstOrNull { !it.isCompleted && it.dayIndex == todayIdx }
-                    ?: allTasks.firstOrNull { !it.isCompleted }
+                val nextTask = SharkCalendarManager.pickTodayNextStudyTask(allTasks, todayIdx)
                 if (nextTask != null) {
                     nextTask.topic.ifBlank { nextTask.goal }.take(34) to nextTask.subject.take(18)
                 } else {

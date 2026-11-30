@@ -183,7 +183,7 @@ fun CoStudyRoomScreen(
         }
     }
 
-    // Sync music updates with Mark 86 15-second debounce
+    // Sync music updates with Mark 86 15-second debounce + trailing flush so rapid track skips settle on final song
     LaunchedEffect(
         roomState.isJoined,
         musicPlayback.isPlaying,
@@ -195,6 +195,10 @@ fun CoStudyRoomScreen(
         shareMyMusic
     ) {
         if (roomState.isJoined) {
+            val waitMs = CoStudyRoomManager.remainingMusicThrottleMs()
+            if (waitMs > 0L) {
+                delay(waitMs + 250L)
+            }
             CoStudyRoomManager.syncMyDeskPresence(context, isUrgentStateChange = false)
         }
     }

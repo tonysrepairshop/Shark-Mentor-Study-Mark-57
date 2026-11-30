@@ -288,6 +288,12 @@ object CoStudyRoomManager {
         return (nowMs - lastWriteMs) in 0L until MUSIC_SYNC_DEBOUNCE_MS
     }
 
+    fun remainingMusicThrottleMs(nowMs: Long = System.currentTimeMillis()): Long {
+        if (lastSyncedAtMillis <= 0L) return 0L
+        val elapsed = nowMs - lastSyncedAtMillis
+        return (MUSIC_SYNC_DEBOUNCE_MS - elapsed).coerceAtLeast(0L)
+    }
+
     fun filterAndSortParticipants(
         raw: List<CoStudyParticipant>,
         nowMillis: Long = System.currentTimeMillis(),

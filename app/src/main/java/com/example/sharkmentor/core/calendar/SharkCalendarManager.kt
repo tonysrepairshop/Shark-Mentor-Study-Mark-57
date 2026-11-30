@@ -14,6 +14,7 @@ import java.time.Instant
 import java.time.LocalDate
 import java.time.LocalTime
 import java.time.ZoneId
+import java.time.ZoneOffset
 import java.time.format.DateTimeFormatter
 import java.util.Locale
 import java.util.TimeZone
@@ -55,6 +56,74 @@ object SharkCalendarManager {
     fun hasWritePermission(context: Context): Boolean =
         ContextCompat.checkSelfPermission(context, Manifest.permission.WRITE_CALENDAR) == PackageManager.PERMISSION_GRANTED
 
+    /**
+     * Pure-JVM date filter that fixes Android's UTC `ALL_DAY` timezone bleed:
+     * Android stores `ALL_DAY=1` events as UTC midnight-to-midnight (`00:00 UTC -> 00:00 UTC`).
+     * In Turkey (`UTC+3`), yesterday's all-day event/task ends at `03:00` local time today,
+     * causing `CalendarContract.Instances` to return yesterday's items in today's range.
+     * Also excludes timed events ending right at `00:00` midnight (`endMillis == dayStartMs`).
+     */
+    fun eventBelongsToDate(
+        event: DeviceCalendarEvent,
+        targetDate: LocalDate,
+        zoneId: ZoneId = ZoneId.systemDefault()
+    ): Boolean {
+        if (event.isAllDay) {
+            val utcStart = Instant.ofEpochMilli(event.startMillis).atZone(ZoneOffset.UTC).toLocalDate()
+            val utcEnd = Instant.ofEpochMilli(event.endMillis).atZone(ZoneOffset.UTC).toLocalDate()
+            return if (utcEnd.isAfter(utcStart)) {
+                !targetDate.isBefore(utcStart) && targetDate.isBefore(utcEnd)
+            } else {
+                utcStart == targetDate
+            }
+        }
+        val dayStartMs = targetDate.atStartOfDay(zoneId).toInstant().toEpochMilli()
+        val dayEndExclusiveMs = targetDate.plusDays(1).atStartOfDay(zoneId).toInstant().toEpochMilli()
+        return if (event.endMillis > event.startMillis) {
+            event.endMillis > dayStartMs && event.startMillis < dayEndExclusiveMs
+        } else {
+            event.startMillis in dayStartMs until dayEndExclusiveMs
+        }
+    }
+
+    fun filterEventsForDate(
+        events: List<DeviceCalendarEvent>,
+        targetDate: LocalDate,
+        zoneId: ZoneId = ZoneId.systemDefault()
+    ): List<DeviceCalendarEvent> = events.filter { eventBelongsToDate(it, targetDate, zoneId) }
+
+    fun filterEventsForDateRange(
+        events: List<DeviceCalendarEvent>,
+        startDate: LocalDate,
+        endDateInclusive: LocalDate,
+        zoneId: ZoneId = ZoneId.systemDefault()
+    ): List<DeviceCalendarEvent> {
+        if (endDateInclusive.isBefore(startDate)) return emptyList()
+        return events.filter { ev ->
+            var d = startDate
+            var matches = false
+            while (!d.isAfter(endDateInclusive)) {
+                if (eventBelongsToDate(ev, d, zoneId)) {
+                    matches = true
+                    break
+                }
+                d = d.plusDays(1)
+            }
+            matches
+        }
+    }
+
+    /**
+     * Strictly returns today's next incomplete study task (`dayIndex == todayDayIndex`) so yesterday's
+     * unfinished tasks (`dayIndex < todayDayIndex`) NEVER leak as today's task on Dashboard or Widget.
+     */
+    fun pickTodayNextStudyTask(
+        allTasks: List<StudyTaskEntity>,
+        todayDayIndex: Int
+    ): StudyTaskEntity? {
+        return allTasks.firstOrNull { !it.isCompleted && it.dayIndex == todayDayIndex }
+    }
+
     fun readTodayEvents(
         context: Context,
         zoneId: ZoneId = ZoneId.systemDefault()
@@ -62,7 +131,8 @@ object SharkCalendarManager {
         val today = LocalDate.now(zoneId)
         val startMs = today.atStartOfDay(zoneId).toInstant().toEpochMilli()
         val endMs = today.plusDays(1).atStartOfDay(zoneId).toInstant().toEpochMilli() - 1L
-        return readEventsInRange(context, startMs, endMs)
+        val raw = readEventsInRange(context, startMs, endMs)
+        return filterEventsForDate(raw, today, zoneId)
     }
 
     fun readUpcomingEvents(
@@ -70,10 +140,12 @@ object SharkCalendarManager {
         days: Int = 7,
         zoneId: ZoneId = ZoneId.systemDefault()
     ): List<DeviceCalendarEvent> {
+        val safeDays = days.coerceIn(1, 30)
         val today = LocalDate.now(zoneId)
         val startMs = today.atStartOfDay(zoneId).toInstant().toEpochMilli()
-        val endMs = today.plusDays(days.coerceIn(1, 30).toLong()).atStartOfDay(zoneId).toInstant().toEpochMilli() - 1L
-        return readEventsInRange(context, startMs, endMs)
+        val endMs = today.plusDays(safeDays.toLong()).atStartOfDay(zoneId).toInstant().toEpochMilli() - 1L
+        val raw = readEventsInRange(context, startMs, endMs)
+        return filterEventsForDateRange(raw, today, today.plusDays((safeDays - 1).toLong()), zoneId)
     }
 
     private fun readEventsInRange(
@@ -94,7 +166,9 @@ object SharkCalendarManager {
                 CalendarContract.Instances.END,
                 CalendarContract.Instances.ALL_DAY,
                 CalendarContract.Instances.CALENDAR_DISPLAY_NAME,
-                CalendarContract.Instances.EVENT_LOCATION
+                CalendarContract.Instances.EVENT_LOCATION,
+                CalendarContract.Instances.STATUS,
+                CalendarContract.Instances.SELF_ATTENDEE_STATUS
             )
             val result = mutableListOf<DeviceCalendarEvent>()
             context.contentResolver.query(
@@ -111,7 +185,14 @@ object SharkCalendarManager {
                 val idxAllDay = cursor.getColumnIndex(CalendarContract.Instances.ALL_DAY)
                 val idxCal = cursor.getColumnIndex(CalendarContract.Instances.CALENDAR_DISPLAY_NAME)
                 val idxLoc = cursor.getColumnIndex(CalendarContract.Instances.EVENT_LOCATION)
+                val idxStatus = cursor.getColumnIndex(CalendarContract.Instances.STATUS)
+                val idxAttendeeStatus = cursor.getColumnIndex(CalendarContract.Instances.SELF_ATTENDEE_STATUS)
                 while (cursor.moveToNext()) {
+                    val status = if (idxStatus >= 0) cursor.getInt(idxStatus) else CalendarContract.Events.STATUS_CONFIRMED
+                    if (status == CalendarContract.Events.STATUS_CANCELED) continue
+                    val attendeeStatus = if (idxAttendeeStatus >= 0) cursor.getInt(idxAttendeeStatus) else CalendarContract.Attendees.ATTENDEE_STATUS_NONE
+                    if (attendeeStatus == CalendarContract.Attendees.ATTENDEE_STATUS_DECLINED) continue
+
                     val title = if (idxTitle >= 0) cursor.getString(idxTitle)?.trim().orEmpty() else ""
                     if (title.isBlank()) continue
                     val begin = if (idxBegin >= 0) cursor.getLong(idxBegin) else 0L

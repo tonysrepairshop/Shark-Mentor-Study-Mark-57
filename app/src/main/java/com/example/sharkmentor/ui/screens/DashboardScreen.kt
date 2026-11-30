@@ -692,9 +692,8 @@ fun DashboardScreen(
     val headlineCalendarEvent = remember(todayCalendarEvents) {
         SharkCalendarManager.pickHeadlineEvent(todayCalendarEvents)
     }
-    val nextCoachingTask = remember(todayTasks, allStudyTasks) {
-        todayTasks.firstOrNull { !it.isCompleted }
-            ?: allStudyTasks.firstOrNull { !it.isCompleted }
+    val nextCoachingTask = remember(allStudyTasks, todayDayIndex) {
+        SharkCalendarManager.pickTodayNextStudyTask(allStudyTasks, todayDayIndex)
     }
     val visibleBoardPlacements = remember(layoutState, comprehensiveSupportEnabled) {
         layoutState.visiblePlacementsFor(comprehensiveSupportEnabled)

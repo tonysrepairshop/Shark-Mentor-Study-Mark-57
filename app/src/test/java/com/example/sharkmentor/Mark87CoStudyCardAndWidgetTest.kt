@@ -3,6 +3,8 @@ package com.example.sharkmentor
 import com.example.sharkmentor.core.audio.MusicPlaybackState
 import com.example.sharkmentor.core.audio.MusicSourceKind
 import com.example.sharkmentor.core.audio.ZenSound
+import com.example.sharkmentor.core.calendar.DeviceCalendarEvent
+import com.example.sharkmentor.core.calendar.SharkCalendarManager
 import com.example.sharkmentor.core.costudy.CoStudyMusicInfo
 import com.example.sharkmentor.core.costudy.CoStudyParticipant
 import com.example.sharkmentor.core.costudy.CoStudyPomodoroPreset
@@ -13,6 +15,7 @@ import com.example.sharkmentor.core.sharecard.SharkCardTheme
 import com.example.sharkmentor.core.sharecard.WeeklySharkCardEngine
 import com.example.sharkmentor.core.widget.WidgetSnapshot
 import com.example.sharkmentor.data.local.entity.FocusSessionEntity
+import com.example.sharkmentor.data.local.entity.StudyTaskEntity
 import com.example.sharkmentor.ui.navigation.Screen
 import com.example.sharkmentor.ui.navigation.SmartNavigationResolver
 import org.junit.Assert.assertEquals
@@ -23,6 +26,7 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 import java.io.File
 import java.time.LocalDate
+import java.time.ZoneId
 import java.time.ZoneOffset
 
 class Mark87CoStudyCardAndWidgetTest {
@@ -203,5 +207,87 @@ class Mark87CoStudyCardAndWidgetTest {
 
         val profileSrc = File("src/main/java/com/example/sharkmentor/ui/screens/ProfileScreen.kt").readText()
         assertTrue(profileSrc.contains("WeeklySharkCardSheet("))
+    }
+
+    @Test
+    fun calendarYesterdayAllDayAndTaskLeakFixesWorkInTurkeyTimezone() {
+        val turkeyZone = ZoneId.of("Europe/Istanbul") // UTC+3
+        val today = LocalDate.of(2026, 11, 29)
+        val yesterday = today.minusDays(1)
+
+        // Android stores ALL_DAY=1 events in UTC midnight -> next UTC midnight.
+        // Yesterday's all-day task ends at 2026-11-29T00:00Z = 03:00 Turkey time today!
+        val yesterdayAllDay = DeviceCalendarEvent(
+            id = 10L,
+            title = "Dünkü Tamamlanmamış Görev",
+            startMillis = yesterday.atStartOfDay(ZoneOffset.UTC).toInstant().toEpochMilli(),
+            endMillis = today.atStartOfDay(ZoneOffset.UTC).toInstant().toEpochMilli(),
+            isAllDay = true
+        )
+        val todayAllDay = DeviceCalendarEvent(
+            id = 11L,
+            title = "Bugünkü Deneme",
+            startMillis = today.atStartOfDay(ZoneOffset.UTC).toInstant().toEpochMilli(),
+            endMillis = today.plusDays(1).atStartOfDay(ZoneOffset.UTC).toInstant().toEpochMilli(),
+            isAllDay = true
+        )
+        // Yesterday 23:00 - 00:00 local time (ends exactly at today's midnight boundary)
+        val yesterdayMidnightTimed = DeviceCalendarEvent(
+            id = 12L,
+            title = "Gece Biten Eski Etüt",
+            startMillis = yesterday.atTime(23, 0).atZone(turkeyZone).toInstant().toEpochMilli(),
+            endMillis = today.atStartOfDay(turkeyZone).toInstant().toEpochMilli(),
+            isAllDay = false
+        )
+        val todayTimed = DeviceCalendarEvent(
+            id = 13L,
+            title = "Bugünkü Matematik",
+            startMillis = today.atTime(10, 0).atZone(turkeyZone).toInstant().toEpochMilli(),
+            endMillis = today.atTime(11, 30).atZone(turkeyZone).toInstant().toEpochMilli(),
+            isAllDay = false
+        )
+
+        val filtered = SharkCalendarManager.filterEventsForDate(
+            events = listOf(yesterdayAllDay, todayAllDay, yesterdayMidnightTimed, todayTimed),
+            targetDate = today,
+            zoneId = turkeyZone
+        )
+        assertEquals(listOf(11L, 13L), filtered.map { it.id })
+
+        // Study plan next task picker must NEVER fall back to yesterday's unfinished task
+        val yesterdayTask = StudyTaskEntity(
+            localId = 1L,
+            dayName = "Cumartesi",
+            dayIndex = 5,
+            time = "18:00",
+            subject = "Fizik",
+            topic = "Optik",
+            goal = "30 soru",
+            isCompleted = false
+        )
+        val todayCompletedTask = StudyTaskEntity(
+            localId = 2L,
+            dayName = "Pazar",
+            dayIndex = 6,
+            time = "10:00",
+            subject = "Matematik",
+            topic = "Türev",
+            goal = "40 soru",
+            isCompleted = true
+        )
+        assertNull(SharkCalendarManager.pickTodayNextStudyTask(listOf(yesterdayTask, todayCompletedTask), todayDayIndex = 6))
+
+        val todayPendingTask = todayCompletedTask.copy(localId = 3L, isCompleted = false)
+        assertEquals(
+            3L,
+            SharkCalendarManager.pickTodayNextStudyTask(listOf(yesterdayTask, todayPendingTask), todayDayIndex = 6)?.localId
+        )
+
+        // Verify Mark 87 polish guards (trailing debounce + Sunday weekly card highlight banner)
+        val coStudySrc = File("src/main/java/com/example/sharkmentor/ui/screens/costudy/CoStudyRoomScreen.kt").readText()
+        assertTrue(coStudySrc.contains("remainingMusicThrottleMs()"))
+
+        val leagueSrc = File("src/main/java/com/example/sharkmentor/ui/screens/SharkLeagueScreen.kt").readText()
+        assertTrue(leagueSrc.contains("Haftalık Shark Kartın Hazır!"))
     }
 }

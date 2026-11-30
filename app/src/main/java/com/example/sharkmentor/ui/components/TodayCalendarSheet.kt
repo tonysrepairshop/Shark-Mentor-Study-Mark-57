@@ -105,6 +105,7 @@ fun TodayCalendarSheet(
                 else -> "Tüm haftalık çalışma blokların zaten telefon takviminde mevcut."
             }
             onRefreshCalendar()
+            runCatching { com.example.sharkmentor.core.widget.WidgetUpdateManager.updateAllWidgets(context) }
         }
     }
 
