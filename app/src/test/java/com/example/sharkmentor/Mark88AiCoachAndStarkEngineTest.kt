@@ -1,10 +1,5 @@
 package com.example.sharkmentor
 
-import com.example.sharkmentor.core.ai.SharkTokenQuotaManager
-import com.example.sharkmentor.core.ai.StarkAiLineBank
-import com.example.sharkmentor.core.ai.StarkAssistantPersona
-import com.example.sharkmentor.core.ai.StarkSceneCategory
-import com.example.sharkmentor.core.ai.StarkWitAndSuggestionEngine
 import com.example.sharkmentor.core.ai.WitContext
 import com.example.sharkmentor.core.coaching.BalancedPlanItem
 import com.example.sharkmentor.core.coaching.BookCampManager
@@ -18,7 +13,6 @@ import com.example.sharkmentor.data.local.entity.TopicGoalEntity
 import com.example.sharkmentor.data.sync.DeletedFolderTombstoneStore
 import com.example.sharkmentor.data.sync.RemoteTopicRecord
 import com.example.sharkmentor.data.sync.TopicCloudSyncManager
-import com.example.sharkmentor.ui.components.JarvisBriefingEngine
 import com.example.sharkmentor.ui.viewmodel.SharkAiViewModel
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -34,9 +28,6 @@ import org.junit.Test
  * 2. Persistent Deleted Folder Tombstone Shield & Anti-Topic-Resurrection (`DeletedFolderTombstoneStore`, `TopicCloudSyncManager`, `SharkAiViewModel`)
  * 3. Multi-Hop & Cross-Subject Prerequisite DAG (`TopicPrerequisiteGraph`, `BookCampManager`)
  * 4. Absolute Target-Hour Respect (10h/12h+) & Anti-Single-Subject Balancer (`PlanHourAndDiversityBalancer`)
- * 5. Code-Activated Movie-Authentic `J.A.R.V.I.S.` & `F.R.I.D.A.Y.` Protocol (`SharkTokenQuotaManager`, `JarvisBriefingEngine`)
- * 6. Anti-Repeat 24-Item Wit Ring Buffer & 1x/Day Weather-Cliché Cap (`StarkWitAndSuggestionEngine`)
- * 7. Self-Feeding Background AI Line Bank Throttle & Cliché Filter (`StarkAiLineBank`)
  */
 class Mark88AiCoachAndStarkEngineTest {
 
@@ -269,107 +260,4 @@ class Mark88AiCoachAndStarkEngineTest {
         assertTrue("Prompt explicit 8h (480 dk) must be honored (got $totalMins dk)", totalMins >= 456)
     }
 
-    // ── Pillar 5: Code-Activated Movie-Authentic JARVIS & FRIDAY ─────────────
-
-    @Test
-    fun starkProtocolCodes_resolveJarvisFridayAndUltronDistinctly() {
-        assertEquals(StarkAssistantPersona.JARVIS, SharkTokenQuotaManager.resolveStarkPersonaFromCode("JARVIS"))
-        assertEquals(StarkAssistantPersona.JARVIS, SharkTokenQuotaManager.resolveStarkPersonaFromCode("jarvıs"))
-        assertEquals(StarkAssistantPersona.JARVIS, SharkTokenQuotaManager.resolveStarkPersonaFromCode("J.A.R.V.I.S."))
-        assertEquals(StarkAssistantPersona.FRIDAY, SharkTokenQuotaManager.resolveStarkPersonaFromCode("FRIDAY"))
-        assertEquals(StarkAssistantPersona.FRIDAY, SharkTokenQuotaManager.resolveStarkPersonaFromCode("frıday"))
-        assertEquals(StarkAssistantPersona.FRIDAY, SharkTokenQuotaManager.resolveStarkPersonaFromCode("FRİDAY"))
-        assertEquals(StarkAssistantPersona.FRIDAY, SharkTokenQuotaManager.resolveStarkPersonaFromCode("F.R.I.D.A.Y."))
-        assertNull(SharkTokenQuotaManager.resolveStarkPersonaFromCode("ULTRON"))
-        assertTrue(SharkTokenQuotaManager.isResetTokenCode("ultron"))
-
-        val jarvisDir = SharkTokenQuotaManager.buildStarkPersonaDirective(StarkAssistantPersona.JARVIS)
-        val fridayDir = SharkTokenQuotaManager.buildStarkPersonaDirective(StarkAssistantPersona.FRIDAY)
-        assertTrue(jarvisDir.contains("J.A.R.V.I.S.") && jarvisDir.contains("efendim"))
-        assertTrue(fridayDir.contains("F.R.I.D.A.Y.") && fridayDir.contains("patron"))
-        assertEquals("", SharkTokenQuotaManager.buildStarkPersonaDirective(StarkAssistantPersona.NONE))
-
-        assertEquals("Günaydın patron.", JarvisBriefingEngine.buildStarkGreeting(9, StarkAssistantPersona.FRIDAY))
-        assertEquals("Günaydın efendim.", JarvisBriefingEngine.buildStarkGreeting(9, StarkAssistantPersona.JARVIS))
-        assertTrue(JarvisBriefingEngine.buildStarkStatusBadge(2, StarkAssistantPersona.JARVIS).contains("GECE"))
-        assertTrue(JarvisBriefingEngine.buildStarkStatusBadge(2, StarkAssistantPersona.FRIDAY).contains("GECE"))
-    }
-
-    // ── Pillar 6: Anti-Repeat Ring Buffer & Daily Weather Cap ────────────────
-
-    @Test
-    fun starkWitEngine_neverRepeatsBackToBackAndCapsWeatherNotesToOncePerDay() {
-        val ctx = WitContext(hour = 10, dayOfWeek = 2, weatherTempC = 3.0, weatherCode = 3)
-        var history = emptyList<String>()
-        val seenTexts = mutableListOf<String>()
-
-        repeat(4) { i ->
-            val allowWeather = StarkWitAndSuggestionEngine.canShowWeatherNoteToday(
-                lastWeatherDateIso = if (i == 0) null else "2026-11-30",
-                todayIso = "2026-11-30"
-            )
-            val (id, text) = StarkWitAndSuggestionEngine.selectBriefingLinePure(
-                persona = StarkAssistantPersona.FRIDAY,
-                ctx = ctx,
-                recentIds = history,
-                allowWeatherToday = allowWeather,
-                seed = 42 // same seed to prove ring-buffer forces fresh selection!
-            )
-            assertFalse("Line '$id' must not repeat while unseen lines exist", id in history)
-            assertFalse("Hot-drink cliché must NEVER appear", text.lowercase().contains("sıcak bir içecek"))
-            history = StarkWitAndSuggestionEngine.recordIdInHistory(history, id)
-            seenTexts.add(text)
-        }
-        assertEquals("4 consecutive launches must produce 4 distinct lines", 4, seenTexts.distinct().size)
-        assertFalse(StarkWitAndSuggestionEngine.canShowWeatherNoteToday("2026-11-30", "2026-11-30"))
-        assertTrue(StarkWitAndSuggestionEngine.canShowWeatherNoteToday("2026-11-29", "2026-11-30"))
-    }
-
-    // ── Pillar 7: Self-Feeding Background AI Line Bank ───────────────────────
-
-    @Test
-    fun starkAiLineBank_throttlesCorrectlyAndFiltersCliches() {
-        val now = 10_000_000_000L
-        assertFalse(StarkAiLineBank.shouldTriggerBackgroundRefresh(StarkAssistantPersona.NONE, 0, 0L, 0L, now))
-        assertTrue(StarkAiLineBank.shouldTriggerBackgroundRefresh(StarkAssistantPersona.JARVIS, 0, 0L, 0L, now))
-        // Within 24h and plenty of stock (>= 5) -> NO call!
-        assertFalse(
-            StarkAiLineBank.shouldTriggerBackgroundRefresh(
-                persona = StarkAssistantPersona.FRIDAY,
-                unseenCount = 10,
-                lastSuccessMs = now - 5L * 3_600_000L,
-                lastAttemptMs = now - 5L * 3_600_000L,
-                nowMs = now
-            )
-        )
-        // Low stock (< 5) and >= 6h elapsed -> refresh allowed!
-        assertTrue(
-            StarkAiLineBank.shouldTriggerBackgroundRefresh(
-                persona = StarkAssistantPersona.FRIDAY,
-                unseenCount = 3,
-                lastSuccessMs = now - 7L * 3_600_000L,
-                lastAttemptMs = now - 7L * 3_600_000L,
-                nowMs = now
-            )
-        )
-
-        val sampleJson = """
-            ```json
-            {
-              "briefing": [
-                "Patron, hedefe kilitlendik — ilk 50 dakikalık blokla tempoyu açalım.",
-                "Hava oldukça serin, sıcak bir içecekle odak bloğunuza eşlik edebilirim."
-              ],
-              "topbar": ["Patron, Türev açıklarını bugün kapatalım mı?"],
-              "timerStart": ["Protokol devrede patron, kronometre kilitlendi!"],
-              "special": ["Gece yarısını geçtik patron, kısa tekrar yapıp şarj olalım."]
-            }
-            ```
-        """.trimIndent()
-        val parsed = StarkAiLineBank.parseGeneratedLinesJson(sampleJson, StarkAssistantPersona.FRIDAY)
-        assertEquals("Banned hot-drink cliché must be filtered out leaving 4 valid lines", 4, parsed.size)
-        assertTrue(parsed.none { it.text.contains("sıcak bir içecek", ignoreCase = true) })
-        assertTrue(parsed.any { it.category == StarkSceneCategory.TIMER_START })
-        assertTrue(parsed.any { it.category == StarkSceneCategory.TOPBAR_WIT })
-    }
 }

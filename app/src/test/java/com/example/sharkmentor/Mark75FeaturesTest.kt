@@ -136,63 +136,6 @@ class Mark75FeaturesTest {
     }
 
     @Test
-    fun jarvisAndUltronCodesMatchTurkishLocaleVariantsAndControlTokenLimitsCleanly() {
-        assertTrue(SharkTokenQuotaManager.isUnlimitedTokenCode("JARVIS"))
-        assertTrue(SharkTokenQuotaManager.isUnlimitedTokenCode("jarvis"))
-        assertTrue(SharkTokenQuotaManager.isUnlimitedTokenCode("  Jarvis  "))
-        assertTrue(SharkTokenQuotaManager.isUnlimitedTokenCode("JARVİS"))
-        assertTrue(SharkTokenQuotaManager.isUnlimitedTokenCode("jarvıs"))
-
-        assertTrue(SharkTokenQuotaManager.isResetTokenCode("ULTRON"))
-        assertTrue(SharkTokenQuotaManager.isResetTokenCode("ultron"))
-        assertTrue(SharkTokenQuotaManager.isResetTokenCode("  Ultron  "))
-        assertTrue(SharkTokenQuotaManager.isSpecialTokenCode("JARVIS"))
-        assertTrue(SharkTokenQuotaManager.isSpecialTokenCode("ULTRON"))
-
-        assertFalse(SharkTokenQuotaManager.isUnlimitedTokenCode(null))
-        assertFalse(SharkTokenQuotaManager.isUnlimitedTokenCode(""))
-        assertFalse(SharkTokenQuotaManager.isUnlimitedTokenCode("SHK-102"))
-        assertFalse(SharkTokenQuotaManager.isUnlimitedTokenCode("JARVIS2"))
-        assertFalse(SharkTokenQuotaManager.isResetTokenCode("JARVIS"))
-        assertFalse(SharkTokenQuotaManager.isResetTokenCode("ULTRON2"))
-        assertFalse(SharkTokenQuotaManager.isSpecialTokenCode("SHK-102"))
-
-        val maxedBlocked = com.example.sharkmentor.core.ai.SharkQuotaSnapshot(
-            used5hTokens = 999_999L,
-            usedWeeklyTokens = 9_999_999L,
-            usedHourlyVisual = 99,
-            usedHourlySimulation = 99,
-            isUnlimitedUnlocked = false
-        )
-        assertTrue(
-            SharkTokenQuotaManager.evaluateCheck(maxedBlocked, com.example.sharkmentor.core.ai.QuotaUsageKind.CHAT)
-                is com.example.sharkmentor.core.ai.QuotaCheckResult.Blocked
-        )
-        assertTrue(
-            SharkTokenQuotaManager.evaluateCheck(maxedBlocked, com.example.sharkmentor.core.ai.QuotaUsageKind.VISUAL_QUESTION)
-                is com.example.sharkmentor.core.ai.QuotaCheckResult.Blocked
-        )
-        assertTrue(
-            SharkTokenQuotaManager.evaluateCheck(maxedBlocked, com.example.sharkmentor.core.ai.QuotaUsageKind.SIMULATION)
-                is com.example.sharkmentor.core.ai.QuotaCheckResult.Blocked
-        )
-
-        val unlocked = maxedBlocked.copy(isUnlimitedUnlocked = true)
-        assertEquals(
-            com.example.sharkmentor.core.ai.QuotaCheckResult.Allowed,
-            SharkTokenQuotaManager.evaluateCheck(unlocked, com.example.sharkmentor.core.ai.QuotaUsageKind.CHAT)
-        )
-        assertEquals(
-            com.example.sharkmentor.core.ai.QuotaCheckResult.Allowed,
-            SharkTokenQuotaManager.evaluateCheck(unlocked, com.example.sharkmentor.core.ai.QuotaUsageKind.VISUAL_QUESTION)
-        )
-        assertEquals(
-            com.example.sharkmentor.core.ai.QuotaCheckResult.Allowed,
-            SharkTokenQuotaManager.evaluateCheck(unlocked, com.example.sharkmentor.core.ai.QuotaUsageKind.SIMULATION)
-        )
-    }
-
-    @Test
     fun allThemesDefineDedicatedContainersWithoutM3PurpleFallbackAndPaperUsesLightCoffee() {
         val forbiddenM3BaselinePurpleColors = setOf(
             androidx.compose.ui.graphics.Color(0xFFF7F2FA),
@@ -367,35 +310,7 @@ class Mark75FeaturesTest {
     }
 
     @Test
-    fun jarvisPersonaDirectiveAndLaunchBriefingEngineRespondToTimeWeatherAndErrors() {
-        val activeDirective = SharkTokenQuotaManager.buildJarvisPersonaDirective(true)
-        assertTrue(activeDirective.contains("J.A.R.V.I.S."))
-        assertTrue(activeDirective.contains("efendim"))
-        assertEquals("", SharkTokenQuotaManager.buildJarvisPersonaDirective(false))
-
-        assertEquals("Günaydın efendim.", com.example.sharkmentor.ui.components.JarvisBriefingEngine.buildGreeting(8))
-        assertEquals("İyi günler efendim.", com.example.sharkmentor.ui.components.JarvisBriefingEngine.buildGreeting(14))
-        assertEquals("İyi akşamlar efendim.", com.example.sharkmentor.ui.components.JarvisBriefingEngine.buildGreeting(20))
-        assertEquals("İyi geceler efendim.", com.example.sharkmentor.ui.components.JarvisBriefingEngine.buildGreeting(1))
-
-        val withDueErrors = com.example.sharkmentor.ui.components.JarvisBriefingEngine.buildBriefing(
-            hour = 9,
-            dueErrorQuestions = 6,
-            weatherTempC = 12.0,
-            weatherCode = 61
-        )
-        assertEquals(3, withDueErrors.actions.size)
-        assertEquals("error_bank", withDueErrors.actions.first().route)
-        assertTrue(withDueErrors.recommendation.contains("6"))
-        assertTrue(withDueErrors.recommendation.contains("yağış"))
-    }
-
-    @Test
     fun controlPanelSettingsNormalizesReordersAndTogglesModulesCleanly() {
-        // Modular Control Panel MUST stay locked for standard users (and after ULTRON) and open ONLY with JARVIS
-        assertFalse(com.example.sharkmentor.data.controlpanel.ControlPanelPreferences.isModularControlPanelEnabled(false))
-        assertTrue(com.example.sharkmentor.data.controlpanel.ControlPanelPreferences.isModularControlPanelEnabled(true))
-
         val normalized = com.example.sharkmentor.data.controlpanel.ControlPanelModule.normalizeOrder(
             listOf(
                 com.example.sharkmentor.data.controlpanel.ControlPanelModule.THEME_STRIP,

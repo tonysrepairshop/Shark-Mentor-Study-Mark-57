@@ -283,15 +283,7 @@ fun OnboardingScreen(
                             )
 
                             val cleanCode = institutionCode.trim().uppercase()
-                            val activatedStarkCode = com.example.sharkmentor.core.ai.SharkTokenQuotaManager.resolveStarkPersonaFromCode(cleanCode)
-                            val isJarvisUnlimitedCode = activatedStarkCode != null
-                            val isUltronResetCode = com.example.sharkmentor.core.ai.SharkTokenQuotaManager.isResetTokenCode(cleanCode)
-                            if (activatedStarkCode != null) {
-                                com.example.sharkmentor.core.ai.SharkTokenQuotaManager.activateStarkPersona(context, activatedStarkCode)
-                            } else if (isUltronResetCode) {
-                                com.example.sharkmentor.core.ai.SharkTokenQuotaManager.lockUnlimitedAccess(context)
-                            }
-                            if (!isIndividual && cleanCode.isNotBlank() && !isJarvisUnlimitedCode && !isUltronResetCode) {
+                            if (!isIndividual && cleanCode.isNotBlank()) {
                                 studentPayload["coachCode"] = cleanCode
                                 studentPayload["userMode"] = "campus"
                                 studentPayload["isInstitutional"] = true
@@ -427,15 +419,7 @@ fun OnboardingScreen(
                         }
 
                         val prefs = UserPreferences.getInstance(context)
-                        val resolvedStarkPersona = com.example.sharkmentor.core.ai.SharkTokenQuotaManager.resolveStarkPersonaFromCode(institutionCode)
-                        val enteredJarvisCode = resolvedStarkPersona != null
-                        val enteredUltronCode = com.example.sharkmentor.core.ai.SharkTokenQuotaManager.isResetTokenCode(institutionCode)
-                        if (resolvedStarkPersona != null) {
-                            com.example.sharkmentor.core.ai.SharkTokenQuotaManager.activateStarkPersona(context, resolvedStarkPersona)
-                        } else if (enteredUltronCode) {
-                            com.example.sharkmentor.core.ai.SharkTokenQuotaManager.lockUnlimitedAccess(context)
-                        }
-                        if (isIndividual || institutionCode.isBlank() || enteredJarvisCode || enteredUltronCode) {
+                        if (isIndividual || institutionCode.isBlank()) {
                             prefs.completeOnboardingAsIndividual(fullName.trim())
                         } else {
                             prefs.completeOnboardingWithInstitution(fullName.trim(), institutionCode.trim())

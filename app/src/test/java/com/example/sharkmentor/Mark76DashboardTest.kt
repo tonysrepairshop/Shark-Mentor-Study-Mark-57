@@ -19,7 +19,6 @@ class Mark76DashboardTest {
         val snap = HomeDashboardEngine.buildSnapshot(
             hour = 10,
             studentName = "Ali",
-            isJarvisActive = false,
             todayFocusMinutes = 0,
             todayTargetMinutes = 120,
             streakDays = 0,
@@ -49,7 +48,6 @@ class Mark76DashboardTest {
         val snap = HomeDashboardEngine.buildSnapshot(
             hour = 15,
             studentName = "Zeynep",
-            isJarvisActive = false,
             todayFocusMinutes = 90,
             todayTargetMinutes = 180,
             streakDays = 12,
@@ -89,11 +87,10 @@ class Mark76DashboardTest {
     }
 
     @Test
-    fun dashboardRespectsJarvisGreetingAndNetProjectionFallbackWhenNoTasksToday() {
+    fun dashboardRespectsEveningGreetingAndNetProjectionFallbackWhenNoTasksToday() {
         val snap = HomeDashboardEngine.buildSnapshot(
             hour = 21,
             studentName = "Emre",
-            isJarvisActive = true,
             todayFocusMinutes = 135,
             todayTargetMinutes = 120,
             streakDays = 21,
@@ -117,7 +114,7 @@ class Mark76DashboardTest {
             )
         )
 
-        assertEquals("İyi akşamlar efendim", snap.greetingTitle)
+        assertEquals("İyi akşamlar, Emre", snap.greetingTitle)
         assertEquals(1f, snap.focusProgressFraction, 0.001f)
         assertEquals("Net Tahmin Sihirbazı", snap.planCardTitle)
         assertEquals("detailed_analytics", snap.planCardRoute)

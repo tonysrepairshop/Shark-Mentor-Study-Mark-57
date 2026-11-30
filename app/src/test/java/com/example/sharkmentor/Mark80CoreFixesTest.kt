@@ -154,7 +154,6 @@ class Mark80CoreFixesTest {
         val snap = HomeDashboardEngine.buildSnapshot(
             hour = 14,
             studentName = "Ali",
-            isJarvisActive = false,
             todayFocusMinutes = 60,
             todayTargetMinutes = 180,
             streakDays = 5,

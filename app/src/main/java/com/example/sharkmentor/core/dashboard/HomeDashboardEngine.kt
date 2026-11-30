@@ -69,19 +69,9 @@ object HomeDashboardEngine {
 
     fun buildGreeting(
         hour: Int,
-        studentName: String?,
-        isJarvisActive: Boolean
+        studentName: String?
     ): Pair<String, String> {
         val safeHour = ((hour % 24) + 24) % 24
-        if (isJarvisActive) {
-            val title = when (safeHour) {
-                in 5..11 -> "Günaydın efendim"
-                in 12..17 -> "İyi günler efendim"
-                in 18..21 -> "İyi akşamlar efendim"
-                else -> "İyi geceler efendim"
-            }
-            return title to "Tüm SharkMentor sistemleri komutanızda."
-        }
 
         val firstName = studentName
             ?.trim()
@@ -108,7 +98,6 @@ object HomeDashboardEngine {
     fun buildSnapshot(
         hour: Int,
         studentName: String?,
-        isJarvisActive: Boolean,
         todayFocusMinutes: Int,
         todayTargetMinutes: Int,
         streakDays: Int,
@@ -123,7 +112,7 @@ object HomeDashboardEngine {
         videoCampResourceIds: Set<Long> = emptySet(),
         episodeLabelsByResourceId: Map<Long, String> = emptyMap()
     ): HomeDashboardSnapshot {
-        val (greetingTitle, greetingSubtitle) = buildGreeting(hour, studentName, isJarvisActive)
+        val (greetingTitle, greetingSubtitle) = buildGreeting(hour, studentName)
 
         val safeTarget = todayTargetMinutes.coerceAtLeast(30)
         val safeFocus = todayFocusMinutes.coerceAtLeast(0)

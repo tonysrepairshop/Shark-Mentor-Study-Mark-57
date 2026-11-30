@@ -1495,13 +1495,8 @@ open class SharkAiViewModel(application: Application) : AndroidViewModel(applica
                 } else ""
 
                 val isConversationalPeer = resolvedEngine == SharkAiEngine.CONVERSATIONAL_PEER
-                val activeStarkPersona = com.example.sharkmentor.core.ai.SharkTokenQuotaManager.getActiveStarkPersona(getApplication())
-                val jarvisPersonaBlock = com.example.sharkmentor.core.ai.SharkTokenQuotaManager
-                    .buildStarkPersonaDirective(activeStarkPersona)
-                    .let { if (it.isNotBlank()) "\n$it\n" else "" }
                 val compressedSystemPrompt = """
                     ${getSystemPromptForPersona(currentPersona, includeActionInstructions = isConversationalPeer, includeMandatoryRules = isConversationalPeer)}
-                    $jarvisPersonaBlock
                     [SİSTEMİK KİMLİK: SharkMentor Otonom Hub - Motor: ${resolvedEngine.displayName} - Mod: ${currentPersona.title}]
                     [ÖĞRENCİ, KÜTÜPHANE VE HEDEF BAĞLAMI]:
                     $userStatsAndLibrarySnapshot$dossierAndAuditBlock

@@ -381,7 +381,6 @@ fun DashboardScreen(
     val snapshot = remember(
         currentHourNow,
         syncedStudentName,
-        quotaSnapshot.isUnlimitedUnlocked,
         dailyGoalStatus.workedMinutes,
         dailyGoalStatus.targetMinutes,
         streakState.streakCount,
@@ -399,7 +398,6 @@ fun DashboardScreen(
         HomeDashboardEngine.buildSnapshot(
             hour = currentHourNow,
             studentName = syncedStudentName,
-            isJarvisActive = quotaSnapshot.isUnlimitedUnlocked,
             todayFocusMinutes = dailyGoalStatus.workedMinutes,
             todayTargetMinutes = dailyGoalStatus.targetMinutes,
             streakDays = streakState.streakCount,

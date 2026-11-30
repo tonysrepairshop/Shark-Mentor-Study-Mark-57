@@ -187,13 +187,7 @@ fun ErrorTrainingFloatingAiOverlay(
                 loadQuestionBitmapSafely(context, question.questionImageUri)
             }
             try {
-                val starkPersona = SharkTokenQuotaManager.getActiveStarkPersona(context)
-                val jarvisDirective = SharkTokenQuotaManager.buildStarkPersonaDirective(starkPersona)
-                val effectiveSystemDirective = if (jarvisDirective.isNotBlank()) {
-                    "$systemDirective\n\n$jarvisDirective"
-                } else {
-                    systemDirective
-                }
+                val effectiveSystemDirective = systemDirective
                 val res = GeminiAiFactory.streamContentWithFailover(
                     context = context,
                     systemInstruction = effectiveSystemDirective,
