@@ -1,6 +1,6 @@
 package com.example.sharkmentor.core.coaching
 
-import com.example.sharkmentor.core.curriculum.YksCurriculumCatalog
+import com.example.sharkmentor.core.ai.YksCurriculumCatalog
 import com.example.sharkmentor.data.local.entity.ResourceEntity
 import java.util.Locale
 

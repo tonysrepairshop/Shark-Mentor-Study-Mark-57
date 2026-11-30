@@ -545,7 +545,7 @@ class AiStudyPlannerViewModel(application: Application) : AndroidViewModel(appli
                 )
 
                 val validatedSchedule = balancedItems.map { item ->
-                    AiScheduleItem(
+                    PlanItemResponse(
                         dayOfWeek = item.dayOfWeek,
                         timeSlot = item.scheduledTime,
                         subject = item.subject,

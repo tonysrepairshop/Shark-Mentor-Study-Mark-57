@@ -123,6 +123,7 @@ import com.example.sharkmentor.core.coaching.StudentDossierManager
 import com.example.sharkmentor.core.coaching.StudentDossierNavBus
 import com.example.sharkmentor.core.coaching.StudentTargetContext
 import com.example.sharkmentor.core.coaching.TopicLifecycleRecord
+import com.example.sharkmentor.core.coaching.TopicPrerequisiteGraph
 import com.example.sharkmentor.core.coaching.TopicStudyActionKind
 import com.example.sharkmentor.core.coaching.WeeklyVarianceAdvice
 import com.example.sharkmentor.core.service.FocusTimerService
