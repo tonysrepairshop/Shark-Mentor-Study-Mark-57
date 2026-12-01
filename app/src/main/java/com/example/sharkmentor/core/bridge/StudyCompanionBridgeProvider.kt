@@ -855,14 +855,14 @@ class StudyCompanionBridgeProvider : ContentProvider() {
         if (!uid.isNullOrBlank() && firestore != null) {
             runCatching {
                 val batch = firestore.batch()
-                val folderRef = firestore.collection("users").document(uid).collection("planFolders").document(folderId)
-                batch.set(folderRef, mapOf("isDeleted" to true, "deletedAt" to System.currentTimeMillis()), SetOptions.merge())
+                val folderRef = firestore.collection("users").document(uid).collection("plan_folders").document(folderId)
+                batch.delete(folderRef)
                 tasks.forEach { t ->
                     batch.delete(firestore.collection("users").document(uid).collection("plans").document(t.id))
                 }
                 batch.commit().await()
             }.onFailure {
-                db.pendingDeletionDao().insert(PendingDeletionEntity(collectionPath = "users/$uid/planFolders", documentId = folderId))
+                db.pendingDeletionDao().insert(PendingDeletionEntity(entityId = folderId, collectionName = "plan_folders"))
                 SyncWorker.enqueueImmediateSync(appCtx)
             }
         }
@@ -890,7 +890,7 @@ class StudyCompanionBridgeProvider : ContentProvider() {
         val uid = GoogleServicesHelper.getCurrentUser(context = appCtx)?.uid ?: return
         val firestore = GoogleServicesHelper.getFirebaseFirestore(appCtx) ?: return
         runCatching {
-            firestore.collection("users").document(uid).collection("planFolders").document(folder.id)
+            firestore.collection("users").document(uid).collection("plan_folders").document(folder.id)
                 .set(mapOf("id" to folder.id, "title" to folder.title, "source" to folder.source, "isDeleted" to false), SetOptions.merge())
                 .await()
             firestore.collection("users").document(uid).collection("plans").document(task.id)
