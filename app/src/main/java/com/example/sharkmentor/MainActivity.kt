@@ -256,6 +256,37 @@ class MainActivity : ComponentActivity() {
             targetRouteState = requestedRoute
             intent.removeExtra("EXTRA_TARGET_ROUTE")
         }
+        val bridgeTimerStart = intent.getBooleanExtra(
+            com.example.sharkmentor.core.bridge.StudyCompanionBridgeProtocol.INTENT_EXTRA_BRIDGE_TIMER_START,
+            false
+        )
+        if (bridgeTimerStart) {
+            intent.removeExtra(com.example.sharkmentor.core.bridge.StudyCompanionBridgeProtocol.INTENT_EXTRA_BRIDGE_TIMER_START)
+            val modeName = intent.getStringExtra(
+                com.example.sharkmentor.core.bridge.StudyCompanionBridgeProtocol.INTENT_EXTRA_BRIDGE_TIMER_MODE
+            ) ?: com.example.sharkmentor.core.timer.TimerMode.POMODORO.name
+            val pomoMins = intent.getIntExtra(
+                com.example.sharkmentor.core.bridge.StudyCompanionBridgeProtocol.INTENT_EXTRA_BRIDGE_TIMER_MINUTES,
+                50
+            )
+            val breakMins = intent.getIntExtra(
+                com.example.sharkmentor.core.bridge.StudyCompanionBridgeProtocol.INTENT_EXTRA_BRIDGE_TIMER_BREAK_MINUTES,
+                10
+            )
+            val subject = intent.getStringExtra(
+                com.example.sharkmentor.core.bridge.StudyCompanionBridgeProtocol.INTENT_EXTRA_BRIDGE_TIMER_SUBJECT
+            ) ?: "Odak"
+            val svcIntent = Intent(this, com.example.sharkmentor.core.service.FocusTimerService::class.java).apply {
+                action = com.example.sharkmentor.core.service.FocusTimerService.ACTION_START
+                putExtra(com.example.sharkmentor.core.service.FocusTimerService.EXTRA_MODE, modeName)
+                putExtra(com.example.sharkmentor.core.service.FocusTimerService.EXTRA_POMODORO_MINUTES, pomoMins)
+                putExtra(com.example.sharkmentor.core.service.FocusTimerService.EXTRA_BREAK_MINUTES, breakMins)
+                putExtra(com.example.sharkmentor.core.service.FocusTimerService.EXTRA_SUBJECT, subject)
+            }
+            runCatching { androidx.core.content.ContextCompat.startForegroundService(this, svcIntent) }
+            if (targetRouteState == null) targetRouteState = "home"
+        }
+
         if (shouldStartFocus) {
             if (targetRouteState == null) {
                 targetRouteState = "home"
