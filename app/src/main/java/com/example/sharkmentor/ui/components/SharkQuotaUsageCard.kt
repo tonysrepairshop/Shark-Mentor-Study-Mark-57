@@ -76,14 +76,20 @@ fun SharkQuotaUsageCard(
                     verticalAlignment = Alignment.CenterVertically,
                     horizontalArrangement = Arrangement.spacedBy(6.dp)
                 ) {
+                    val isUnlocked = snap.isUnlimitedUnlocked
+                    val isEffectivelyUnlimited = hasCustomApiKey || isUnlocked
                     Icon(
-                        imageVector = if (hasCustomApiKey) Icons.Default.VerifiedUser else Icons.Default.Bolt,
+                        imageVector = if (isEffectivelyUnlimited) Icons.Default.VerifiedUser else Icons.Default.Bolt,
                         contentDescription = null,
                         tint = colorScheme.primary,
                         modifier = Modifier.size(16.dp)
                     )
                     Text(
-                        text = if (hasCustomApiKey) "Özel API Anahtarı Aktif" else "Sabit Model • Kullanım Sınırları",
+                        text = when {
+                            hasCustomApiKey -> "Özel API Anahtarı Aktif"
+                            isUnlocked -> "Shark Pro • Limitsiz Erişim"
+                            else -> "Sabit Model • Kullanım Sınırları"
+                        },
                         style = MaterialTheme.typography.labelLarge,
                         fontWeight = FontWeight.Bold,
                         color = colorScheme.onSurface
@@ -94,7 +100,11 @@ fun SharkQuotaUsageCard(
                     color = colorScheme.primary.copy(alpha = 0.13f)
                 ) {
                     Text(
-                        text = if (hasCustomApiKey) "LİMİTSİZ" else snap.tier.id.uppercase(),
+                        text = when {
+                            hasCustomApiKey -> "LİMİTSİZ"
+                            snap.isUnlimitedUnlocked -> "PRO • LİMİTSİZ"
+                            else -> snap.tier.id.uppercase()
+                        },
                         fontSize = 9.5.sp,
                         fontFamily = FontFamily.Monospace,
                         fontWeight = FontWeight.Bold,
@@ -104,9 +114,13 @@ fun SharkQuotaUsageCard(
                 }
             }
 
-            if (hasCustomApiKey) {
+            if (hasCustomApiKey || snap.isUnlimitedUnlocked) {
                 Text(
-                    text = "Kendi API anahtarını kullandığın için 5 saatlik, haftalık veya saatlik sabit model sınırları uygulanmıyor.",
+                    text = if (hasCustomApiKey) {
+                        "Kendi API anahtarını kullandığın için 5 saatlik, haftalık veya saatlik sabit model sınırları uygulanmıyor."
+                    } else {
+                        "Limitsiz erişim aktif — 5 saatlik token, haftalık kota, görsel soru ve simülasyon sınırları uygulanmıyor."
+                    },
                     style = MaterialTheme.typography.bodySmall,
                     color = colorScheme.onSurfaceVariant,
                     lineHeight = 17.sp

@@ -80,13 +80,14 @@ data class SharkQuotaSnapshot(
     val usedHourlySimulation: Int = 0,
     val limitHourlySimulation: Int = SharkSubscriptionTier.FREE.hourlySimulationLimit,
     val resetSimulationInMs: Long = 0L,
-    val bonusTokens: Long = 0L
+    val bonusTokens: Long = 0L,
+    val isUnlimitedUnlocked: Boolean = false
 ) {
     val fiveHourProgress: Float
-        get() = if (limit5hTokens > 0L) (used5hTokens.toFloat() / limit5hTokens.toFloat()).coerceIn(0f, 1f) else 0f
+        get() = if (!isUnlimitedUnlocked && limit5hTokens > 0L) (used5hTokens.toFloat() / limit5hTokens.toFloat()).coerceIn(0f, 1f) else 0f
 
     val weeklyProgress: Float
-        get() = if (limitWeeklyTokens > 0L) (usedWeeklyTokens.toFloat() / limitWeeklyTokens.toFloat()).coerceIn(0f, 1f) else 0f
+        get() = if (!isUnlimitedUnlocked && limitWeeklyTokens > 0L) (usedWeeklyTokens.toFloat() / limitWeeklyTokens.toFloat()).coerceIn(0f, 1f) else 0f
 }
 
 sealed class QuotaCheckResult {
@@ -96,7 +97,7 @@ sealed class QuotaCheckResult {
 
 /**
  * Rolling-window token & hourly feature quota manager for SharkMentor's built-in fixed API key.
- * NEVER restricts users who supply their own custom API keys.
+ * NEVER restricts users who supply their own custom API keys or unlocked personal access.
  */
 object SharkTokenQuotaManager {
 
@@ -104,6 +105,10 @@ object SharkTokenQuotaManager {
     private const val KEY_ENTRIES = "usage_entries_json"
     private const val KEY_TIER = "subscription_tier"
     private const val KEY_BONUS_TOKENS = "bonus_tokens"
+    private const val KEY_UNLIMITED_UNLOCKED = "personal_unlimited_unlocked"
+
+    private val UNLOCK_CODES = setOf("JARVIS", "FRIDAY")
+    private const val RESET_CODE = "ULTRON"
 
     const val ONE_HOUR_MS = 60L * 60L * 1000L
     const val FIVE_HOURS_MS = 5L * ONE_HOUR_MS
@@ -115,9 +120,70 @@ object SharkTokenQuotaManager {
     private val entries = mutableListOf<QuotaUsageEntry>()
     private var currentTier: SharkSubscriptionTier = SharkSubscriptionTier.FREE
     private var bonusTokens: Long = 0L
+    private var unlimitedUnlocked: Boolean = false
 
     private val _snapshot = MutableStateFlow(SharkQuotaSnapshot())
     val snapshot: StateFlow<SharkQuotaSnapshot> = _snapshot.asStateFlow()
+
+    private fun normalizeAccessCode(rawInput: String?): String {
+        if (rawInput.isNullOrBlank()) return ""
+        return rawInput.trim()
+            .replace('İ', 'I')
+            .replace('ı', 'I')
+            .replace(".", "")
+            .uppercase(java.util.Locale.ROOT)
+    }
+
+    fun isUnlimitedAccessCode(rawInput: String?): Boolean =
+        normalizeAccessCode(rawInput) in UNLOCK_CODES
+
+    fun isResetAccessCode(rawInput: String?): Boolean =
+        normalizeAccessCode(rawInput) == RESET_CODE
+
+    fun isPersonalQuotaCode(rawInput: String?): Boolean =
+        isUnlimitedAccessCode(rawInput) || isResetAccessCode(rawInput)
+
+    /**
+     * Permanently lifts local token & hourly feature limits on THIS device only.
+     * Never modifies Firestore, Campus/Institution state, or app UI for other users.
+     */
+    fun unlockPersonalUnlimited(context: Context): Boolean {
+        ensureLoaded(context)
+        val nowMs = System.currentTimeMillis()
+        synchronized(lock) {
+            unlimitedUnlocked = true
+            persistLocked(context)
+            refreshSnapshotLocked(nowMs)
+            return true
+        }
+    }
+
+    /**
+     * Restores standard token limits when personal unlimited mode is active.
+     * Returns `true` if reverted, `false` if already on standard limits.
+     */
+    fun lockPersonalUnlimited(context: Context): Boolean {
+        ensureLoaded(context)
+        val nowMs = System.currentTimeMillis()
+        synchronized(lock) {
+            if (!unlimitedUnlocked) return false
+            unlimitedUnlocked = false
+            persistLocked(context)
+            refreshSnapshotLocked(nowMs)
+            return true
+        }
+    }
+
+    internal fun resetForTesting() {
+        synchronized(lock) {
+            loaded = false
+            entries.clear()
+            currentTier = SharkSubscriptionTier.FREE
+            bonusTokens = 0L
+            unlimitedUnlocked = false
+            _snapshot.value = SharkQuotaSnapshot()
+        }
+    }
 
     fun ensureLoaded(context: Context) {
         if (loaded) {
@@ -133,6 +199,7 @@ object SharkTokenQuotaManager {
                 val prefs = context.applicationContext.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
                 currentTier = SharkSubscriptionTier.fromId(prefs.getString(KEY_TIER, SharkSubscriptionTier.FREE.id))
                 bonusTokens = prefs.getLong(KEY_BONUS_TOKENS, 0L).coerceAtLeast(0L)
+                unlimitedUnlocked = prefs.getBoolean(KEY_UNLIMITED_UNLOCKED, false)
                 val rawJson = prefs.getString(KEY_ENTRIES, null)
                 entries.clear()
                 if (!rawJson.isNullOrBlank()) {
@@ -177,6 +244,7 @@ object SharkTokenQuotaManager {
         snap: SharkQuotaSnapshot,
         kind: QuotaUsageKind
     ): QuotaCheckResult {
+        if (snap.isUnlimitedUnlocked) return QuotaCheckResult.Allowed
         if (kind == QuotaUsageKind.VISUAL_QUESTION && snap.usedHourlyVisual >= snap.limitHourlyVisual) {
             val waitLabel = formatRemainingDuration(snap.resetVisualInMs)
             return QuotaCheckResult.Blocked(
@@ -220,6 +288,7 @@ object SharkTokenQuotaManager {
         val safeTokens = tokens.coerceAtLeast(0L)
         if (safeTokens == 0L && kind == QuotaUsageKind.CHAT) return
         synchronized(lock) {
+            if (unlimitedUnlocked) return
             val beforeSnap = refreshSnapshotLocked(nowMs)
             val overBaseLimit = beforeSnap.used5hTokens >= beforeSnap.limit5hTokens ||
                 beforeSnap.usedWeeklyTokens >= beforeSnap.limitWeeklyTokens
@@ -315,21 +384,23 @@ object SharkTokenQuotaManager {
             }
         }
 
+        val effectiveTier = if (unlimitedUnlocked) SharkSubscriptionTier.ULTRA else currentTier
         val snap = SharkQuotaSnapshot(
-            tier = currentTier,
+            tier = effectiveTier,
             used5hTokens = used5h,
-            limit5hTokens = currentTier.fiveHourTokenLimit,
+            limit5hTokens = effectiveTier.fiveHourTokenLimit,
             reset5hInMs = if (oldest5h < Long.MAX_VALUE) (oldest5h + FIVE_HOURS_MS - nowMs).coerceAtLeast(0L) else 0L,
             usedWeeklyTokens = used7d,
-            limitWeeklyTokens = currentTier.weeklyTokenLimit,
+            limitWeeklyTokens = effectiveTier.weeklyTokenLimit,
             resetWeeklyInMs = if (oldest7d < Long.MAX_VALUE) (oldest7d + SEVEN_DAYS_MS - nowMs).coerceAtLeast(0L) else 0L,
             usedHourlyVisual = usedVis1h,
-            limitHourlyVisual = currentTier.hourlyVisualQuestionLimit,
+            limitHourlyVisual = effectiveTier.hourlyVisualQuestionLimit,
             resetVisualInMs = if (oldestVis1h < Long.MAX_VALUE) (oldestVis1h + ONE_HOUR_MS - nowMs).coerceAtLeast(0L) else 0L,
             usedHourlySimulation = usedSim1h,
-            limitHourlySimulation = currentTier.hourlySimulationLimit,
+            limitHourlySimulation = effectiveTier.hourlySimulationLimit,
             resetSimulationInMs = if (oldestSim1h < Long.MAX_VALUE) (oldestSim1h + ONE_HOUR_MS - nowMs).coerceAtLeast(0L) else 0L,
-            bonusTokens = bonusTokens
+            bonusTokens = bonusTokens,
+            isUnlimitedUnlocked = unlimitedUnlocked
         )
         _snapshot.value = snap
         return snap
@@ -351,6 +422,7 @@ object SharkTokenQuotaManager {
                 .edit()
                 .putString(KEY_TIER, currentTier.id)
                 .putLong(KEY_BONUS_TOKENS, bonusTokens)
+                .putBoolean(KEY_UNLIMITED_UNLOCKED, unlimitedUnlocked)
                 .putString(KEY_ENTRIES, arr.toString())
                 .apply()
         }

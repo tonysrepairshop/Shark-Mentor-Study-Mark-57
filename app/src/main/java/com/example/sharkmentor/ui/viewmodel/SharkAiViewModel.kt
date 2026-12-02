@@ -434,6 +434,8 @@ open class SharkAiViewModel(application: Application) : AndroidViewModel(applica
     private var activeAiJob: Job? = null
     @Volatile
     private var lastUserPromptText: String = ""
+    private var lastExtractedPdfText: String = ""
+    private var lastPdfAttachmentUri: Uri? = null
 
     init {
         observeStateDependencies()
@@ -889,6 +891,30 @@ open class SharkAiViewModel(application: Application) : AndroidViewModel(applica
         val rawInput = userInput.trim()
         if ((rawInput.isBlank() && attachmentUri == null) || _uiState.value.isLoading) return
 
+        // Discreet device-local personal unlimited quota unlock/reset (never sent to LLM or Firestore)
+        if (attachmentUri == null && com.example.sharkmentor.core.ai.SharkTokenQuotaManager.isPersonalQuotaCode(rawInput)) {
+            _inputText.value = ""
+            SharkAiChatSessionStore.saveDraftState(getApplication(), "", _lockedEngine.value)
+            val replyText = if (com.example.sharkmentor.core.ai.SharkTokenQuotaManager.isUnlimitedAccessCode(rawInput)) {
+                com.example.sharkmentor.core.ai.SharkTokenQuotaManager.unlockPersonalUnlimited(getApplication())
+                "Shark Pro limitsiz kullanım aktif edildi. Tüm 5 saatlik, haftalık, görsel soru ve simülasyon limitleri bu cihaz için kaldırıldı."
+            } else {
+                val reverted = com.example.sharkmentor.core.ai.SharkTokenQuotaManager.lockPersonalUnlimited(getApplication())
+                if (reverted) "Standart kullanım sınırlarına geri dönüldü." else "Zaten standart kullanım sınırlarındasın."
+            }
+            _uiState.value = _uiState.value.copy(
+                messages = _uiState.value.messages + AiChatMessage(
+                    sender = "system",
+                    text = replyText,
+                    personaTag = _uiState.value.currentPersona.id
+                ),
+                isLoading = false,
+                error = null
+            )
+            persistCurrentChatState()
+            return
+        }
+
         draftSaveJob?.cancel()
         val resolvedAttachmentName = attachmentName ?: attachmentUri?.let { resolveDisplayName(it) }
 
@@ -1160,12 +1186,29 @@ open class SharkAiViewModel(application: Application) : AndroidViewModel(applica
             }
         }
 
-        // 4. Resolve exact engine (explicit slash command, Error Bank handoff/override, active persona, or Shark AI Agent!)
+        // 4. Detect PDF bulk book/resource import BEFORE engine resolution so PDF lists never misroute to SOLVER_ENGINE
+        val isPdfAttachment = attachmentUri != null && (
+            resolvedAttachmentName?.endsWith(".pdf", ignoreCase = true) == true ||
+                attachmentUri.toString().endsWith(".pdf", ignoreCase = true) ||
+                runCatching {
+                    getApplication<Application>().contentResolver.getType(attachmentUri)
+                        .equals("application/pdf", ignoreCase = true)
+                }.getOrDefault(false)
+            )
+        val isPdfBookImportEarly = com.example.sharkmentor.core.coaching.ResourceBookMatcher.isBulkBookImportIntent(
+            userPrompt = text,
+            hasPdfAttachment = isPdfAttachment
+        )
+        lastExtractedPdfText = ""
+        lastPdfAttachmentUri = if (isPdfAttachment) attachmentUri else null
+
+        // Resolve exact engine (explicit slash command, Error Bank handoff/override, active persona, or Shark AI Agent!)
         val resolvedEngine: SharkAiEngine = parsedSlash?.command?.engine
             ?: engineOverride
             ?: SharkAiEngine.fromCapability(capabilityOverride)
             ?: when {
                 currentPersona == AiPersona.STUDY_PLANNER -> SharkAiEngine.PLANNER_OR_ORGANIZER
+                isPdfBookImportEarly -> SharkAiEngine.CONVERSATIONAL_PEER
                 attachmentUri != null -> SharkAiEngine.SOLVER_ENGINE
                 else -> SharkAiEngine.CONVERSATIONAL_PEER
             }
@@ -1202,7 +1245,9 @@ open class SharkAiViewModel(application: Application) : AndroidViewModel(applica
 
         activeAiJob?.cancel()
         val isBuiltInSolver = !com.example.sharkmentor.core.ai.UserAiPreferences.hasCustomUserGeminiKeys(getApplication())
-        val isVisualQuestionReq = attachmentUri != null && (resolvedEngine == SharkAiEngine.SOLVER_ENGINE || isDetailedVisualSolve)
+        val isVisualQuestionReq = attachmentUri != null &&
+            !isPdfBookImportEarly &&
+            (resolvedEngine == SharkAiEngine.SOLVER_ENGINE || isDetailedVisualSolve)
         val preQuotaCheck = com.example.sharkmentor.core.ai.SharkTokenQuotaManager.checkCanConsume(
             context = getApplication(),
             kind = if (isVisualQuestionReq) com.example.sharkmentor.core.ai.QuotaUsageKind.VISUAL_QUESTION else com.example.sharkmentor.core.ai.QuotaUsageKind.CHAT,
@@ -1228,6 +1273,20 @@ open class SharkAiViewModel(application: Application) : AndroidViewModel(applica
         activeAiJob = SharkStudioBackgroundHelper.backgroundScope.launch {
             try {
                 val appCtx = getApplication<Application>()
+                val preExtractedPdfText = if (isPdfAttachment && attachmentUri != null) {
+                    withContext(Dispatchers.IO) {
+                        runCatching {
+                            PdfBitmapConverter.extractPdfPlainText(appCtx, attachmentUri, maxLines = 1500)
+                        }.getOrDefault("")
+                    }
+                } else ""
+                lastExtractedPdfText = preExtractedPdfText
+                val isBulkBookTurn = isPdfBookImportEarly ||
+                    com.example.sharkmentor.core.coaching.ResourceBookMatcher.isBulkBookImportIntent(
+                        userPrompt = text,
+                        extractedPdfText = preExtractedPdfText,
+                        hasPdfAttachment = isPdfAttachment
+                    )
                 val (memorySnapshot, concrete, shortTargets, longTargets, allResources, allTopics, schedules, planAudit) = coroutineScope {
                     val memoryDef = async { memoryRepository.buildSemanticSnapshot() }
                     val concreteDef = async { database.concreteTargetDao().getTargetRaw() }
@@ -1494,10 +1553,15 @@ open class SharkAiViewModel(application: Application) : AndroidViewModel(applica
                     "\n\n[SON SOHBET DİYALOĞU GEÇMİŞİ]:\n$historyLines\nTALİMAT: Öğrencinin 'bunu çöz', '2. soru', 'az önceki formül/plan' gibi atıflarını yukarıdaki son konuşulanları referans alarak cevapla."
                 } else ""
 
-                val isConversationalPeer = resolvedEngine == SharkAiEngine.CONVERSATIONAL_PEER
+                val effectiveEngine = if (isBulkBookTurn && resolvedEngine == SharkAiEngine.SOLVER_ENGINE) {
+                    SharkAiEngine.CONVERSATIONAL_PEER
+                } else {
+                    resolvedEngine
+                }
+                val isConversationalPeer = effectiveEngine == SharkAiEngine.CONVERSATIONAL_PEER || isBulkBookTurn
                 val compressedSystemPrompt = """
                     ${getSystemPromptForPersona(currentPersona, includeActionInstructions = isConversationalPeer, includeMandatoryRules = isConversationalPeer)}
-                    [SİSTEMİK KİMLİK: SharkMentor Otonom Hub - Motor: ${resolvedEngine.displayName} - Mod: ${currentPersona.title}]
+                    [SİSTEMİK KİMLİK: SharkMentor Otonom Hub - Motor: ${effectiveEngine.displayName} - Mod: ${currentPersona.title}]
                     [ÖĞRENCİ, KÜTÜPHANE VE HEDEF BAĞLAMI]:
                     $userStatsAndLibrarySnapshot$dossierAndAuditBlock
                     [AKTİF HAFIZA: $memorySnapshot]$attachmentContext
@@ -1506,7 +1570,7 @@ open class SharkAiViewModel(application: Application) : AndroidViewModel(applica
                 """.trimIndent()
 
                 val basePrompt = if (attachmentUri != null && text.isBlank()) {
-                    when (resolvedEngine) {
+                    when (effectiveEngine) {
                         SharkAiEngine.TWIN_QUESTION_ENGINE ->
                             "Eklenen dosyadaki ($resolvedAttachmentName) sorunun kazanımını ve çözüm algoritmasını birebir koruyarak ÖSYM tarzı özgün bir ikiz soru (A-E şıklı) üret ve çözümünü ekle."
                         SharkAiEngine.SOLVER_ENGINE ->
@@ -1517,10 +1581,22 @@ open class SharkAiViewModel(application: Application) : AndroidViewModel(applica
                 } else {
                     text
                 }
-                val effectivePrompt = if (isDetailedVisualSolve) {
-                    "$basePrompt\n\n[DETAYLI GÖRSEL ÇÖZÜM ZORUNLULUĞU: Soru fonksiyon grafiği, parabol, doğru, analitik koordinat, türev/integral/limit, trigonometri, geometri şekli, fizik diyagramı veya küme şeması içeriyorsa yanıtının EN BAŞINA geçerli, temiz ve yüksek kontrastlı bir ```svg <svg viewBox=\"0 0 380 240\" xmlns=\"http://www.w3.org/2000/svg\">...</svg> ``` bloğu çiz; ardından Adım 1:, Adım 2: şeklinde çöz ve **Sonuç:** ile bitir.]"
-                } else {
-                    basePrompt
+                val effectivePrompt = when {
+                    isBulkBookTurn -> {
+                        """
+                        $basePrompt
+
+                        [TOPLU KİTAP AKTARIM PROTOKOLÜ — SIFIR KAYIP KURALI]
+                        1. Belgedeki/listendeki TÜM SAYFALARI baştan sona tara; TEK BİR KİTABI BİLE ATLAMA, ÖZETLEME VEYA KISALTMA!
+                        2. Yanıt metninde kitapları tek tek tekrar listeyerek token HARCAMA! Sadece 1-2 kısa cümleyle kaç kitap bulduğunu yaz.
+                        3. Mesajın EN SONUNA TÜM kitapları eksiksiz içeren TEK BİR JSON eylemi koy ve `declaredTotal` alanına belgede saydığın kesin toplam kitap sayısını yaz:
+                        #ACTION:{"type":"INSERT_RESOURCES_BATCH","declaredTotal":52,"resources":[{"title":"Tam Kitap Adı","subject":"TYT/AYT Ders","totalUnits":0,"completedUnits":0,"unitType":"Test"}]}#
+                        4. Aynı yayınevinin farklı kitaplarını (Soru Bankası, Deneme, VDD, Fasikül, Problemler, Paragraf, 1. Kitap / 2. Kitap, İlacı vb.) ASLA birleştirme — her satırı kendi tam adıyla ayrı eleman olarak ekle.
+                        """.trimIndent()
+                    }
+                    isDetailedVisualSolve ->
+                        "$basePrompt\n\n[DETAYLI GÖRSEL ÇÖZÜM ZORUNLULUĞU: Soru fonksiyon grafiği, parabol, doğru, analitik koordinat, türev/integral/limit, trigonometri, geometri şekli, fizik diyagramı veya küme şeması içeriyorsa yanıtının EN BAŞINA geçerli, temiz ve yüksek kontrastlı bir ```svg <svg viewBox=\"0 0 380 240\" xmlns=\"http://www.w3.org/2000/svg\">...</svg> ``` bloğu çiz; ardından Adım 1:, Adım 2: şeklinde çöz ve **Sonuç:** ile bitir.]"
+                    else -> basePrompt
                 }
 
                 var lastUiEmitMs = 0L
@@ -1542,6 +1618,8 @@ open class SharkAiViewModel(application: Application) : AndroidViewModel(applica
 
                     val displayText = if (cleanPartial.isEmpty() && (partialText.contains("\"schedule\"") || partialText.contains("CREATE_WEEKLY_PLAN"))) {
                         "Haftalık çalışma planın hazırlanıyor..."
+                    } else if (cleanPartial.isEmpty() && partialText.contains("INSERT_RESOURCES_BATCH")) {
+                        "Kitaplar kütüphanene eksiksiz aktarılıyor..."
                     } else if (cleanPartial.isEmpty() && partialText.contains("INSERT_TOPICS_BATCH")) {
                         "Konu hakimiyeti listesi ekleniyor..."
                     } else if (cleanPartial.startsWith("{") || cleanPartial.startsWith("[")) {
@@ -1591,7 +1669,7 @@ open class SharkAiViewModel(application: Application) : AndroidViewModel(applica
                 }
                 
                 val routerResult = if (attachmentUri != null) {
-                    val visionContext = when (resolvedEngine) {
+                    val visionContext = when (effectiveEngine) {
                         SharkAiEngine.SOLVER_ENGINE ->
                             "${AiRouterRepository.SOLVER_ENGINE_SYSTEM_PROMPT}$solverFormatDirective\n$compressedSystemPrompt"
                         SharkAiEngine.TWIN_QUESTION_ENGINE ->
@@ -1605,11 +1683,12 @@ open class SharkAiViewModel(application: Application) : AndroidViewModel(applica
                         prompt = effectivePrompt,
                         systemInstruction = visionContext,
                         attachmentUri = attachmentUri,
-                        activeEngine = resolvedEngine,
+                        activeEngine = effectiveEngine,
+                        extractedPdfTextOverride = preExtractedPdfText.takeIf { isPdfAttachment },
                         onPartialText = onStreamChunk
                     ).getOrThrow()
                 } else {
-                    val textInstruction = when (resolvedEngine) {
+                    val textInstruction = when (effectiveEngine) {
                         SharkAiEngine.SOLVER_ENGINE ->
                             "${AiRouterRepository.SOLVER_ENGINE_SYSTEM_PROMPT}$solverFormatDirective\n$compressedSystemPrompt"
                         SharkAiEngine.TWIN_QUESTION_ENGINE ->
@@ -1620,7 +1699,7 @@ open class SharkAiViewModel(application: Application) : AndroidViewModel(applica
                             compressedSystemPrompt
                     }
                     aiRouterRepository.executeTextStream(
-                        activeEngine = resolvedEngine,
+                        activeEngine = effectiveEngine,
                         prompt = effectivePrompt,
                         systemInstruction = textInstruction,
                         chatHistory = openAiHistory,
@@ -1744,12 +1823,12 @@ open class SharkAiViewModel(application: Application) : AndroidViewModel(applica
                 }
 
                 // YALNIZCA aktif mod Soru Çözümü veya Benzer Soru ise Antrenman Bankasına otomatik kaydet
-                val isExplicitQuestionMode = (resolvedEngine == SharkAiEngine.SOLVER_ENGINE ||
-                    resolvedEngine == SharkAiEngine.TWIN_QUESTION_ENGINE ||
+                val isExplicitQuestionMode = !isBulkBookTurn && (effectiveEngine == SharkAiEngine.SOLVER_ENGINE ||
+                    effectiveEngine == SharkAiEngine.TWIN_QUESTION_ENGINE ||
                     capabilityOverride == SharkAiCapability.PROBLEM_SOLVER ||
                     capabilityOverride == SharkAiCapability.TWIN_QUESTION) &&
-                    resolvedEngine != SharkAiEngine.CONVERSATIONAL_PEER &&
-                    resolvedEngine != SharkAiEngine.PLANNER_OR_ORGANIZER
+                    effectiveEngine != SharkAiEngine.CONVERSATIONAL_PEER &&
+                    effectiveEngine != SharkAiEngine.PLANNER_OR_ORGANIZER
 
                 if (attachmentUri != null && isExplicitQuestionMode) {
                     autoSaveQuestionToErrorBank(
@@ -1945,6 +2024,35 @@ open class SharkAiViewModel(application: Application) : AndroidViewModel(applica
                 }
                 searchIdx = fullEnd
             } else {
+                // Resilient truncated batch-book JSON recovery when output hits maxOutputTokens before `]}#`
+                val truncatedTail = rawResponse.substring(foundIdx)
+                val isTruncatedBookBatch = truncatedTail.contains("INSERT_RESOURCES_BATCH", ignoreCase = true) ||
+                    truncatedTail.contains("ADD_RESOURCES_BATCH", ignoreCase = true) ||
+                    truncatedTail.contains("CREATE_RESOURCES_BATCH", ignoreCase = true) ||
+                    truncatedTail.contains("BULK_RESOURCES", ignoreCase = true)
+                if (isTruncatedBookBatch) {
+                    val recovered = com.example.sharkmentor.core.coaching.ResourceBookMatcher
+                        .extractBooksFromTruncatedBatchJson(truncatedTail)
+                    if (recovered.isNotEmpty()) {
+                        val declaredMatch = Regex("""\"declaredTotal\"\s*:\s*(\d{1,3})""").find(truncatedTail)
+                        val declaredTotal = declaredMatch?.groupValues?.getOrNull(1)?.toIntOrNull() ?: 0
+                        val synthMap = linkedMapOf<String, Any>(
+                            "type" to "INSERT_RESOURCES_BATCH",
+                            "declaredTotal" to declaredTotal,
+                            "resources" to recovered.map { item ->
+                                mapOf(
+                                    "title" to item.title,
+                                    "subject" to item.subject,
+                                    "unitType" to item.unitType,
+                                    "totalUnits" to item.totalUnits,
+                                    "completedUnits" to item.completedUnits
+                                )
+                            }
+                        )
+                        results.add(Pair(truncatedTail, synthMap))
+                    }
+                    break
+                }
                 searchIdx = foundIdx + actionMarker.length
             }
         }
@@ -2034,6 +2142,10 @@ open class SharkAiViewModel(application: Application) : AndroidViewModel(applica
         var createdFolderId: String? = null
         var isPlan = false
         var resourcesHandledCount = 0
+        var resourcesInsertedCount = 0
+        var resourcesUpdatedCount = 0
+        var declaredTotalBooksFromAi = 0
+        val handledResourceTitles = mutableListOf<String>()
 
         try {
             val actionPairs = extractActionsFromResponse(rawResponse)
@@ -2574,8 +2686,15 @@ open class SharkAiViewModel(application: Application) : AndroidViewModel(applica
                             ?: (actionMap["books"] as? List<*>)
                             ?: (actionMap["items"] as? List<*>)
                             ?: emptyList<Any>()
+                        val batchDeclared = (actionMap["declaredTotal"] as? Number)?.toInt()
+                            ?: (actionMap["totalCount"] as? Number)?.toInt()
+                            ?: 0
+                        if (batchDeclared > declaredTotalBooksFromAi) {
+                            declaredTotalBooksFromAi = batchDeclared
+                        }
                         var batchInserted = 0
                         var batchUpdated = 0
+                        val batchTitles = mutableListOf<String>()
 
                         withContext(Dispatchers.IO) {
                             val currentResources = database.goalsDao().getAllResourcesRaw().toMutableList()
@@ -2631,6 +2750,7 @@ open class SharkAiViewModel(application: Application) : AndroidViewModel(applica
                                     val idx = currentResources.indexOfFirst { it.id == existing.id }
                                     if (idx >= 0) currentResources[idx] = updated
                                     batchUpdated++
+                                    batchTitles.add(updated.title)
                                 } else {
                                     val resolvedTotal = totalInput?.let { maxOf(it, completedUnits) } ?: 0
                                     val finalCompleted = if (resolvedTotal > 0) completedUnits.coerceIn(0, resolvedTotal) else completedUnits
@@ -2650,6 +2770,7 @@ open class SharkAiViewModel(application: Application) : AndroidViewModel(applica
                                     val persisted = resEntity.copy(id = finalId)
                                     currentResources.add(persisted)
                                     batchInserted++
+                                    batchTitles.add(title)
                                     runCatching {
                                         if (uid != null && firestore != null && finalId > 0L) {
                                             val docId = "${uid}_${finalId}"
@@ -2680,7 +2801,10 @@ open class SharkAiViewModel(application: Application) : AndroidViewModel(applica
                                 SyncWorker.enqueueImmediateSync(getApplication())
                             }
                         }
+                        resourcesInsertedCount += batchInserted
+                        resourcesUpdatedCount += batchUpdated
                         resourcesHandledCount += (batchInserted + batchUpdated)
+                        handledResourceTitles.addAll(batchTitles)
                         if (batchInserted > 0 || batchUpdated > 0) {
                             memoryRepository.recordInsight(
                                 persona = persona,
@@ -2860,6 +2984,8 @@ open class SharkAiViewModel(application: Application) : AndroidViewModel(applica
                             }
                         }
                         resourcesHandledCount++
+                        resourcesInsertedCount++
+                        handledResourceTitles.add(title)
                         val progressDesc = if (savedTotal > 0) "$savedCompleted/$savedTotal $unitType" else "$savedCompleted $unitType"
                         memoryRepository.recordInsight(
                             persona = persona,
@@ -3189,16 +3315,36 @@ open class SharkAiViewModel(application: Application) : AndroidViewModel(applica
                 }
             }
 
-            // ── MARK 88 SAFETY NET: 51 kitap gibi toplu kitap listesinde LLM çıktı limiti yüzünden eksilenleri otomatik tamamla ──
-            val parsedPromptBooks = com.example.sharkmentor.core.coaching.ResourceBookMatcher
+            // ── MARK 88/89 ZERO-DROP BULK BOOK VERIFICATION (PDF + Metin + Otomatik 2. Tur Eksik Tamamlama) ──
+            val capturedPdfText = lastExtractedPdfText
+            val capturedPdfUri = lastPdfAttachmentUri
+            lastExtractedPdfText = ""
+            lastPdfAttachmentUri = null
+
+            val parsedFromPdf = if (capturedPdfText.isNotBlank()) {
+                com.example.sharkmentor.core.coaching.ResourceBookMatcher.parseBulkBookLinesFromPrompt(capturedPdfText)
+            } else emptyList()
+            val parsedFromPrompt = com.example.sharkmentor.core.coaching.ResourceBookMatcher
                 .parseBulkBookLinesFromPrompt(lastUserPromptText)
-            val promptLowerForBooks = lastUserPromptText.lowercase(Locale("tr"))
-            val promptHasBookAddIntent = resourcesHandledCount > 0 || (
-                (promptLowerForBooks.contains("kitap") || promptLowerForBooks.contains("kaynak") || promptLowerForBooks.contains("kütüphane")) &&
-                    (promptLowerForBooks.contains("ekle") || promptLowerForBooks.contains("kaydet") || promptLowerForBooks.contains("tanımla") || promptLowerForBooks.contains("listem"))
+            val parsedCandidateBooks = if (parsedFromPdf.size >= parsedFromPrompt.size) parsedFromPdf else parsedFromPrompt
+
+            val promptHasBookAddIntent = resourcesHandledCount > 0 ||
+                com.example.sharkmentor.core.coaching.ResourceBookMatcher.isBulkBookImportIntent(
+                    userPrompt = lastUserPromptText,
+                    extractedPdfText = capturedPdfText,
+                    hasPdfAttachment = capturedPdfUri != null
                 )
-            if (parsedPromptBooks.size >= 4 && promptHasBookAddIntent && resourcesHandledCount < parsedPromptBooks.size) {
-                var recoveredCount = 0
+
+            val declaredExpectedTotal = maxOf(
+                declaredTotalBooksFromAi,
+                com.example.sharkmentor.core.coaching.ResourceBookMatcher.detectDeclaredBookCount(capturedPdfText) ?: 0,
+                com.example.sharkmentor.core.coaching.ResourceBookMatcher.detectDeclaredBookCount(lastUserPromptText) ?: 0,
+                parsedCandidateBooks.size
+            )
+
+            var recoveredCount = 0
+            // Stage 1: Deterministic recovery from full PDFBox text or pasted prompt list
+            if (parsedCandidateBooks.size >= 4 && promptHasBookAddIntent && resourcesHandledCount < parsedCandidateBooks.size) {
                 withContext(Dispatchers.IO) {
                     val existingResources = database.goalsDao().getAllResourcesRaw().toMutableList()
                     val institutionId = com.example.sharkmentor.data.local.preferences.UserPreferences.getInstance(getApplication()).institutionId ?: "INDIVIDUAL"
@@ -3206,7 +3352,7 @@ open class SharkAiViewModel(application: Application) : AndroidViewModel(applica
                     val uid = GoogleServicesHelper.getCurrentUser(context = getApplication())?.uid
                     val now = System.currentTimeMillis()
 
-                    for (book in parsedPromptBooks) {
+                    for (book in parsedCandidateBooks) {
                         val alreadyExists = com.example.sharkmentor.core.coaching.ResourceBookMatcher.findMatchingResource(
                             resources = existingResources,
                             queryTitle = book.title,
@@ -3230,6 +3376,7 @@ open class SharkAiViewModel(application: Application) : AndroidViewModel(applica
                             val finalId = if (insertedId > 0L) insertedId else entity.id
                             existingResources.add(entity.copy(id = finalId))
                             recoveredCount++
+                            handledResourceTitles.add(book.title)
                             runCatching {
                                 if (uid != null && firestore != null && finalId > 0L) {
                                     val docId = "${uid}_${finalId}"
@@ -3260,12 +3407,150 @@ open class SharkAiViewModel(application: Application) : AndroidViewModel(applica
                         SyncWorker.enqueueImmediateSync(getApplication())
                     }
                 }
-                if (recoveredCount > 0) {
-                    val totalSaved = resourcesHandledCount + recoveredCount
-                    cleanText += "\n\n**Kütüphane Doğrulaması:** Listendeki toplam **${parsedPromptBooks.size}** kaynak tarandı ($recoveredCount eksik kayıt otomatik tamamlandı; toplam **$totalSaved** kaynak kütüphanene eksiksiz işlendi)."
-                    if (!cleanText.contains("#ACTION:NAV_RESOURCES")) {
-                        cleanText += "\n\n#ACTION:NAV_RESOURCES"
+                resourcesInsertedCount += recoveredCount
+                resourcesHandledCount += recoveredCount
+            }
+
+            // Stage 2: Automatic 2nd-pass AI continuation if PDF explicitly declares more books than saved so far (e.g. scanned/complex table PDF)
+            var continuationInserted = 0
+            if (capturedPdfUri != null &&
+                promptHasBookAddIntent &&
+                declaredExpectedTotal >= 5 &&
+                resourcesHandledCount in 1 until declaredExpectedTotal
+            ) {
+                val missingGoal = declaredExpectedTotal - resourcesHandledCount
+                val alreadyAddedSample = handledResourceTitles.distinct().joinToString("\n") { "- $it" }
+                val continuationPrompt = """
+                    Ekli PDF'te toplam $declaredExpectedTotal kitap var ancak ilk turda yalnızca $resourcesHandledCount tanesi eklendi.
+                    Aşağıda ZATEN EKLENMİŞ olan $resourcesHandledCount kitap listelenmiştir:
+                    $alreadyAddedSample
+
+                    GÖREVİN: PDF'in TÜM SAYFALARINI tekrar kontrol et ve yukarıdaki listede OLMAYAN kalan $missingGoal eksik kitabı eksiksiz çıkar.
+                    Başka uzun açıklama yazma; YALNIZCA kalan eksik kitapları tek bir #ACTION:{"type":"INSERT_RESOURCES_BATCH","resources":[...]}# bloğu olarak döndür!
+                """.trimIndent()
+                val followUpResp = runCatching {
+                    aiRouterRepository.executeGeminiVision(
+                        prompt = continuationPrompt,
+                        systemInstruction = "Sen eksiksiz kitap çıkarma motorusun. Yalnızca daha önce eklenmemiş kalan kitapları #ACTION:{\"type\":\"INSERT_RESOURCES_BATCH\",\"resources\":[{\"title\":\"...\",\"subject\":\"...\",\"totalUnits\":0,\"completedUnits\":0,\"unitType\":\"Test\"}]}# formatında döndür.",
+                        attachmentUri = capturedPdfUri,
+                        activeEngine = SharkAiEngine.CONVERSATIONAL_PEER,
+                        extractedPdfTextOverride = capturedPdfText.takeIf { it.isNotBlank() },
+                        onPartialText = {}
+                    ).getOrNull()?.text.orEmpty()
+                }.getOrDefault("")
+
+                if (followUpResp.isNotBlank()) {
+                    val followUpActions = extractActionsFromResponse(followUpResp)
+                    val followUpBooks = followUpActions.flatMap { (_, aMap) ->
+                        val aType = (aMap["type"] as? String)?.uppercase().orEmpty()
+                        when (aType) {
+                            "INSERT_RESOURCES_BATCH", "ADD_RESOURCES_BATCH", "CREATE_RESOURCES_BATCH", "BULK_RESOURCES" -> {
+                                ((aMap["resources"] as? List<*>) ?: (aMap["books"] as? List<*>) ?: (aMap["items"] as? List<*>) ?: emptyList<Any>())
+                                    .mapNotNull { it as? Map<*, *> }
+                            }
+                            "INSERT_RESOURCE" -> listOf(aMap)
+                            else -> emptyList()
+                        }
                     }
+                    if (followUpBooks.isNotEmpty()) {
+                        withContext(Dispatchers.IO) {
+                            val existingResources = database.goalsDao().getAllResourcesRaw().toMutableList()
+                            val institutionId = com.example.sharkmentor.data.local.preferences.UserPreferences.getInstance(getApplication()).institutionId ?: "INDIVIDUAL"
+                            val firestore = GoogleServicesHelper.getFirebaseFirestore(getApplication())
+                            val uid = GoogleServicesHelper.getCurrentUser(context = getApplication())?.uid
+                            val now = System.currentTimeMillis()
+
+                            for (rMap in followUpBooks) {
+                                val title = (rMap["title"] as? String ?: rMap["book"] as? String ?: rMap["name"] as? String ?: "").trim()
+                                if (title.length < 2) continue
+                                val rawSubject = (rMap["subject"] as? String ?: rMap["course"] as? String ?: "").trim()
+                                val resolvedSubject = inferSubjectFromResourceTitle(title, rawSubject)
+                                val totalInput = (rMap["totalUnits"] as? Number)?.toInt()?.takeIf { it > 0 } ?: 0
+                                val completedUnits = ((rMap["completedUnits"] as? Number)?.toInt() ?: 0).coerceAtLeast(0)
+                                val explicitUnitType = (rMap["unitType"] as? String)?.trim()?.takeIf { it.isNotBlank() }
+                                val unitType = explicitUnitType ?: com.example.sharkmentor.core.coaching.ResourceBookMatcher.inferUnitType(title)
+
+                                val alreadyExists = com.example.sharkmentor.core.coaching.ResourceBookMatcher.findMatchingResource(
+                                    resources = existingResources,
+                                    queryTitle = title,
+                                    querySubject = resolvedSubject,
+                                    strictForBulkInsert = true,
+                                    inferSubjectFn = { t, s -> inferSubjectFromResourceTitle(t, s) }
+                                )
+                                if (alreadyExists == null) {
+                                    val entity = ResourceEntity(
+                                        title = title,
+                                        subject = resolvedSubject,
+                                        totalUnits = totalInput,
+                                        completedUnits = completedUnits,
+                                        unitType = unitType,
+                                        institutionId = institutionId,
+                                        updatedAtMillis = now,
+                                        lastModifiedMillis = now,
+                                        isSynced = false
+                                    )
+                                    val insertedId = database.goalsDao().insertResource(entity)
+                                    val finalId = if (insertedId > 0L) insertedId else entity.id
+                                    existingResources.add(entity.copy(id = finalId))
+                                    continuationInserted++
+                                    runCatching {
+                                        if (uid != null && firestore != null && finalId > 0L) {
+                                            val docId = "${uid}_${finalId}"
+                                            val resData = hashMapOf<String, Any>(
+                                                "id" to docId,
+                                                "localId" to finalId,
+                                                "title" to title,
+                                                "subject" to resolvedSubject,
+                                                "totalUnits" to totalInput,
+                                                "totalTarget" to totalInput,
+                                                "currentUnits" to completedUnits,
+                                                "completedUnits" to completedUnits,
+                                                "isCompleted" to false,
+                                                "unitType" to unitType,
+                                                "isDeleted" to false,
+                                                "studentId" to uid,
+                                                "userId" to uid,
+                                                "createdAt" to now,
+                                                "updatedAt" to now
+                                            )
+                                            firestore.collection("students").document(uid).collection("resources").document(docId).set(resData, SetOptions.merge())
+                                            firestore.collection("resources").document(docId).set(resData, SetOptions.merge())
+                                        }
+                                    }
+                                }
+                            }
+                            if (continuationInserted > 0) {
+                                SyncWorker.enqueueImmediateSync(getApplication())
+                            }
+                        }
+                        resourcesInsertedCount += continuationInserted
+                        resourcesHandledCount += continuationInserted
+                    }
+                }
+            }
+
+            // Clear, transparent library verification summary for bulk book imports (2+ books)
+            val totalAutoCompleted = recoveredCount + continuationInserted
+            if (resourcesHandledCount >= 2) {
+                val summaryDetail = buildString {
+                    append("**Kütüphane Özeti:** **")
+                    append(resourcesInsertedCount)
+                    append("** yeni kitap eklendi")
+                    if (resourcesUpdatedCount > 0) {
+                        append(", **")
+                        append(resourcesUpdatedCount)
+                        append("** kitap zaten kütüphanende mevcut olduğu için güncellendi")
+                    }
+                    if (totalAutoCompleted > 0) {
+                        append(" ($totalAutoCompleted eksik kayıt otomatik tamamlandı)")
+                    }
+                    append(" — toplam **")
+                    append(resourcesHandledCount)
+                    append("** kitap işlendi.")
+                }
+                cleanText = if (cleanText.isBlank()) summaryDetail else "$cleanText\n\n$summaryDetail"
+                if (!cleanText.contains("#ACTION:NAV_RESOURCES")) {
+                    cleanText += "\n\n#ACTION:NAV_RESOURCES"
                 }
             }
 

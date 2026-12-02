@@ -877,6 +877,22 @@ fun ProfileScreen(
                                         return@Button
                                     }
                                     val cleanCode = inputCode.trim()
+                                    if (com.example.sharkmentor.core.ai.SharkTokenQuotaManager.isUnlimitedAccessCode(cleanCode)) {
+                                        com.example.sharkmentor.core.ai.SharkTokenQuotaManager.unlockPersonalUnlimited(context)
+                                        inputCode = ""
+                                        linkError = ""
+                                        Toast.makeText(context, "Shark Pro limitsiz erişim aktif edildi.", Toast.LENGTH_SHORT).show()
+                                        return@Button
+                                    }
+                                    if (com.example.sharkmentor.core.ai.SharkTokenQuotaManager.isResetAccessCode(cleanCode)) {
+                                        val reverted = com.example.sharkmentor.core.ai.SharkTokenQuotaManager.lockPersonalUnlimited(context)
+                                        inputCode = ""
+                                        linkError = ""
+                                        if (reverted) {
+                                            Toast.makeText(context, "Standart kullanım sınırlarına dönüldü.", Toast.LENGTH_SHORT).show()
+                                        }
+                                        return@Button
+                                    }
                                     isSubmitting = true
                                     linkError = ""
                                     CoachCodeRepository(context).submitCoachCode(

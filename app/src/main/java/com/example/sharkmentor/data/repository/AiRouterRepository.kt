@@ -647,9 +647,13 @@ $MANDATORY_PERSONA_RULES
         systemInstruction: String,
         attachmentUri: Uri,
         activeEngine: SharkAiEngine = SharkAiEngine.SOLVER_ENGINE,
+        extractedPdfTextOverride: String? = null,
         onPartialText: (String) -> Unit = {}
     ): Result<AiRouterResult> = withContext(Dispatchers.IO) {
-        val attachments = resolveMultimodalAttachment(attachmentUri)
+        val attachments = resolveMultimodalAttachment(
+            uri = attachmentUri,
+            preExtractedPdfText = extractedPdfTextOverride
+        )
         val extraDecodedBitmaps = mutableListOf<Bitmap>()
 
         try {
@@ -659,26 +663,37 @@ $MANDATORY_PERSONA_RULES
             visionBitmaps.addAll(attachments.bitmaps)
 
             val inlineFiles = mutableListOf<Pair<String, ByteArray>>()
-            if (visionBitmaps.isEmpty() && attachments.rawBytes != null) {
-                val decoded = runCatching {
-                    BitmapFactory.decodeByteArray(attachments.rawBytes, 0, attachments.rawBytes.size)
-                }.getOrNull()
-                if (decoded != null) {
-                    extraDecodedBitmaps.add(decoded)
-                    visionBitmaps.add(decoded)
-                } else {
-                    inlineFiles.add(attachments.mimeType to attachments.rawBytes)
+            val isPdfAttachment = attachments.mimeType.equals("application/pdf", ignoreCase = true)
+            if (attachments.rawBytes != null) {
+                if (isPdfAttachment) {
+                    inlineFiles.add("application/pdf" to attachments.rawBytes)
+                } else if (visionBitmaps.isEmpty()) {
+                    val decoded = runCatching {
+                        BitmapFactory.decodeByteArray(attachments.rawBytes, 0, attachments.rawBytes.size)
+                    }.getOrNull()
+                    if (decoded != null) {
+                        extraDecodedBitmaps.add(decoded)
+                        visionBitmaps.add(decoded)
+                    } else {
+                        inlineFiles.add(attachments.mimeType to attachments.rawBytes)
+                    }
                 }
             }
 
-            if (visionBitmaps.isEmpty() && inlineFiles.isEmpty()) {
+            val fullPdfText = (extractedPdfTextOverride?.takeIf { it.isNotBlank() } ?: attachments.extractedPdfText).trim()
+            if (visionBitmaps.isEmpty() && inlineFiles.isEmpty() && fullPdfText.isBlank()) {
                 return@withContext Result.failure(IllegalStateException("Eklenen dosya veya görsel okunamadı."))
             }
 
-            val maxTokens = 12288
+            val maxTokens = 16384
             val prefs = UserAiPreferences.getOrNull(context)
             val selectedProvider = prefs?.getSelectedProvider() ?: AiProviderChoice.AUTO
-            val cleanVisionPrompt = prompt.trim().ifBlank { "Eklenen görseli veya belgeyi incele." }
+            val baseVisionPrompt = prompt.trim().ifBlank { "Eklenen görseli veya belgeyi incele." }
+            val cleanVisionPrompt = if (isPdfAttachment && fullPdfText.isNotBlank() && !baseVisionPrompt.contains("[EKLİ PDF TAM METNİ")) {
+                "$baseVisionPrompt\n\n[EKLİ PDF TAM METNİ (TÜM SAYFALAR)]\n${fullPdfText.take(24_000)}"
+            } else {
+                baseVisionPrompt
+            }
 
             fun isVisionCapableProviderConfigured(p: AiProviderChoice): Boolean = when (p) {
                 AiProviderChoice.CLAUDE -> MultiProviderAiClient.getClaudeApiKey(context).isNotBlank()
@@ -700,9 +715,9 @@ $MANDATORY_PERSONA_RULES
             }
 
             var externalVisionError: Throwable? = null
-            if (primaryExternalVision != null && visionBitmaps.isNotEmpty()) {
-                val base64Img = extractBase64FromAttachment(attachments)
-                if (base64Img != null) {
+            if (primaryExternalVision != null && (visionBitmaps.isNotEmpty() || (isPdfAttachment && fullPdfText.isNotBlank()))) {
+                val base64Img = if (visionBitmaps.isNotEmpty()) extractBase64FromAttachment(attachments) else null
+                if (base64Img != null || (isPdfAttachment && fullPdfText.isNotBlank())) {
                     try {
                         val extText = MultiProviderAiClient.streamChatCompletion(
                             provider = primaryExternalVision,
@@ -711,7 +726,7 @@ $MANDATORY_PERSONA_RULES
                             temperature = 0.2f,
                             maxTokens = maxTokens,
                             imageBase64 = base64Img,
-                            imageMimeType = attachments.mimeType,
+                            imageMimeType = "image/jpeg",
                             context = context,
                             onAccumulatedChunk = onPartialText
                         )
@@ -747,7 +762,7 @@ $MANDATORY_PERSONA_RULES
                 temperature = 0.1f,
                 maxOutputTokens = maxTokens,
                 topP = 0.8f,
-                timeoutMs = 90_000L,
+                timeoutMs = 110_000L,
                 onPartialText = { partial ->
                     lastEmitted = partial
                     onPartialText(partial)
@@ -1283,10 +1298,14 @@ $MANDATORY_PERSONA_RULES
     private data class MultimodalPayload(
         val bitmaps: List<Bitmap>,
         val rawBytes: ByteArray?,
-        val mimeType: String
+        val mimeType: String,
+        val extractedPdfText: String = ""
     )
 
-    private suspend fun resolveMultimodalAttachment(uri: Uri): MultimodalPayload = withContext(Dispatchers.IO) {
+    private suspend fun resolveMultimodalAttachment(
+        uri: Uri,
+        preExtractedPdfText: String? = null
+    ): MultimodalPayload = withContext(Dispatchers.IO) {
         val resolver = context.contentResolver
         val mimeType = resolver.getType(uri) ?: inferMimeType(uri)
 
@@ -1294,16 +1313,46 @@ $MANDATORY_PERSONA_RULES
             uri.toString().endsWith(".pdf", ignoreCase = true)
 
         if (isPdf) {
-            val bitmaps = runCatching {
-                PdfBitmapConverter.convertPdfUriToBitmaps(context, uri, maxPages = 3)
-            }.getOrDefault(emptyList())
-            val rawBytes = if (bitmaps.isEmpty()) {
-                runCatching { resolver.openInputStream(uri)?.use { it.readBytes() } }.getOrNull()
-            } else null
+            val maxInlinePdfBytes = 15 * 1024 * 1024
+            val rawBytes = runCatching {
+                resolver.openInputStream(uri)?.use { input ->
+                    val buf = ByteArrayOutputStream()
+                    val chunk = ByteArray(16 * 1024)
+                    var total = 0
+                    while (true) {
+                        val read = input.read(chunk)
+                        if (read <= 0) break
+                        total += read
+                        if (total > maxInlinePdfBytes) return@use null
+                        buf.write(chunk, 0, read)
+                    }
+                    buf.toByteArray().takeIf { it.isNotEmpty() }
+                }
+            }.getOrNull()
+
+            val extractedText = if (preExtractedPdfText != null) {
+                preExtractedPdfText
+            } else {
+                runCatching {
+                    PdfBitmapConverter.extractPdfPlainText(context, uri, maxLines = 1500)
+                }.getOrDefault("")
+            }
+
+            // Gemini reads the full native PDF (`application/pdf` inlineData) across ALL pages with zero page loss!
+            // Only rasterize bitmaps (up to 12 pages, NOT 3) if the PDF exceeded 15 MB or raw read failed.
+            val bitmaps = if (rawBytes == null) {
+                runCatching {
+                    PdfBitmapConverter.convertPdfUriToBitmaps(context, uri, maxPages = 12)
+                }.getOrDefault(emptyList())
+            } else {
+                emptyList()
+            }
+
             MultimodalPayload(
                 bitmaps = bitmaps,
                 rawBytes = rawBytes,
-                mimeType = mimeType
+                mimeType = "application/pdf",
+                extractedPdfText = extractedText
             )
         } else {
             val optimized = ImageStorageManager.prepareOptimizedBitmapForAi(

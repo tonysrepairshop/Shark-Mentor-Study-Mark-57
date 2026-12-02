@@ -259,4 +259,125 @@ class Mark88AiCoachAndStarkEngineTest {
         assertTrue("Prompt explicit 8h (480 dk) must be honored (got $totalMins dk)", totalMins >= 456)
     }
 
+    // ── Pillar 5: 52-Book Gemini PDF Import (Zero Drop, Zero False Merge, Truncated JSON Recovery) ──
+
+    @Test
+    fun pdfBulkBookImport_52BookGeminiPdfTableAndSiblingsSaveAll52WithoutCollision() {
+        // 1. Sibling books with extra series/edition words MUST NEVER falsely collide during bulk insert
+        val siblingPairs = listOf(
+            ("Acil TYT Matematik Soru Bankası" to "TYT Matematik") to ("Acil TYT Matematik İlacı Soru Bankası" to "TYT Matematik"),
+            ("Orijinal TYT Matematik 12'li Deneme" to "TYT Matematik") to ("Orijinal TYT Matematik 15'li Deneme" to "TYT Matematik"),
+            ("Aydın AYT Kimya Soru Bankası" to "AYT Kimya") to ("Aydın AYT Kimya Ders İşleyiş Modülleri" to "AYT Kimya"),
+            ("3D TYT Matematik Soru Bankası" to "TYT Matematik") to ("3D TYT Matematik Simülasyon Denemeleri" to "TYT Matematik")
+        )
+        for ((first, second) in siblingPairs) {
+            val pool = listOf(ResourceEntity(id = 1L, title = first.first, subject = first.second, totalUnits = 0, completedUnits = 0))
+            val match = ResourceBookMatcher.findMatchingResource(
+                resources = pool,
+                queryTitle = second.first,
+                querySubject = second.second,
+                strictForBulkInsert = true
+            )
+            assertNull("Sibling '${second.first}' must NOT collide with '${first.first}'", match)
+        }
+
+        // 2. Realistic 52-book Gemini PDF table + headers + footers + total summary
+        val pdfText = buildString {
+            appendLine("YKS Kişisel Kaynak Listesi — Toplam 52 Kitap")
+            appendLine("| No | Ders | Kitap Adı | Tür | Durum |")
+            appendLine("| --- | --- | --- | --- | --- |")
+            val publishers = listOf(
+                "3D", "Bilgi Sarmal", "Orijinal", "Aydın", "Orbital", "Palme", "Apotemi",
+                "Acil", "Barış", "Endemik", "Karekök", "Hız ve Renk", "Toprak"
+            )
+            val subjects = listOf("TYT Matematik", "AYT Matematik", "AYT Fizik", "AYT Kimya")
+            var idx = 1
+            for (subj in subjects) {
+                for (pub in publishers) {
+                    val format = when (idx % 4) {
+                        0 -> "Soru Bankası"
+                        1 -> "10'lu Branş Denemesi"
+                        2 -> "VDD Video Ders Defteri"
+                        else -> "İlacı Soru Bankası"
+                    }
+                    appendLine("| $idx | $subj | $pub $subj $format | $format | Başlanmadı |")
+                    if (idx % 13 == 0) {
+                        appendLine("Sayfa ${idx / 13} / 4")
+                    }
+                    idx++
+                }
+            }
+            appendLine("Toplam: 52 Kitap")
+        }
+
+        assertEquals(52, ResourceBookMatcher.detectDeclaredBookCount(pdfText))
+        val parsed = ResourceBookMatcher.parseBulkBookLinesFromPrompt(pdfText)
+        assertEquals("All 52 books from Gemini PDF table must be parsed cleanly", 52, parsed.size)
+        assertFalse("Redundant table format column must not be duplicated", parsed.first().title.contains("Branş Denemesi 10'lu Branş Denemesi"))
+
+        val db = mutableListOf<ResourceEntity>()
+        parsed.forEachIndexed { i, item ->
+            val existing = ResourceBookMatcher.findMatchingResource(db, item.title, item.subject, strictForBulkInsert = true)
+            assertNull("Collision at book #${i + 1}: ${item.title} vs ${existing?.title}", existing)
+            db.add(ResourceEntity(id = (i + 1).toLong(), title = item.title, subject = item.subject, totalUnits = item.totalUnits, completedUnits = 0))
+        }
+        assertEquals("All 52 books must survive strict bulk insert as 52 distinct ResourceEntities", 52, db.size)
+
+        // 3. Intent detector routes PDF book lists to agent (NOT SOLVER_ENGINE) while keeping question PDFs on solver
+        assertTrue(ResourceBookMatcher.isBulkBookImportIntent("bunları ekle", extractedPdfText = pdfText, hasPdfAttachment = true))
+        assertTrue(ResourceBookMatcher.isBulkBookImportIntent("hepsini kütüphaneme kaydet", extractedPdfText = "", hasPdfAttachment = true))
+        assertFalse(ResourceBookMatcher.isBulkBookImportIntent("bu soruyu çöz", extractedPdfText = "", hasPdfAttachment = true))
+        assertFalse(ResourceBookMatcher.isBulkBookImportIntent("2. sorunun cevabı ne?", extractedPdfText = "", hasPdfAttachment = true))
+
+        // 4. Truncated INSERT_RESOURCES_BATCH JSON recovery rescues every complete book object before cutoff
+        val truncatedAction = """
+            #ACTION:{"type":"INSERT_RESOURCES_BATCH","declaredTotal":52,"resources":[
+            {"title":"3D TYT Matematik Soru Bankası","subject":"TYT Matematik","totalUnits":0,"completedUnits":0,"unitType":"Test"},
+            {"title":"Acil Matematik İlacı","subject":"TYT Matematik","totalUnits":0,"completedUnits":0,"unitType":"Test"},
+            {"title":"Apotemi Türev Fasikülü","subject":"AYT Matematik","totalUnits":0,"completedUnits":0,"unitType":"Fasikül"},
+            {"title":"Kesilen Kitap","subject":"AYT Fiz
+        """.trimIndent()
+        val rescued = ResourceBookMatcher.extractBooksFromTruncatedBatchJson(truncatedAction)
+        assertEquals(3, rescued.size)
+        assertEquals("3D TYT Matematik Soru Bankası", rescued[0].title)
+        assertEquals("Acil Matematik İlacı", rescued[1].title)
+        assertEquals("Apotemi Türev Fasikülü", rescued[2].title)
+    }
+
+    // ── Pillar 6: Discreet Personal Unlimited Quota Unlock (JARVIS/FRIDAY) & Reset (ULTRON) ──
+
+    @Test
+    fun personalQuotaUnlockCode_liftsAllBuiltInLimitsWhenUnlockedAndKeepsStandardUsersIntact() {
+        val mgr = com.example.sharkmentor.core.ai.SharkTokenQuotaManager
+        assertTrue(mgr.isUnlimitedAccessCode("JARVIS"))
+        assertTrue(mgr.isUnlimitedAccessCode("jarvis"))
+        assertTrue(mgr.isUnlimitedAccessCode("JARVİS"))
+        assertTrue(mgr.isUnlimitedAccessCode("J.A.R.V.I.S."))
+        assertTrue(mgr.isUnlimitedAccessCode("friday"))
+        assertTrue(mgr.isResetAccessCode("ultron"))
+        assertFalse(mgr.isPersonalQuotaCode("KURUM123"))
+
+        // Standard user hitting limits -> Blocked
+        val maxedStandard = com.example.sharkmentor.core.ai.SharkQuotaSnapshot(
+            used5hTokens = 90_000L,
+            limit5hTokens = 80_000L,
+            usedWeeklyTokens = 500_000L,
+            limitWeeklyTokens = 450_000L,
+            usedHourlyVisual = 2,
+            limitHourlyVisual = 2,
+            usedHourlySimulation = 2,
+            limitHourlySimulation = 2,
+            isUnlimitedUnlocked = false
+        )
+        assertTrue(mgr.evaluateCheck(maxedStandard, com.example.sharkmentor.core.ai.QuotaUsageKind.CHAT) is com.example.sharkmentor.core.ai.QuotaCheckResult.Blocked)
+        assertTrue(mgr.evaluateCheck(maxedStandard, com.example.sharkmentor.core.ai.QuotaUsageKind.VISUAL_QUESTION) is com.example.sharkmentor.core.ai.QuotaCheckResult.Blocked)
+        assertTrue(mgr.evaluateCheck(maxedStandard, com.example.sharkmentor.core.ai.QuotaUsageKind.SIMULATION) is com.example.sharkmentor.core.ai.QuotaCheckResult.Blocked)
+
+        // Personal unlimited unlocked -> Allowed across ALL quota kinds
+        val unlockedSnap = maxedStandard.copy(isUnlimitedUnlocked = true)
+        assertEquals(com.example.sharkmentor.core.ai.QuotaCheckResult.Allowed, mgr.evaluateCheck(unlockedSnap, com.example.sharkmentor.core.ai.QuotaUsageKind.CHAT))
+        assertEquals(com.example.sharkmentor.core.ai.QuotaCheckResult.Allowed, mgr.evaluateCheck(unlockedSnap, com.example.sharkmentor.core.ai.QuotaUsageKind.VISUAL_QUESTION))
+        assertEquals(com.example.sharkmentor.core.ai.QuotaCheckResult.Allowed, mgr.evaluateCheck(unlockedSnap, com.example.sharkmentor.core.ai.QuotaUsageKind.SIMULATION))
+    }
+
 }
