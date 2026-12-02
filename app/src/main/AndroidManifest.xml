@@ -448,12 +448,36 @@
                 android:resource="@xml/streak_widget_info" />
         </receiver>
 
-        <!-- ── Signature-Protected Companion Bridge Provider ─────────────── -->
+        <!-- ── Signature-Protected Companion Bridge Provider, Keep-Alive Service & Wake Gateway ── -->
         <provider
             android:name=".core.bridge.StudyCompanionBridgeProvider"
             android:authorities="com.example.sharkmentor.companion_bridge"
             android:exported="true"
             android:permission="com.example.sharkmentor.permission.COMPANION_BRIDGE" />
+
+        <service
+            android:name=".core.bridge.StudyCompanionBridgeService"
+            android:exported="true"
+            android:permission="com.example.sharkmentor.permission.COMPANION_BRIDGE">
+            <intent-filter>
+                <action android:name="com.example.sharkmentor.action.COMPANION_BRIDGE_BIND" />
+            </intent-filter>
+        </service>
+
+        <activity
+            android:name=".core.bridge.StudyCompanionWakeActivity"
+            android:exported="true"
+            android:permission="com.example.sharkmentor.permission.COMPANION_BRIDGE"
+            android:theme="@android:style/Theme.Translucent.NoTitleBar"
+            android:excludeFromRecents="true"
+            android:noHistory="true"
+            android:launchMode="singleInstance"
+            android:taskAffinity="com.example.sharkmentor.companion_wake">
+            <intent-filter>
+                <action android:name="com.example.sharkmentor.action.COMPANION_WAKE" />
+                <category android:name="android.intent.category.DEFAULT" />
+            </intent-filter>
+        </activity>
 
         <service
             android:name=".services.SharkMessagingService"

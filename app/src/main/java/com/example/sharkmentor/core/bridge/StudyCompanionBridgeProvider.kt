@@ -8,6 +8,7 @@ import android.database.Cursor
 import android.media.AudioManager
 import android.net.Uri
 import android.os.Bundle
+import android.os.PowerManager
 import android.os.SystemClock
 import android.util.Log
 import android.view.KeyEvent
@@ -47,6 +48,7 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.tasks.await
+import kotlinx.coroutines.withTimeoutOrNull
 import java.time.LocalDate
 import java.time.LocalTime
 import java.time.ZoneId
@@ -60,7 +62,12 @@ import java.util.UUID
 object StudyCompanionBridgeProtocol {
     const val AUTHORITY = "com.example.sharkmentor.companion_bridge"
     const val PERMISSION = "com.example.sharkmentor.permission.COMPANION_BRIDGE"
-    const val BRIDGE_VERSION = 1
+    const val BRIDGE_VERSION = 2
+
+    const val ACTION_BIND_BRIDGE = "com.example.sharkmentor.action.COMPANION_BRIDGE_BIND"
+    const val ACTION_WAKE_COMPANION = "com.example.sharkmentor.action.COMPANION_WAKE"
+    const val EXTRA_OPEN_BATTERY_SETTINGS = "EXTRA_OPEN_BATTERY_SETTINGS"
+    const val EXTRA_IGNORING_BATTERY_OPTIMIZATIONS = "ignoring_battery_optimizations"
 
     const val METHOD_PING = "bridge_ping"
     const val METHOD_GET_SNAPSHOT = "bridge_get_snapshot"
@@ -151,13 +158,26 @@ class StudyCompanionBridgeProvider : ContentProvider() {
                 putBoolean(StudyCompanionBridgeProtocol.EXTRA_OK, true)
                 putInt(StudyCompanionBridgeProtocol.EXTRA_BRIDGE_VERSION, StudyCompanionBridgeProtocol.BRIDGE_VERSION)
                 putString(StudyCompanionBridgeProtocol.EXTRA_APP_VERSION, BuildConfig.VERSION_NAME)
+                putBoolean(
+                    StudyCompanionBridgeProtocol.EXTRA_IGNORING_BATTERY_OPTIMIZATIONS,
+                    isIgnoringBatteryOptimizations(ctx)
+                )
             }
 
             StudyCompanionBridgeProtocol.METHOD_GET_SNAPSHOT -> runCatching {
-                val json = runBlocking(Dispatchers.IO) { buildSnapshotJson(ctx) }
-                Bundle().apply {
-                    putBoolean(StudyCompanionBridgeProtocol.EXTRA_OK, true)
-                    putString(StudyCompanionBridgeProtocol.EXTRA_SNAPSHOT_JSON, json)
+                val json = runBlocking(Dispatchers.IO) {
+                    withTimeoutOrNull(4_500L) { buildSnapshotJson(ctx) }
+                }
+                if (json != null) {
+                    Bundle().apply {
+                        putBoolean(StudyCompanionBridgeProtocol.EXTRA_OK, true)
+                        putString(StudyCompanionBridgeProtocol.EXTRA_SNAPSHOT_JSON, json)
+                    }
+                } else {
+                    Bundle().apply {
+                        putBoolean(StudyCompanionBridgeProtocol.EXTRA_OK, false)
+                        putString(StudyCompanionBridgeProtocol.EXTRA_SUMMARY, "Snapshot timeout")
+                    }
                 }
             }.getOrElse { err ->
                 Log.w(TAG, "Snapshot query failed: ${err.message}")
@@ -177,7 +197,12 @@ class StudyCompanionBridgeProvider : ContentProvider() {
                     }
                 } else {
                     runCatching {
-                        runBlocking(Dispatchers.IO) { executeCommand(ctx, parsed) }
+                        runBlocking(Dispatchers.IO) {
+                            withTimeoutOrNull(5_500L) { executeCommand(ctx, parsed) }
+                        } ?: Bundle().apply {
+                            putBoolean(StudyCompanionBridgeProtocol.EXTRA_OK, false)
+                            putString(StudyCompanionBridgeProtocol.EXTRA_SUMMARY, "Komut zaman aşımına uğradı.")
+                        }
                     }.getOrElse { err ->
                         Log.w(TAG, "Command ${parsed.cmd} failed: ${err.message}")
                         Bundle().apply {
@@ -195,10 +220,16 @@ class StudyCompanionBridgeProvider : ContentProvider() {
         }
     }
 
+    private fun isIgnoringBatteryOptimizations(appCtx: Context): Boolean = runCatching {
+        val pm = appCtx.getSystemService(Context.POWER_SERVICE) as? PowerManager
+        pm?.isIgnoringBatteryOptimizations(appCtx.packageName) == true
+    }.getOrDefault(false)
+
     private suspend fun buildSnapshotJson(appCtx: Context): String {
         val root = JsonObject()
         root.addProperty("bridgeVersion", StudyCompanionBridgeProtocol.BRIDGE_VERSION)
         root.addProperty("timestampMs", System.currentTimeMillis())
+        root.addProperty("ignoringBatteryOptimizations", isIgnoringBatteryOptimizations(appCtx))
 
         // 1. Live Timer
         val timer = FocusTimerService.timerStateFlow.value
@@ -216,7 +247,7 @@ class StudyCompanionBridgeProvider : ContentProvider() {
         root.add("timer", timerObj)
 
         // 2. Live Music & Zen Audio
-        MusicPlayerHub.ensureInitialized(appCtx)
+        runCatching { MusicPlayerHub.ensureInitialized(appCtx) }
         val music = MusicPlayerHub.playbackState.value
         val musicObj = JsonObject().apply {
             addProperty("hasActiveSession", music.hasActiveSession)
@@ -230,18 +261,20 @@ class StudyCompanionBridgeProvider : ContentProvider() {
         }
         root.add("music", musicObj)
 
-        // 3. Stats & Room DB
+        // 3. Stats & Room DB (bounded timeouts so cold-wake never stalls Binder)
         val db = SharkMentorDatabase.getDatabase(appCtx)
         val startOfDay = LocalDate.now().atStartOfDay(ZoneId.systemDefault()).toInstant().toEpochMilli()
         val todayFocusMinutes = runCatching {
-            (db.sessionDao().getSessionsSince(startOfDay).sumOf { it.durationSeconds } / 60L).toInt()
-        }.getOrDefault(0)
+            withTimeoutOrNull(1_500L) {
+                (db.sessionDao().getSessionsSince(startOfDay).sumOf { it.durationSeconds } / 60L).toInt()
+            }
+        }.getOrNull() ?: 0
         val streakDays = runCatching {
             appCtx.getSharedPreferences("shark_streak_prefs", Context.MODE_PRIVATE).getInt("current_streak", 0)
         }.getOrDefault(0)
         val dueErrorQuestions = runCatching {
-            db.errorQuestionDao().getDueCountFlow().first()
-        }.getOrDefault(0)
+            withTimeoutOrNull(1_200L) { db.errorQuestionDao().getDueCountFlow().first() }
+        }.getOrNull() ?: 0
         val countdownState = runCatching {
             CountdownRepository.getInstance(appCtx).stateFlow.value
         }.getOrNull()
@@ -254,17 +287,25 @@ class StudyCompanionBridgeProvider : ContentProvider() {
             }
         }.orEmpty()
 
-        val books = runCatching { db.goalsDao().getAllResourcesRaw() }.getOrDefault(emptyList())
+        val books = runCatching {
+            withTimeoutOrNull(1_500L) { db.goalsDao().getAllResourcesRaw() }
+        }.getOrNull().orEmpty()
         val activeTargets = runCatching {
-            db.targetDao().getAllActiveTargets().first().filterNot { it.isCompleted }
-        }.getOrDefault(emptyList())
-        val folders = runCatching { db.planDao().getAllFoldersSync() }.getOrDefault(emptyList())
+            withTimeoutOrNull(1_200L) {
+                db.targetDao().getAllActiveTargets().first().filterNot { it.isCompleted }
+            }
+        }.getOrNull().orEmpty()
+        val folders = runCatching {
+            withTimeoutOrNull(1_200L) { db.planDao().getAllFoldersSync() }
+        }.getOrNull().orEmpty()
         val activeFolder = folders.firstOrNull()
         val todayDow = LocalDate.now().dayOfWeek.value
         val todayTasks = if (activeFolder != null) {
             runCatching {
-                db.planDao().getTasksForFolder(activeFolder.id).first().filter { it.dayOfWeek == todayDow }
-            }.getOrDefault(emptyList())
+                withTimeoutOrNull(1_200L) {
+                    db.planDao().getTasksForFolder(activeFolder.id).first().filter { it.dayOfWeek == todayDow }
+                }
+            }.getOrNull().orEmpty()
         } else emptyList()
 
         val statsObj = JsonObject().apply {
@@ -317,7 +358,9 @@ class StudyCompanionBridgeProvider : ContentProvider() {
         root.add("targets", targetsArr)
 
         val sessionsArr = JsonArray()
-        runCatching { db.sessionDao().getAllSessionsRaw() }.getOrDefault(emptyList())
+        runCatching {
+            withTimeoutOrNull(1_200L) { db.sessionDao().getAllSessionsRaw() }
+        }.getOrNull().orEmpty()
             .takeLast(40)
             .forEach { s ->
                 sessionsArr.add(JsonObject().apply {

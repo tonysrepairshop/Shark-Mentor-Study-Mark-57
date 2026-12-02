@@ -44,10 +44,22 @@ class StudyCompanionBridgeTest {
         assertTrue(manifest.contains("""android:protectionLevel="signature""""))
         assertTrue(manifest.contains("StudyCompanionBridgeProvider"))
         assertTrue(manifest.contains("""android:authorities="com.example.sharkmentor.companion_bridge""""))
+        assertTrue(manifest.contains("StudyCompanionBridgeService"))
+        assertTrue(manifest.contains("com.example.sharkmentor.action.COMPANION_BRIDGE_BIND"))
+        assertTrue(manifest.contains("StudyCompanionWakeActivity"))
+        assertTrue(manifest.contains("com.example.sharkmentor.action.COMPANION_WAKE"))
+        assertEquals(2, StudyCompanionBridgeProtocol.BRIDGE_VERSION)
 
-        val providerSrc = File("src/main/java/com/example/sharkmentor/core/bridge/StudyCompanionBridgeProvider.kt").readText()
-        assertFalse("Public Mark 88 bridge must contain zero personal assistant branding", providerSrc.contains("JARVIS", ignoreCase = true))
-        assertFalse("Public Mark 88 bridge must contain zero personal assistant branding", providerSrc.contains("FRIDAY", ignoreCase = true))
-        assertFalse("Public Mark 88 bridge must contain zero personal assistant branding", providerSrc.contains("Stark", ignoreCase = true))
+        val bridgeSources = listOf(
+            "src/main/java/com/example/sharkmentor/core/bridge/StudyCompanionBridgeProvider.kt",
+            "src/main/java/com/example/sharkmentor/core/bridge/StudyCompanionBridgeService.kt",
+            "src/main/java/com/example/sharkmentor/core/bridge/StudyCompanionWakeActivity.kt"
+        )
+        bridgeSources.forEach { path ->
+            val src = File(path).readText()
+            assertFalse("Public Mark 88 bridge ($path) must contain zero personal assistant branding", src.contains("JARVIS", ignoreCase = true))
+            assertFalse("Public Mark 88 bridge ($path) must contain zero personal assistant branding", src.contains("FRIDAY", ignoreCase = true))
+            assertFalse("Public Mark 88 bridge ($path) must contain zero personal assistant branding", src.contains("Stark", ignoreCase = true))
+        }
     }
 }
