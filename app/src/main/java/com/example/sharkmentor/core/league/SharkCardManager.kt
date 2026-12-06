@@ -190,14 +190,8 @@ object SharkCardManager {
         }.getOrDefault(emptyList())
         val masteredTopics = allTopics.count { it.currentLevel >= 4 }
 
-        val strongestSubject = allTopics
-            .groupBy { it.subject.trim() }
-            .filterKeys { it.isNotBlank() }
-            .maxByOrNull { (_, list) ->
-                list.map { it.currentLevel }.average() + (list.count { it.currentLevel >= 4 } * 0.25)
-            }
-            ?.key
-            .orEmpty()
+        val strongestSubject = com.example.sharkmentor.core.sharecard.WeeklySharkCardEngine
+            .resolveTopStudiedSubjectForWeek(weekSessions)
 
         val resolvedErrors = runCatching {
             db.errorQuestionDao().getAllQuestionsRaw().count { it.reps > 0 }

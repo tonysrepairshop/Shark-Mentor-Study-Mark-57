@@ -266,6 +266,8 @@ class SharkLeagueViewModel(application: Application) : AndroidViewModel(applicat
     @Volatile
     private var cachedCloudWeeklyAtMs: Long = 0L
     @Volatile
+    private var cachedCloudWeeklyKey: String = ""
+    @Volatile
     private var lastPushedProfileSignature: String? = null
     @Volatile
     private var lastPushedProfileAtMs: Long = 0L
@@ -809,7 +811,13 @@ class SharkLeagueViewModel(application: Application) : AndroidViewModel(applicat
                     val studentDeferred = async {
                         runCatching { database.collection("students").document(uid).get().await() }.getOrNull()
                     }
-                    val cloudSecsDeferred = async { computeCloudWeeklyFocusSeconds(uid, localWeeklySeconds) }
+                    val cloudSecsDeferred = async {
+                        computeCloudWeeklyFocusSeconds(
+                            uid = uid,
+                            localWeeklySeconds = localWeeklySeconds,
+                            currentWeekKey = currentWeekKey
+                        )
+                    }
                     studentDeferred.await() to cloudSecsDeferred.await()
                 }
 
@@ -827,7 +835,16 @@ class SharkLeagueViewModel(application: Application) : AndroidViewModel(applicat
                     userPrefs.friendCode = remoteFriendCode
                 }
 
-                val completedWeeklySeconds = maxOf(localWeeklySeconds, cloudWeeklySeconds)
+                val remoteSameWeekStudentSecs = if (studentDoc?.getString("weeklyBonusWeekKey") == currentWeekKey) {
+                    (studentDoc.getLong("weeklyFocusSeconds") ?: 0L).coerceAtLeast(0L)
+                } else {
+                    0L
+                }
+                val completedWeeklySeconds = maxOf(
+                    localWeeklySeconds,
+                    cloudWeeklySeconds,
+                    remoteSameWeekStudentSecs
+                )
                 baseCompletedWeeklySeconds = completedWeeklySeconds
                 val liveTimerState = FocusTimerService.timerStateFlow.value
                 val weeklySeconds = completedWeeklySeconds + liveElapsedFocusSeconds(liveTimerState)
@@ -1996,26 +2013,35 @@ try {
 
     private suspend fun computeCloudWeeklyFocusSeconds(
         uid: String,
-        localWeeklySeconds: Long = 0L
+        localWeeklySeconds: Long = 0L,
+        currentWeekKey: String = com.example.sharkmentor.core.badges.SharkBadgeCatalog.currentIsoWeekKey()
     ): Long {
         return try {
             val now = System.currentTimeMillis()
             val cached = cachedCloudWeeklySeconds
             val hasFreshLocalMutation = SharkLeagueSyncEngine.lastLocalMutationMillis > cachedCloudWeeklyAtMs
-            if (!hasFreshLocalMutation && cached != null && cached.first == uid && (now - cachedCloudWeeklyAtMs) < 5L * 60L * 1000L) {
+            if (!hasFreshLocalMutation &&
+                cached != null &&
+                cached.first == uid &&
+                cachedCloudWeeklyKey == currentWeekKey &&
+                (now - cachedCloudWeeklyAtMs) < 5L * 60L * 1000L
+            ) {
                 return cached.second
             }
-            // Quota guard: when local Room ALREADY has this week's sessions, reconcile the expensive
-            // 100-doc cloud sessions collection at most once every 12 hours (persisted across restarts).
-            val lastCloudSessionsCheckMs = quotaPrefs.getLong("last_cloud_sessions_check_$uid", 0L)
+            val lastCheckKey = "last_cloud_sessions_check_${uid}_${currentWeekKey}"
+            val lastSecsKey = "last_cloud_sessions_secs_${uid}_${currentWeekKey}"
+            // Quota guard: when local Room ALREADY has this week's sessions, reconcile the cloud
+            // sessions collection at most once every 12 hours per ISO week (persisted across restarts).
+            val lastCloudSessionsCheckMs = quotaPrefs.getLong(lastCheckKey, 0L)
             if (localWeeklySeconds > 0L && (now - lastCloudSessionsCheckMs) < 12L * 60L * 60L * 1000L) {
-                val remembered = quotaPrefs.getLong("last_cloud_sessions_secs_$uid", 0L)
+                val remembered = quotaPrefs.getLong(lastSecsKey, 0L)
                 cachedCloudWeeklySeconds = uid to remembered
                 cachedCloudWeeklyAtMs = now
+                cachedCloudWeeklyKey = currentWeekKey
                 return remembered
             }
             val database = db ?: return 0L
-            val weekStart = now - 7L * 24 * 3600 * 1000
+            val weekStart = SharkLeagueSyncEngine.currentIsoWeekStartMillis(now)
             val timerState = FocusTimerService.timerStateFlow.value
             val activeSessionId = if (timerState.timerPhase != TimerPhase.IDLE) {
                 FocusSessionRecorder.getActiveSessionId()
@@ -2023,12 +2049,28 @@ try {
             val studentDocRef = database.collection("students").document(uid)
 
             val fromSessions = try {
-                studentDocRef.collection("sessions")
+                val fetchedDocs = studentDocRef.collection("sessions")
                     .whereGreaterThanOrEqualTo("timestamp", weekStart)
-                    .limit(100)
+                    .orderBy("timestamp", Query.Direction.DESCENDING)
+                    .limit(400)
                     .get()
                     .await()
                     .documents
+                // Zero-extra-read healing: backfill missing local Room subject column from already-fetched docs
+                val backfillPairs = fetchedDocs.mapNotNull { doc ->
+                    val cleanSubj = com.example.sharkmentor.core.sharecard.WeeklySharkCardEngine
+                        .normalizeRealSubjectOrEmpty(doc.getString("subject"))
+                    if (cleanSubj.isNotBlank()) doc.id to cleanSubj else null
+                }
+                if (backfillPairs.isNotEmpty()) {
+                    withContext(Dispatchers.IO) {
+                        val dao = SharkMentorDatabase.getDatabase(getApplication()).sessionDao()
+                        backfillPairs.forEach { (cloudId, cleanSubj) ->
+                            runCatching { dao.backfillSubjectByCloudId(cloudId, cleanSubj) }
+                        }
+                    }
+                }
+                fetchedDocs
                     .filter { activeSessionId.isNullOrBlank() || it.id != activeSessionId }
                     .sumOf { doc -> doc.getLong("durationSeconds") ?: 0L }
             } catch (_: Exception) {
@@ -2042,7 +2084,8 @@ try {
                 try {
                     studentDocRef.collection("focus_sessions")
                         .whereGreaterThanOrEqualTo("timestamp", weekStart)
-                        .limit(80)
+                        .orderBy("timestamp", Query.Direction.DESCENDING)
+                        .limit(200)
                         .get()
                         .await()
                         .documents
@@ -2054,9 +2097,10 @@ try {
             }
             cachedCloudWeeklySeconds = uid to resolved
             cachedCloudWeeklyAtMs = now
+            cachedCloudWeeklyKey = currentWeekKey
             quotaPrefs.edit()
-                .putLong("last_cloud_sessions_check_$uid", now)
-                .putLong("last_cloud_sessions_secs_$uid", resolved)
+                .putLong(lastCheckKey, now)
+                .putLong(lastSecsKey, resolved)
                 .apply()
             resolved
         } catch (e: Exception) {

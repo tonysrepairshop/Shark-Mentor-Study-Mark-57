@@ -324,6 +324,7 @@ object FocusSessionRecorder {
                         sessionUuid = orphanUuid,
                         existingRowId = orphanRowId,
                         modeName = orphanMode,
+                        subjectName = orphanSubject,
                         durationMillis = orphanElapsedMs,
                         phoneLiftCount = orphanLifts,
                         screenOnMillis = orphanScreenOnMs,
@@ -413,6 +414,7 @@ object FocusSessionRecorder {
                         sessionUuid = prevUuid,
                         existingRowId = prevRowId,
                         modeName = prevMode,
+                        subjectName = prevSubject,
                         durationMillis = prevElapsed,
                         phoneLiftCount = prevLifts,
                         screenOnMillis = prevScreenOn,
@@ -513,12 +515,15 @@ object FocusSessionRecorder {
                     sp.getLong(KEY_LAST_CLOUD_SYNCED_SECONDS, 0L)
                 )
 
+                val sealedSubjectBeforeReset = sp.getString(KEY_SUBJECT_NAME, subjectName) ?: subjectName
+
                 if (!prevUuid.isNullOrBlank() && (prevSegmentElapsed >= MIN_RECORDABLE_DURATION_MS || prevRowId > 0L)) {
                     val savedPrev = upsertSingleSessionRowInternal(
                         context = appContext,
                         sessionUuid = prevUuid,
                         existingRowId = prevRowId,
                         modeName = modeName,
+                        subjectName = sealedSubjectBeforeReset,
                         durationMillis = prevSegmentElapsed,
                         phoneLiftCount = phoneLiftCount,
                         screenOnMillis = screenOnMillis,
@@ -528,7 +533,7 @@ object FocusSessionRecorder {
                     evaluateWaterStreakAndRefreshWidgets(appContext)
                     sealedEntityToSync = savedPrev
                     sealedUuidToSync = prevUuid
-                    sealedSubjectToSync = sp.getString(KEY_SUBJECT_NAME, subjectName) ?: subjectName
+                    sealedSubjectToSync = sealedSubjectBeforeReset
                     sealedPrevSyncedSec = prevSyncedSec
                 }
 
@@ -666,6 +671,7 @@ object FocusSessionRecorder {
                         sessionUuid = uuid,
                         existingRowId = activeRowId.takeIf { it > 0L } ?: sp.getLong(KEY_ACTIVE_ROW_ID, 0L),
                         modeName = modeName,
+                        subjectName = subjectName,
                         durationMillis = segmentElapsedMs,
                         phoneLiftCount = phoneLiftCount,
                         screenOnMillis = screenOnMillis,
@@ -761,11 +767,14 @@ object FocusSessionRecorder {
                 if (uuid != null && effectiveElapsed >= MIN_RECORDABLE_DURATION_MS) {
                     runCatching {
                         val rowId = activeRowId.takeIf { it > 0L } ?: sp.getLong(KEY_ACTIVE_ROW_ID, 0L)
+                        val resolvedPauseSubject = sp.getString(KEY_SUBJECT_NAME, subjectName)
+                            ?.takeIf { it.isNotBlank() } ?: subjectName
                         val saved = upsertSingleSessionRowInternal(
                             context = appContext,
                             sessionUuid = uuid,
                             existingRowId = rowId,
                             modeName = modeName,
+                            subjectName = resolvedPauseSubject,
                             durationMillis = effectiveElapsed,
                             phoneLiftCount = phoneLiftCount,
                             screenOnMillis = screenOnMillis,
@@ -870,11 +879,17 @@ object FocusSessionRecorder {
                         return@withLock
                     }
 
+                    val resolvedFinalSubject = subjectName
+                        .takeIf { it.isNotBlank() && !it.equals("Genel", ignoreCase = true) }
+                        ?: sp.getString(KEY_SUBJECT_NAME, subjectName)
+                        ?: subjectName
+
                     val finalEntity = upsertSingleSessionRowInternal(
                         context = appContext,
                         sessionUuid = uuid,
                         existingRowId = existingRowId,
                         modeName = modeName,
+                        subjectName = resolvedFinalSubject,
                         durationMillis = effectiveElapsedMs,
                         phoneLiftCount = phoneLiftCount,
                         screenOnMillis = screenOnMillis,
@@ -937,6 +952,7 @@ object FocusSessionRecorder {
                 sessionUuid = sessionUuid,
                 existingRowId = existing?.id ?: 0L,
                 modeName = normalizedModeName,
+                subjectName = subjectName,
                 durationMillis = durationSeconds * 1_000L,
                 phoneLiftCount = existing?.phoneLiftCount ?: 0,
                 screenOnMillis = ((existing?.screenOnMinutes ?: 0) * 60_000L),
@@ -1009,7 +1025,8 @@ object FocusSessionRecorder {
         phoneLiftCount: Int,
         screenOnMillis: Long,
         markSynced: Boolean,
-        completedAtMillis: Long = System.currentTimeMillis()
+        completedAtMillis: Long = System.currentTimeMillis(),
+        subjectName: String = ""
     ): FocusSessionEntity {
         val durationSeconds = (durationMillis / 1_000L).coerceAtLeast(1L)
         val screenOnMinutes = (screenOnMillis / 60_000L).toInt()
@@ -1026,6 +1043,20 @@ object FocusSessionRecorder {
             else -> sessionDao.getSessionByCloudId(sessionUuid)
         }
 
+        val resolvedSubject = com.example.sharkmentor.core.sharecard.WeeklySharkCardEngine
+            .normalizeRealSubjectOrEmpty(subjectName)
+            .ifBlank {
+                com.example.sharkmentor.core.sharecard.WeeklySharkCardEngine
+                    .normalizeRealSubjectOrEmpty(currentEntity?.subject)
+            }
+            .ifBlank {
+                com.example.sharkmentor.core.sharecard.WeeklySharkCardEngine
+                    .normalizeRealSubjectOrEmpty(
+                        com.example.sharkmentor.core.sharecard.WeeklySharkCardEngine
+                            .extractSubjectFromModeName(modeName)
+                    )
+            }
+
         val entityToSave = FocusSessionEntity(
             id = currentEntity?.id ?: existingRowId.coerceAtLeast(0L),
             modeName = modeName,
@@ -1038,7 +1069,8 @@ object FocusSessionRecorder {
             lastModifiedMillis = now,
             cloudId = sessionUuid,
             institutionId = institutionId,
-            assignedCoachId = currentEntity?.assignedCoachId
+            assignedCoachId = currentEntity?.assignedCoachId,
+            subject = resolvedSubject
         )
 
         val rowId = sessionDao.upsertSession(entityToSave)

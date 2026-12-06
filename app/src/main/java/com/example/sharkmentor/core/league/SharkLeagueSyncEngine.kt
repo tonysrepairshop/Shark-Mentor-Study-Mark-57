@@ -145,8 +145,20 @@ object SharkLeagueSyncEngine {
     }
 
     /**
-     * Authoritative 7-day rolling focus seconds + active streak computed from local Room + StreakRepository.
+     * Returns epoch-millis for Monday 00:00:00.000 of the current ISO calendar week in [zoneId].
+     * Replaces the 168-hour rolling window so accumulated weekly hours never drop mid-week.
      */
+    fun currentIsoWeekStartMillis(
+        nowMillis: Long = System.currentTimeMillis(),
+        zoneId: java.time.ZoneId = java.time.ZoneId.systemDefault()
+    ): Long {
+        val mondayDate = java.time.Instant.ofEpochMilli(nowMillis)
+            .atZone(zoneId)
+            .toLocalDate()
+            .with(java.time.temporal.TemporalAdjusters.previousOrSame(java.time.DayOfWeek.MONDAY))
+        return mondayDate.atStartOfDay(zoneId).toInstant().toEpochMilli()
+    }
+
     fun computeAuthoritativeLocalWeeklyStats(
         context: Context,
         excludeActiveSessionUuid: String? = null
@@ -155,7 +167,7 @@ object SharkLeagueSyncEngine {
             val appCtx = context.applicationContext
             val roomDb = SharkMentorDatabase.getDatabase(appCtx)
             val now = System.currentTimeMillis()
-            val weekStart = now - 7L * 24L * 3600L * 1000L
+            val weekStart = currentIsoWeekStartMillis(now)
             val sessions = roomDb.sessionDao().getSessionsSince(weekStart)
             val weeklySeconds = sessions
                 .filter { excludeActiveSessionUuid.isNullOrBlank() || it.cloudId != excludeActiveSessionUuid }

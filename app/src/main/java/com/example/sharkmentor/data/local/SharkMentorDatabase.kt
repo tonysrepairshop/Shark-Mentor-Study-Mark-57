@@ -65,7 +65,7 @@ import com.example.sharkmentor.data.local.entity.NoteEntity
         ActivePlanEntity::class,
         StudyTaskEntity::class
     ],
-    version = 37,
+    version = 38,
     exportSchema = false
 )
 abstract class SharkMentorDatabase : RoomDatabase() {
@@ -92,6 +92,14 @@ abstract class SharkMentorDatabase : RoomDatabase() {
         @Volatile
         private var INSTANCE: SharkMentorDatabase? = null
 
+        val MIGRATION_37_38 = object : androidx.room.migration.Migration(37, 38) {
+            override fun migrate(db: androidx.sqlite.db.SupportSQLiteDatabase) {
+                db.execSQL(
+                    "ALTER TABLE focus_sessions ADD COLUMN subject TEXT NOT NULL DEFAULT ''"
+                )
+            }
+        }
+
         fun getDatabase(context: android.content.Context): SharkMentorDatabase {
             return INSTANCE ?: synchronized(this) {
                 val instance = androidx.room.Room.databaseBuilder(
@@ -99,6 +107,7 @@ abstract class SharkMentorDatabase : RoomDatabase() {
                     SharkMentorDatabase::class.java,
                     "sharkmentor_database"
                 )
+                .addMigrations(MIGRATION_37_38)
                 .fallbackToDestructiveMigration()
                 .build()
                 INSTANCE = instance

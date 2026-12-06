@@ -45,6 +45,9 @@ interface SessionDao {
     @Query("SELECT SUM(screenOnMinutes) FROM focus_sessions WHERE completedAt >= :startOfDay AND completedAt <= :endOfDay")
     fun getTodayTotalScreenOnMinutes(startOfDay: Long, endOfDay: Long): Flow<Int?>
 
+    @Query("UPDATE focus_sessions SET subject = :subject WHERE cloudId = :cloudId AND (subject = '' OR subject IS NULL)")
+    suspend fun backfillSubjectByCloudId(cloudId: String, subject: String)
+
     @Query("DELETE FROM focus_sessions WHERE id = :sessionId")
     suspend fun deleteSession(sessionId: Long)
 }

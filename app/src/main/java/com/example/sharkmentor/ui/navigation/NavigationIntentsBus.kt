@@ -37,7 +37,7 @@ object PendingFocusModeBus {
 }
 
 object PendingStudioTabBus {
-    /** Target NotesLibraryTab name ("DISCOVER", "NOTES", "PDFS", "CARDS", "ERRORS"). */
+    /** Target NotesLibraryTab name ("DISCOVER", "NOTES", "PDFS", "CARDS", "FEYNMAN", "ERRORS"). */
     val pendingTabName = MutableStateFlow<String?>(null)
     val pendingFlashcardDeckId = MutableStateFlow<String?>(null)
     val openPodcastOnCardsTab = MutableStateFlow(false)

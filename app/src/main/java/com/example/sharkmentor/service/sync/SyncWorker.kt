@@ -1195,7 +1195,7 @@ class SyncWorker(
             try {
                 val instId = session.institutionId?.takeIf { it.isNotBlank() } ?: defaultInstitution
                 val docId = session.cloudId?.takeIf { it.isNotBlank() } ?: session.id.toString()
-                val sessionData = hashMapOf(
+                val sessionData = hashMapOf<String, Any>(
                     "id" to docId,
                     "cloudId" to docId,
                     "localId" to session.id,
@@ -1217,6 +1217,9 @@ class SyncWorker(
                     "isDeleted" to false,
                     "syncedAt" to System.currentTimeMillis()
                 )
+                session.subject.trim().takeIf { it.isNotBlank() }?.let { subj ->
+                    sessionData["subject"] = subj
+                }
 
                 // Canonical primary session path (cuts Firestore writes by 70%)
                 firestore.collection("students").document(uid)

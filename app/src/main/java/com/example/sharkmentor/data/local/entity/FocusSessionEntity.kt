@@ -21,5 +21,7 @@ data class FocusSessionEntity(
     val lastModifiedMillis: Long = System.currentTimeMillis(),
     val cloudId: String? = null,
     val institutionId: String? = null,
-    val assignedCoachId: String? = null
+    val assignedCoachId: String? = null,
+    @androidx.room.ColumnInfo(defaultValue = "")
+    val subject: String = ""
 )

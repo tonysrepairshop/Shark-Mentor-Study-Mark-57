@@ -101,6 +101,49 @@ object WeeklySharkCardEngine {
         }
     }
 
+    private val GENERIC_MODE_TOKENS = setOf(
+        "POMODORO",
+        "STOPWATCH",
+        "BLOCK_90",
+        "BLOCK90",
+        "BLOCK 90",
+        "FREE",
+        "BREAK",
+        "GENEL",
+        "ODAK",
+        "GENEL ODAK",
+        "KRONOMETRE",
+        "90 DK DERIN ODAK",
+        "ZORUNLU MOLA",
+        "PACE/KEEP",
+        "PACE KEEP",
+        "SERBEST",
+        "SERBEST ODAK",
+        "DERIN ODAK"
+    )
+
+    private fun foldTokenForModeCheck(value: String): String {
+        return value.uppercase(Locale.ROOT)
+            .replace('İ', 'I')
+            .replace('Ş', 'S')
+            .replace('Ğ', 'G')
+            .replace('Ü', 'U')
+            .replace('Ö', 'O')
+            .replace('Ç', 'C')
+            .trim()
+    }
+
+    fun normalizeRealSubjectOrEmpty(rawSubject: String?): String {
+        val raw = rawSubject?.trim().orEmpty()
+        if (raw.isBlank()) return ""
+        if (foldTokenForModeCheck(raw) in GENERIC_MODE_TOKENS) return ""
+        val normalized = CoachingEngine.formatCleanLeagueSubject(raw).trim()
+        if (normalized.isBlank() || foldTokenForModeCheck(normalized) in GENERIC_MODE_TOKENS) {
+            return ""
+        }
+        return normalized.take(28)
+    }
+
     fun extractSubjectFromModeName(rawModeName: String?): String {
         val raw = rawModeName?.trim().orEmpty()
         if (raw.isBlank()) return "Genel Odak"
@@ -111,14 +154,30 @@ object WeeklySharkCardEngine {
             raw.contains(":") -> raw.substringAfter(":").trim()
             else -> raw
         }
-        val normalized = CoachingEngine.formatCleanLeagueSubject(cleaned).trim()
-        val upper = normalized.uppercase(Locale.ROOT)
-        if (normalized.isBlank() ||
-            upper in setOf("POMODORO", "STOPWATCH", "BLOCK_90", "BLOCK90", "FREE", "BREAK", "GENEL", "ODAK")
-        ) {
-            return "Genel Odak"
+        return normalizeRealSubjectOrEmpty(cleaned).ifBlank { "Genel Odak" }
+    }
+
+    fun resolveSessionSubject(session: FocusSessionEntity): String {
+        val fromColumn = normalizeRealSubjectOrEmpty(session.subject)
+        if (fromColumn.isNotBlank()) return fromColumn
+        return extractSubjectFromModeName(session.modeName)
+    }
+
+    fun resolveTopStudiedSubjectForWeek(sessions: List<FocusSessionEntity>): String {
+        if (sessions.isEmpty()) return ""
+        val subjectSeconds = linkedMapOf<String, Long>()
+        for (session in sessions) {
+            val sec = session.durationSeconds.coerceAtLeast(0L)
+            if (sec <= 0L) continue
+            val resolved = resolveSessionSubject(session)
+            if (resolved.isNotBlank() && resolved != "Genel Odak") {
+                subjectSeconds[resolved] = (subjectSeconds[resolved] ?: 0L) + sec
+            }
         }
-        return normalized.take(28)
+        return subjectSeconds.entries
+            .maxByOrNull { it.value }
+            ?.key
+            .orEmpty()
     }
 
     fun computeArchetype(
@@ -171,7 +230,7 @@ object WeeklySharkCardEngine {
                 dailySec[dayOffset] += sec
                 totalSec += sec
                 hourSec[zdt.hour.coerceIn(0, 23)] += sec.toInt().coerceAtMost(Int.MAX_VALUE / 4)
-                val subj = extractSubjectFromModeName(session.modeName)
+                val subj = resolveSessionSubject(session)
                 subjectSec[subj] = (subjectSec[subj] ?: 0L) + sec
             }
         }
@@ -183,10 +242,12 @@ object WeeklySharkCardEngine {
             .maxByOrNull { hourSec[it] }
             ?.takeIf { hourSec[it] > 0 }
 
-        val topSubjects = subjectSec.entries
-            .map { SubjectMinuteStat(it.key, (it.value / 60L).coerceAtLeast(1L)) }
-            .sortedByDescending { it.minutes }
+        val realSubjectSec = subjectSec.filterKeys { it != "Genel Odak" }
+        val topSubjects = (if (realSubjectSec.isNotEmpty()) realSubjectSec else subjectSec)
+            .entries
+            .sortedByDescending { it.value }
             .take(3)
+            .map { SubjectMinuteStat(it.key, (it.value / 60L).coerceAtLeast(1L)) }
 
         val (archTitle, archSub) = computeArchetype(
             totalMinutes = totalMinutes,

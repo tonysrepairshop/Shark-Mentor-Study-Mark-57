@@ -116,6 +116,7 @@ private enum class NotesLibraryTab {
     NOTES,
     PDFS,
     CARDS,
+    FEYNMAN,
     ERRORS
 }
 
@@ -474,13 +475,14 @@ fun NotesScreen(
                     )
                 }
 
-                // ── Mark 84 Unified Stüdyo Segmented Switcher (Keşfet • Notlar • PDF • Kartlar • Hata) ──
+                // ── Mark 84 Unified Stüdyo Segmented Switcher (Keşfet • Notlar • PDF • Kartlar • Feynman BETA • Hata) ──
                 val studioSegments = remember(dueQuestionsCount) {
                     listOf(
                         ModernSegmentOption(NotesLibraryTab.DISCOVER, "Keşfet"),
                         ModernSegmentOption(NotesLibraryTab.NOTES, "Notlar"),
                         ModernSegmentOption(NotesLibraryTab.PDFS, "PDF"),
                         ModernSegmentOption(NotesLibraryTab.CARDS, "Kartlar"),
+                        ModernSegmentOption(NotesLibraryTab.FEYNMAN, "Feynman", badgeText = "BETA"),
                         ModernSegmentOption(NotesLibraryTab.ERRORS, "Hata", badgeCount = dueQuestionsCount)
                     )
                 }
@@ -910,6 +912,21 @@ fun NotesScreen(
                     SmartFlashcardStudioView(
                         availableNotes = visibleNotes,
                         availablePdfs = pdfDocuments,
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .weight(1f)
+                    )
+                } else if (activeTab == NotesLibraryTab.FEYNMAN) {
+                    FeynmanStudioView(
+                        availableNotes = visibleNotes,
+                        availablePdfs = pdfDocuments,
+                        onOpenFlashcardDeck = { deckId ->
+                            com.example.sharkmentor.ui.navigation.PendingStudioTabBus.requestFlashcardDeck(deckId)
+                            activeTabName = NotesLibraryTab.CARDS.name
+                        },
+                        onNoteSaved = {
+                            // Room Flow refreshes Notlar automatically; keep user on Karne to review or jump
+                        },
                         modifier = Modifier
                             .fillMaxWidth()
                             .weight(1f)

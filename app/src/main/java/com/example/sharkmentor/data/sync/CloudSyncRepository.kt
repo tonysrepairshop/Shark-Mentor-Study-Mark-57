@@ -225,7 +225,8 @@ class CloudSyncRepository(private val context: Context) {
         val seconds = totalSeconds % 60
         val formattedDuration = if (minutes > 0) "${minutes} dk ${seconds} sn" else "${seconds} sn"
 
-        return mapOf(
+        val resolvedSubject = session.subject.trim()
+        return mutableMapOf<String, Any?>(
             "localId" to session.id,
             "mode" to session.modeName,
             "modeName" to session.modeName,
@@ -242,7 +243,11 @@ class CloudSyncRepository(private val context: Context) {
             "lastModifiedMillis" to System.currentTimeMillis(),
             "institutionId" to resolvedInstId,
             "assignedCoachId" to session.assignedCoachId
-        )
+        ).apply {
+            if (resolvedSubject.isNotBlank()) {
+                put("subject", resolvedSubject)
+            }
+        }
     }
 
     // ── Targets (Goals) ──────────────────────────────────────────────────

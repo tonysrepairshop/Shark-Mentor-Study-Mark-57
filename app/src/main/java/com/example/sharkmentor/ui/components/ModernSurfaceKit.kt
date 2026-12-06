@@ -5,6 +5,7 @@ import androidx.compose.animation.core.tween
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -13,6 +14,8 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicTextField
@@ -24,6 +27,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.Immutable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
@@ -41,11 +45,13 @@ import androidx.compose.ui.unit.sp
 /**
  * Descriptor for a single segment inside [ModernSegmentedBar].
  */
+@Immutable
 data class ModernSegmentOption<T>(
     val value: T,
     val label: String,
     val icon: ImageVector? = null,
-    val badgeCount: Int = 0
+    val badgeCount: Int = 0,
+    val badgeText: String? = null
 )
 
 /**
@@ -60,17 +66,26 @@ fun <T> ModernSegmentedBar(
     modifier: Modifier = Modifier
 ) {
     val colorScheme = MaterialTheme.colorScheme
+    val useScrollableRow = options.size >= 6 || options.any { !it.badgeText.isNullOrBlank() }
     Surface(
         modifier = modifier,
         shape = RoundedCornerShape(16.dp),
         color = colorScheme.surfaceContainerHigh.copy(alpha = 0.75f),
         border = BorderStroke(0.5.dp, colorScheme.outlineVariant.copy(alpha = 0.25f))
     ) {
-        Row(
-            modifier = Modifier
+        val rowModifier = if (useScrollableRow) {
+            Modifier
                 .fillMaxWidth()
-                .padding(4.dp),
-            horizontalArrangement = Arrangement.spacedBy(3.dp),
+                .horizontalScroll(rememberScrollState())
+                .padding(4.dp)
+        } else {
+            Modifier
+                .fillMaxWidth()
+                .padding(4.dp)
+        }
+        Row(
+            modifier = rowModifier,
+            horizontalArrangement = Arrangement.spacedBy(if (useScrollableRow) 4.dp else 3.dp),
             verticalAlignment = Alignment.CenterVertically
         ) {
             options.forEach { option ->
@@ -90,12 +105,21 @@ fun <T> ModernSegmentedBar(
                     shape = RoundedCornerShape(12.dp),
                     color = containerColor,
                     shadowElevation = if (isSelected) 1.5.dp else 0.dp,
-                    modifier = Modifier.weight(1f)
+                    modifier = if (useScrollableRow) {
+                        Modifier.widthIn(min = 54.dp)
+                    } else {
+                        Modifier.weight(1f)
+                    }
                 ) {
-                    Row(
-                        modifier = Modifier
+                    val innerPadModifier = if (useScrollableRow) {
+                        Modifier.padding(horizontal = 10.dp, vertical = 8.dp)
+                    } else {
+                        Modifier
                             .fillMaxWidth()
-                            .padding(horizontal = if (options.size >= 5) 3.dp else 6.dp, vertical = 8.dp),
+                            .padding(horizontal = if (options.size >= 5) 3.dp else 6.dp, vertical = 8.dp)
+                    }
+                    Row(
+                        modifier = innerPadModifier,
                         horizontalArrangement = Arrangement.Center,
                         verticalAlignment = Alignment.CenterVertically
                     ) {
@@ -118,7 +142,24 @@ fun <T> ModernSegmentedBar(
                             softWrap = false,
                             overflow = TextOverflow.Ellipsis
                         )
-                        if (option.badgeCount > 0) {
+                        if (!option.badgeText.isNullOrBlank()) {
+                            Box(
+                                modifier = Modifier
+                                    .padding(start = 5.dp)
+                                    .clip(RoundedCornerShape(6.dp))
+                                    .background(colorScheme.tertiaryContainer)
+                                    .padding(horizontal = 5.dp, vertical = 1.dp),
+                                contentAlignment = Alignment.Center
+                            ) {
+                                Text(
+                                    text = option.badgeText,
+                                    fontSize = 8.sp,
+                                    fontWeight = FontWeight.ExtraBold,
+                                    color = colorScheme.onTertiaryContainer,
+                                    lineHeight = 10.sp
+                                )
+                            }
+                        } else if (option.badgeCount > 0) {
                             Box(
                                 modifier = Modifier
                                     .padding(start = 5.dp)
