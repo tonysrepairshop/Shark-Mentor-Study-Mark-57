@@ -227,6 +227,7 @@ object GoogleServicesHelper {
      */
     fun signOut(context: Context? = null) {
         try {
+            com.example.sharkmentor.core.timer.LiveFocusSyncBridge.stop()
             getFirebaseAuth(context)?.signOut()
         } catch (e: SecurityException) {
             Log.w(TAG, "GMS SecurityException signing out: ${e.message}")

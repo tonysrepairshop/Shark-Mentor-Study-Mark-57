@@ -38,16 +38,22 @@ class SharkMentorApplication : Application() {
         UserPreferences.getInstance(this)
 
         // Apply any deferred launcher icon switch cleanly when user leaves the app
+        // and notify LiveFocusSyncBridge of foreground/background transitions
         registerActivityLifecycleCallbacks(object : ActivityLifecycleCallbacks {
             override fun onActivityCreated(activity: Activity, savedInstanceState: Bundle?) = Unit
             override fun onActivityStarted(activity: Activity) {
+                val wasBackground = startedActivityCount == 0
                 startedActivityCount++
+                if (wasBackground) {
+                    com.example.sharkmentor.core.timer.LiveFocusSyncBridge.onAppForegrounded(applicationContext)
+                }
             }
             override fun onActivityResumed(activity: Activity) = Unit
             override fun onActivityPaused(activity: Activity) = Unit
             override fun onActivityStopped(activity: Activity) {
                 startedActivityCount = (startedActivityCount - 1).coerceAtLeast(0)
                 if (startedActivityCount == 0 && !activity.isChangingConfigurations) {
+                    com.example.sharkmentor.core.timer.LiveFocusSyncBridge.onAppBackgrounded()
                     appScope.launch {
                         runCatching { AppIconManager.applyPendingIconIfNeeded(applicationContext) }
                     }

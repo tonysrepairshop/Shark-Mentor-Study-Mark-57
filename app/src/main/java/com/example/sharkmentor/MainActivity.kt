@@ -134,6 +134,7 @@ class MainActivity : ComponentActivity() {
                                 lifecycleScope.launch(Dispatchers.IO) {
                                     runCatching { registerFcmToken() }
                                     runCatching { com.example.sharkmentor.core.notification.SocialNotificationMonitor.start(this@MainActivity) }
+                                    runCatching { com.example.sharkmentor.core.timer.LiveFocusSyncBridge.start(this@MainActivity) }
                                     runCatching {
                                         com.example.sharkmentor.data.repository.StreakRepository(this@MainActivity)
                                             .pullAndMergeFromCloud()
@@ -221,6 +222,7 @@ class MainActivity : ComponentActivity() {
                 if (GoogleServicesHelper.getCurrentUser(null, this@MainActivity) != null) {
                     registerFcmToken()
                     com.example.sharkmentor.core.notification.SocialNotificationMonitor.start(this@MainActivity)
+                    com.example.sharkmentor.core.timer.LiveFocusSyncBridge.start(this@MainActivity)
                 }
             }.onFailure { e ->
                 Log.w("MainActivity", "Error checking current user: ${e.message}")

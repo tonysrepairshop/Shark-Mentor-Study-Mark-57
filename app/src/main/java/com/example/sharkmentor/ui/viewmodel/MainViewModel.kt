@@ -92,6 +92,7 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
         observedUid = uid
         if (uid.isNullOrBlank()) {
             fallbackCheckedForUid = null
+            com.example.sharkmentor.core.timer.LiveFocusSyncBridge.stop()
             _uiState.value = _uiState.value.copy(isCampus = false)
             return
         }
@@ -99,6 +100,7 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
         val appContext = getApplication<Application>()
         val userPrefs = com.example.sharkmentor.data.local.preferences.UserPreferences.getInstance(appContext)
         com.example.sharkmentor.core.notification.SocialNotificationMonitor.start(appContext)
+        com.example.sharkmentor.core.timer.LiveFocusSyncBridge.start(appContext)
         val db = GoogleServicesHelper.getFirebaseFirestore(appContext) ?: return
 
         runCatching {

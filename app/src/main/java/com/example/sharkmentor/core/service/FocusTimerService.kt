@@ -29,6 +29,7 @@ import com.example.sharkmentor.core.blocker.BlockerPreferences
 import com.example.sharkmentor.core.blocker.UsageStatsHelper
 import com.example.sharkmentor.core.sensor.AfkSensorManager
 import com.example.sharkmentor.core.timer.FocusSessionRecorder
+import com.example.sharkmentor.core.timer.LiveFocusSyncBridge
 import com.example.sharkmentor.core.timer.TimerMode
 import com.example.sharkmentor.core.timer.TimerPhase
 import com.example.sharkmentor.core.timer.TimerState
@@ -201,6 +202,7 @@ class FocusTimerService : Service() {
 
     override fun onCreate() {
         super.onCreate()
+        isServiceRunning = true
         notificationManager = getSystemService(NotificationManager::class.java)
         createNotificationChannels()
         afkSensor = AfkSensorManager(applicationContext as Application)
@@ -246,6 +248,17 @@ class FocusTimerService : Service() {
             ACTION_STOP             -> handleStop()
             ACTION_RESET            -> handleReset()
             ACTION_CONFIRM_PRESENCE -> handleConfirmPresence()
+            ACTION_REMOTE_SYNC      -> {
+                val mode = runCatching {
+                    TimerMode.valueOf(intent.getStringExtra(EXTRA_MODE) ?: TimerMode.POMODORO.name)
+                }.getOrDefault(TimerMode.POMODORO)
+                val targetMinutes = intent.getIntExtra(EXTRA_POMODORO_MINUTES, 25)
+                val subject = intent.getStringExtra(EXTRA_SUBJECT) ?: "Genel Odak"
+                val elapsedMs = intent.getLongExtra(EXTRA_REMOTE_ELAPSED_MS, 0L).coerceAtLeast(0L)
+                val isPaused = intent.getBooleanExtra(EXTRA_REMOTE_PAUSED, false)
+                handleRemoteSync(mode, targetMinutes, subject, elapsedMs, isPaused)
+            }
+            ACTION_REMOTE_SYNC_STOP -> handleRemoteSyncStop()
         }
         return START_NOT_STICKY
     }
@@ -266,8 +279,11 @@ class FocusTimerService : Service() {
     }
 
     override fun onDestroy() {
+        isServiceRunning = false
         val current = _timerStateFlow.value
-        if (current.timerPhase != TimerPhase.IDLE && current.currentMode != TimerMode.BREAK) {
+        val wasMirrored = isRemoteMirroredSession
+        isRemoteMirroredSession = false
+        if (current.timerPhase != TimerPhase.IDLE && current.currentMode != TimerMode.BREAK && !wasMirrored) {
             val accurateElapsed = computeAccurateElapsedMillis(current)
             FocusSessionRecorder.finalizeSession(
                 context = applicationContext,
@@ -276,6 +292,15 @@ class FocusTimerService : Service() {
                 subjectName = activeSubjectName,
                 phoneLiftCount = current.phoneLiftCount,
                 screenOnMillis = currentScreenOnMillis()
+            )
+            LiveFocusSyncBridge.publishFromStudy(
+                context = applicationContext,
+                isRunning = false,
+                isPaused = false,
+                mode = current.currentMode,
+                targetMinutes = (current.totalDurationMillis / 60_000L).toInt(),
+                elapsedMillis = accurateElapsed,
+                subject = activeSubjectName
             )
         }
         updatePresenceInFirestore(false)
@@ -316,6 +341,8 @@ class FocusTimerService : Service() {
 
     private fun handleStart(mode: TimerMode, intentPomodoro: Int?, intentBreak: Int?, subject: String = "Genel") {
         val previousState = _timerStateFlow.value
+        val wasMirrored = isRemoteMirroredSession
+        isRemoteMirroredSession = false
         // Prevent mode-switch timer collisions: cancel any running jobs & finalize active focus session cleanly
         tickerJob?.cancel()
         tickerJob = null
@@ -323,7 +350,7 @@ class FocusTimerService : Service() {
         watchdogJob = null
         afkJob?.cancel()
         afkJob = null
-        if (previousState.timerPhase != TimerPhase.IDLE && previousState.currentMode != TimerMode.BREAK) {
+        if (!wasMirrored && previousState.timerPhase != TimerPhase.IDLE && previousState.currentMode != TimerMode.BREAK) {
             val prevElapsed = computeAccurateElapsedMillis(previousState)
             if (prevElapsed >= 60_000L) {
                 FocusSessionRecorder.finalizeSession(
@@ -387,6 +414,17 @@ class FocusTimerService : Service() {
             isMandatoryBreakRequired = mode == TimerMode.BREAK && current.isMandatoryBreakRequired,
             activeSubject            = activeSubjectName,
         )
+        if (mode != TimerMode.BREAK) {
+            LiveFocusSyncBridge.publishFromStudy(
+                context = applicationContext,
+                isRunning = true,
+                isPaused = false,
+                mode = mode,
+                targetMinutes = (totalDuration / 60_000L).toInt(),
+                elapsedMillis = 0L,
+                subject = activeSubjectName
+            )
+        }
         startForegroundCompat(buildNotification(_timerStateFlow.value))
         acquireWakeLock()
         SessionManager.setTimerRunning(true) // Timer is actively ticking — engage blocker
@@ -437,9 +475,8 @@ class FocusTimerService : Service() {
         afkSensor.stop()
         releaseWakeLock()
 
-        val now     = SystemClock.elapsedRealtime()
-        val elapsed = current.pausedAccumulatedMillis + (now - current.startTimestampElapsed)
-        if (current.currentMode != TimerMode.BREAK) {
+        val elapsed = computeAccurateElapsedMillis(current)
+        if (current.currentMode != TimerMode.BREAK && !isRemoteMirroredSession) {
             FocusSessionRecorder.onPauseCheckpoint(
                 context = applicationContext,
                 elapsedMillis = elapsed,
@@ -456,6 +493,17 @@ class FocusTimerService : Service() {
             startTimestampElapsed   = 0L,
         )
         _timerStateFlow.value = paused
+        if (current.currentMode != TimerMode.BREAK) {
+            LiveFocusSyncBridge.publishFromStudy(
+                context = applicationContext,
+                isRunning = true,
+                isPaused = true,
+                mode = current.currentMode,
+                targetMinutes = (current.totalDurationMillis / 60_000L).toInt(),
+                elapsedMillis = elapsed,
+                subject = activeSubjectName
+            )
+        }
         notificationManager.notify(NOTIFICATION_ID, buildNotification(paused))
     }
 
@@ -463,7 +511,7 @@ class FocusTimerService : Service() {
         val current = _timerStateFlow.value
         if (current.timerPhase != TimerPhase.PAUSED) return
 
-        if (current.currentMode != TimerMode.BREAK) {
+        if (current.currentMode != TimerMode.BREAK && !isRemoteMirroredSession) {
             FocusSessionRecorder.onResumeSession(
                 context = applicationContext,
                 currentTotalElapsedMillis = current.pausedAccumulatedMillis,
@@ -480,6 +528,17 @@ class FocusTimerService : Service() {
             startTimestampElapsed = now,
         )
         _timerStateFlow.value = resumed
+        if (current.currentMode != TimerMode.BREAK) {
+            LiveFocusSyncBridge.publishFromStudy(
+                context = applicationContext,
+                isRunning = true,
+                isPaused = false,
+                mode = current.currentMode,
+                targetMinutes = (current.totalDurationMillis / 60_000L).toInt(),
+                elapsedMillis = current.pausedAccumulatedMillis,
+                subject = activeSubjectName
+            )
+        }
         afkSensor.start()
         acquireWakeLock()
         SessionManager.setTimerRunning(true) // Resumed — re-engage blocker
@@ -503,6 +562,8 @@ class FocusTimerService : Service() {
         unregisterScreenReceiverSafe()
 
         val current = _timerStateFlow.value
+        val wasMirrored = isRemoteMirroredSession
+        isRemoteMirroredSession = false
         val accurateElapsed = computeAccurateElapsedMillis(current)
         if (lastScreenOnTimestamp > 0) {
             totalScreenOnMillis += System.currentTimeMillis() - lastScreenOnTimestamp
@@ -510,13 +571,24 @@ class FocusTimerService : Service() {
         }
         val shouldPersistSession = current.timerPhase != TimerPhase.IDLE && current.currentMode != TimerMode.BREAK
         val capturedScreenOn = totalScreenOnMillis
+        if (shouldPersistSession) {
+            LiveFocusSyncBridge.publishFromStudy(
+                context = applicationContext,
+                isRunning = false,
+                isPaused = false,
+                mode = current.currentMode,
+                targetMinutes = (current.totalDurationMillis / 60_000L).toInt(),
+                elapsedMillis = accurateElapsed,
+                subject = activeSubjectName
+            )
+        }
         _timerStateFlow.value = TimerState(
             timerPhase                    = TimerPhase.IDLE,
             customPomodoroDurationMinutes = current.customPomodoroDurationMinutes,
             breakDurationMinutes          = current.breakDurationMinutes,
             completedConsecutiveSessions  = current.completedConsecutiveSessions,
         )
-        if (shouldPersistSession) {
+        if (shouldPersistSession && !wasMirrored) {
             saveSessionToRoom(
                 modeName = current.currentMode.displayName,
                 durationMillis = accurateElapsed,
@@ -528,6 +600,14 @@ class FocusTimerService : Service() {
                 }
             )
         } else {
+            if (shouldPersistSession && wasMirrored && accurateElapsed >= FocusSessionRecorder.MIN_RECORDABLE_DURATION_MS) {
+                FocusSessionRecorder.recordExternalToolSessionAsync(
+                    context = applicationContext,
+                    toolName = "SharkGame Odak",
+                    durationSeconds = accurateElapsed / 1_000L,
+                    subjectName = activeSubjectName
+                )
+            }
             dismissAllNotifications()
             stopSelf()
         }
@@ -548,6 +628,8 @@ class FocusTimerService : Service() {
         unregisterScreenReceiverSafe()
 
         val current = _timerStateFlow.value
+        val wasMirrored = isRemoteMirroredSession
+        isRemoteMirroredSession = false
         val accurateElapsed = computeAccurateElapsedMillis(current)
         if (lastScreenOnTimestamp > 0) {
             totalScreenOnMillis += System.currentTimeMillis() - lastScreenOnTimestamp
@@ -556,6 +638,17 @@ class FocusTimerService : Service() {
         val shouldPersistSession = current.timerPhase != TimerPhase.IDLE && current.currentMode != TimerMode.BREAK
         val capturedScreenOn = totalScreenOnMillis
         val mode = current.currentMode
+        if (shouldPersistSession) {
+            LiveFocusSyncBridge.publishFromStudy(
+                context = applicationContext,
+                isRunning = false,
+                isPaused = false,
+                mode = current.currentMode,
+                targetMinutes = (current.totalDurationMillis / 60_000L).toInt(),
+                elapsedMillis = accurateElapsed,
+                subject = activeSubjectName
+            )
+        }
         _timerStateFlow.value = TimerState(
             timerPhase                    = TimerPhase.IDLE,
             totalDurationMillis           = when (mode) {
@@ -568,7 +661,178 @@ class FocusTimerService : Service() {
             breakDurationMinutes          = current.breakDurationMinutes,
             completedConsecutiveSessions  = current.completedConsecutiveSessions,
         )
-        if (shouldPersistSession) {
+        if (shouldPersistSession && !wasMirrored) {
+            saveSessionToRoom(
+                modeName = current.currentMode.displayName,
+                durationMillis = accurateElapsed,
+                phoneLiftCount = current.phoneLiftCount,
+                screenOnMillis = capturedScreenOn,
+                onComplete = {
+                    dismissAllNotifications()
+                    stopSelf()
+                }
+            )
+        } else {
+            if (shouldPersistSession && wasMirrored && accurateElapsed >= FocusSessionRecorder.MIN_RECORDABLE_DURATION_MS) {
+                FocusSessionRecorder.recordExternalToolSessionAsync(
+                    context = applicationContext,
+                    toolName = "SharkGame Odak",
+                    durationSeconds = accurateElapsed / 1_000L,
+                    subjectName = activeSubjectName
+                )
+            }
+            dismissAllNotifications()
+            stopSelf()
+        }
+    }
+
+    private fun handleRemoteSync(
+        mode: TimerMode,
+        targetMinutes: Int,
+        subject: String,
+        elapsedMs: Long,
+        isPaused: Boolean,
+    ) {
+        val current = _timerStateFlow.value
+        val resolvedMode = if (mode == TimerMode.BREAK) TimerMode.POMODORO else mode
+        val resolvedSubject = subject.trim().ifBlank { "Genel Odak" }
+
+        // If a local Study-originated session is active, only mirror pause/resume without resetting recording
+        if (current.timerPhase != TimerPhase.IDLE && !isRemoteMirroredSession) {
+            if (isPaused && current.timerPhase == TimerPhase.FOCUSING) {
+                updatePresenceInFirestore(false)
+                SessionManager.setTimerRunning(false)
+                tickerJob?.cancel()
+                watchdogJob?.cancel()
+                afkSensor.stop()
+                releaseWakeLock()
+                val elapsed = maxOf(computeAccurateElapsedMillis(current), elapsedMs)
+                if (current.currentMode != TimerMode.BREAK) {
+                    FocusSessionRecorder.onPauseCheckpoint(
+                        context = applicationContext,
+                        elapsedMillis = elapsed,
+                        modeName = current.currentMode.displayName,
+                        subjectName = activeSubjectName,
+                        phoneLiftCount = current.phoneLiftCount,
+                        screenOnMillis = currentScreenOnMillis()
+                    )
+                }
+                val paused = current.copy(
+                    timerPhase = TimerPhase.PAUSED,
+                    timeElapsedMillis = elapsed,
+                    pausedAccumulatedMillis = elapsed,
+                    startTimestampElapsed = 0L,
+                )
+                _timerStateFlow.value = paused
+                notificationManager.notify(NOTIFICATION_ID, buildNotification(paused))
+            } else if (!isPaused && current.timerPhase == TimerPhase.PAUSED) {
+                if (current.currentMode != TimerMode.BREAK) {
+                    FocusSessionRecorder.onResumeSession(
+                        context = applicationContext,
+                        currentTotalElapsedMillis = current.pausedAccumulatedMillis,
+                        modeName = current.currentMode.displayName,
+                        subjectName = activeSubjectName,
+                        phoneLiftCount = current.phoneLiftCount,
+                        screenOnMillis = currentScreenOnMillis()
+                    )
+                }
+                updatePresenceInFirestore(true, activeSubjectName)
+                val resumed = current.copy(
+                    timerPhase = TimerPhase.FOCUSING,
+                    startTimestampElapsed = SystemClock.elapsedRealtime(),
+                )
+                _timerStateFlow.value = resumed
+                afkSensor.start()
+                acquireWakeLock()
+                SessionManager.setTimerRunning(true)
+                startTicker()
+                startWatchdog()
+                notificationManager.notify(NOTIFICATION_ID, buildNotification(resumed))
+            }
+            return
+        }
+
+        // Mirror SharkGame session (skip FocusSessionRecorder so we never double-count)
+        isRemoteMirroredSession = true
+        activeSubjectName = resolvedSubject
+        activeSessionUuid = null
+
+        val safePomodoroMin = targetMinutes.coerceIn(1, 300)
+        val totalDuration = when (resolvedMode) {
+            TimerMode.POMODORO -> safePomodoroMin * 60_000L
+            TimerMode.BLOCK_90 -> TimerMode.BLOCK_90.initialMillis
+            TimerMode.STOPWATCH -> 0L
+            TimerMode.BREAK -> safePomodoroMin * 60_000L
+        }
+        val clampedElapsed = if (totalDuration > 0L) elapsedMs.coerceIn(0L, totalDuration) else elapsedMs.coerceAtLeast(0L)
+        val nowElapsed = SystemClock.elapsedRealtime()
+
+        val syncedState = TimerState(
+            timeElapsedMillis             = clampedElapsed,
+            totalDurationMillis           = totalDuration,
+            timerPhase                    = if (isPaused) TimerPhase.PAUSED else TimerPhase.FOCUSING,
+            startTimestampElapsed         = if (isPaused) 0L else nowElapsed,
+            pausedAccumulatedMillis       = clampedElapsed,
+            currentMode                   = resolvedMode,
+            customPomodoroDurationMinutes = current.customPomodoroDurationMinutes,
+            breakDurationMinutes          = current.breakDurationMinutes,
+            completedConsecutiveSessions  = current.completedConsecutiveSessions,
+            isMandatoryBreakRequired      = false,
+            activeSubject                 = resolvedSubject,
+        )
+        _timerStateFlow.value = syncedState
+        startForegroundCompat(buildNotification(syncedState))
+        updatePresenceInFirestore(!isPaused, resolvedSubject)
+
+        if (isPaused) {
+            tickerJob?.cancel()
+            watchdogJob?.cancel()
+            afkSensor.stop()
+            releaseWakeLock()
+            SessionManager.setTimerRunning(false)
+        } else {
+            acquireWakeLock()
+            SessionManager.setTimerRunning(true)
+            startTicker()
+            startWatchdog()
+        }
+    }
+
+    private fun handleRemoteSyncStop() {
+        updatePresenceInFirestore(false)
+        SessionManager.setTimerRunning(false)
+        FocusSessionState.setRunning(false)
+        tickerJob?.cancel()
+        tickerJob = null
+        afkJob?.cancel()
+        afkJob = null
+        watchdogJob?.cancel()
+        watchdogJob = null
+        afkSensor.stop()
+        releaseWakeLock()
+        unregisterScreenReceiverSafe()
+
+        val current = _timerStateFlow.value
+        val wasMirrored = isRemoteMirroredSession
+        isRemoteMirroredSession = false
+        val accurateElapsed = computeAccurateElapsedMillis(current)
+        if (lastScreenOnTimestamp > 0) {
+            totalScreenOnMillis += System.currentTimeMillis() - lastScreenOnTimestamp
+            lastScreenOnTimestamp = 0L
+        }
+        val shouldPersistLocalStudySession = !wasMirrored &&
+            current.timerPhase != TimerPhase.IDLE &&
+            current.currentMode != TimerMode.BREAK
+        val capturedScreenOn = totalScreenOnMillis
+
+        _timerStateFlow.value = TimerState(
+            timerPhase                    = TimerPhase.IDLE,
+            customPomodoroDurationMinutes = current.customPomodoroDurationMinutes,
+            breakDurationMinutes          = current.breakDurationMinutes,
+            completedConsecutiveSessions  = current.completedConsecutiveSessions,
+        )
+
+        if (shouldPersistLocalStudySession) {
             saveSessionToRoom(
                 modeName = current.currentMode.displayName,
                 durationMillis = accurateElapsed,
@@ -662,14 +926,16 @@ class FocusTimerService : Service() {
         val newElapsed = computePresenceCappedElapsedMillis(current, rawElapsed)
 
         if (current.timerPhase == TimerPhase.FOCUSING && current.currentMode != TimerMode.BREAK) {
-            FocusSessionRecorder.onTick(
-                context = applicationContext,
-                elapsedMillis = newElapsed,
-                modeName = current.currentMode.displayName,
-                subjectName = activeSubjectName,
-                phoneLiftCount = current.phoneLiftCount,
-                screenOnMillis = currentScreenOnMillis()
-            )
+            if (!isRemoteMirroredSession) {
+                FocusSessionRecorder.onTick(
+                    context = applicationContext,
+                    elapsedMillis = newElapsed,
+                    modeName = current.currentMode.displayName,
+                    subjectName = activeSubjectName,
+                    phoneLiftCount = current.phoneLiftCount,
+                    screenOnMillis = currentScreenOnMillis()
+                )
+            }
             if ((newElapsed / 15_000L) > (current.timeElapsedMillis / 15_000L)) {
                 com.example.sharkmentor.core.coaching.CoachingEngine.flushPendingPresenceIfConnected(applicationContext)
             }
@@ -755,16 +1021,18 @@ class FocusTimerService : Service() {
         val expiredAgoMs = (rawElapsed - cappedElapsed).coerceAtLeast(0L)
         val actualPauseWallMs = (System.currentTimeMillis() - expiredAgoMs).coerceAtLeast(1L)
 
-        FocusSessionRecorder.onPauseCheckpoint(
-            context = applicationContext,
-            elapsedMillis = cappedElapsed,
-            modeName = current.currentMode.displayName,
-            subjectName = activeSubjectName,
-            phoneLiftCount = current.phoneLiftCount,
-            screenOnMillis = currentScreenOnMillis(),
-            overrideCompletedAtMillis = actualPauseWallMs,
-            forceAuthoritativeElapsed = true
-        )
+        if (!isRemoteMirroredSession) {
+            FocusSessionRecorder.onPauseCheckpoint(
+                context = applicationContext,
+                elapsedMillis = cappedElapsed,
+                modeName = current.currentMode.displayName,
+                subjectName = activeSubjectName,
+                phoneLiftCount = current.phoneLiftCount,
+                screenOnMillis = currentScreenOnMillis(),
+                overrideCompletedAtMillis = actualPauseWallMs,
+                forceAuthoritativeElapsed = true
+            )
+        }
         val autoPaused = updatedElapsed.copy(
             timerPhase                   = TimerPhase.PAUSED,
             timeElapsedMillis            = cappedElapsed,
@@ -774,6 +1042,15 @@ class FocusTimerService : Service() {
             presenceCheckRemainingMillis = 0L,
         )
         _timerStateFlow.value = autoPaused
+        LiveFocusSyncBridge.publishFromStudy(
+            context = applicationContext,
+            isRunning = true,
+            isPaused = true,
+            mode = current.currentMode,
+            targetMinutes = 0,
+            elapsedMillis = cappedElapsed,
+            subject = activeSubjectName
+        )
         notificationManager.cancel(ALERT_NOTIFICATION_ID)
         notificationManager.notify(NOTIFICATION_ID, buildNotification(autoPaused))
         return null
@@ -783,6 +1060,8 @@ class FocusTimerService : Service() {
         if (newElapsed < current.totalDurationMillis) return current.copy(timeElapsedMillis = newElapsed)
 
         vibrate()
+        val wasMirrored = isRemoteMirroredSession
+        isRemoteMirroredSession = false
         val newSessions = current.completedConsecutiveSessions + 1
 
         if (lastScreenOnTimestamp > 0) {
@@ -795,8 +1074,27 @@ class FocusTimerService : Service() {
         afkJob?.cancel()
         unregisterScreenReceiverSafe()
 
+        LiveFocusSyncBridge.publishFromStudy(
+            context = applicationContext,
+            isRunning = false,
+            isPaused = false,
+            mode = current.currentMode,
+            targetMinutes = (current.totalDurationMillis / 60_000L).toInt(),
+            elapsedMillis = current.totalDurationMillis,
+            subject = activeSubjectName
+        )
+
         return if (newSessions >= MANDATORY_BREAK_AFTER_SESSIONS) {
-            saveSessionToRoom(current.currentMode.displayName, current.totalDurationMillis, current.phoneLiftCount, capturedScreenOn)
+            if (!wasMirrored) {
+                saveSessionToRoom(current.currentMode.displayName, current.totalDurationMillis, current.phoneLiftCount, capturedScreenOn)
+            } else if (current.totalDurationMillis >= FocusSessionRecorder.MIN_RECORDABLE_DURATION_MS) {
+                FocusSessionRecorder.recordExternalToolSessionAsync(
+                    context = applicationContext,
+                    toolName = "SharkGame Odak",
+                    durationSeconds = current.totalDurationMillis / 1_000L,
+                    subjectName = activeSubjectName
+                )
+            }
             val breakMs = current.breakDurationMinutes * 60_000L
             val now     = SystemClock.elapsedRealtime()
             val breakState = current.copy(
@@ -830,16 +1128,29 @@ class FocusTimerService : Service() {
             _timerStateFlow.value = done
             tickerJob?.cancel()
             watchdogJob?.cancel()
-            saveSessionToRoom(
-                modeName = current.currentMode.displayName,
-                durationMillis = current.totalDurationMillis,
-                phoneLiftCount = current.phoneLiftCount,
-                screenOnMillis = capturedScreenOn,
-                onComplete = {
-                    dismissAllNotifications()
-                    stopSelf()
+            if (!wasMirrored) {
+                saveSessionToRoom(
+                    modeName = current.currentMode.displayName,
+                    durationMillis = current.totalDurationMillis,
+                    phoneLiftCount = current.phoneLiftCount,
+                    screenOnMillis = capturedScreenOn,
+                    onComplete = {
+                        dismissAllNotifications()
+                        stopSelf()
+                    }
+                )
+            } else {
+                if (current.totalDurationMillis >= FocusSessionRecorder.MIN_RECORDABLE_DURATION_MS) {
+                    FocusSessionRecorder.recordExternalToolSessionAsync(
+                        context = applicationContext,
+                        toolName = "SharkGame Odak",
+                        durationSeconds = current.totalDurationMillis / 1_000L,
+                        subjectName = activeSubjectName
+                    )
                 }
-            )
+                dismissAllNotifications()
+                stopSelf()
+            }
             null
         }
     }
@@ -1176,13 +1487,24 @@ class FocusTimerService : Service() {
         const val ACTION_STOP             = "com.example.sharkmentor.action.STOP"
         const val ACTION_RESET            = "com.example.sharkmentor.action.RESET"
         const val ACTION_CONFIRM_PRESENCE = "com.example.sharkmentor.action.CONFIRM_PRESENCE"
+        const val ACTION_REMOTE_SYNC      = "com.example.sharkmentor.action.REMOTE_SYNC"
+        const val ACTION_REMOTE_SYNC_STOP = "com.example.sharkmentor.action.REMOTE_SYNC_STOP"
 
         // Intent extras
-        const val EXTRA_MODE             = "extra_mode"
-        const val EXTRA_POMODORO_MINUTES = "extra_pomodoro_minutes"
-        const val EXTRA_BREAK_MINUTES    = "extra_break_minutes"
-        const val EXTRA_SUBJECT          = "extra_subject"
+        const val EXTRA_MODE               = "extra_mode"
+        const val EXTRA_POMODORO_MINUTES   = "extra_pomodoro_minutes"
+        const val EXTRA_BREAK_MINUTES      = "extra_break_minutes"
+        const val EXTRA_SUBJECT            = "extra_subject"
         const val EXTRA_SHOW_BLOCK_OVERLAY = "extra_show_block_overlay"
+        const val EXTRA_REMOTE_ELAPSED_MS  = "extra_remote_elapsed_ms"
+        const val EXTRA_REMOTE_PAUSED      = "extra_remote_paused"
+
+        // Two-way live sync state flags
+        @Volatile
+        var isServiceRunning: Boolean = false
+
+        @Volatile
+        var isRemoteMirroredSession: Boolean = false
 
         // Notification channels / IDs
         private const val CHANNEL_ID          = "shark_focus_channel"
@@ -1216,6 +1538,61 @@ class FocusTimerService : Service() {
         // Shared state
         private val _timerStateFlow = MutableStateFlow(TimerState())
         val timerStateFlow: StateFlow<TimerState> = _timerStateFlow.asStateFlow()
+
+        /**
+         * Updates timer state in memory when Android 12+ prevents starting the foreground
+         * service from background; promoted to foreground as soon as the app returns to foreground.
+         */
+        fun applyRemoteStateInMemory(
+            mode: TimerMode,
+            targetMinutes: Int,
+            subject: String,
+            elapsedMillis: Long,
+            isPaused: Boolean,
+        ) {
+            val current = _timerStateFlow.value
+            val resolvedMode = if (mode == TimerMode.BREAK) TimerMode.POMODORO else mode
+            val safePomodoroMin = targetMinutes.coerceIn(1, 300)
+            val totalDuration = when (resolvedMode) {
+                TimerMode.POMODORO -> safePomodoroMin * 60_000L
+                TimerMode.BLOCK_90 -> TimerMode.BLOCK_90.initialMillis
+                TimerMode.STOPWATCH -> 0L
+                TimerMode.BREAK -> safePomodoroMin * 60_000L
+            }
+            val clampedElapsed = if (totalDuration > 0L) {
+                elapsedMillis.coerceIn(0L, totalDuration)
+            } else {
+                elapsedMillis.coerceAtLeast(0L)
+            }
+            isRemoteMirroredSession = true
+            _timerStateFlow.value = TimerState(
+                timeElapsedMillis             = clampedElapsed,
+                totalDurationMillis           = totalDuration,
+                timerPhase                    = if (isPaused) TimerPhase.PAUSED else TimerPhase.FOCUSING,
+                startTimestampElapsed         = if (isPaused) 0L else SystemClock.elapsedRealtime(),
+                pausedAccumulatedMillis       = clampedElapsed,
+                currentMode                   = resolvedMode,
+                customPomodoroDurationMinutes = current.customPomodoroDurationMinutes,
+                breakDurationMinutes          = current.breakDurationMinutes,
+                completedConsecutiveSessions  = current.completedConsecutiveSessions,
+                isMandatoryBreakRequired      = false,
+                activeSubject                 = subject.trim().ifBlank { "Genel Odak" },
+            )
+            FocusSessionState.setRunning(!isPaused)
+        }
+
+        fun clearRemoteStateInMemory() {
+            val current = _timerStateFlow.value
+            isRemoteMirroredSession = false
+            _timerStateFlow.value = TimerState(
+                timerPhase                    = TimerPhase.IDLE,
+                customPomodoroDurationMinutes = current.customPomodoroDurationMinutes,
+                breakDurationMinutes          = current.breakDurationMinutes,
+                completedConsecutiveSessions  = current.completedConsecutiveSessions,
+            )
+            FocusSessionState.setRunning(false)
+            SessionManager.setTimerRunning(false)
+        }
 
         // Direct-write settings helpers
         fun updatePomodoroDuration(minutes: Int) {
