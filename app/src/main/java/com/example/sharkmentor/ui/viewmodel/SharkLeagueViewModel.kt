@@ -197,6 +197,7 @@ data class SharkLeagueUiState(
     val myUnlockedBadges: Set<String> = emptySet(),
     val myBadgeProgress: Map<String, Int> = emptyMap(),
     val myMentorPoints: Int = 0,
+    val lastWeekFocusSeconds: Long = 0L,
     val blockedUserIds: Set<String> = emptySet(),
     val selectedTierFilter: SharkTier? = null,
     val entriesByTier: Map<SharkTier, List<LeagueEntry>> = emptyMap(),
@@ -731,6 +732,10 @@ class SharkLeagueViewModel(application: Application) : AndroidViewModel(applicat
                 val (localWeeklySeconds, localStreakDays) = withContext(Dispatchers.IO) {
                     computeLocalWeeklyStats()
                 }
+                val lastWeekSecs = withContext(Dispatchers.IO) {
+                    SharkLeagueSyncEngine.computeLastWeekFocusSeconds(appContext)
+                }
+                _uiState.value = _uiState.value.copy(lastWeekFocusSeconds = lastWeekSecs)
 
                 val currentWeekKey = SharkBadgeCatalog.currentIsoWeekKey()
                 val localBadges = SharkBadgeCatalog.getShowcaseBadgeIds(appContext)

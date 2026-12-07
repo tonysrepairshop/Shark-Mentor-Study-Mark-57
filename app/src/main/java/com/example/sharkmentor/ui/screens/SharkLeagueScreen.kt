@@ -909,6 +909,7 @@ private fun LeagueContent(
                         lastWeekOutcome = uiState.myLastWeekOutcome,
                         relegatedFromTier = uiState.myRelegatedFromTier,
                         lastWeekBonusPoints = uiState.myLastWeekBonusPoints,
+                        lastWeekFocusSeconds = uiState.lastWeekFocusSeconds,
                         bellCurveStats = uiState.myBellCurveStats,
                         onOpenLeagueTiers = { onOpenLeagueTiers(me.tier) },
                         onCopyFriendCode = { onCopyCode("Arkadaş kodun", uiState.myFriendCode) },
@@ -1056,6 +1057,7 @@ private fun LeagueContent(
                         lastWeekOutcome = uiState.myLastWeekOutcome,
                         relegatedFromTier = uiState.myRelegatedFromTier,
                         lastWeekBonusPoints = uiState.myLastWeekBonusPoints,
+                        lastWeekFocusSeconds = uiState.lastWeekFocusSeconds,
                         bellCurveStats = uiState.myBellCurveStats,
                         onOpenLeagueTiers = { onOpenLeagueTiers(me.tier) },
                         onCopyFriendCode = { onCopyCode("Arkadaş kodun", uiState.myFriendCode) },
@@ -1544,6 +1546,7 @@ private fun MyTierCard(
     lastWeekOutcome: String? = null,
     relegatedFromTier: SharkTier? = null,
     lastWeekBonusPoints: Int = 0,
+    lastWeekFocusSeconds: Long = 0L,
     bellCurveStats: LeagueBellCurveStats? = null,
     onOpenLeagueTiers: () -> Unit = {},
     onCopyFriendCode: () -> Unit,
@@ -1763,6 +1766,16 @@ private fun MyTierCard(
                     value = "${entry.streakDays} gün",
                     highlight = entry.streakDays > 0,
                     modifier = Modifier.weight(1f)
+                )
+            }
+
+            if (lastWeekFocusSeconds > 0L) {
+                Spacer(Modifier.height(6.dp))
+                Text(
+                    text = "Geçen hafta: ${lastWeekFocusSeconds / 3600}s ${(lastWeekFocusSeconds % 3600) / 60}dk • Sayaç her Pazartesi sıfırlanır",
+                    style = MaterialTheme.typography.labelSmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    modifier = Modifier.fillMaxWidth()
                 )
             }
 

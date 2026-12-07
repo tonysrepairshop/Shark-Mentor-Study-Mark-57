@@ -159,6 +159,24 @@ object SharkLeagueSyncEngine {
         return mondayDate.atStartOfDay(zoneId).toInstant().toEpochMilli()
     }
 
+    /**
+     * Total focus seconds of the previous full ISO week (Mon 00:00 → this Mon 00:00), offline-first
+     * from Room. Shown as a small "Geçen hafta" hint since the weekly counter resets every Monday.
+     */
+    fun computeLastWeekFocusSeconds(context: Context): Long {
+        return try {
+            val roomDb = SharkMentorDatabase.getDatabase(context.applicationContext)
+            val thisWeekStart = currentIsoWeekStartMillis()
+            val prevWeekStart = currentIsoWeekStartMillis(thisWeekStart - 1L)
+            roomDb.sessionDao().getSessionsSince(prevWeekStart)
+                .filter { it.completedAt < thisWeekStart }
+                .sumOf { it.durationSeconds.coerceAtLeast(0L) }
+        } catch (e: Throwable) {
+            Log.w(TAG, "computeLastWeekFocusSeconds warning: ${e.message}")
+            0L
+        }
+    }
+
     fun computeAuthoritativeLocalWeeklyStats(
         context: Context,
         excludeActiveSessionUuid: String? = null
