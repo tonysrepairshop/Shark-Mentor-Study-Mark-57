@@ -64,8 +64,8 @@ object SharkProThemeAccess {
             palette == ThemePalette.OCEAN
 
     fun isUnlimitedCodeActive(context: Context): Boolean {
-        SharkTokenQuotaManager.ensureInitialized(context.applicationContext)
-        return SharkTokenQuotaManager.quotaState.value.isUnlimitedUnlocked
+        SharkTokenQuotaManager.ensureLoaded(context.applicationContext)
+        return SharkTokenQuotaManager.snapshot.value.isUnlimitedUnlocked
     }
 
     fun isUnlocked(context: Context): Boolean {
