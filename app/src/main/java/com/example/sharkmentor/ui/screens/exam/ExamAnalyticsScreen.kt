@@ -111,15 +111,26 @@ fun ExamAnalyticsScreen(
 
     var showOkulizyonImportDialog by remember { mutableStateOf(false) }
     var showManualEntryDialog by remember { mutableStateOf(false) }
+    var showTimedExamDialog by remember { mutableStateOf(false) }
+    var prefillSharedText by remember { mutableStateOf("") }
+
+    LaunchedEffect(Unit) {
+        val shared = com.example.sharkmentor.core.exam.PendingSharedExamBus.consume()
+        if (shared != null) {
+            prefillSharedText = shared.sharedText.orEmpty()
+            showOkulizyonImportDialog = true
+            Toast.makeText(context, "Okulizyon dosyası alındı", Toast.LENGTH_SHORT).show()
+        }
+    }
 
     Scaffold(
         topBar = {
             TopAppBar(
                 title = {
                     Column {
-                        Text("Deneme Analizi & Okulizyon", fontWeight = FontWeight.Bold)
+                        Text("Deneme Analizi", fontWeight = FontWeight.Bold)
                         Text(
-                            "Net takibi · Eksik konu radarı · FSRS döngüsü",
+                            "Okulizyon & Net Takibi",
                             style = MaterialTheme.typography.labelSmall,
                             color = MaterialTheme.colorScheme.onSurfaceVariant,
                         )
@@ -137,15 +148,31 @@ fun ExamAnalyticsScreen(
                                 runCatching {
                                     val prefs = UserPreferences.getInstance(context)
                                     val file = withContext(Dispatchers.IO) {
+                                        val now = System.currentTimeMillis()
+                                        val sevenDaysAgo = now - 7L * 24L * 60L * 60L * 1_000L
+                                        val recentSessions = runCatching {
+                                            com.example.sharkmentor.data.local.SharkMentorDatabase
+                                                .getDatabase(context.applicationContext)
+                                                .sessionDao()
+                                                .getSessionsSince(sevenDaysAgo)
+                                        }.getOrDefault(emptyList())
+                                        val totalWeeklyMins = recentSessions.sumOf { (it.durationSeconds / 60L).toInt() }
+                                        val dailyBuckets = IntArray(7)
+                                        recentSessions.forEach { sess ->
+                                            val daysAgo = ((now - sess.completedAt) / (24L * 60L * 60L * 1_000L)).toInt()
+                                            val bucket = (6 - daysAgo).coerceIn(0, 6)
+                                            dailyBuckets[bucket] += (sess.durationSeconds / 60L).toInt()
+                                        }
                                         WeeklyStudentReportGenerator.generatePdfFile(
                                             context = context,
                                             snapshot = WeeklyReportSnapshot(
                                                 studentName = prefs.studentName ?: "Öğrenci",
                                                 targetExam = prefs.studentTargetExam ?: "YKS",
-                                                weeklyFocusMinutes = 0,
+                                                weeklyFocusMinutes = totalWeeklyMins,
                                                 dailyGoalMinutes = prefs.dailyGoalMinutes,
                                                 recentExams = exams,
                                                 topWeakTopics = topWeakTopics,
+                                                dailyFocusMinutes = dailyBuckets.toList(),
                                             ),
                                         )
                                     }
@@ -189,7 +216,7 @@ fun ExamAnalyticsScreen(
                             color = SharkDesignTokens.OkulizyonTeal,
                         )
                         Text(
-                            text = "Okulizyon şifreni kaydetmeden güvenle bağlan: karneni indir/kopyala ve tek tıkla net + yanlış konularını analiz et.",
+                            text = "PDF veya karne metnini tek tıkla aktar.",
                             style = MaterialTheme.typography.bodySmall,
                             color = MaterialTheme.colorScheme.onSurfaceVariant,
                         )
@@ -224,14 +251,26 @@ fun ExamAnalyticsScreen(
                                 Text("Siteyi Aç")
                             }
                         }
-                        OutlinedButton(
-                            onClick = { showManualEntryDialog = true },
+                        Row(
                             modifier = Modifier.fillMaxWidth(),
-                            shape = SharkDesignTokens.ButtonShape,
+                            horizontalArrangement = Arrangement.spacedBy(8.dp),
                         ) {
-                            Icon(Icons.Rounded.Add, contentDescription = null, modifier = Modifier.size(16.dp))
-                            Spacer(Modifier.width(6.dp))
-                            Text("15 sn Hızlı Ev Denemesi Ekle (TYT / AYT / LGS / KPSS)")
+                            OutlinedButton(
+                                onClick = { showManualEntryDialog = true },
+                                modifier = Modifier.weight(1f),
+                                shape = SharkDesignTokens.ButtonShape,
+                            ) {
+                                Icon(Icons.Rounded.Add, contentDescription = null, modifier = Modifier.size(16.dp))
+                                Spacer(Modifier.width(4.dp))
+                                Text("Hızlı Ekle")
+                            }
+                            OutlinedButton(
+                                onClick = { showTimedExamDialog = true },
+                                modifier = Modifier.weight(1f),
+                                shape = SharkDesignTokens.ButtonShape,
+                            ) {
+                                Text("Süreli Deneme")
+                            }
                         }
                     }
                 }
@@ -310,7 +349,7 @@ fun ExamAnalyticsScreen(
                             )
                             Text("Henüz deneme kaydı yok", fontWeight = FontWeight.SemiBold)
                             Text(
-                                "Okulizyon karneni yapıştırarak veya 15 saniyede ev denemesi ekleyerek net grafiğini başlat.",
+                                "İlk denemeni ekleyerek net grafiğini başlat.",
                                 style = MaterialTheme.typography.bodySmall,
                                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                             )
@@ -346,6 +385,16 @@ fun ExamAnalyticsScreen(
                 ExamAnalyticsRepository.saveExam(context, record)
                 showOkulizyonImportDialog = false
                 Toast.makeText(context, "${record.title} kaydedildi (${record.totalNet} Net)", Toast.LENGTH_SHORT).show()
+            },
+        )
+    }
+
+    if (showTimedExamDialog) {
+        TimedExamCountdownDialog(
+            onDismiss = { showTimedExamDialog = false },
+            onFinishedProceedToEntry = {
+                showTimedExamDialog = false
+                showManualEntryDialog = true
             },
         )
     }
@@ -509,7 +558,7 @@ private fun OkulizyonTextImportDialog(
             ) {
                 Text("Okulizyon Karne Metni Yapıştır", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
                 Text(
-                    "Okulizyon PDF karnendeki ders tablosunu ve yanlış kazanımları yapıştır; otomatik ayrıştıralım.",
+                    "Karne metnini yapıştır.",
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
@@ -642,6 +691,94 @@ private fun ManualQuickExamDialog(
                         shape = SharkDesignTokens.ButtonShape,
                     ) {
                         Text("Kaydet")
+                    }
+                }
+            }
+        }
+    }
+}
+
+
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+private fun TimedExamCountdownDialog(
+    onDismiss: () -> Unit,
+    onFinishedProceedToEntry: () -> Unit,
+) {
+    val presets = listOf(
+        "TYT (165 dk)" to 165,
+        "AYT (180 dk)" to 180,
+        "LGS Sözel (75 dk)" to 75,
+        "LGS Sayısal (80 dk)" to 80,
+        "KPSS (130 dk)" to 130,
+    )
+    var selectedMinutes by remember { mutableStateOf(165) }
+    var isRunning by remember { mutableStateOf(false) }
+    var remainingSeconds by remember { mutableStateOf(165 * 60) }
+
+    LaunchedEffect(isRunning, remainingSeconds) {
+        if (isRunning && remainingSeconds > 0) {
+            kotlinx.coroutines.delay(1_000L)
+            remainingSeconds -= 1
+        }
+    }
+
+    val hh = remainingSeconds / 3600
+    val mm = (remainingSeconds % 3600) / 60
+    val ss = remainingSeconds % 60
+    val clockText = String.format(Locale.US, "%02d:%02d:%02d", hh, mm, ss)
+
+    Dialog(onDismissRequest = onDismiss) {
+        Surface(
+            shape = SharkDesignTokens.CardShape,
+            color = MaterialTheme.colorScheme.surface,
+            border = SharkDesignTokens.cardBorder(),
+        ) {
+            Column(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(20.dp),
+                verticalArrangement = Arrangement.spacedBy(12.dp),
+                horizontalAlignment = Alignment.CenterHorizontally,
+            ) {
+                Text("Deneme Çözüm Modu", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
+                if (!isRunning) {
+                    FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                        presets.forEach { (label, mins) ->
+                            FilterChip(
+                                selected = selectedMinutes == mins,
+                                onClick = {
+                                    selectedMinutes = mins
+                                    remainingSeconds = mins * 60
+                                },
+                                label = { Text(label) },
+                            )
+                        }
+                    }
+                }
+                Text(
+                    text = clockText,
+                    style = MaterialTheme.typography.displaySmall,
+                    fontWeight = FontWeight.ExtraBold,
+                    color = SharkDesignTokens.OkulizyonTeal,
+                )
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                ) {
+                    OutlinedButton(
+                        onClick = { isRunning = !isRunning },
+                        modifier = Modifier.weight(1f),
+                        shape = SharkDesignTokens.ButtonShape,
+                    ) {
+                        Text(if (isRunning) "Duraklat" else "Başlat")
+                    }
+                    Button(
+                        onClick = onFinishedProceedToEntry,
+                        modifier = Modifier.weight(1f),
+                        shape = SharkDesignTokens.ButtonShape,
+                    ) {
+                        Text("Bitir & Net Gir")
                     }
                 }
             }

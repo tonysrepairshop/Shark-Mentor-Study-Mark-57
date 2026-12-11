@@ -135,6 +135,7 @@ import com.example.sharkmentor.ui.components.TopBarAiShortcutBox
 import com.example.sharkmentor.ui.components.TopBarWeatherPill
 import com.example.sharkmentor.ui.components.WeatherHourlyDialog
 import com.example.sharkmentor.ui.navigation.Screen
+import com.example.sharkmentor.ui.theme.tactileThemeBackground
 import com.example.sharkmentor.ui.onboarding.OnboardingScreen
 import com.example.sharkmentor.ui.reflection.DailyReflectionDialog
 import com.example.sharkmentor.ui.screens.AiSettingsScreen
@@ -353,6 +354,13 @@ fun MainScreen(
         var isRightDrawerOpen by remember { mutableStateOf(false) }
         val scope = androidx.compose.runtime.rememberCoroutineScope()
 
+        val pendingSharedExam by com.example.sharkmentor.core.exam.PendingSharedExamBus.pendingAttachment.collectAsStateWithLifecycle()
+        LaunchedEffect(pendingSharedExam) {
+            if (pendingSharedExam != null) {
+                navigateSmart(Screen.ExamAnalytics.route)
+            }
+        }
+
         LaunchedEffect(currentDestination?.route) {
             isRightDrawerOpen = false
         }
@@ -383,6 +391,7 @@ fun MainScreen(
                     // Auto-hide bottom bar after inactivity when enabled in Settings
                     val mainThemePrefs = remember(context) { ThemePreferences.initialize(context.applicationContext) }
                     val autoHideBottomBar by mainThemePrefs.autoHideBottomBar.collectAsStateWithLifecycle()
+                    val activeThemePalette by mainThemePrefs.palette.collectAsStateWithLifecycle()
                     var lastInteractionMs by remember { mutableLongStateOf(System.currentTimeMillis()) }
                     var isBottomBarAutoHidden by remember { mutableStateOf(false) }
 
@@ -522,6 +531,7 @@ fun MainScreen(
                             Box(
                                 modifier = Modifier
                                     .fillMaxSize()
+                                    .tactileThemeBackground(activeThemePalette)
                                     .padding(appliedInsetPadding)
                                     .consumeWindowInsets(appliedInsetPadding)
                             ) {
@@ -552,7 +562,8 @@ fun MainScreen(
                                 onNavigateToSharkAi = { navigateSmart(Screen.Shark.route) },
                                 onNavigateToPlans = { navigateSmart(Screen.Dashboard.route) },
                                 onNavigateToExamAnalytics = { navigateSmart(Screen.ExamAnalytics.route) },
-                                onSwitchToProMode = { navigateSmart(Screen.DashboardHome.route) }
+                                onSwitchToProMode = { navigateSmart(Screen.DashboardHome.route) },
+                                onOpenSharkWrapped = { navigateSmart(Screen.SharkWrapped.route) }
                             )
                         }
                         composable(Screen.Dashboard.route)     { PlansScreen(onNavigateToSchedule = { navigateSmart(Screen.Schedule.route) }) }
@@ -590,6 +601,11 @@ fun MainScreen(
                             com.example.sharkmentor.ui.screens.exam.ExamAnalyticsScreen(
                                 onBackClick = { navController.popBackStack() },
                                 onOpenErrorBank = { navigateSmart(Screen.ErrorBank.route) },
+                            )
+                        }
+                        composable(Screen.SharkWrapped.route) {
+                            com.example.sharkmentor.ui.screens.wrapped.SharkWrappedScreen(
+                                onClose = { navController.popBackStack() },
                             )
                         }
                         composable(Screen.InstitutionInfo.route) {

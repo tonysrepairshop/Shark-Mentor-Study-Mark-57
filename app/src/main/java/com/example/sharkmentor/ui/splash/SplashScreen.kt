@@ -93,7 +93,7 @@ fun SplashScreen(onTimeout: () -> Unit) {
             strokeWidth = 3.dp
         )
         Text(
-            text = "Powered by Emrw",
+            text = "",
             style = MaterialTheme.typography.labelMedium,
 color = MaterialTheme.colorScheme.onBackground.copy(alpha = 0.65f),
 modifier = Modifier

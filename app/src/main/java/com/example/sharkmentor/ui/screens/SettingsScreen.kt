@@ -13,7 +13,9 @@ import android.widget.Toast
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
+import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
@@ -1339,6 +1341,7 @@ private fun SettingsQuickTile(
     }
 }
 
+@OptIn(ExperimentalFoundationApi::class)
 @Composable
 fun ThemeSelectorSection(
     themeMode: AppThemeMode,
@@ -1391,43 +1394,126 @@ fun ThemeSelectorSection(
         color = MaterialTheme.colorScheme.onSurfaceVariant
     )
 
-    val palettes = remember {
-        ThemePalette.entries.filter { it != ThemePalette.GALATASARAY || SpecialMemberConfig.isEmreBey() }
+    val signaturePalettes = remember {
+        listOf(ThemePalette.OCEAN, ThemePalette.PAPER, ThemePalette.CHRISTMAS)
     }
-    LazyRow(
-        horizontalArrangement = Arrangement.spacedBy(8.dp),
-        contentPadding = PaddingValues(vertical = 2.dp)
+    val accentVariants = remember {
+        ThemePalette.entries.filter {
+            it !in signaturePalettes && (it != ThemePalette.GALATASARAY || SpecialMemberConfig.isEmreBey())
+        }
+    }
+    var showAccentVariantDialog by remember { mutableStateOf(false) }
+
+    Row(
+        modifier = Modifier.fillMaxWidth(),
+        horizontalArrangement = Arrangement.spacedBy(10.dp),
     ) {
-        items(palettes, key = { it.name }) { palette ->
-            val isSelected = currentPalette == palette
-            val swatchBg = Color(palette.bgHex)
+        signaturePalettes.forEach { palette ->
+            val isClassicSlot = palette == ThemePalette.OCEAN
+            val isSelected = if (isClassicSlot) {
+                currentPalette == ThemePalette.OCEAN || currentPalette in accentVariants
+            } else {
+                currentPalette == palette
+            }
+            val displayPalette = if (isClassicSlot && currentPalette in accentVariants) currentPalette else palette
+            val swatchBg = Color(displayPalette.bgHex)
             val isLightSwatch = (0.2126f * swatchBg.red + 0.7152f * swatchBg.green + 0.0722f * swatchBg.blue) > 0.55f
             val labelColor = if (isLightSwatch) Color(0xFF181714) else Color.White
+            val titleLabel = when {
+                isClassicSlot && currentPalette in accentVariants -> "Klasik · ${currentPalette.title}"
+                isClassicSlot -> "Klasik"
+                palette == ThemePalette.PAPER -> "Paper"
+                else -> "Yılbaşı"
+            }
+
             Card(
                 modifier = Modifier
-                    .width(106.dp)
-                    .clickable { onSelectPalette(palette) },
+                    .weight(1f)
+                    .combinedClickable(
+                        onClick = { onSelectPalette(palette) },
+                        onLongClick = { if (isClassicSlot) showAccentVariantDialog = true },
+                    ),
                 colors = CardDefaults.cardColors(containerColor = swatchBg),
                 border = BorderStroke(
                     width = if (isSelected) 2.dp else 1.dp,
-                    color = if (isSelected) Color(palette.primaryHex) else MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.55f)
+                    color = if (isSelected) Color(displayPalette.primaryHex) else MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.55f),
                 ),
-                shape = RoundedCornerShape(12.dp)
+                shape = RoundedCornerShape(14.dp),
             ) {
-                Column(modifier = Modifier.padding(9.dp)) {
-                    Box(modifier = Modifier.size(16.dp).background(Color(palette.primaryHex), CircleShape))
+                Column(modifier = Modifier.padding(11.dp)) {
+                    Box(modifier = Modifier.size(16.dp).background(Color(displayPalette.primaryHex), CircleShape))
                     Spacer(modifier = Modifier.height(6.dp))
                     Text(
-                        palette.title,
+                        text = titleLabel,
                         color = labelColor,
                         fontWeight = FontWeight.Bold,
                         style = MaterialTheme.typography.labelMedium,
                         maxLines = 1,
-                        overflow = TextOverflow.Ellipsis
+                        overflow = TextOverflow.Ellipsis,
                     )
+                    if (isClassicSlot) {
+                        Text(
+                            text = "Basılı tut: renk",
+                            color = labelColor.copy(alpha = 0.65f),
+                            style = MaterialTheme.typography.labelSmall,
+                            maxLines = 1,
+                        )
+                    }
                 }
             }
         }
+    }
+
+    if (showAccentVariantDialog) {
+        AlertDialog(
+            onDismissRequest = { showAccentVariantDialog = false },
+            title = { Text("Klasik Renk Tonları", fontWeight = FontWeight.Bold) },
+            text = {
+                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    (listOf(ThemePalette.OCEAN) + accentVariants).chunked(3).forEach { rowItems ->
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.spacedBy(8.dp),
+                        ) {
+                            rowItems.forEach { variant ->
+                                val active = currentPalette == variant
+                                Surface(
+                                    modifier = Modifier
+                                        .weight(1f)
+                                        .clickable {
+                                            onSelectPalette(variant)
+                                            showAccentVariantDialog = false
+                                        },
+                                    shape = RoundedCornerShape(12.dp),
+                                    color = Color(variant.bgHex),
+                                    border = BorderStroke(
+                                        if (active) 2.dp else 1.dp,
+                                        if (active) Color(variant.primaryHex) else MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.4f),
+                                    ),
+                                ) {
+                                    Column(
+                                        modifier = Modifier.padding(10.dp),
+                                        horizontalAlignment = Alignment.CenterHorizontally,
+                                        verticalArrangement = Arrangement.spacedBy(4.dp),
+                                    ) {
+                                        Box(modifier = Modifier.size(18.dp).background(Color(variant.primaryHex), CircleShape))
+                                        Text(
+                                            text = variant.title,
+                                            color = Color.White,
+                                            style = MaterialTheme.typography.labelSmall,
+                                            maxLines = 1,
+                                        )
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+            },
+            confirmButton = {
+                TextButton(onClick = { showAccentVariantDialog = false }) { Text("Kapat") }
+            },
+        )
     }
 }
 

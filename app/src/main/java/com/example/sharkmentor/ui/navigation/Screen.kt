@@ -155,6 +155,13 @@ sealed class Screen(
         icon  = Icons.Default.AutoGraph,
     )
 
+    /** Aralık–Ocak Yıllık Shark Özeti & Anonim Köpekbalığı İkizi */
+    data object SharkWrapped : Screen(
+        route = "shark_wrapped",
+        label = "Özet",
+        icon  = Icons.Rounded.AutoAwesome,
+    )
+
     companion object {
         /** Ordered 4+1 Material 3 / Apple HIG bottom navigation bar: Masa, Plan, Shark (center), Stüdyo, Lig. */
         val bottomBarItems: List<Screen>

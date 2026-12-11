@@ -313,7 +313,19 @@ class MainActivity : ComponentActivity() {
                 }
 
                 if (streamUri != null) {
-                    processIncomingUri(streamUri, intent.type)
+                    val mime = intent.type ?: ""
+                    val lowerHint = (streamUri.toString() + " " + (intent.getStringExtra(Intent.EXTRA_SUBJECT) ?: "")).lowercase()
+                    val isExamShare = mime.startsWith("application/pdf") ||
+                        (mime.startsWith("image/") && (lowerHint.contains("okulizyon") || lowerHint.contains("karne") || lowerHint.contains("deneme")))
+                    if (isExamShare && (lowerHint.contains("okulizyon") || lowerHint.contains("karne") || lowerHint.contains("deneme") || lowerHint.contains("tyt") || lowerHint.contains("ayt") || lowerHint.contains("lgs"))) {
+                        com.example.sharkmentor.core.exam.PendingSharedExamBus.post(
+                            uri = streamUri,
+                            mimeType = mime,
+                            sharedText = intent.getStringExtra(Intent.EXTRA_TEXT),
+                        )
+                    } else {
+                        processIncomingUri(streamUri, intent.type)
+                    }
                 } else {
                     val sharedText = intent.getStringExtra(Intent.EXTRA_TEXT)
                     if (!sharedText.isNullOrBlank()) {

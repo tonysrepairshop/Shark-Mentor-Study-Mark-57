@@ -22,6 +22,7 @@ data class WeeklyReportSnapshot(
     val dailyGoalMinutes: Int,
     val recentExams: List<MockExamRecord>,
     val topWeakTopics: List<WeakTopicRadarItem>,
+    val dailyFocusMinutes: List<Int> = emptyList(),
     val generatedAtMillis: Long = System.currentTimeMillis(),
 )
 
@@ -142,6 +143,25 @@ object WeeklyStudentReportGenerator {
                 val line = "${idx + 1}. ${item.subject} — ${item.topic} (${item.occurrences} denemede, ~${String.format(Locale.US, "%.2f", item.estimatedLostNet)} net kayıp)"
                 canvas.drawText(line.take(88), 42f, y, bodyPaint)
                 y += 22f
+            }
+        }
+
+        // Mini 7-Day Focus Bar Chart (if data present)
+        if (snapshot.dailyFocusMinutes.isNotEmpty()) {
+            y += 28f
+            canvas.drawText("Son 7 Gün Odak Dağılımı (dk)", 36f, y, sectionPaint)
+            y += 16f
+            val days = listOf("6g", "5g", "4g", "3g", "2g", "Dün", "Bugün")
+            val maxVal = (snapshot.dailyFocusMinutes.maxOrNull() ?: 1).coerceAtLeast(30)
+            val chartTop = y
+            val chartHeight = 76f
+            val barWidth = 44f
+            val gap = 22f
+            snapshot.dailyFocusMinutes.take(7).forEachIndexed { idx, minsVal ->
+                val bx = 48f + idx * (barWidth + gap)
+                val barH = (minsVal.toFloat() / maxVal.toFloat()).coerceIn(0.05f, 1f) * chartHeight
+                canvas.drawRoundRect(bx, chartTop + (chartHeight - barH), bx + barWidth, chartTop + chartHeight, 6f, 6f, accentPaint)
+                canvas.drawText(days.getOrElse(idx) { "" }, bx + 6f, chartTop + chartHeight + 16f, bodyPaint)
             }
         }
 

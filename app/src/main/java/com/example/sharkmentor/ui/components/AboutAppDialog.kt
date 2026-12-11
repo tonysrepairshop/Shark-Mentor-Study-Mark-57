@@ -100,7 +100,6 @@ fun AboutAppDialog(
         },
         confirmButton = {
          Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
-            Text(text = "Powered by Emrw", style = MaterialTheme.typography.labelMedium, fontWeight = FontWeight.Medium, color = MaterialTheme.colorScheme.primary)
              TextButton(onClick = onDismiss) {
                 Text("Kapat", fontWeight = FontWeight.Bold)
             }

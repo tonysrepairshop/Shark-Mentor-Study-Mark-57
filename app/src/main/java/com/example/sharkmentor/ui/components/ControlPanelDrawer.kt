@@ -282,6 +282,15 @@ private fun ClassicControlPanelContent(
             onClick = { onNavigate(Screen.ExamAnalytics.route) },
         )
 
+        val wrappedWindow = remember { com.example.sharkmentor.core.wrapped.SharkWrappedEngine.getVisibilityWindow() }
+        if (wrappedWindow != com.example.sharkmentor.core.wrapped.WrappedVisibilityWindow.HIDDEN) {
+            DrawerActionRow(
+                icon    = Icons.Default.AutoAwesome,
+                label   = "Shark Özeti ${com.example.sharkmentor.core.wrapped.SharkWrappedEngine.resolveWrappedYear()}",
+                onClick = { onNavigate(Screen.SharkWrapped.route) },
+            )
+        }
+
         val drawerPrefs = remember(context) { com.example.sharkmentor.data.local.preferences.UserPreferences.getInstance(context) }
         val isProMode by drawerPrefs.isProDashboardModeFlow.collectAsStateWithLifecycle()
         DrawerActionRow(

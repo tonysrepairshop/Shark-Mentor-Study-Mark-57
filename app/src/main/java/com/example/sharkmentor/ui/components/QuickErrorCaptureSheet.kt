@@ -98,12 +98,12 @@ fun QuickErrorCaptureDialog(
                     )
                     Column {
                         Text(
-                            text = "3 Saniyede Hata Yakala",
+                            text = "Hata Ekle",
                             style = MaterialTheme.typography.titleMedium,
                             fontWeight = FontWeight.Bold,
                         )
                         Text(
-                            text = "Doğrudan Hata Kumbarası + FSRS sırasına düşer",
+                            text = "Hata Kumbarası · FSRS",
                             style = MaterialTheme.typography.bodySmall,
                             color = MaterialTheme.colorScheme.onSurfaceVariant,
                         )
@@ -123,7 +123,7 @@ fun QuickErrorCaptureDialog(
                     )
                     Spacer(Modifier.width(8.dp))
                     Text(
-                        if (pickedImageUri != null) "Soru Fotoğrafı Seçildi (Değiştir)" else "Soru Fotoğrafı / Kırpma Seç",
+                        if (pickedImageUri != null) "Fotoğraf Seçildi" else "Fotoğraf Seç",
                     )
                 }
 
@@ -143,7 +143,7 @@ fun QuickErrorCaptureDialog(
                 OutlinedTextField(
                     value = topicText,
                     onValueChange = { topicText = it },
-                    label = { Text("Konu (opsiyonel — ör. Türev, Paragraf)") },
+                    label = { Text("Konu") },
                     singleLine = true,
                     modifier = Modifier.fillMaxWidth(),
                     shape = SharkDesignTokens.SubCardShape,
@@ -187,7 +187,7 @@ fun QuickErrorCaptureDialog(
                         },
                         shape = SharkDesignTokens.ButtonShape,
                     ) {
-                        Text(if (isSaving) "Kaydediliyor..." else "Kumbaraya Ekle")
+                        Text(if (isSaving) "Kaydediliyor..." else "Kaydet")
                     }
                 }
             }

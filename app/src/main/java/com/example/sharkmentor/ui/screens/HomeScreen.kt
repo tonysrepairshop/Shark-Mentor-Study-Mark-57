@@ -181,7 +181,8 @@ fun HomeScreen(
     onNavigateToSharkAi      : () -> Unit = {},
     onNavigateToPlans        : () -> Unit = {},
     onNavigateToExamAnalytics: () -> Unit = {},
-    onSwitchToProMode        : () -> Unit = {}
+    onSwitchToProMode        : () -> Unit = {},
+    onOpenSharkWrapped       : () -> Unit = {}
 ) {
     val context = LocalContext.current
     val lifecycleOwner = LocalLifecycleOwner.current
@@ -538,6 +539,47 @@ fun HomeScreen(
                     val dailyGoalMins by homePrefs.dailyGoalMinutesFlow.collectAsStateWithLifecycle()
                     var showQuickErrorCapture by remember { mutableStateOf(false) }
                     var showQuickSetup by remember { mutableStateOf(!homePrefs.hasCompletedQuickSetup) }
+
+                    // Mark 90: December-only Spotify-style Shark Wrapped Banner (Jan moves to Drawer/Profile; Feb-Nov hidden)
+                    val wrappedWindow = remember { com.example.sharkmentor.core.wrapped.SharkWrappedEngine.getVisibilityWindow() }
+                    if (wrappedWindow == com.example.sharkmentor.core.wrapped.WrappedVisibilityWindow.HOME_BANNER_DECEMBER) {
+                        androidx.compose.material3.Card(
+                            onClick = onOpenSharkWrapped,
+                            modifier = Modifier.fillMaxWidth(),
+                            shape = com.example.sharkmentor.ui.theme.SharkDesignTokens.CardShape,
+                            colors = androidx.compose.material3.CardDefaults.cardColors(
+                                containerColor = androidx.compose.ui.graphics.Color(0xFF0B253A),
+                            ),
+                        ) {
+                            Row(
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .padding(horizontal = 16.dp, vertical = 14.dp),
+                                horizontalArrangement = Arrangement.SpaceBetween,
+                                verticalAlignment = Alignment.CenterVertically,
+                            ) {
+                                Column(modifier = Modifier.weight(1f)) {
+                                    Text(
+                                        text = "Shark Özeti ${com.example.sharkmentor.core.wrapped.SharkWrappedEngine.resolveWrappedYear()} Hazır",
+                                        color = androidx.compose.ui.graphics.Color.White,
+                                        style = MaterialTheme.typography.titleSmall,
+                                        fontWeight = FontWeight.Bold,
+                                    )
+                                    Text(
+                                        text = "Yılın özeti ve Köpekbalığı İkizin",
+                                        color = androidx.compose.ui.graphics.Color(0xFF2EC4B6),
+                                        style = MaterialTheme.typography.labelSmall,
+                                    )
+                                }
+                                Text(
+                                    text = "İzle →",
+                                    color = androidx.compose.ui.graphics.Color.White,
+                                    style = MaterialTheme.typography.labelLarge,
+                                    fontWeight = FontWeight.SemiBold,
+                                )
+                            }
+                        }
+                    }
 
                     if (!isProMode) {
                         com.example.sharkmentor.ui.components.SimpleModeHeroCard(

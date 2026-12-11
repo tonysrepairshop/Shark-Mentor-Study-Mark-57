@@ -43,6 +43,10 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.Dialog
 import com.example.sharkmentor.ui.theme.SharkDesignTokens
+import com.example.sharkmentor.ui.theme.tactileThemeCardSurface
+import com.example.sharkmentor.core.data.ThemePreferences
+import androidx.compose.ui.platform.LocalContext
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 
 data class SimpleDailyTaskPreview(
     val id: String,
@@ -81,9 +85,12 @@ fun SimpleModeHeroCard(
         border = SharkDesignTokens.cardBorder(),
         colors = SharkDesignTokens.elevatedCardColors(),
     ) {
+        val cardCtx = LocalContext.current
+        val activeCardPalette by remember(cardCtx) { ThemePreferences.initialize(cardCtx.applicationContext) }.palette.collectAsStateWithLifecycle()
         Column(
             modifier = Modifier
                 .fillMaxWidth()
+                .tactileThemeCardSurface(activeCardPalette)
                 .padding(SharkDesignTokens.CardInternalPadding),
             verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
@@ -94,7 +101,7 @@ fun SimpleModeHeroCard(
             ) {
                 Column(modifier = Modifier.weight(1f)) {
                     Text(
-                        text = "Basit Odak Masası",
+                        text = "Bugün",
                         style = MaterialTheme.typography.titleMedium,
                         fontWeight = FontWeight.Bold,
                     )
@@ -167,7 +174,7 @@ fun SimpleModeHeroCard(
             ) {
                 Icon(Icons.Rounded.PlayArrow, contentDescription = null)
                 Spacer(Modifier.width(6.dp))
-                Text("25 dk Odak Başlat ($primarySubject)", fontWeight = FontWeight.SemiBold)
+                Text("Odak Başlat · 25 dk", fontWeight = FontWeight.SemiBold)
             }
 
             Row(
@@ -185,7 +192,7 @@ fun SimpleModeHeroCard(
                         modifier = Modifier.size(16.dp),
                     )
                     Spacer(Modifier.width(6.dp))
-                    Text("3 sn Hata", maxLines = 1, overflow = TextOverflow.Ellipsis)
+                    Text("Hata Ekle", maxLines = 1, overflow = TextOverflow.Ellipsis)
                 }
                 OutlinedButton(
                     onClick = onOpenExamAnalytics,
@@ -201,7 +208,7 @@ fun SimpleModeHeroCard(
                         modifier = Modifier.size(16.dp),
                     )
                     Spacer(Modifier.width(6.dp))
-                    Text("Deneme / Okulizyon", maxLines = 1, overflow = TextOverflow.Ellipsis)
+                    Text("Deneme", maxLines = 1, overflow = TextOverflow.Ellipsis)
                 }
             }
         }
@@ -255,7 +262,7 @@ fun QuickSixtySecondSetupDialog(
                     )
                     Column {
                         Text(
-                            text = "60 Saniyede Hızlı Kurulum",
+                            text = "Hızlı Kurulum",
                             style = MaterialTheme.typography.titleMedium,
                             fontWeight = FontWeight.Bold,
                         )
@@ -274,7 +281,7 @@ fun QuickSixtySecondSetupDialog(
 
                 when (step) {
                     0 -> {
-                        Text("Hangi sınava hazırlanıyorsun?", style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.SemiBold)
+                        Text("Hedef sınav", style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.SemiBold)
                         FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
                             examOptions.forEach { exam ->
                                 FilterChip(
@@ -286,7 +293,7 @@ fun QuickSixtySecondSetupDialog(
                         }
                     }
                     1 -> {
-                        Text("Günlük gerçekçi odak hedefin?", style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.SemiBold)
+                        Text("Günlük hedef", style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.SemiBold)
                         FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
                             goalOptions.forEach { (mins, label) ->
                                 FilterChip(
@@ -298,7 +305,7 @@ fun QuickSixtySecondSetupDialog(
                         }
                     }
                     else -> {
-                        Text("İlk 25 dakikalık oturuma hangi dersle başlayalım?", style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.SemiBold)
+                        Text("İlk ders", style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.SemiBold)
                         FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
                             subjectOptions.forEach { subj ->
                                 FilterChip(
