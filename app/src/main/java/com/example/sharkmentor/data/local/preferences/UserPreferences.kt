@@ -58,7 +58,7 @@ class UserPreferences private constructor(context: Context) {
 
     var studentTargetExam: String?
         get() = prefs.getString(KEY_STUDENT_TARGET_EXAM, null)
-        private set(value) {
+        set(value) {
             prefs.edit().putString(KEY_STUDENT_TARGET_EXAM, value).apply()
             _studentTargetExamFlow.value = value
         }
