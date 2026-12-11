@@ -291,7 +291,8 @@ private fun ClassicControlPanelContent(
             )
         }
 
-        val drawerPrefs = remember(context) { com.example.sharkmentor.data.local.preferences.UserPreferences.getInstance(context) }
+        val drawerContext = LocalContext.current
+        val drawerPrefs = remember(drawerContext) { com.example.sharkmentor.data.local.preferences.UserPreferences.getInstance(drawerContext) }
         val isProMode by drawerPrefs.isProDashboardModeFlow.collectAsStateWithLifecycle()
         DrawerActionRow(
             icon    = Icons.Default.Dashboard,

@@ -583,7 +583,7 @@ fun HomeScreen(
 
                     if (!isProMode) {
                         com.example.sharkmentor.ui.components.SimpleModeHeroCard(
-                            todayFocusMinutes = (uiState.elapsedMillis / 60_000L).toInt(),
+                            todayFocusMinutes = (timerState.timeElapsedMillis / 60_000L).toInt(),
                             dailyGoalMinutes = dailyGoalMins,
                             primarySubject = homePrefs.primaryFocusSubject,
                             topTasks = emptyList(),
