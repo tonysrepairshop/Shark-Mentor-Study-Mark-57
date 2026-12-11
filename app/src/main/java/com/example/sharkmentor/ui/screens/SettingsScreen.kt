@@ -1476,7 +1476,7 @@ fun ThemeSelectorSection(
     }
 
     if (showAccentVariantDialog) {
-        AlertDialog(
+        androidx.compose.material3.AlertDialog(
             onDismissRequest = { showAccentVariantDialog = false },
             title = { Text("Klasik Renk Tonları", fontWeight = FontWeight.Bold) },
             text = {
