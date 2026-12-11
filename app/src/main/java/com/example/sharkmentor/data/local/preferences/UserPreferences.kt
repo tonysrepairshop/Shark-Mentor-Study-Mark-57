@@ -18,11 +18,19 @@ class UserPreferences private constructor(context: Context) {
     private val _studentTargetExamFlow = MutableStateFlow(prefs.getString(KEY_STUDENT_TARGET_EXAM, null))
     val studentTargetExamFlow: StateFlow<String?> = _studentTargetExamFlow.asStateFlow()
 
+    private val _isProDashboardModeFlow = MutableStateFlow(prefs.getBoolean(KEY_PRO_DASHBOARD_MODE, false))
+    val isProDashboardModeFlow: StateFlow<Boolean> = _isProDashboardModeFlow.asStateFlow()
+
+    private val _dailyGoalMinutesFlow = MutableStateFlow(prefs.getInt(KEY_DAILY_GOAL_MINUTES, 180))
+    val dailyGoalMinutesFlow: StateFlow<Int> = _dailyGoalMinutesFlow.asStateFlow()
+
     private val prefsChangeListener = SharedPreferences.OnSharedPreferenceChangeListener { shared, key ->
         when (key) {
             KEY_STUDENT_NAME -> _studentNameFlow.value = shared.getString(KEY_STUDENT_NAME, null)
             KEY_STUDENT_GRADE -> _studentGradeFlow.value = shared.getString(KEY_STUDENT_GRADE, null)
             KEY_STUDENT_TARGET_EXAM -> _studentTargetExamFlow.value = shared.getString(KEY_STUDENT_TARGET_EXAM, null)
+            KEY_PRO_DASHBOARD_MODE -> _isProDashboardModeFlow.value = shared.getBoolean(KEY_PRO_DASHBOARD_MODE, false)
+            KEY_DAILY_GOAL_MINUTES -> _dailyGoalMinutesFlow.value = shared.getInt(KEY_DAILY_GOAL_MINUTES, 180)
         }
     }
 
@@ -78,6 +86,33 @@ class UserPreferences private constructor(context: Context) {
     var countdownUpdatedAt: Long
         get() = prefs.getLong(KEY_COUNTDOWN_UPDATED_AT, 0L)
         set(value) = prefs.edit().putLong(KEY_COUNTDOWN_UPDATED_AT, value).apply()
+
+    /** Mark 89: false = clean Basit Mod landing on Masa; true = 14-widget Pro Study OS Panel. */
+    var isProDashboardMode: Boolean
+        get() = prefs.getBoolean(KEY_PRO_DASHBOARD_MODE, false)
+        set(value) {
+            prefs.edit().putBoolean(KEY_PRO_DASHBOARD_MODE, value).apply()
+            _isProDashboardModeFlow.value = value
+        }
+
+    /** Mark 89: 60-second smart onboarding completion flag. */
+    var hasCompletedQuickSetup: Boolean
+        get() = prefs.getBoolean(KEY_QUICK_SETUP_DONE, false)
+        set(value) = prefs.edit().putBoolean(KEY_QUICK_SETUP_DONE, value).apply()
+
+    /** Mark 89: Student daily study goal in minutes (default 180 = 3h). */
+    var dailyGoalMinutes: Int
+        get() = prefs.getInt(KEY_DAILY_GOAL_MINUTES, 180)
+        set(value) {
+            val clamped = value.coerceIn(30, 840)
+            prefs.edit().putInt(KEY_DAILY_GOAL_MINUTES, clamped).apply()
+            _dailyGoalMinutesFlow.value = clamped
+        }
+
+    /** Mark 89: Primary focus subject picked during 60s quick setup. */
+    var primaryFocusSubject: String
+        get() = prefs.getString(KEY_PRIMARY_FOCUS_SUBJECT, "Matematik") ?: "Matematik"
+        set(value) = prefs.edit().putString(KEY_PRIMARY_FOCUS_SUBJECT, value.trim().ifBlank { "Matematik" }).apply()
 
     fun updateStudentName(name: String?) {
         val clean = name?.trim()?.takeIf { it.isNotBlank() }
@@ -212,6 +247,10 @@ class UserPreferences private constructor(context: Context) {
         private const val KEY_BLOCKED_APPS = "blocked_apps"
         private const val KEY_COUNTDOWN_TARGET_DATE = "countdown_target_date"
         private const val KEY_COUNTDOWN_EXAM_TITLE = "countdown_exam_title"
+        private const val KEY_PRO_DASHBOARD_MODE = "mark89_pro_dashboard_mode"
+        private const val KEY_QUICK_SETUP_DONE = "mark89_quick_setup_done"
+        private const val KEY_DAILY_GOAL_MINUTES = "mark89_daily_goal_minutes"
+        private const val KEY_PRIMARY_FOCUS_SUBJECT = "mark89_primary_focus_subject"
         private const val KEY_COUNTDOWN_UPDATED_AT = "countdown_updated_at"
         private const val KEY_FRIEND_CODE = "shark_friend_code"
         private const val KEY_JOINED_GROUP_CODES = "shark_joined_group_codes"

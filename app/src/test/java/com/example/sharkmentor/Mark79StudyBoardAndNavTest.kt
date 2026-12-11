@@ -19,11 +19,11 @@ class Mark79StudyBoardAndNavTest {
     fun bottomBarCentersSharkAndPlacesPlanlarLast() {
         val items = Screen.bottomBarItems
         assertEquals(5, items.size)
-        assertEquals(Screen.DashboardHome, items[0])
-        assertEquals(Screen.Focus, items[1])
+        assertEquals(Screen.Focus, items[0])
+        assertEquals(Screen.Dashboard, items[1])
         assertEquals(Screen.Shark, items[2])
         assertEquals(Screen.Notes, items[3])
-        assertEquals(Screen.Dashboard, items[4])
+        assertEquals(Screen.SharkLeague, items[4])
     }
 
     @Test

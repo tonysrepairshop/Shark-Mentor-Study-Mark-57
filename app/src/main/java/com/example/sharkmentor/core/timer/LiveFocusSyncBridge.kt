@@ -46,6 +46,7 @@ object LiveFocusSyncBridge {
     const val SOURCE_STUDY = "study"
     const val SOURCE_SHARKGAME = "sharkgame"
     const val STALE_THRESHOLD_MS = 6L * 60L * 60L * 1_000L
+    const val CLOCK_SKEW_TOLERANCE_MS = 3_000L
 
     @Volatile
     private var activeUid: String? = null
@@ -146,7 +147,7 @@ object LiveFocusSyncBridge {
     ): Long {
         val baseMs = elapsedSeconds.coerceAtLeast(0L) * 1_000L
         if (isPaused) return baseMs
-        val deltaMs = (nowMs - updatedAtMs).coerceAtLeast(0L)
+        val deltaMs = (nowMs - updatedAtMs).coerceIn(0L, STALE_THRESHOLD_MS)
         return baseMs + deltaMs
     }
 
@@ -329,7 +330,7 @@ object LiveFocusSyncBridge {
         if (payload.source != SOURCE_SHARKGAME) return
         val nowMs = System.currentTimeMillis()
         if (isSnapshotStale(payload.updatedAtMs, nowMs)) return
-        if (payload.updatedAtMs < lastHandledRemoteUpdatedAtMs) return
+        if (payload.updatedAtMs <= lastHandledRemoteUpdatedAtMs) return
         lastHandledRemoteUpdatedAtMs = payload.updatedAtMs
 
         if (payload.isRunning) {
@@ -362,7 +363,7 @@ object LiveFocusSyncBridge {
         // If a local Study-originated session is already active, only mirror pause/resume
         // if the remote SharkGame update is strictly newer than our last Study publish.
         if (currentState.timerPhase != TimerPhase.IDLE && !FocusTimerService.isRemoteMirroredSession) {
-            if (payload.updatedAtMs <= lastPublishedUpdatedAtMs + 1_000L) return
+            if (payload.updatedAtMs + CLOCK_SKEW_TOLERANCE_MS <= lastPublishedUpdatedAtMs) return
         }
 
         val syncIntent = Intent(appCtx, FocusTimerService::class.java).apply {
@@ -430,7 +431,7 @@ object LiveFocusSyncBridge {
         }
 
         // Only stop a Study-originated session if SharkGame's stop is newer than Study's start/publish
-        if (!FocusTimerService.isRemoteMirroredSession && payload.updatedAtMs <= lastPublishedUpdatedAtMs + 1_000L) {
+        if (!FocusTimerService.isRemoteMirroredSession && payload.updatedAtMs + CLOCK_SKEW_TOLERANCE_MS <= lastPublishedUpdatedAtMs) {
             return
         }
 

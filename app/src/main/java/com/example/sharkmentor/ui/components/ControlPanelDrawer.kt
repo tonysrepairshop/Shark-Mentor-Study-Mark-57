@@ -40,6 +40,8 @@ import androidx.compose.material.icons.filled.MusicNote
 import androidx.compose.material.icons.filled.NightlightRound
 import androidx.compose.material.icons.filled.Refresh
 import androidx.compose.material.icons.filled.SelfImprovement
+import androidx.compose.material.icons.filled.AutoGraph
+import androidx.compose.material.icons.filled.Dashboard
 import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material.icons.filled.Speed
 import androidx.compose.material.icons.filled.Timer
@@ -273,6 +275,32 @@ private fun ClassicControlPanelContent(
                 onClick = { onNavigate(Screen.CoachChat.route) },
             )
         }
+
+        DrawerActionRow(
+            icon    = Icons.Default.AutoGraph,
+            label   = "Deneme Analizi (Okulizyon)",
+            onClick = { onNavigate(Screen.ExamAnalytics.route) },
+        )
+
+        val drawerPrefs = remember(context) { com.example.sharkmentor.data.local.preferences.UserPreferences.getInstance(context) }
+        val isProMode by drawerPrefs.isProDashboardModeFlow.collectAsStateWithLifecycle()
+        DrawerActionRow(
+            icon    = Icons.Default.Dashboard,
+            label   = if (isProMode) "Study OS Pro Panel (Açık)" else "Basit Mod (Pro Paneli Aç)",
+            onClick = {
+                val next = !isProMode
+                drawerPrefs.isProDashboardMode = next
+                onNavigate(if (next) Screen.DashboardHome.route else Screen.Focus.route)
+            },
+        )
+
+        Spacer(Modifier.height(6.dp))
+        Text(
+            text = "ARAÇLAR & LABORATUVAR",
+            style = MaterialTheme.typography.labelSmall,
+            color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.72f),
+            modifier = Modifier.padding(horizontal = 12.dp, vertical = 4.dp),
+        )
 
         DrawerActionRow(
             icon    = Icons.Default.SelfImprovement,

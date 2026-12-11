@@ -40,7 +40,7 @@ sealed class Screen(
     /** Dashboard Hub (PlansScreen) */
     data object Dashboard : Screen(
         route  = "plans",
-        label  = "Planlar",
+        label  = "Plan",
         icon   = Icons.Rounded.CalendarMonth,
     )
 
@@ -114,7 +114,7 @@ sealed class Screen(
     /** Institutional Shark Micro-League */
     data object SharkLeague : Screen(
         route = "shark_league",
-        label = "Shark Ligi",
+        label = "Lig",
         icon = Icons.Default.AutoGraph,
     )
 
@@ -148,9 +148,16 @@ sealed class Screen(
         icon = Icons.Rounded.Timer,
     )
 
+    /** Deneme Sınavı Analizi & Okulizyon Köprüsü */
+    data object ExamAnalytics : Screen(
+        route = "exam_analytics",
+        label = "Deneme",
+        icon  = Icons.Default.AutoGraph,
+    )
+
     companion object {
-        /** Ordered 5-tab Material 3 / Apple HIG bottom navigation bar: Shark centered, Planlar at the end. */
+        /** Ordered 4+1 Material 3 / Apple HIG bottom navigation bar: Masa, Plan, Shark (center), Stüdyo, Lig. */
         val bottomBarItems: List<Screen>
-            get() = listOf(DashboardHome, Focus, Shark, Notes, Dashboard)
+            get() = listOf(Focus, Dashboard, Shark, Notes, SharkLeague)
     }
 }

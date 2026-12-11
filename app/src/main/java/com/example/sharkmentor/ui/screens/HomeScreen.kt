@@ -178,8 +178,10 @@ fun HomeScreen(
     modifier           : Modifier           = Modifier,
     viewModel          : TimerViewModel     = viewModel(),
     analyticsViewModel : AnalyticsViewModel = viewModel(),
-    onNavigateToSharkAi: () -> Unit         = {},
-    onNavigateToPlans  : () -> Unit         = {}
+    onNavigateToSharkAi      : () -> Unit = {},
+    onNavigateToPlans        : () -> Unit = {},
+    onNavigateToExamAnalytics: () -> Unit = {},
+    onSwitchToProMode        : () -> Unit = {}
 ) {
     val context = LocalContext.current
     val lifecycleOwner = LocalLifecycleOwner.current
@@ -527,6 +529,72 @@ fun HomeScreen(
                         StudyModeHeaderSwitcher(
                             currentMode = AppStudyMode.FREE_TRACKING,
                             onModeChange = { CoachingEngine.setStudyMode(context, it) }
+                        )
+                    }
+
+                    // Mark 89: Basit Mod Hero Card + 3s Error Capture + Okulizyon Exam Bridge + 60s Quick Setup
+                    val homePrefs = remember(context) { com.example.sharkmentor.data.local.preferences.UserPreferences.getInstance(context) }
+                    val isProMode by homePrefs.isProDashboardModeFlow.collectAsStateWithLifecycle()
+                    val dailyGoalMins by homePrefs.dailyGoalMinutesFlow.collectAsStateWithLifecycle()
+                    var showQuickErrorCapture by remember { mutableStateOf(false) }
+                    var showQuickSetup by remember { mutableStateOf(!homePrefs.hasCompletedQuickSetup) }
+
+                    if (!isProMode) {
+                        com.example.sharkmentor.ui.components.SimpleModeHeroCard(
+                            todayFocusMinutes = (uiState.elapsedMillis / 60_000L).toInt(),
+                            dailyGoalMinutes = dailyGoalMins,
+                            primarySubject = homePrefs.primaryFocusSubject,
+                            topTasks = emptyList(),
+                            onStartFocusNow = {
+                                viewModel.startTimer(
+                                    com.example.sharkmentor.core.timer.TimerMode.POMODORO,
+                                    homePrefs.primaryFocusSubject,
+                                )
+                            },
+                            onOpenQuickErrorCapture = { showQuickErrorCapture = true },
+                            onOpenExamAnalytics = onNavigateToExamAnalytics,
+                            onSwitchToProMode = {
+                                homePrefs.isProDashboardMode = true
+                                onSwitchToProMode()
+                            },
+                        )
+                    }
+
+                    if (showQuickErrorCapture) {
+                        com.example.sharkmentor.ui.components.QuickErrorCaptureDialog(
+                            defaultSubject = homePrefs.primaryFocusSubject,
+                            onDismiss = { showQuickErrorCapture = false },
+                            onSaved = { subj, topic ->
+                                showQuickErrorCapture = false
+                                android.widget.Toast.makeText(
+                                    context,
+                                    "$subj · $topic Hata Kumbarası + FSRS'ye eklendi!",
+                                    android.widget.Toast.LENGTH_SHORT,
+                                ).show()
+                            },
+                        )
+                    }
+
+                    if (showQuickSetup) {
+                        com.example.sharkmentor.ui.components.QuickSixtySecondSetupDialog(
+                            initialExam = homePrefs.studentTargetExam,
+                            initialGoalMinutes = dailyGoalMins,
+                            initialSubject = homePrefs.primaryFocusSubject,
+                            onDismiss = {
+                                homePrefs.hasCompletedQuickSetup = true
+                                showQuickSetup = false
+                            },
+                            onCompleteAndStart = { exam, goalMins, subj ->
+                                homePrefs.studentTargetExam = exam
+                                homePrefs.dailyGoalMinutes = goalMins
+                                homePrefs.primaryFocusSubject = subj
+                                homePrefs.hasCompletedQuickSetup = true
+                                showQuickSetup = false
+                                viewModel.startTimer(
+                                    com.example.sharkmentor.core.timer.TimerMode.POMODORO,
+                                    subj,
+                                )
+                            },
                         )
                     }
 

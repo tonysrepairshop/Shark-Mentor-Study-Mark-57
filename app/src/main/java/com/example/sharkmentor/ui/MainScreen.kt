@@ -371,6 +371,7 @@ fun MainScreen(
                             Screen.Notes.route,
                             Screen.Resources.route,
                             Screen.Shark.route,
+                            Screen.SharkLeague.route,
                             Screen.ErrorBank.route,
                             "ai_zen_coach"
                         )
@@ -526,7 +527,7 @@ fun MainScreen(
                             ) {
                             NavHost(
                                 navController    = navController,
-                                startDestination = Screen.DashboardHome.route,
+                                startDestination = if (com.example.sharkmentor.data.local.preferences.UserPreferences.getInstance(context).isProDashboardMode) Screen.DashboardHome.route else Screen.Focus.route,
                                 modifier         = Modifier.fillMaxSize(),
                                     enterTransition  = { fadeIn() },
                                     exitTransition   = { fadeOut() },
@@ -549,7 +550,9 @@ fun MainScreen(
                         composable(Screen.Focus.route) {
                             HomeScreen(
                                 onNavigateToSharkAi = { navigateSmart(Screen.Shark.route) },
-                                onNavigateToPlans = { navigateSmart(Screen.Dashboard.route) }
+                                onNavigateToPlans = { navigateSmart(Screen.Dashboard.route) },
+                                onNavigateToExamAnalytics = { navigateSmart(Screen.ExamAnalytics.route) },
+                                onSwitchToProMode = { navigateSmart(Screen.DashboardHome.route) }
                             )
                         }
                         composable(Screen.Dashboard.route)     { PlansScreen(onNavigateToSchedule = { navigateSmart(Screen.Schedule.route) }) }
@@ -583,6 +586,12 @@ fun MainScreen(
                         composable(Screen.CoachNotes.route) { com.example.sharkmentor.ui.screens.CoachNotesScreen(onBackClick = { navController.popBackStack() }) }
                         composable(Screen.CoachChat.route)  { StudentCoachChatScreen(onBackClick = { navController.popBackStack() }) }
                         composable(Screen.SharkLeague.route) { SharkLeagueScreen(onBackClick = { navController.popBackStack() }) }
+                        composable(Screen.ExamAnalytics.route) {
+                            com.example.sharkmentor.ui.screens.exam.ExamAnalyticsScreen(
+                                onBackClick = { navController.popBackStack() },
+                                onOpenErrorBank = { navigateSmart(Screen.ErrorBank.route) },
+                            )
+                        }
                         composable(Screen.InstitutionInfo.route) {
                             com.example.sharkmentor.ui.screens.InstitutionInfoScreen(
                                 onBackClick      = { navController.popBackStack() },
