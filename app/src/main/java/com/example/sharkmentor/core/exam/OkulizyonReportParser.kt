@@ -1,6 +1,8 @@
 package com.example.sharkmentor.core.exam
 
-import org.json.JSONObject
+import com.google.gson.JsonElement
+import com.google.gson.JsonObject
+import com.google.gson.JsonParser
 import java.util.Locale
 import kotlin.math.round
 
@@ -68,14 +70,13 @@ object OkulizyonReportParser {
         val subjectMap = LinkedHashMap<String, ExamSubjectScore>()
         val weakTopicsBySubject = LinkedHashMap<String, MutableList<String>>()
 
-        // Pattern 1: "Türkçe  32  5  3  30,75" or "Matematik: 28D 6Y 6B"
+        // Pattern 1: "Türkçe  32  5  3  30,75" or "Matematik: 28D 6Y 6B" or "Tarih-1 8 2 0"
         val tabularRegex = Regex(
-            """([A-Za-zÇĞİÖŞÜçğıöşü0-9\-\s]{3,28})[:\s]+(\d{1,2})\s*[dD]?\s+(\d{1,2})\s*[yY]?(?:\s+(\d{1,2})\s*[bB]?)?(?:\s+(-?\d{1,3}[.,]\d{1,2}))?"""
+            """^([A-Za-zÇĞİÖŞÜçğıöşü][A-Za-zÇĞİÖŞÜçğıöşü\-\s]{1,27}?(?:-[12])?)[:\s]+(\d{1,2})\s*[dD]?\s+(\d{1,2})\s*[yY]?(?:\s+(\d{1,2})\s*[bB]?)?(?:\s+(-?\d{1,3}[.,]\d{1,2}))?\s*$"""
         )
         // Pattern 2: Weak topic / kazanım lines like "Yanlış Konu (Matematik): Fonksiyonlar, Polinomlar"
-        // or "Matematik - Türev (Yanlış)"
         val weakTopicLineRegex = Regex(
-            """(?i)(?:yanlış|yanlis|eksik|boş|bos|kazanım|kazanim)[^:\-]*[:\-]\s*(.+)"""
+            """(?iu)(?:yanlış|yanlis|eksik|boş|bos|kazanım|kazanim)[^:\-]*[:\-]\s*(.+)"""
         )
 
         var lastDetectedSubject = "Genel"
@@ -182,7 +183,7 @@ object OkulizyonReportParser {
     """.trimIndent()
 
     /**
-     * Parses Gemini Vision JSON output into a [MockExamRecord].
+     * Parses Gemini Vision JSON output into a [MockExamRecord] using Gson (pure-JVM unit-test safe).
      */
     fun parseAiExtractedJson(
         jsonString: String,
@@ -191,31 +192,33 @@ object OkulizyonReportParser {
     ): MockExamRecord? {
         return runCatching {
             val cleaned = jsonString
+                .trim()
                 .removePrefix("```json")
                 .removePrefix("```")
                 .removeSuffix("```")
                 .trim()
-            val root = JSONObject(cleaned)
+            val root = JsonParser.parseString(cleaned).asJsonObject
             val category = runCatching {
                 ExamCategory.valueOf(root.optString("category", "TYT").trim().uppercase(Locale.ROOT))
             }.getOrDefault(ExamCategory.TYT)
             val title = root.optString("title").ifBlank { "${category.displayName} Deneme Karnesi" }
             val publisher = root.optString("publisher").ifBlank { "Okulizyon" }
-            val subjectsJson = root.optJSONArray("subjects")
+            val subjectsJson = root.get("subjects")?.takeIf { it.isJsonArray }?.asJsonArray
             val subjects = mutableListOf<ExamSubjectScore>()
             if (subjectsJson != null) {
-                for (i in 0 until subjectsJson.length()) {
-                    val obj = subjectsJson.getJSONObject(i)
+                for (elem in subjectsJson) {
+                    if (!elem.isJsonObject) continue
+                    val obj = elem.asJsonObject
                     val subj = obj.optString("subject").trim().ifBlank { continue }
                     val c = obj.optInt("correct", 0).coerceAtLeast(0)
                     val w = obj.optInt("wrong", 0).coerceAtLeast(0)
                     val b = obj.optInt("blank", 0).coerceAtLeast(0)
                     val q = obj.optInt("questionCount", c + w + b).coerceAtLeast(c + w + b)
-                    val weakArr = obj.optJSONArray("weakTopics")
+                    val weakArr = obj.get("weakTopics")?.takeIf { it.isJsonArray }?.asJsonArray
                     val weakTopics = mutableListOf<String>()
                     if (weakArr != null) {
-                        for (j in 0 until weakArr.length()) {
-                            val t = weakArr.optString(j).trim()
+                        for (wElem in weakArr) {
+                            val t = wElem.optAsString().trim()
                             if (t.isNotEmpty()) weakTopics.add(t)
                         }
                     }
@@ -243,6 +246,20 @@ object OkulizyonReportParser {
                 totalNet = totalNet,
             )
         }.getOrNull()
+    }
+
+    private fun JsonObject.optString(key: String, default: String = ""): String {
+        val elem = get(key) ?: return default
+        return elem.optAsString(default)
+    }
+
+    private fun JsonObject.optInt(key: String, default: Int = 0): Int {
+        val elem = get(key) ?: return default
+        return if (elem.isJsonPrimitive) runCatching { elem.asInt }.getOrDefault(default) else default
+    }
+
+    private fun JsonElement.optAsString(default: String = ""): String {
+        return if (isJsonPrimitive) runCatching { asString }.getOrDefault(default) else default
     }
 
     internal fun detectCategory(lowerText: String): ExamCategory {
