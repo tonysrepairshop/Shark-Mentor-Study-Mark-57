@@ -535,6 +535,9 @@ fun MainScreen(
                                     .padding(appliedInsetPadding)
                                     .consumeWindowInsets(appliedInsetPadding)
                             ) {
+                            com.example.sharkmentor.ui.theme.ChristmasAmbientSnowOverlay(
+                                enabled = activeThemePalette == com.example.sharkmentor.core.data.ThemePalette.CHRISTMAS,
+                            )
                             NavHost(
                                 navController    = navController,
                                 startDestination = if (com.example.sharkmentor.data.local.preferences.UserPreferences.getInstance(context).isProDashboardMode) Screen.DashboardHome.route else Screen.Focus.route,

@@ -79,14 +79,16 @@ fun SimpleModeHeroCard(
         (todayFocusMinutes.toFloat() / dailyGoalMinutes.toFloat()).coerceIn(0f, 1f)
     } else 0f
 
+    val cardCtx = LocalContext.current
+    val activeCardPalette by remember(cardCtx) { ThemePreferences.initialize(cardCtx.applicationContext) }.palette.collectAsStateWithLifecycle()
+    val headingFont = com.example.sharkmentor.ui.theme.SharkProThemeAccess.headingFontFamily(activeCardPalette)
+
     Card(
         modifier = modifier.fillMaxWidth(),
         shape = SharkDesignTokens.CardShape,
-        border = SharkDesignTokens.cardBorder(),
+        border = com.example.sharkmentor.ui.theme.SharkProThemeAccess.cardBorder(activeCardPalette, MaterialTheme.colorScheme.outlineVariant),
         colors = SharkDesignTokens.elevatedCardColors(),
     ) {
-        val cardCtx = LocalContext.current
-        val activeCardPalette by remember(cardCtx) { ThemePreferences.initialize(cardCtx.applicationContext) }.palette.collectAsStateWithLifecycle()
         Column(
             modifier = Modifier
                 .fillMaxWidth()
@@ -103,6 +105,7 @@ fun SimpleModeHeroCard(
                     Text(
                         text = "Bugün",
                         style = MaterialTheme.typography.titleMedium,
+                        fontFamily = headingFont,
                         fontWeight = FontWeight.Bold,
                     )
                     Text(
@@ -122,11 +125,9 @@ fun SimpleModeHeroCard(
                 }
             }
 
-            LinearProgressIndicator(
-                progress = { progress },
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .height(6.dp),
+            com.example.sharkmentor.ui.theme.SharkSignatureProgressBar(
+                progress = progress,
+                palette = activeCardPalette,
             )
 
             // Today's Top 3 Tasks
@@ -167,14 +168,13 @@ fun SimpleModeHeroCard(
                 }
             }
 
-            Button(
+            com.example.sharkmentor.ui.theme.SharkSignatureButton(
+                palette = activeCardPalette,
                 onClick = onStartFocusNow,
-                modifier = Modifier.fillMaxWidth(),
-                shape = SharkDesignTokens.ButtonShape,
             ) {
-                Icon(Icons.Rounded.PlayArrow, contentDescription = null)
+                Icon(Icons.Rounded.PlayArrow, contentDescription = null, tint = androidx.compose.ui.graphics.Color.White)
                 Spacer(Modifier.width(6.dp))
-                Text("Odak Başlat · 25 dk", fontWeight = FontWeight.SemiBold)
+                Text("Odak Başlat · 25 dk", fontWeight = FontWeight.SemiBold, color = androidx.compose.ui.graphics.Color.White)
             }
 
             Row(

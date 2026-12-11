@@ -1440,8 +1440,19 @@ fun ThemeSelectorSection(
                 ),
                 shape = RoundedCornerShape(14.dp),
             ) {
+                val proCtx = LocalContext.current
+                val unlimitedCodeActive = remember(proCtx) { com.example.sharkmentor.ui.theme.SharkProThemeAccess.isUnlimitedCodeActive(proCtx) }
                 Column(modifier = Modifier.padding(11.dp)) {
-                    Box(modifier = Modifier.size(16.dp).background(Color(displayPalette.primaryHex), CircleShape))
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        Box(modifier = Modifier.size(16.dp).background(Color(displayPalette.primaryHex), CircleShape))
+                        if (com.example.sharkmentor.ui.theme.SharkProThemeAccess.isProTheme(palette)) {
+                            com.example.sharkmentor.ui.theme.ProThemeBadge(isUnlockedViaCode = unlimitedCodeActive)
+                        }
+                    }
                     Spacer(modifier = Modifier.height(6.dp))
                     Text(
                         text = titleLabel,

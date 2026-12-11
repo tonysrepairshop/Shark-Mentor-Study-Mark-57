@@ -34,8 +34,8 @@ object ThemeSurfaceTexture {
     @DrawableRes
     fun elevatedSurfaceTextureRes(palette: ThemePalette): Int? = when (palette) {
         ThemePalette.PAPER -> R.drawable.tex_paper_surface
-        ThemePalette.OCEAN -> R.drawable.tex_shark_ocean_bg
-        ThemePalette.CHRISTMAS -> R.drawable.tex_christmas_bg
+        ThemePalette.OCEAN -> R.drawable.tex_shark_glass_btn
+        ThemePalette.CHRISTMAS -> R.drawable.tex_christmas_gold_btn
         else -> null
     }
 
@@ -48,8 +48,8 @@ object ThemeSurfaceTexture {
 
     fun surfaceAlpha(palette: ThemePalette): Float = when (palette) {
         ThemePalette.PAPER -> 0.22f
-        ThemePalette.OCEAN -> 0.10f
-        ThemePalette.CHRISTMAS -> 0.14f
+        ThemePalette.OCEAN -> 0.24f
+        ThemePalette.CHRISTMAS -> 0.28f
         else -> 0f
     }
 }
