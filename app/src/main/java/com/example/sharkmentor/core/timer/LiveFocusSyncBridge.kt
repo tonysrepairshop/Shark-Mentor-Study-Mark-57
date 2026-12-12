@@ -45,6 +45,8 @@ object LiveFocusSyncBridge {
     const val META_DOC_ID = "active_focus_v1"
     const val SOURCE_STUDY = "study"
     const val SOURCE_SHARKGAME = "sharkgame"
+    /** Temporary full block while SharkGame is in test phase. */
+    const val SHARKGAME_SYNC_BLOCKED: Boolean = true
     const val STALE_THRESHOLD_MS = 6L * 60L * 60L * 1_000L
     const val CLOCK_SKEW_TOLERANCE_MS = 3_000L
 
@@ -199,6 +201,7 @@ object LiveFocusSyncBridge {
 
     @Synchronized
     fun start(context: Context) {
+        if (SHARKGAME_SYNC_BLOCKED) return
         val appCtx = context.applicationContext
         val auth = GoogleServicesHelper.getFirebaseAuth(appCtx)
         val uid = GoogleServicesHelper.getCurrentUser(auth, appCtx)?.uid
@@ -247,6 +250,7 @@ object LiveFocusSyncBridge {
     }
 
     fun onAppForegrounded(context: Context) {
+        if (SHARKGAME_SYNC_BLOCKED) return
         isAppInForeground = true
         val appCtx = context.applicationContext
         // Ensure listener is attached whenever user returns to Study while signed in
@@ -279,6 +283,7 @@ object LiveFocusSyncBridge {
         elapsedMillis: Long,
         subject: String,
     ) {
+        if (SHARKGAME_SYNC_BLOCKED) return
         if (mode == TimerMode.BREAK && isRunning) return
         val appCtx = context.applicationContext
         val auth = GoogleServicesHelper.getFirebaseAuth(appCtx)

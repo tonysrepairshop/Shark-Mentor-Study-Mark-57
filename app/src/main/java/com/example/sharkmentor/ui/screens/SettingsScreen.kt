@@ -1,5 +1,7 @@
 package com.example.sharkmentor.ui.screens
 
+import com.example.sharkmentor.ui.theme.tactileThemeBackground
+
 import android.Manifest
 import android.content.pm.PackageManager
 import androidx.core.content.ContextCompat

@@ -230,13 +230,13 @@ fun ChristmasAmbientSnowOverlay(
 
     data class Flake(val xFrac: Float, val speed: Float, val radius: Float, val phase: Float, val alpha: Float)
     val flakes = remember {
-        List(18) { i ->
+        List(28) { i ->
             Flake(
                 xFrac = ((i * 37 + 13) % 100) / 100f,
-                speed = 0.014f + (i % 5) * 0.0045f,
-                radius = 2.0f + (i % 3) * 1.1f,
+                speed = 0.016f + (i % 5) * 0.0055f,
+                radius = 2.6f + (i % 3) * 1.4f,
                 phase = i * 0.7f,
-                alpha = 0.18f + (i % 4) * 0.07f,
+                alpha = 0.34f + (i % 4) * 0.12f,
             )
         }
     }

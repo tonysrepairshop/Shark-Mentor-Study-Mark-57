@@ -3,13 +3,16 @@ package com.example.sharkmentor.core.wrapped
 import android.content.Context
 import android.content.Intent
 import android.graphics.Bitmap
+import android.graphics.BitmapFactory
 import android.graphics.Canvas
 import android.graphics.Color
 import android.graphics.LinearGradient
 import android.graphics.Paint
+import android.graphics.Rect
 import android.graphics.Shader
 import android.graphics.Typeface
 import androidx.core.content.FileProvider
+import com.example.sharkmentor.R
 import com.example.sharkmentor.core.exam.ExamAnalyticsRepository
 import com.example.sharkmentor.data.local.SharkMentorDatabase
 import com.example.sharkmentor.data.local.preferences.UserPreferences
@@ -146,18 +149,55 @@ object SharkWrappedEngine {
         ExamAnalyticsRepository.ensureLoaded(appCtx)
 
         val year = resolveWrappedYear()
-        val sessions = runCatching { db.sessionDao().getAllSessionsRaw() }.getOrDefault(emptyList())
-        val totalMinutes = sessions.sumOf { (it.durationSeconds / 60L).toInt() }
-        val longestMin = sessions.maxOfOrNull { (it.durationSeconds / 60L).toInt() } ?: 0
-        val avgMin = if (sessions.isNotEmpty()) totalMinutes / sessions.size else 25
+        val yearStartCal = Calendar.getInstance().apply {
+            set(Calendar.YEAR, year)
+            set(Calendar.MONTH, Calendar.JANUARY)
+            set(Calendar.DAY_OF_MONTH, 1)
+            set(Calendar.HOUR_OF_DAY, 0)
+            set(Calendar.MINUTE, 0)
+            set(Calendar.SECOND, 0)
+            set(Calendar.MILLISECOND, 0)
+        }
+        val yearEndCal = Calendar.getInstance().apply {
+            set(Calendar.YEAR, year + 1)
+            set(Calendar.MONTH, Calendar.JANUARY)
+            set(Calendar.DAY_OF_MONTH, 1)
+            set(Calendar.HOUR_OF_DAY, 0)
+            set(Calendar.MINUTE, 0)
+            set(Calendar.SECOND, 0)
+            set(Calendar.MILLISECOND, 0)
+        }
+        val yearStartMs = yearStartCal.timeInMillis
+        val yearEndMs = yearEndCal.timeInMillis
 
-        // Subject ranking
+        // Accurate filtering: only real focus sessions in target year (excludes breaks, SharkGame test runs, <1 min aborts)
+        val allRaw = runCatching { db.sessionDao().getAllSessionsRaw() }.getOrDefault(emptyList())
+        val sessions = allRaw.filter { s ->
+            val inYear = s.completedAt in yearStartMs until yearEndMs
+            val isRealFocus = s.durationSeconds >= 60L &&
+                !s.modeName.contains("Mola", ignoreCase = true) &&
+                !s.modeName.contains("Break", ignoreCase = true) &&
+                !s.modeName.contains("SharkGame", ignoreCase = true)
+            inYear && isRealFocus
+        }
+
+        // Sum seconds first to avoid losing fractional minutes per session
+        val totalSeconds = sessions.sumOf { it.durationSeconds.coerceAtLeast(0L) }
+        val totalMinutes = (totalSeconds / 60L).toInt()
+        val longestMin = ((sessions.maxOfOrNull { it.durationSeconds } ?: 0L) / 60L).toInt()
+        val avgMin = if (sessions.isNotEmpty()) ((totalSeconds / sessions.size) / 60L).toInt() else 25
+
+        // Subject ranking (only real non-blank subjects; fallback cleanly if none tagged)
         val bySubject = sessions
-            .groupBy { it.subject.ifBlank { "Genel Odak" } }
-            .mapValues { (_, list) -> list.sumOf { it.durationSeconds } }
+            .mapNotNull { s ->
+                val clean = s.subject.trim()
+                if (clean.isNotBlank() && !clean.equals("Genel", ignoreCase = true)) clean to s.durationSeconds else null
+            }
+            .groupBy { it.first }
+            .mapValues { (_, list) -> list.sumOf { it.second } }
             .entries
             .sortedByDescending { it.value }
-        val topSubj = bySubject.getOrNull(0)?.key ?: prefs.primaryFocusSubject
+        val topSubj = bySubject.getOrNull(0)?.key ?: prefs.primaryFocusSubject.ifBlank { "Genel Odak" }
         val secondSubj = bySubject.getOrNull(1)?.key ?: if (topSubj == "Matematik") "Türkçe" else "Matematik"
 
         // Time-of-day ratios for Study Persona
@@ -173,13 +213,15 @@ object SharkWrappedEngine {
         val denom = sessions.size.coerceAtLeast(1).toFloat()
         val persona = inferPersona(avgMin, nightCount / denom, morningCount / denom)
 
-        // Exam net delta
-        val exams = ExamAnalyticsRepository.examsFlow.value.sortedBy { it.examDateMillis }
+        // Exam net delta (target year exams)
+        val exams = ExamAnalyticsRepository.examsFlow.value
+            .filter { it.examDateMillis in yearStartMs until yearEndMs }
+            .sortedBy { it.examDateMillis }
         val netDelta = if (exams.size >= 2) {
             exams.last().totalNet - exams.first().totalNet
         } else null
 
-        // Conquered errors (reviewed at least once)
+        // Conquered / tracked errors
         val errorCount = runCatching { db.errorQuestionDao().getAllQuestionsRaw().size }.getOrDefault(0)
 
         val twin = computeAnonymousSharkTwin(
@@ -206,7 +248,8 @@ object SharkWrappedEngine {
     }
 
     /**
-     * Renders a crisp 1080x1920 (9:16) Instagram Story / WhatsApp PNG card.
+     * Renders a crisp 1080x1920 (9:16) Instagram Story / WhatsApp PNG card
+     * backed by the Nano Banana generated wrapped finale artwork.
      */
     fun generateStoryPng(context: Context, summary: SharkWrappedSummary): File {
         val w = 1080
@@ -214,19 +257,41 @@ object SharkWrappedEngine {
         val bmp = Bitmap.createBitmap(w, h, Bitmap.Config.ARGB_8888)
         val canvas = Canvas(bmp)
 
-        val bgPaint = Paint().apply {
-            shader = LinearGradient(
-                0f, 0f, w.toFloat(), h.toFloat(),
-                intArrayOf(
-                    Color.parseColor("#071426"),
-                    Color.parseColor("#0B253A"),
-                    Color.parseColor("#0D3B46"),
-                ),
-                null,
-                Shader.TileMode.CLAMP,
-            )
+        val artwork = runCatching {
+            BitmapFactory.decodeResource(context.resources, R.drawable.wrapped_bg_6)
+        }.getOrNull()
+
+        if (artwork != null) {
+            canvas.drawBitmap(artwork, null, Rect(0, 0, w, h), Paint(Paint.FILTER_BITMAP_FLAG))
+            artwork.recycle()
+            val scrimPaint = Paint().apply {
+                shader = LinearGradient(
+                    0f, 0f, 0f, h.toFloat(),
+                    intArrayOf(
+                        Color.argb(120, 4, 14, 24),
+                        Color.argb(95, 4, 14, 24),
+                        Color.argb(150, 4, 14, 24),
+                    ),
+                    null,
+                    Shader.TileMode.CLAMP,
+                )
+            }
+            canvas.drawRect(0f, 0f, w.toFloat(), h.toFloat(), scrimPaint)
+        } else {
+            val bgPaint = Paint().apply {
+                shader = LinearGradient(
+                    0f, 0f, w.toFloat(), h.toFloat(),
+                    intArrayOf(
+                        Color.parseColor("#071426"),
+                        Color.parseColor("#0B253A"),
+                        Color.parseColor("#0D3B46"),
+                    ),
+                    null,
+                    Shader.TileMode.CLAMP,
+                )
+            }
+            canvas.drawRect(0f, 0f, w.toFloat(), h.toFloat(), bgPaint)
         }
-        canvas.drawRect(0f, 0f, w.toFloat(), h.toFloat(), bgPaint)
 
         val accentPaint = Paint().apply {
             color = Color.parseColor("#2EC4B6")
@@ -245,12 +310,18 @@ object SharkWrappedEngine {
             isAntiAlias = true
         }
         val labelPaint = Paint().apply {
-            color = Color.parseColor("#CBD5E1")
+            color = Color.parseColor("#E2E8F0")
             textSize = 40f
             isAntiAlias = true
         }
         val cardPaint = Paint().apply {
-            color = Color.argb(38, 255, 255, 255)
+            color = Color.argb(72, 7, 20, 38)
+            isAntiAlias = true
+        }
+        val cardBorderPaint = Paint().apply {
+            color = Color.argb(70, 255, 255, 255)
+            style = Paint.Style.STROKE
+            strokeWidth = 2.5f
             isAntiAlias = true
         }
 
@@ -265,12 +336,14 @@ object SharkWrappedEngine {
 
         // Card 1: Persona & Top Subject
         canvas.drawRoundRect(84f, 580f, 996f, 890f, 36f, 36f, cardPaint)
+        canvas.drawRoundRect(84f, 580f, 996f, 890f, 36f, 36f, cardBorderPaint)
         canvas.drawText("Çalışma Kişiliğin", 132f, 660f, labelPaint)
         canvas.drawText(summary.persona.title, 132f, 750f, titlePaint)
         canvas.drawText("En çok: ${summary.topSubject} · ${summary.secondSubject}", 132f, 830f, labelPaint)
 
         // Card 2: Anonymous Shark Twin
         canvas.drawRoundRect(84f, 950f, 996f, 1300f, 36f, 36f, cardPaint)
+        canvas.drawRoundRect(84f, 950f, 996f, 1300f, 36f, 36f, cardBorderPaint)
         canvas.drawText("Köpekbalığı İkizin (Anonim)", 132f, 1030f, labelPaint)
         canvas.drawText(summary.twinMatch.codename, 132f, 1120f, titlePaint)
         canvas.drawText(
@@ -282,6 +355,7 @@ object SharkWrappedEngine {
 
         // Card 3: Exams & Errors
         canvas.drawRoundRect(84f, 1360f, 996f, 1620f, 36f, 36f, cardPaint)
+        canvas.drawRoundRect(84f, 1360f, 996f, 1620f, 36f, 36f, cardBorderPaint)
         val deltaStr = summary.examNetDelta?.let {
             val s = if (it >= 0) "+" else ""
             "$s${String.format(Locale.US, "%.1f", it)} Net"

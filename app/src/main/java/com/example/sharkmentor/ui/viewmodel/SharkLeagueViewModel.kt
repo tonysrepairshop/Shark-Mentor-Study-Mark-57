@@ -2076,7 +2076,12 @@ try {
                     }
                 }
                 fetchedDocs
-                    .filter { activeSessionId.isNullOrBlank() || it.id != activeSessionId }
+                    .filter { doc ->
+                        val notActive = activeSessionId.isNullOrBlank() || doc.id != activeSessionId
+                        val isSharkGame = doc.getString("source").equals("sharkgame", ignoreCase = true) ||
+                            doc.getString("modeName").equals("SharkGame Odak", ignoreCase = true)
+                        notActive && !isSharkGame
+                    }
                     .sumOf { doc -> doc.getLong("durationSeconds") ?: 0L }
             } catch (_: Exception) {
                 0L

@@ -1,5 +1,7 @@
 package com.example.sharkmentor.ui.screens
 
+import com.example.sharkmentor.ui.theme.tactileThemeBackground
+
 import android.widget.Toast
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.animateFloatAsState
@@ -713,10 +715,15 @@ fun DashboardScreen(
     }
 
     // Full-Canvas Tactile Study Board (`Panel`): 100% canvas, ONLY App Logo (left) + Hamburger Menu (right).
+    val boardThemePalette by remember(context) {
+        com.example.sharkmentor.core.data.ThemePreferences.initialize(context.applicationContext).palette
+    }.collectAsStateWithLifecycle()
+
     BoxWithConstraints(
         modifier = modifier
             .fillMaxSize()
             .background(colorScheme.background)
+            .tactileThemeBackground(boardThemePalette)
             .pointerInput(isEditMode) {
                 detectTapGestures(
                     onLongPress = {

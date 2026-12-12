@@ -1,5 +1,7 @@
 package com.example.sharkmentor.ui.screens
 
+import com.example.sharkmentor.ui.theme.tactileThemeBackground
+
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.animation.slideInHorizontally
@@ -846,10 +848,15 @@ fun HomeScreen(
         }
     }
 
+    val homeThemePalette by remember(context) {
+        com.example.sharkmentor.core.data.ThemePreferences.initialize(context.applicationContext).palette
+    }.collectAsStateWithLifecycle()
+
     BoxWithConstraints(
         modifier = modifier
             .fillMaxSize()
             .background(MaterialTheme.colorScheme.background)
+            .tactileThemeBackground(homeThemePalette)
     ) {
         val isWideLayout = maxWidth >= 600.dp
         val panelVisible = musicPlayerEnabled && isHomeMusicPanelOpen

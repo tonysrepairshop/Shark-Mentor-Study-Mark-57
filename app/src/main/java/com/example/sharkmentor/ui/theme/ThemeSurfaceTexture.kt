@@ -1,7 +1,6 @@
 package com.example.sharkmentor.ui.theme
 
 import androidx.annotation.DrawableRes
-import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.composed
@@ -40,16 +39,16 @@ object ThemeSurfaceTexture {
     }
 
     fun backgroundAlpha(palette: ThemePalette): Float = when (palette) {
-        ThemePalette.PAPER -> 0.24f
-        ThemePalette.OCEAN -> 0.16f
-        ThemePalette.CHRISTMAS -> 0.20f
+        ThemePalette.PAPER -> 0.52f
+        ThemePalette.OCEAN -> 0.36f
+        ThemePalette.CHRISTMAS -> 0.44f
         else -> 0f
     }
 
     fun surfaceAlpha(palette: ThemePalette): Float = when (palette) {
-        ThemePalette.PAPER -> 0.22f
-        ThemePalette.OCEAN -> 0.24f
-        ThemePalette.CHRISTMAS -> 0.28f
+        ThemePalette.PAPER -> 0.44f
+        ThemePalette.OCEAN -> 0.40f
+        ThemePalette.CHRISTMAS -> 0.48f
         else -> 0f
     }
 }

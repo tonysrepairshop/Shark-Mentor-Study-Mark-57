@@ -392,6 +392,8 @@ fun MainScreen(
                     val mainThemePrefs = remember(context) { ThemePreferences.initialize(context.applicationContext) }
                     val autoHideBottomBar by mainThemePrefs.autoHideBottomBar.collectAsStateWithLifecycle()
                     val activeThemePalette by mainThemePrefs.palette.collectAsStateWithLifecycle()
+                    val mainUserPrefs = remember(context) { com.example.sharkmentor.data.local.preferences.UserPreferences.getInstance(context) }
+                    val isProDashboardMode by mainUserPrefs.isProDashboardModeFlow.collectAsStateWithLifecycle()
                     var lastInteractionMs by remember { mutableLongStateOf(System.currentTimeMillis()) }
                     var isBottomBarAutoHidden by remember { mutableStateOf(false) }
 
@@ -515,8 +517,16 @@ fun MainScreen(
                                 ) {
                                     SharkMentorBottomBar(
                                         currentDestination = currentDestination,
-                                        onTabSelected = { screen -> navigateSmart(screen.route) },
-                                        dueQuestionsCount = dueQuestionsCount
+                                        onTabSelected = { screen ->
+                                            val targetRoute = if (screen == Screen.Focus && isProDashboardMode) {
+                                                Screen.DashboardHome.route
+                                            } else {
+                                                screen.route
+                                            }
+                                            navigateSmart(targetRoute)
+                                        },
+                                        dueQuestionsCount = dueQuestionsCount,
+                                        activePalette = activeThemePalette
                                     )
                                 }
                             },
@@ -535,9 +545,6 @@ fun MainScreen(
                                     .padding(appliedInsetPadding)
                                     .consumeWindowInsets(appliedInsetPadding)
                             ) {
-                            com.example.sharkmentor.ui.theme.ChristmasAmbientSnowOverlay(
-                                enabled = activeThemePalette == com.example.sharkmentor.core.data.ThemePalette.CHRISTMAS,
-                            )
                             NavHost(
                                 navController    = navController,
                                 startDestination = if (com.example.sharkmentor.data.local.preferences.UserPreferences.getInstance(context).isProDashboardMode) Screen.DashboardHome.route else Screen.Focus.route,
@@ -565,7 +572,13 @@ fun MainScreen(
                                 onNavigateToSharkAi = { navigateSmart(Screen.Shark.route) },
                                 onNavigateToPlans = { navigateSmart(Screen.Dashboard.route) },
                                 onNavigateToExamAnalytics = { navigateSmart(Screen.ExamAnalytics.route) },
-                                onSwitchToProMode = { navigateSmart(Screen.DashboardHome.route) },
+                                onSwitchToProMode = {
+                                    mainUserPrefs.isProDashboardMode = true
+                                    navController.navigate(Screen.DashboardHome.route) {
+                                        popUpTo(0) { inclusive = true }
+                                        launchSingleTop = true
+                                    }
+                                },
                                 onOpenSharkWrapped = { navigateSmart(Screen.SharkWrapped.route) }
                             )
                         }
@@ -799,6 +812,9 @@ fun MainScreen(
                                     modifier = Modifier.fillMaxSize()
                                 )
                             }
+                            com.example.sharkmentor.ui.theme.ChristmasAmbientSnowOverlay(
+                                enabled = activeThemePalette == com.example.sharkmentor.core.data.ThemePalette.CHRISTMAS,
+                            )
                             }
                 }
 
@@ -959,22 +975,35 @@ fun MainScreen(
                                     }
                                 }
                             } else null,
-                            onEditStudyBoard = {
-                                isRightDrawerOpen = false
-                                com.example.sharkmentor.ui.navigation.PendingDashboardEditBus.request(
-                                    com.example.sharkmentor.ui.navigation.DashboardEditBusAction.ENTER_EDIT
-                                )
-                                if (currentDestination?.route != Screen.DashboardHome.route) {
-                                    navigateSmart(Screen.DashboardHome.route)
+                            onEditStudyBoard = if (isProDashboardMode) {
+                                {
+                                    isRightDrawerOpen = false
+                                    com.example.sharkmentor.ui.navigation.PendingDashboardEditBus.request(
+                                        com.example.sharkmentor.ui.navigation.DashboardEditBusAction.ENTER_EDIT
+                                    )
+                                    if (currentDestination?.route != Screen.DashboardHome.route) {
+                                        navigateSmart(Screen.DashboardHome.route)
+                                    }
                                 }
-                            },
-                            onAddStudyBoardWidget = {
+                            } else null,
+                            onAddStudyBoardWidget = if (isProDashboardMode) {
+                                {
+                                    isRightDrawerOpen = false
+                                    com.example.sharkmentor.ui.navigation.PendingDashboardEditBus.request(
+                                        com.example.sharkmentor.ui.navigation.DashboardEditBusAction.OPEN_ADD_WIDGET
+                                    )
+                                    if (currentDestination?.route != Screen.DashboardHome.route) {
+                                        navigateSmart(Screen.DashboardHome.route)
+                                    }
+                                }
+                            } else null,
+                            onToggleProDashboardMode = { next ->
                                 isRightDrawerOpen = false
-                                com.example.sharkmentor.ui.navigation.PendingDashboardEditBus.request(
-                                    com.example.sharkmentor.ui.navigation.DashboardEditBusAction.OPEN_ADD_WIDGET
-                                )
-                                if (currentDestination?.route != Screen.DashboardHome.route) {
-                                    navigateSmart(Screen.DashboardHome.route)
+                                mainUserPrefs.isProDashboardMode = next
+                                val dest = if (next) Screen.DashboardHome.route else Screen.Focus.route
+                                navController.navigate(dest) {
+                                    popUpTo(0) { inclusive = true }
+                                    launchSingleTop = true
                                 }
                             },
                             onNavigate          = { route ->
@@ -1331,13 +1360,19 @@ internal fun SharkMentorBranding(
 private fun SharkMentorBottomBar(
     currentDestination: androidx.navigation.NavDestination?,
     onTabSelected: (Screen) -> Unit,
-    dueQuestionsCount: Int = 0
+    dueQuestionsCount: Int = 0,
+    activePalette: ThemePalette = ThemePalette.OCEAN
 ) {
     val colorScheme = MaterialTheme.colorScheme
+    val proBorder = com.example.sharkmentor.ui.theme.SharkProThemeAccess.bottomBarBorderColor(
+        activePalette,
+        colorScheme.outlineVariant
+    )
     Box(
         modifier = Modifier
             .fillMaxWidth()
             .background(colorScheme.background)
+            .tactileThemeBackground(activePalette)
             .windowInsetsPadding(WindowInsets.navigationBars)
             .padding(horizontal = 14.dp, vertical = 7.dp),
         contentAlignment = Alignment.Center
@@ -1347,10 +1382,13 @@ private fun SharkMentorBottomBar(
                 .widthIn(max = 520.dp)
                 .fillMaxWidth(),
             shape = RoundedCornerShape(26.dp),
-            color = colorScheme.surfaceContainer.copy(alpha = 0.96f),
+            color = colorScheme.surfaceContainer.copy(alpha = 0.94f),
             tonalElevation = 3.dp,
             shadowElevation = 6.dp,
-            border = BorderStroke(0.5.dp, colorScheme.outlineVariant.copy(alpha = 0.28f))
+            border = BorderStroke(
+                if (com.example.sharkmentor.ui.theme.SharkProThemeAccess.isProTheme(activePalette)) 1.2.dp else 0.5.dp,
+                proBorder
+            )
         ) {
             Row(
                 modifier = Modifier
@@ -1365,6 +1403,7 @@ private fun SharkMentorBottomBar(
                         val isCenterShark = screen == Screen.Shark
                         val isSelected = currentDestination?.hierarchy?.any {
                             it.route == screen.route ||
+                                (screen == Screen.Focus && it.route == Screen.DashboardHome.route) ||
                                 (screen == Screen.Notes && it.route == Screen.ErrorBank.route) ||
                                 (screen == Screen.Dashboard && it.route == Screen.Resources.route)
                         } == true

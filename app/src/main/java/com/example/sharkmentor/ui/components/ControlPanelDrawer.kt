@@ -113,6 +113,7 @@ fun ControlPanelContent(
     onToggleMusicPlayer   : (() -> Unit)? = null,
     onEditStudyBoard      : (() -> Unit)? = null,
     onAddStudyBoardWidget : (() -> Unit)? = null,
+    onToggleProDashboardMode: ((Boolean) -> Unit)? = null,
     onLogout              : (() -> Unit)? = null,
 ) {
     val context = LocalContext.current
@@ -167,6 +168,7 @@ fun ControlPanelContent(
         isLinked = isLinked,
         onEditStudyBoard = onEditStudyBoard,
         onAddStudyBoardWidget = onAddStudyBoardWidget,
+        onToggleProDashboardMode = onToggleProDashboardMode,
         onDismiss = onDismiss,
         onNavigate = onNavigate,
         onLogout = handleLogout,
@@ -185,6 +187,7 @@ private fun ClassicControlPanelContent(
     isLinked: Boolean,
     onEditStudyBoard: (() -> Unit)? = null,
     onAddStudyBoardWidget: (() -> Unit)? = null,
+    onToggleProDashboardMode: ((Boolean) -> Unit)? = null,
     onDismiss: () -> Unit,
     onNavigate: (String) -> Unit,
     onLogout: () -> Unit,
@@ -299,8 +302,12 @@ private fun ClassicControlPanelContent(
             label   = if (isProMode) "Study OS Pro Panel (Açık)" else "Basit Mod (Pro Paneli Aç)",
             onClick = {
                 val next = !isProMode
-                drawerPrefs.isProDashboardMode = next
-                onNavigate(if (next) Screen.DashboardHome.route else Screen.Focus.route)
+                if (onToggleProDashboardMode != null) {
+                    onToggleProDashboardMode(next)
+                } else {
+                    drawerPrefs.isProDashboardMode = next
+                    onNavigate(if (next) Screen.DashboardHome.route else Screen.Focus.route)
+                }
             },
         )
 
