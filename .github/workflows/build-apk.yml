@@ -285,6 +285,7 @@ jobs:
 
       - name: Upload Debug APK Artifact
         uses: actions/upload-artifact@v4
+        continue-on-error: true
         with:
           name: SharkMentor-Mark90-debug-apk
           path: app/build/outputs/apk/debug/app-debug.apk
@@ -297,6 +298,21 @@ jobs:
         run: |
           cp app/build/outputs/apk/debug/app-debug.apk SharkMentor-Mark90-debug.apk
           gh release delete mark90-apk --yes --cleanup-tag 2>/dev/null || true
+          set +e
           gh release create mark90-apk SharkMentor-Mark90-debug.apk \
+            --target "${{ github.sha }}" \
             --title "Shark Mentor Study Mark 90 (Debug APK)" \
-            --notes "Mark 90: (1) Sıfır Kayıplı PDF & Metin Toplu Kitap Aktarımı (52/52+): 3 sayfa PDF kırpması kaldırıldı, tam PDF + PDFBox tam metin çapraz doğrulaması, kesilen JSON kurtarma, otomatik 2. tur eksik kitap tamamlama ve yanlış benzer-kitap birleştirme engeli eklendi; (2) Kalıcı Mezar Taşı Kalkanı (DeletedFolderTombstoneStore); (3) Çok Katmanlı & Çapraz Ders Önkoşul Grafı (TopicPrerequisiteGraph); (4) Hedef Saate Mutlak Saygı (8-14+ Saat) & Ders Çeşitliliği Dengeleyici; (5) İmza Korumalı (protectionLevel=signature) Companion Bridge altyapısı."
+            --notes "Mark 90: (1) Apple sadeliği & metin diyeti ('Powered by Emrw' kaldırıldı, 4+1 alt menü, Basit/Pro mod, 60 sn kurulum); (2) Pro İmza Temalar (Klasik + uzun basma renk varyantları, Paper, Yılbaşı — özel dokulu WebP yüzeyler, butonlar, Paper Serif başlıklar, kar efekti, kişisel sınırsız kota koduyla açık); (3) Aralık-Ocak Shark Özeti & anonim Köpekbalığı İkizi (9:16 paylaşım kartı); (4) 3 Katmanlı Okulizyon Deneme Analizi, Android Paylaş entegrasyonu, Süreli Deneme Modu, 3 sn Hızlı Hata Yakalama ve 7 günlük gerçek odak grafikli A4 Haftalık PDF Raporu; (5) Mark 88 ile aynı imza (üzerine güncelleme uyumlu, 16KB hizalı v1+v2+v3)." > release_out.txt 2>&1
+          REL_EXIT=$?
+          set -e
+          cat release_out.txt
+          if [ $REL_EXIT -ne 0 ]; then
+            python3 - << 'PYEOF'
+          import subprocess, os
+          body = "### ❌ Release Publish Error\n```\n" + open("release_out.txt", errors="ignore").read()[:8000] + "\n```"
+          repo = os.environ["GITHUB_REPOSITORY"]
+          sha = os.environ["GITHUB_SHA"]
+          subprocess.run(["gh", "api", f"repos/{repo}/commits/{sha}/comments", "-f", f"body={body}"], check=False)
+          PYEOF
+            exit 1
+          fi
