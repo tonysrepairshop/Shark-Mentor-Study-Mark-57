@@ -81,14 +81,18 @@ object SharkLeagueSyncEngine {
 
     /** Monotonic mutation timestamp incremented whenever local focus Room rows change. */
     private val lastMutationMillisAtomic = AtomicLong(0L)
+    private val _localMutationFlow = kotlinx.coroutines.flow.MutableStateFlow(0L)
+    val localMutationFlow: kotlinx.coroutines.flow.StateFlow<Long> = _localMutationFlow
     private val lastPushCompletedAtAtomic = AtomicLong(0L)
     private val lastPushedWeeklySecondsAtomic = AtomicLong(-1L)
+    private val lastPushedIsStudyingAtomic = java.util.concurrent.atomic.AtomicBoolean(false)
 
     private data class RemoteLeaguePeekCache(
         val uid: String,
         val weekKey: String,
         val fetchedAtMs: Long,
         val weeklyFocusSeconds: Long,
+        val completedWeeklyFocusSeconds: Long,
         val streakDays: Int,
         val bonusSeconds: Long,
         val mentorPoints: Int,
@@ -105,7 +109,9 @@ object SharkLeagueSyncEngine {
         get() = lastMutationMillisAtomic.get()
 
     fun markLocalFocusMutation() {
-        lastMutationMillisAtomic.set(System.currentTimeMillis())
+        val now = System.currentTimeMillis()
+        lastMutationMillisAtomic.set(now)
+        _localMutationFlow.value = now
     }
 
     /**
@@ -265,7 +271,10 @@ object SharkLeagueSyncEngine {
             val isLiveActive = timerState.timerPhase == TimerPhase.FOCUSING ||
                 (timerState.timerPhase == TimerPhase.PAUSED && timerState.currentMode != TimerMode.BREAK)
             val activeUuid = if (isLiveActive) FocusSessionRecorder.getActiveSessionId() else null
-            val liveExtraSecs = if (isLiveActive) (timerState.timeElapsedMillis / 1000L).coerceAtLeast(0L) else 0L
+            val liveExtraSecs = if (isLiveActive) {
+                (FocusSessionRecorder.getActiveSegmentElapsedMillis(timerState.timeElapsedMillis) / 1000L)
+                    .coerceAtLeast(0L)
+            } else 0L
 
             val localStats = computeAuthoritativeLocalWeeklyStats(
                 context = appCtx,
@@ -274,11 +283,18 @@ object SharkLeagueSyncEngine {
             val localTotalWeeklySecs = localStats.weeklyFocusSeconds + liveExtraSecs
 
             val prevPushedSecs = lastPushedWeeklySecondsAtomic.get()
-            if (minDeltaSeconds > 0L && prevPushedSecs >= 0L && (localTotalWeeklySecs - prevPushedSecs) < minDeltaSeconds) {
+            val studyingStateChanged = lastPushedIsStudyingAtomic.get() != isStudyingNow
+            if (!force &&
+                !studyingStateChanged &&
+                minDeltaSeconds > 0L &&
+                prevPushedSecs >= 0L &&
+                (localTotalWeeklySecs - prevPushedSecs) < minDeltaSeconds
+            ) {
                 return@withLock true
             }
 
             // Quota guard: reuse in-memory 30-min remote peek cache instead of burning 1 read per push
+            val weekStartMs = currentIsoWeekStartMillis(nowMs)
             val cachedPeek = remotePeekCache?.takeIf {
                 it.uid == uid && it.weekKey == currentWeekKey && (nowMs - it.fetchedAtMs) < REMOTE_PEEK_CACHE_TTL_MS
             }
@@ -291,12 +307,28 @@ object SharkLeagueSyncEngine {
                             .await()
                     }
                 }.getOrNull()
-                val sameWeek = snap?.getString("weeklyBonusWeekKey") == currentWeekKey
+                val docWeekKey = snap?.getString("weeklyBonusWeekKey")
+                val docUpdatedAt = snap?.getLong("updatedAtMillis") ?: 0L
+                val remoteWeekly = SharkLeagueTimeSyncHelper.resolveWeekScopedFocusSeconds(
+                    docWeekKey = docWeekKey,
+                    currentWeekKey = currentWeekKey,
+                    rawSeconds = snap?.getLong("weeklyFocusSeconds") ?: 0L,
+                    updatedAtMillis = docUpdatedAt,
+                    currentWeekStartMillis = weekStartMs
+                )
+                val remoteCompleted = SharkLeagueTimeSyncHelper.resolveWeekScopedFocusSeconds(
+                    docWeekKey = docWeekKey,
+                    currentWeekKey = currentWeekKey,
+                    rawSeconds = snap?.getLong("completedWeeklyFocusSeconds") ?: 0L,
+                    updatedAtMillis = docUpdatedAt,
+                    currentWeekStartMillis = weekStartMs
+                )
                 RemoteLeaguePeekCache(
                     uid = uid,
                     weekKey = currentWeekKey,
                     fetchedAtMs = System.currentTimeMillis(),
-                    weeklyFocusSeconds = if (sameWeek) (snap?.getLong("weeklyFocusSeconds") ?: 0L).coerceAtLeast(0L) else 0L,
+                    weeklyFocusSeconds = remoteWeekly,
+                    completedWeeklyFocusSeconds = remoteCompleted,
                     streakDays = (snap?.getLong("streakDays")?.toInt() ?: 0).coerceAtLeast(0),
                     bonusSeconds = SharkBadgeCatalog.parseWeeklyBonusForWeek(snap?.get("weeklyBonusByWeek"), currentWeekKey).coerceAtLeast(0L),
                     mentorPoints = (snap?.getLong("mentorPoints")?.toInt() ?: 0).coerceAtLeast(0),
@@ -307,7 +339,15 @@ object SharkLeagueSyncEngine {
                 ).also { remotePeekCache = it }
             }
 
-            val authoritativeWeeklySecs = maxOf(localTotalWeeklySecs, resolvedPeek.weeklyFocusSeconds)
+            val reconciled = SharkLeagueTimeSyncHelper.reconcileWeeklyFocusSeconds(
+                localCompletedSeconds = localStats.weeklyFocusSeconds,
+                cloudSessionsSeconds = 0L,
+                remoteCompletedSeconds = resolvedPeek.completedWeeklyFocusSeconds,
+                remoteTotalWeeklySeconds = resolvedPeek.weeklyFocusSeconds,
+                liveSegmentElapsedSeconds = liveExtraSecs
+            )
+            val authoritativeCompletedSecs = reconciled.completedBaseSeconds
+            val authoritativeWeeklySecs = reconciled.totalWeeklySeconds
             val authoritativeStreak = maxOf(localStats.streakDays, resolvedPeek.streakDays)
 
             val localBonusSecs = SharkBadgeCatalog.getWeeklyBonusSeconds(appCtx, currentWeekKey).coerceAtLeast(0L)
@@ -358,6 +398,7 @@ object SharkLeagueSyncEngine {
                 "displayName" to displayName,
                 "friendCode" to friendCode,
                 "weeklyFocusSeconds" to authoritativeWeeklySecs,
+                "completedWeeklyFocusSeconds" to authoritativeCompletedSecs,
                 "weeklyBonusSeconds" to cappedBonusSecs,
                 "weeklyBonusWeekKey" to currentWeekKey,
                 "weeklyBonusByWeek" to mapOf(currentWeekKey to mergedBonusSecs),
@@ -380,6 +421,7 @@ object SharkLeagueSyncEngine {
                 "id" to uid,
                 "friendCode" to friendCode,
                 "weeklyFocusSeconds" to authoritativeWeeklySecs,
+                "completedWeeklyFocusSeconds" to authoritativeCompletedSecs,
                 "weeklyBonusSeconds" to cappedBonusSecs,
                 "weeklyBonusWeekKey" to currentWeekKey,
                 "weeklyBonusByWeek" to mapOf(currentWeekKey to mergedBonusSecs),
@@ -387,6 +429,7 @@ object SharkLeagueSyncEngine {
                 "streakDays" to authoritativeStreak,
                 "streakCount" to authoritativeStreak,
                 "mentorPoints" to mentorPoints,
+                "updatedAtMillis" to System.currentTimeMillis(),
                 "lastActiveAt" to FieldValue.serverTimestamp()
             )
 
@@ -443,9 +486,11 @@ object SharkLeagueSyncEngine {
             if (globalSuccess) {
                 lastPushCompletedAtAtomic.set(System.currentTimeMillis())
                 lastPushedWeeklySecondsAtomic.set(authoritativeWeeklySecs)
+                lastPushedIsStudyingAtomic.set(isStudyingNow)
                 remotePeekCache = resolvedPeek.copy(
                     fetchedAtMs = System.currentTimeMillis(),
                     weeklyFocusSeconds = authoritativeWeeklySecs,
+                    completedWeeklyFocusSeconds = authoritativeCompletedSecs,
                     streakDays = authoritativeStreak,
                     bonusSeconds = mergedBonusSecs,
                     mentorPoints = mentorPoints,

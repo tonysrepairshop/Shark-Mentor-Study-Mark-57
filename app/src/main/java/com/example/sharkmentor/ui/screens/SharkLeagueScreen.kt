@@ -373,15 +373,13 @@ fun SharkLeagueScreen(
                             )
                         }
                     },
-                    colors = TopAppBarDefaults.topAppBarColors(
-                        containerColor = MaterialTheme.colorScheme.surface
-                    )
+                    colors = com.example.sharkmentor.ui.theme.SharkDesignTokens.topBarColors(leaguePalette)
                 )
 
                 // Sekmeler: 1) Bireysel Genel Lig  2) Gruplarım & Arkadaşlarım
                 TabRow(
                     selectedTabIndex = uiState.activeTab.ordinal,
-                    containerColor = MaterialTheme.colorScheme.surface,
+                    containerColor = com.example.sharkmentor.ui.theme.SharkDesignTokens.screenContainerColor(leaguePalette),
                     contentColor = MaterialTheme.colorScheme.primary,
                     indicator = { tabPositions ->
                         if (uiState.activeTab.ordinal < tabPositions.size) {

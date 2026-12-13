@@ -659,9 +659,9 @@ fun NotesScreen(
                                                     color = primaryColor.copy(alpha = 0.14f)
                                                 ) {
                                                     Text(
-                                                        text = "SHARKAI CORELAB",
+                                                        text = "SİMÜLASYON",
                                                         fontSize = 10.sp,
-                                                        fontWeight = FontWeight.Bold,
+                                                        fontWeight = FontWeight.SemiBold,
                                                         color = primaryColor,
                                                         modifier = Modifier.padding(horizontal = 7.dp, vertical = 2.dp)
                                                     )

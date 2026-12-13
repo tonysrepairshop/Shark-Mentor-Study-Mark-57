@@ -124,6 +124,29 @@ object FocusSessionRecorder {
     fun getActiveSessionId(): String? = if (isFinalized) null else activeSessionId
 
     /**
+     * Returns only the unsealed current segment elapsed duration (`totalTimerElapsedMillis - sessionElapsedOffsetMs`).
+     * When a paused session splits after >= 20 min (or midnight), the sealed earlier segment is ALREADY
+     * persisted in Room under its own UUID; subtracting `sessionElapsedOffsetMs` prevents Shark League
+     * live tickers and snapshots from double-counting the sealed segment.
+     */
+    fun getActiveSegmentElapsedMillis(totalTimerElapsedMillis: Long): Long {
+        return computeUnsealedSegmentMillis(
+            totalTimerElapsedMillis = totalTimerElapsedMillis,
+            sessionElapsedOffsetMillis = if (!isFinalized && activeSessionId != null) sessionElapsedOffsetMs else 0L,
+            isSessionActive = true
+        )
+    }
+
+    internal fun computeUnsealedSegmentMillis(
+        totalTimerElapsedMillis: Long,
+        sessionElapsedOffsetMillis: Long,
+        isSessionActive: Boolean
+    ): Long {
+        if (!isSessionActive) return 0L
+        return (totalTimerElapsedMillis - sessionElapsedOffsetMillis.coerceAtLeast(0L)).coerceAtLeast(0L)
+    }
+
+    /**
      * Fast, non-blocking check for active validated internet connectivity.
      * Prevents Firestore SDK `.set().await()` from suspending indefinitely when offline.
      */

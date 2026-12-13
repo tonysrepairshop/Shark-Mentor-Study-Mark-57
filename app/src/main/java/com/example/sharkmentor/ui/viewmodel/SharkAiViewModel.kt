@@ -1727,7 +1727,7 @@ open class SharkAiViewModel(application: Application) : AndroidViewModel(applica
                     val progressMsg = AiChatMessage(
                         id = streamingMsgId,
                         sender = "ai",
-                        text = "${finalResponseText.trim()}\n\n📐 Grafik ve görsel diyagram çiziliyor...",
+                        text = "${finalResponseText.trim()}\n\nGörsel diyagram hazırlanıyor...",
                         personaTag = currentPersona.id
                     )
                     _uiState.value = _uiState.value.copy(

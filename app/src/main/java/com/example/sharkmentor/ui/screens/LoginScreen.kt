@@ -46,13 +46,12 @@ fun LoginScreen(
     val keyboardController = LocalSoftwareKeyboardController.current
 
     Scaffold(
+        containerColor = com.example.sharkmentor.ui.theme.SharkDesignTokens.screenContainerColor(),
         topBar = {
             TopAppBar(
                 expandedHeight = 50.dp,
-                title = { Text(if (isSignUpMode) "Kayıt Ol" else "Giriş Yap") },
-                colors = TopAppBarDefaults.topAppBarColors(
-                    containerColor = MaterialTheme.colorScheme.background
-                )
+                title = { Text(if (isSignUpMode) "Kayıt Ol" else "Giriş Yap", fontWeight = FontWeight.SemiBold) },
+                colors = com.example.sharkmentor.ui.theme.SharkDesignTokens.topBarColors()
             )
         }
     ) { innerPadding ->

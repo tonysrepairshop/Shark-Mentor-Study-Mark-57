@@ -476,9 +476,7 @@ val lifecycleOwner = LocalLifecycleOwner.current
                             }
                         }
                     },
-                    colors = TopAppBarDefaults.topAppBarColors(
-                        containerColor = MaterialTheme.colorScheme.surface.copy(alpha = 0.94f)
-                    )
+                    colors = com.example.sharkmentor.ui.theme.SharkDesignTokens.topBarColors()
                 )
             },
             bottomBar = {

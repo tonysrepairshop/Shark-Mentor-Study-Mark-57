@@ -216,6 +216,7 @@ class FocusTimerService : Service() {
 
         serviceScope.launch {
             var previousPhase = TimerPhase.IDLE
+            var previousMode = _timerStateFlow.value.currentMode
             _timerStateFlow.collect { state ->
                 val isFocusing = state.timerPhase == TimerPhase.FOCUSING
                 val wasFocusing = previousPhase == TimerPhase.FOCUSING
@@ -226,10 +227,12 @@ class FocusTimerService : Service() {
                 } else if (!isFocusing && wasFocusing) {
                     dndManager.disableDnd()
                 }
-                if (state.timerPhase != previousPhase) {
+                if (state.timerPhase != previousPhase || state.currentMode != previousMode) {
+                    syncFocusSessionManagerWithState(state)
                     WidgetUpdateManager.updateAllWidgets(applicationContext)
                 }
                 previousPhase = state.timerPhase
+                previousMode = state.currentMode
             }
         }
     }
@@ -263,6 +266,7 @@ class FocusTimerService : Service() {
                 val extraMins = intent.getIntExtra(EXTRA_EXTEND_MINUTES, 5).coerceIn(1, 60)
                 if (extendActiveCountdown(extraMins)) {
                     val updated = _timerStateFlow.value
+                    syncFocusSessionManagerWithState(updated)
                     runCatching { notificationManager.notify(NOTIFICATION_ID, buildNotification(updated)) }
                 }
             }
@@ -311,6 +315,7 @@ class FocusTimerService : Service() {
             )
         }
         updatePresenceInFirestore(false)
+        runCatching { com.example.sharkmentor.data.focus.FocusSessionManager(applicationContext).endSession() }
         SessionManager.setTimerRunning(false) // Service killed — always clear the flag
         FocusSessionState.setRunning(false)
         tickerJob?.cancel()
@@ -341,6 +346,32 @@ class FocusTimerService : Service() {
             )
         } catch (e: Throwable) {
             Log.w("FocusTimerService", "Presence update failed: ${e.message}")
+        }
+    }
+
+    /**
+     * Keeps [com.example.sharkmentor.data.focus.FocusSessionManager] strictly synchronized with
+     * [FocusTimerService] across start, pause, resume, extend (+5 dk), break, stop, and completion
+     * so Chat Focus Lock and widgets never read stale flags or drifted end timestamps.
+     */
+    private fun syncFocusSessionManagerWithState(state: TimerState) {
+        runCatching {
+            val mgr = com.example.sharkmentor.data.focus.FocusSessionManager(applicationContext)
+            when {
+                state.timerPhase == TimerPhase.FOCUSING && state.currentMode != TimerMode.BREAK -> {
+                    val remainingMs = if (state.currentMode.isCountdown) {
+                        state.timeRemainingMillis.coerceAtLeast(60_000L)
+                    } else {
+                        24L * 60L * 60L * 1_000L
+                    }
+                    val subj = state.activeSubject.takeIf { it.isNotBlank() } ?: activeSubjectName
+                    mgr.syncRemainingMillis(remainingMs, subj)
+                }
+                state.timerPhase == TimerPhase.PAUSED -> mgr.pauseSession()
+                else -> mgr.endSession()
+            }
+        }.onFailure { e ->
+            Log.w("FocusTimerService", "FocusSessionManager sync warning: ${e.message}")
         }
     }
 
@@ -395,7 +426,7 @@ class FocusTimerService : Service() {
 
         registerScreenReceiverSafe()
 
-        val pomodoroMin = intentPomodoro?.coerceIn(30, 300) ?: current.customPomodoroDurationMinutes
+        val pomodoroMin = intentPomodoro?.coerceIn(10, 300) ?: current.customPomodoroDurationMinutes
         val breakMin    = intentBreak?.coerceIn(5, 20)     ?: current.breakDurationMinutes
 
         val totalDuration = when (mode) {

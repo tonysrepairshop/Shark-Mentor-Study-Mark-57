@@ -874,7 +874,7 @@ internal fun MotivationQuoteWidgetCard(
                             res.onSuccess { list ->
                                 quoteIndex = 0
                                 showTopicDialog = false
-                                Toast.makeText(context, "${list.size} motivasyon sözü güncellendi ✨", Toast.LENGTH_SHORT).show()
+                                Toast.makeText(context, "${list.size} motivasyon sözü güncellendi", Toast.LENGTH_SHORT).show()
                             }.onFailure { err ->
                                 Toast.makeText(context, err.message ?: "Sözler alınamadı", Toast.LENGTH_SHORT).show()
                             }

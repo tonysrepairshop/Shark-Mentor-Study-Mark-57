@@ -767,7 +767,7 @@ fun DashboardScreen(
                             color = colorScheme.onSurface
                         )
                         Text(
-                            text = "İstediğin araçları seç; uzun basarak veya ☰ menüden sürükleyip 1×1'e kadar boyutlandır.",
+                            text = "İstediğin araçları seç; uzun basarak veya menüden sürükleyip 1×1'e kadar boyutlandır.",
                             style = MaterialTheme.typography.bodySmall,
                             color = colorScheme.onSurfaceVariant
                         )
@@ -1976,7 +1976,7 @@ internal fun RenderDashboardWidget(
             microMetric = "Keşfet",
             microLabel = "Topluluk",
             title = "Keşfet",
-            subtitle = "Not, PDF, kart destesi ve simülasyon paylaş; ⭐ ile puan, token ve ❄️ hak kazan.",
+            subtitle = "Not, PDF, kart destesi ve simülasyon paylaş; yıldızlarla puan, token ve seri koruma kazan.",
             accent = MaterialTheme.colorScheme.primary,
             highlighted = true,
             actionLabel = if (rowSpan >= 2 && colSpan >= 2) "Keşfet'i Aç" else null,

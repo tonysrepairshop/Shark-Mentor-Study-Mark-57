@@ -22,8 +22,6 @@ import androidx.compose.material.icons.filled.Lock
 import androidx.compose.material.icons.filled.Timer
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
-import androidx.compose.material3.Card
-import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
@@ -31,9 +29,7 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -42,16 +38,15 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.example.sharkmentor.core.league.SharkLeagueTimeSyncHelper
 import com.example.sharkmentor.core.service.FocusTimerService
-import com.example.sharkmentor.core.timer.TimerMode
-import com.example.sharkmentor.core.timer.TimerPhase
 import com.example.sharkmentor.core.util.SessionManager
 import com.example.sharkmentor.data.focus.FocusSessionManager
-import kotlinx.coroutines.delay
+import com.example.sharkmentor.ui.theme.SharkDesignTokens
 
 /**
- * Full-screen overlay shown over chat screens whenever the user has an active focus session,
- * preventing distraction until the focus session completes or is ended.
+ * Full-screen overlay shown over chat screens strictly while [FocusTimerService] is actively
+ * focusing (never during pause, break, or stale post-stop SharedPreferences leftovers).
  */
 @Composable
 fun FocusChatLockOverlay(
@@ -65,49 +60,34 @@ fun FocusChatLockOverlay(
     val sessionManagerRunning by FocusSessionManager.isRunningFlow.collectAsStateWithLifecycle()
     val sessionTimerRunning by SessionManager.isTimerRunning.collectAsStateWithLifecycle()
 
-    LaunchedEffect(timerState.timerPhase) {
-        focusSessionManager.refreshActiveState()
+    val lockState = remember(
+        timerState,
+        sessionManagerRunning,
+        sessionTimerRunning
+    ) {
+        SharkLeagueTimeSyncHelper.resolveFocusChatLockState(
+            timerState = timerState,
+            isServiceRunning = FocusTimerService.isServiceRunning,
+            fallbackManagerRunning = sessionManagerRunning,
+            fallbackSessionTimerRunning = sessionTimerRunning,
+            fallbackSubject = focusSessionManager.getActiveSubject()
+        )
     }
 
-    val isTimerFocusing = timerState.timerPhase == TimerPhase.FOCUSING &&
-        timerState.currentMode != TimerMode.BREAK
-
-    val isFocusLocked = isTimerFocusing || (
-        (sessionManagerRunning || sessionTimerRunning) &&
-            timerState.timerPhase != TimerPhase.PAUSED &&
-            timerState.timerPhase != TimerPhase.MANDATORY_BREAK &&
-            timerState.currentMode != TimerMode.BREAK
-        )
-
-    var managerRemainingMs by remember { mutableLongStateOf(focusSessionManager.getRemainingMillis()) }
-    LaunchedEffect(isFocusLocked) {
-        while (isFocusLocked) {
-            focusSessionManager.refreshActiveState()
-            managerRemainingMs = focusSessionManager.getRemainingMillis()
-            delay(1_000L)
+    // Auto-heal stale SharedPreferences / SessionManager flags if service stopped or died
+    LaunchedEffect(lockState.shouldClearStaleFallback) {
+        if (lockState.shouldClearStaleFallback) {
+            focusSessionManager.endSession()
+            SessionManager.setTimerRunning(false)
         }
     }
 
-    if (!isFocusLocked) return
-
-    val activeTimeText = if (isTimerFocusing && (timerState.displayMillis > 0L || timerState.timeElapsedMillis > 0L)) {
-        FocusTimerService.formatMillis(timerState.displayMillis)
-    } else if (managerRemainingMs > 0L) {
-        FocusTimerService.formatMillis(managerRemainingMs)
-    } else {
-        "Aktif Seans"
-    }
-
-    val activeSubject = remember(isFocusLocked, timerState.currentMode, timerState.activeSubject) {
-        timerState.activeSubject.takeIf { it.isNotBlank() && !it.equals("Genel", ignoreCase = true) }
-            ?: focusSessionManager.getActiveSubject().takeIf { it.isNotBlank() && !it.equals("Genel", ignoreCase = true) }
-            ?: timerState.currentMode.displayName
-    }
+    if (!lockState.isLocked) return
 
     Box(
         modifier = modifier
             .fillMaxSize()
-            .background(MaterialTheme.colorScheme.background.copy(alpha = 0.94f))
+            .background(MaterialTheme.colorScheme.scrim.copy(alpha = 0.62f))
             .clickable(
                 interactionSource = remember { MutableInteractionSource() },
                 indication = null,
@@ -116,53 +96,52 @@ fun FocusChatLockOverlay(
             .padding(24.dp),
         contentAlignment = Alignment.Center
     ) {
-        Card(
+        Surface(
             modifier = Modifier.fillMaxWidth(),
-            shape = RoundedCornerShape(24.dp),
-            colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
-            border = BorderStroke(1.5.dp, MaterialTheme.colorScheme.primary.copy(alpha = 0.45f)),
-            elevation = CardDefaults.cardElevation(defaultElevation = 8.dp)
+            shape = SharkDesignTokens.CardShape,
+            color = SharkDesignTokens.groupedSurfaceColor(),
+            border = SharkDesignTokens.cardBorder()
         ) {
             Column(
                 modifier = Modifier
                     .fillMaxWidth()
                     .padding(horizontal = 24.dp, vertical = 28.dp),
                 horizontalAlignment = Alignment.CenterHorizontally,
-                verticalArrangement = Arrangement.spacedBy(14.dp)
+                verticalArrangement = Arrangement.spacedBy(12.dp)
             ) {
                 Box(
                     modifier = Modifier
-                        .size(72.dp)
+                        .size(60.dp)
                         .clip(CircleShape)
-                        .background(MaterialTheme.colorScheme.primary.copy(alpha = 0.14f)),
+                        .background(MaterialTheme.colorScheme.primary.copy(alpha = 0.12f)),
                     contentAlignment = Alignment.Center
                 ) {
                     Icon(
                         imageVector = Icons.Default.Lock,
                         contentDescription = "Sohbet Kilitli",
                         tint = MaterialTheme.colorScheme.primary,
-                        modifier = Modifier.size(34.dp)
+                        modifier = Modifier.size(28.dp)
                     )
                 }
 
                 Text(
-                    text = "Odak Modundasın — Masada Kal",
-                    style = MaterialTheme.typography.titleLarge.copy(fontWeight = FontWeight.Black),
+                    text = "Odak Kilidi Aktif",
+                    style = MaterialTheme.typography.titleLarge.copy(fontWeight = FontWeight.Bold),
                     color = MaterialTheme.colorScheme.onSurface,
                     textAlign = TextAlign.Center
                 )
 
                 Text(
-                    text = "Aktif bir odak seansı devam ederken grup sohbeti ve mesajlaşma kilitlenir. Mola saatine kadar çalışmanıza devam edin.",
+                    text = "Odak seansı bitene veya mola başlayana kadar sohbet kapalıdır.",
                     style = MaterialTheme.typography.bodyMedium,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                     textAlign = TextAlign.Center
                 )
 
                 Surface(
-                    shape = RoundedCornerShape(14.dp),
-                    color = MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.72f),
-                    border = BorderStroke(1.dp, MaterialTheme.colorScheme.primary.copy(alpha = 0.3f))
+                    shape = SharkDesignTokens.ButtonShape,
+                    color = MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.55f),
+                    border = BorderStroke(0.5.dp, MaterialTheme.colorScheme.primary.copy(alpha = 0.25f))
                 ) {
                     Row(
                         modifier = Modifier.padding(horizontal = 16.dp, vertical = 10.dp),
@@ -176,8 +155,11 @@ fun FocusChatLockOverlay(
                             modifier = Modifier.size(18.dp)
                         )
                         Text(
-                            text = "$activeSubject • $activeTimeText",
-                            style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.Bold),
+                            text = "${lockState.subjectLabel} · ${lockState.formattedTime}",
+                            style = MaterialTheme.typography.titleSmall.copy(
+                                fontWeight = FontWeight.SemiBold,
+                                fontFeatureSettings = "tnum"
+                            ),
                             color = MaterialTheme.colorScheme.onPrimaryContainer
                         )
                     }
@@ -189,8 +171,8 @@ fun FocusChatLockOverlay(
                     onClick = onReturnToStudy,
                     modifier = Modifier
                         .fillMaxWidth()
-                        .height(48.dp),
-                    shape = RoundedCornerShape(14.dp),
+                        .height(50.dp),
+                    shape = SharkDesignTokens.ButtonShape,
                     colors = ButtonDefaults.buttonColors(
                         containerColor = MaterialTheme.colorScheme.primary,
                         contentColor = MaterialTheme.colorScheme.onPrimary
@@ -202,7 +184,7 @@ fun FocusChatLockOverlay(
                         modifier = Modifier.size(18.dp)
                     )
                     Spacer(modifier = Modifier.width(8.dp))
-                    Text("Çalışmaya Dön", fontWeight = FontWeight.Bold)
+                    Text("Çalışmaya Dön", fontWeight = FontWeight.SemiBold)
                 }
             }
         }

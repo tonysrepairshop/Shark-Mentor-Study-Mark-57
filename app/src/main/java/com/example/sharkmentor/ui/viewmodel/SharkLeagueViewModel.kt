@@ -11,6 +11,7 @@ import com.example.sharkmentor.core.badges.SharkBadgeCatalog
 import com.example.sharkmentor.core.league.LeagueBellCurveStats
 import com.example.sharkmentor.core.league.SharkLeagueRules
 import com.example.sharkmentor.core.league.SharkLeagueSyncEngine
+import com.example.sharkmentor.core.league.SharkLeagueTimeSyncHelper
 import com.example.sharkmentor.core.service.FocusTimerService
 import com.example.sharkmentor.core.timer.FocusSessionRecorder
 import com.example.sharkmentor.core.timer.TimerMode
@@ -245,6 +246,8 @@ class SharkLeagueViewModel(application: Application) : AndroidViewModel(applicat
     /** Base completed weekly seconds excluding the currently running timer session. */
     @Volatile
     private var baseCompletedWeeklySeconds: Long = 0L
+    @Volatile
+    private var remoteWeeklyFloorSeconds: Long = 0L
     private var lastLiveTickSyncMillis: Long = 0L
 
     /** Cached weekly settlement state for the current user so live timer ticks stay consistent. */
@@ -284,6 +287,7 @@ class SharkLeagueViewModel(application: Application) : AndroidViewModel(applicat
 
     init {
         observeLiveFocusTimer()
+        observeLocalFocusMutations()
     }
 
     private fun computeTierState(
@@ -319,11 +323,28 @@ class SharkLeagueViewModel(application: Application) : AndroidViewModel(applicat
     private fun liveElapsedFocusSeconds(timerState: TimerState): Long {
         val isActiveFocus = timerState.timerPhase == TimerPhase.FOCUSING ||
             (timerState.timerPhase == TimerPhase.PAUSED && timerState.currentMode != TimerMode.BREAK)
-        return if (isActiveFocus) (timerState.timeElapsedMillis / 1000L).coerceAtLeast(0L) else 0L
+        return if (isActiveFocus) {
+            (FocusSessionRecorder.getActiveSegmentElapsedMillis(timerState.timeElapsedMillis) / 1000L)
+                .coerceAtLeast(0L)
+        } else 0L
     }
 
     private fun isCurrentlyFocusing(timerState: TimerState): Boolean =
         timerState.timerPhase == TimerPhase.FOCUSING && timerState.currentMode != TimerMode.BREAK
+
+    private fun observeLocalFocusMutations() {
+        viewModelScope.launch {
+            var lastSeenMutation = SharkLeagueSyncEngine.localMutationFlow.value
+            SharkLeagueSyncEngine.localMutationFlow.collect { mutationTs ->
+                if (mutationTs > 0L && mutationTs != lastSeenMutation) {
+                    lastSeenMutation = mutationTs
+                    if (_uiState.value.myEntry != null) {
+                        loadLeague(preserveTab = true, force = true)
+                    }
+                }
+            }
+        }
+    }
 
     private fun observeLiveFocusTimer() {
         viewModelScope.launch {
@@ -335,7 +356,7 @@ class SharkLeagueViewModel(application: Application) : AndroidViewModel(applicat
                     lastLiveTickSyncMillis = 0L
                     delay(450L)
                     if (_uiState.value.myEntry != null) {
-                        loadLeague(preserveTab = true)
+                        loadLeague(preserveTab = true, force = true)
                     }
                     return@collect
                 }
@@ -356,7 +377,10 @@ class SharkLeagueViewModel(application: Application) : AndroidViewModel(applicat
     private fun applyLiveTimerToState(timerState: TimerState) {
         val currentState = _uiState.value
         val oldMe = currentState.myEntry ?: return
-        val liveWeeklySecs = baseCompletedWeeklySeconds + liveElapsedFocusSeconds(timerState)
+        val liveWeeklySecs = maxOf(
+            baseCompletedWeeklySeconds + liveElapsedFocusSeconds(timerState),
+            remoteWeeklyFloorSeconds
+        )
         val liveFocusing = isCurrentlyFocusing(timerState)
         val liveActiveSubject = if (liveFocusing) {
             timerState.activeSubject.takeIf { it.isNotBlank() && it != "Genel" }
@@ -840,19 +864,36 @@ class SharkLeagueViewModel(application: Application) : AndroidViewModel(applicat
                     userPrefs.friendCode = remoteFriendCode
                 }
 
-                val remoteSameWeekStudentSecs = if (studentDoc?.getString("weeklyBonusWeekKey") == currentWeekKey) {
-                    (studentDoc.getLong("weeklyFocusSeconds") ?: 0L).coerceAtLeast(0L)
-                } else {
-                    0L
-                }
-                val completedWeeklySeconds = maxOf(
-                    localWeeklySeconds,
-                    cloudWeeklySeconds,
-                    remoteSameWeekStudentSecs
+                val weekStartMs = SharkLeagueSyncEngine.currentIsoWeekStartMillis(System.currentTimeMillis())
+                val studentDocWeekKey = studentDoc?.getString("weeklyBonusWeekKey")
+                val studentDocUpdatedAt = studentDoc?.getLong("updatedAtMillis") ?: 0L
+                val remoteSameWeekStudentSecs = SharkLeagueTimeSyncHelper.resolveWeekScopedFocusSeconds(
+                    docWeekKey = studentDocWeekKey,
+                    currentWeekKey = currentWeekKey,
+                    rawSeconds = studentDoc?.getLong("weeklyFocusSeconds") ?: 0L,
+                    updatedAtMillis = studentDocUpdatedAt,
+                    currentWeekStartMillis = weekStartMs
                 )
-                baseCompletedWeeklySeconds = completedWeeklySeconds
+                val remoteSameWeekCompletedSecs = SharkLeagueTimeSyncHelper.resolveWeekScopedFocusSeconds(
+                    docWeekKey = studentDocWeekKey,
+                    currentWeekKey = currentWeekKey,
+                    rawSeconds = studentDoc?.getLong("completedWeeklyFocusSeconds") ?: 0L,
+                    updatedAtMillis = studentDocUpdatedAt,
+                    currentWeekStartMillis = weekStartMs
+                )
                 val liveTimerState = FocusTimerService.timerStateFlow.value
-                val weeklySeconds = completedWeeklySeconds + liveElapsedFocusSeconds(liveTimerState)
+                val liveSegmentSecs = liveElapsedFocusSeconds(liveTimerState)
+                val reconciled = SharkLeagueTimeSyncHelper.reconcileWeeklyFocusSeconds(
+                    localCompletedSeconds = localWeeklySeconds,
+                    cloudSessionsSeconds = cloudWeeklySeconds,
+                    remoteCompletedSeconds = remoteSameWeekCompletedSecs,
+                    remoteTotalWeeklySeconds = remoteSameWeekStudentSecs,
+                    liveSegmentElapsedSeconds = liveSegmentSecs
+                )
+                val completedWeeklySeconds = reconciled.completedBaseSeconds
+                baseCompletedWeeklySeconds = completedWeeklySeconds
+                remoteWeeklyFloorSeconds = reconciled.remoteTotalFloorSeconds
+                val weeklySeconds = reconciled.totalWeeklySeconds
                 val liveFocusing = isCurrentlyFocusing(liveTimerState)
                 val remoteStreak = maxOf(
                     studentDoc?.getLong("streakDays")?.toInt() ?: 0,
@@ -1047,6 +1088,7 @@ class SharkLeagueViewModel(application: Application) : AndroidViewModel(applicat
                     name = myName,
                     friendCode = effectiveFriendCode,
                     weeklyFocusSeconds = weeklySeconds,
+                    completedWeeklyFocusSeconds = completedWeeklySeconds,
                     weeklyBonusSeconds = mergedWeeklyBonusSecs,
                     weekKey = currentWeekKey,
                     streakDays = streakDays,
@@ -2123,6 +2165,7 @@ try {
         name: String,
         friendCode: String,
         weeklyFocusSeconds: Long,
+        completedWeeklyFocusSeconds: Long = weeklyFocusSeconds,
         weeklyBonusSeconds: Long = 0L,
         weekKey: String = SharkBadgeCatalog.currentIsoWeekKey(),
         streakDays: Int,
@@ -2152,7 +2195,8 @@ try {
             // and no league stat changed within the last 90 seconds.
             val profileSignature = buildString {
                 append(uid).append('|').append(name).append('|').append(friendCode).append('|')
-                append(weeklyFocusSeconds / 60L).append('|').append(safeBonus).append('|').append(weekKey).append('|')
+                append(weeklyFocusSeconds / 60L).append('|').append(completedWeeklyFocusSeconds / 60L).append('|')
+                append(safeBonus).append('|').append(weekKey).append('|')
                 append(streakDays).append('|').append(branchCode).append('|').append(resolvedTierName).append('|')
                 append(isStudyingNow).append('|').append(cleanSubj).append('|').append(avatarBase64.hashCode()).append('|')
                 append(effectivePresetId).append('|').append(mentorPoints).append('|').append(showcaseBadges)
@@ -2163,11 +2207,13 @@ try {
                 return
             }
 
+            val safeCompletedSecs = completedWeeklyFocusSeconds.coerceIn(0L, weeklyFocusSeconds.coerceAtLeast(0L))
             val leaguePayload = hashMapOf<String, Any>(
                 "studentId" to uid,
                 "displayName" to name,
                 "friendCode" to friendCode,
                 "weeklyFocusSeconds" to weeklyFocusSeconds,
+                "completedWeeklyFocusSeconds" to safeCompletedSecs,
                 "weeklyBonusSeconds" to cappedBonus,
                 "weeklyBonusWeekKey" to weekKey,
                 "weeklyBonusByWeek" to mapOf(weekKey to safeBonus),
@@ -2190,6 +2236,7 @@ try {
                 "id" to uid,
                 "friendCode" to friendCode,
                 "weeklyFocusSeconds" to weeklyFocusSeconds,
+                "completedWeeklyFocusSeconds" to safeCompletedSecs,
                 "weeklyBonusSeconds" to cappedBonus,
                 "weeklyBonusWeekKey" to weekKey,
                 "weeklyBonusByWeek" to mapOf(weekKey to safeBonus),
@@ -2200,6 +2247,7 @@ try {
                 "showcaseBadges" to showcaseBadges,
                 "unlockedBadges" to unlockedBadges.toList(),
                 "badgeProgress" to badgeProgress,
+                "updatedAtMillis" to nowMs,
                 "lastActiveAt" to FieldValue.serverTimestamp()
             )
             if (isMeaningfulName(name)) {
@@ -2335,13 +2383,22 @@ try {
                 .take(5)
                 .toSet()
 
+            val nowMillis = System.currentTimeMillis()
+            val weekStartMillis = SharkLeagueSyncEngine.currentIsoWeekStartMillis(nowMillis)
             val mapped = coroutineScope {
                 leagueSnap.documents.mapIndexed { idx, doc ->
                     async {
                         val id = doc.id
                         val isMe = (id == currentUid)
-                        val secs = if (isMe) maxOf(myEntry.weeklyFocusSeconds, doc.getLong("weeklyFocusSeconds") ?: 0L)
-                        else (doc.getLong("weeklyFocusSeconds") ?: 0L)
+                        val docUpdatedAt = doc.getLong("updatedAtMillis") ?: 0L
+                        val docWeekSecs = SharkLeagueTimeSyncHelper.resolveWeekScopedFocusSeconds(
+                            docWeekKey = doc.getString("weeklyBonusWeekKey"),
+                            currentWeekKey = weekKey,
+                            rawSeconds = doc.getLong("weeklyFocusSeconds") ?: 0L,
+                            updatedAtMillis = docUpdatedAt,
+                            currentWeekStartMillis = weekStartMillis
+                        )
+                        val secs = if (isMe) maxOf(myEntry.weeklyFocusSeconds, docWeekSecs) else docWeekSecs
                         val streak = if (isMe) maxOf(myEntry.streakDays, doc.getLong("streakDays")?.toInt() ?: 0)
                         else (doc.getLong("streakDays")?.toInt() ?: 0)
                         val fCode = doc.getString("friendCode") ?: ""
@@ -2450,16 +2507,32 @@ try {
                                 lastWeekOutcome = peerOutcome
                             )
                         }
-                        val peerStudying = if (isMe) {
+                        val rawPeerStudying = if (isMe) {
                             myEntry.isStudyingNow
                         } else {
                             studentSnap?.getBoolean("isStudying") ?: doc.getBoolean("isStudying") ?: false
                         }
+                        val peerUpdatedAt = maxOf(
+                            docUpdatedAt,
+                            studentSnap?.getLong("updatedAtMillis") ?: 0L,
+                            studentSnap?.getTimestamp("lastActiveAt")?.toDate()?.time ?: 0L
+                        )
+                        val peerStudying = if (isMe) {
+                            myEntry.isStudyingNow
+                        } else {
+                            SharkLeagueTimeSyncHelper.isFreshLivePresence(
+                                isStudying = rawPeerStudying,
+                                updatedAtMillis = peerUpdatedAt,
+                                nowMillis = nowMillis
+                            )
+                        }
                         val peerSubject = if (isMe) {
                             myEntry.activeSubject
-                        } else {
+                        } else if (peerStudying) {
                             (studentSnap?.getString("activeSubject") ?: doc.getString("activeSubject"))
                                 ?.takeIf { it.isNotBlank() }
+                        } else {
+                            null
                         }
 
                         LeagueEntry(
@@ -2519,6 +2592,8 @@ try {
         knownEntriesById: Map<String, LeagueEntry> = emptyMap()
     ): Pair<List<StudyGroupSummary>, List<LeagueEntry>> {
         val database = db ?: return emptyList<StudyGroupSummary>() to listOf(myEntry)
+        val nowMillis = System.currentTimeMillis()
+        val weekStartMillis = SharkLeagueSyncEngine.currentIsoWeekStartMillis(nowMillis)
 
         val fetchedGroups = if (groupCodes.isEmpty()) {
             emptyList()
@@ -2614,9 +2689,26 @@ try {
                                     else -> extractPreferredName(studentSnap, globalLeagueSnap, fallback = "Arkadaş")
                                 }
                             )
+                            val studentUpdatedAt = maxOf(
+                                studentSnap.getLong("updatedAtMillis") ?: 0L,
+                                studentSnap.getTimestamp("lastActiveAt")?.toDate()?.time ?: 0L
+                            )
+                            val leagueUpdatedAt = globalLeagueSnap?.getLong("updatedAtMillis") ?: 0L
                             val weeklySecs = maxOf(
-                                studentSnap.getLong("weeklyFocusSeconds") ?: 0L,
-                                globalLeagueSnap?.getLong("weeklyFocusSeconds") ?: 0L
+                                SharkLeagueTimeSyncHelper.resolveWeekScopedFocusSeconds(
+                                    docWeekKey = studentSnap.getString("weeklyBonusWeekKey"),
+                                    currentWeekKey = weekKey,
+                                    rawSeconds = studentSnap.getLong("weeklyFocusSeconds") ?: 0L,
+                                    updatedAtMillis = studentUpdatedAt,
+                                    currentWeekStartMillis = weekStartMillis
+                                ),
+                                SharkLeagueTimeSyncHelper.resolveWeekScopedFocusSeconds(
+                                    docWeekKey = globalLeagueSnap?.getString("weeklyBonusWeekKey"),
+                                    currentWeekKey = weekKey,
+                                    rawSeconds = globalLeagueSnap?.getLong("weeklyFocusSeconds") ?: 0L,
+                                    updatedAtMillis = leagueUpdatedAt,
+                                    currentWeekStartMillis = weekStartMillis
+                                )
                             )
                             val fromStudentBonusMap = SharkBadgeCatalog.parseWeeklyBonusForWeek(
                                 studentSnap.get("weeklyBonusByWeek"),
@@ -2647,8 +2739,17 @@ try {
                             val fCode = studentSnap.getString("friendCode")
                                 ?: globalLeagueSnap?.getString("friendCode")
                                 ?: ""
-                            val isStudying = studentSnap.getBoolean("isStudying") ?: false
-                            val activeSubj = studentSnap.getString("activeSubject")
+                            val rawStudying = studentSnap.getBoolean("isStudying")
+                                ?: globalLeagueSnap?.getBoolean("isStudying")
+                                ?: false
+                            val isStudying = SharkLeagueTimeSyncHelper.isFreshLivePresence(
+                                isStudying = rawStudying,
+                                updatedAtMillis = maxOf(studentUpdatedAt, leagueUpdatedAt),
+                                nowMillis = nowMillis
+                            )
+                            val activeSubj = if (isStudying) {
+                                studentSnap.getString("activeSubject") ?: globalLeagueSnap?.getString("activeSubject")
+                            } else null
                             val avatarBase64 = studentSnap.getString("avatarBase64")?.takeIf { it.isNotBlank() }
                                 ?: globalLeagueSnap?.getString("avatarBase64").orEmpty()
                             val avatarPresetId = if (avatarBase64.isNotBlank()) {

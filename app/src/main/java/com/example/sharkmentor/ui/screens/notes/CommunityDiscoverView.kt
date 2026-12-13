@@ -690,7 +690,7 @@ fun CommunityDiscoverView(
             ) {
                 Text("Keşfet'te Paylaş", style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
                 Text(
-                    text = "Kendi özgün notlarını, PDF'lerini, çalışma kartı destelerini veya simülasyonlarını paylaş. Her ⭐ sana +25 Puan, +2.500 AI Token ve her 5 ⭐'da +1 ❄️ Seri Dondurma Hakkı kazandırır.",
+                    text = "Kendi özgün notlarını, PDF'lerini, çalışma kartı destelerini veya simülasyonlarını paylaş. Her yıldız +25 Puan, +2.500 AI Token ve her 5 yıldız +1 Seri Dondurma Hakkı kazandırır.",
                     style = MaterialTheme.typography.bodySmall,
                     color = colorScheme.onSurfaceVariant
                 )
@@ -896,9 +896,10 @@ fun CommunityDiscoverView(
                             ) {
                                 Icon(Icons.Rounded.AcUnit, null, tint = colorScheme.primary, modifier = Modifier.size(13.dp))
                                 Text(
-                                    text = "${streakState.streakFreezeAvailable}❄️ (${wallet.starsToNextFreeze}⭐ kaldı)",
+                                    text = "${streakState.streakFreezeAvailable} · ${wallet.starsToNextFreeze} kaldı",
                                     fontSize = 10.5.sp,
-                                    fontWeight = FontWeight.Bold,
+                                    fontWeight = FontWeight.SemiBold,
+                                    style = MaterialTheme.typography.labelSmall.copy(fontFeatureSettings = "tnum"),
                                     color = colorScheme.primary
                                 )
                             }
@@ -1062,7 +1063,7 @@ fun CommunityDiscoverView(
                             color = colorScheme.onSurface
                         )
                         Text(
-                            text = "İlk notunu, PDF'ini, çalışma kartı desteni veya simülasyonunu paylaş; yıldızlandıkça puan, AI token ve ❄️ Seri Dondurma hakkı kazan!",
+                            text = "İlk notunu, PDF'ini, çalışma kartı desteni veya simülasyonunu paylaş; yıldızlandıkça puan, AI token ve seri dondurma hakkı kazan.",
                             style = MaterialTheme.typography.bodySmall,
                             color = colorScheme.onSurfaceVariant
                         )

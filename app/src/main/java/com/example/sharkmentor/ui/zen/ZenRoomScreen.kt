@@ -99,7 +99,8 @@ fun ZenRoomScreen(
         topBar = {
             TopAppBar(
                 expandedHeight = 50.dp,
-                title = { Text("Zen Odası & Zihin Tazeleyici") },
+                colors = com.example.sharkmentor.ui.theme.SharkDesignTokens.topBarColors(),
+                title = { Text("Zen Odası", fontWeight = FontWeight.SemiBold) },
                 navigationIcon = {
                     IconButton(onClick = onBackClick) {
                         Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Geri")
@@ -109,7 +110,7 @@ fun ZenRoomScreen(
         },
         contentWindowInsets = WindowInsets(0, 0, 0, 0),
         snackbarHost = { SnackbarHost(snackbarHostState) },
-        containerColor = MaterialTheme.colorScheme.background,
+        containerColor = com.example.sharkmentor.ui.theme.SharkDesignTokens.screenContainerColor(),
         modifier = Modifier
             .fillMaxSize()
     ) { innerPadding ->
@@ -128,8 +129,9 @@ fun ZenRoomScreen(
             // 1. DERİN ODAKLANMA / EQUAL-HEIGHT BREATHING CARDS
             Card(
                 modifier = Modifier.fillMaxWidth(),
-                shape = RoundedCornerShape(16.dp),
-                colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.5f))
+                shape = com.example.sharkmentor.ui.theme.SharkDesignTokens.CardShape,
+                colors = CardDefaults.cardColors(containerColor = com.example.sharkmentor.ui.theme.SharkDesignTokens.groupedSurfaceColor()),
+                border = com.example.sharkmentor.ui.theme.SharkDesignTokens.cardBorder()
             ) {
                 Column(
                     modifier = Modifier.padding(16.dp),
@@ -139,7 +141,7 @@ fun ZenRoomScreen(
                     Text(
                         text = "Derin Odaklanma",
                         style = MaterialTheme.typography.titleMedium,
-                        fontWeight = FontWeight.Bold,
+                        fontWeight = FontWeight.SemiBold,
                         color = MaterialTheme.colorScheme.primary,
                         modifier = Modifier.fillMaxWidth()
                     )
@@ -162,11 +164,11 @@ fun ZenRoomScreen(
                                         isBreathingActive = false
                                         isBreathingFinished = false
                                     },
-                                shape = RoundedCornerShape(12.dp),
+                                shape = com.example.sharkmentor.ui.theme.SharkDesignTokens.SubCardShape,
                                 colors = CardDefaults.cardColors(
                                     containerColor = if (isSelected) MaterialTheme.colorScheme.primaryContainer else MaterialTheme.colorScheme.surface
                                 ),
-                                border = if (isSelected) BorderStroke(1.5.dp, MaterialTheme.colorScheme.primary) else BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.4f))
+                                border = if (isSelected) BorderStroke(1.dp, MaterialTheme.colorScheme.primary) else com.example.sharkmentor.ui.theme.SharkDesignTokens.cardBorder()
                             ) {
                                 Box(
                                     modifier = Modifier

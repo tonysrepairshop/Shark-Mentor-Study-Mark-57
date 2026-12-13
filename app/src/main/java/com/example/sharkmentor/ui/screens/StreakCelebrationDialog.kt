@@ -87,7 +87,7 @@ fun StreakCelebrationDialog(
                 Spacer(modifier = Modifier.height(24.dp))
 
                 Text(
-                    text = if (wasFrozenToday) "Su Serisi Korundu 💧" else "Su Serisi Devam Ediyor 💧",
+                    text = if (wasFrozenToday) "Su Serisi Korundu" else "Su Serisi Devam Ediyor",
                     style = MaterialTheme.typography.headlineMedium,
                     fontWeight = FontWeight.Bold,
                     color = MaterialTheme.colorScheme.primary,
@@ -328,9 +328,9 @@ fun StreakGoalChallengeDialog(
                                 )
                             }
                             Text(
-                                text = "${streakState.streakFreezeAvailable} / ${com.example.sharkmentor.data.repository.StreakRepository.MAX_STREAK_FREEZES} ❄️",
-                                style = MaterialTheme.typography.labelMedium,
-                                fontWeight = FontWeight.ExtraBold,
+                                text = "${streakState.streakFreezeAvailable} / ${com.example.sharkmentor.data.repository.StreakRepository.MAX_STREAK_FREEZES}",
+                                style = MaterialTheme.typography.labelMedium.copy(fontFeatureSettings = "tnum"),
+                                fontWeight = FontWeight.SemiBold,
                                 color = colorScheme.secondary
                             )
                         }
@@ -344,7 +344,7 @@ fun StreakGoalChallengeDialog(
                                 onClick = {
                                     val applied = onUseManualFreeze()
                                     freezeFeedback = if (applied) {
-                                        "1 dondurma hakkı kullanıldı! Bugünkü serin koruma altında ❄️"
+                                        "1 dondurma hakkı kullanıldı. Bugünkü serin koruma altında."
                                     } else {
                                         "Dondurma uygulanamadı (bugün zaten korunuyor veya yeterli hak yok)."
                                     }
@@ -358,14 +358,14 @@ fun StreakGoalChallengeDialog(
                                     modifier = Modifier.size(16.dp)
                                 )
                                 Spacer(modifier = Modifier.width(6.dp))
-                                Text("Bugün İçin 1 Dondurma Kullan", fontWeight = FontWeight.Bold)
+                                Text("Bugün İçin 1 Dondurma Kullan", fontWeight = FontWeight.SemiBold)
                             }
                         } else if (isTodayAlreadyProtected) {
                             Text(
                                 text = if (streakState.wasFrozenToday) {
-                                    "✓ Bugün dondurma hakkı ile koruma altında."
+                                    "Bugün dondurma hakkı ile koruma altında."
                                 } else {
-                                    "✓ Bugünkü su serisi hedefin tamamlandı."
+                                    "Bugünkü su serisi hedefin tamamlandı."
                                 },
                                 style = MaterialTheme.typography.labelSmall,
                                 fontWeight = FontWeight.SemiBold,
@@ -448,8 +448,8 @@ fun StreakGoalChallengeDialog(
                                             }
                                         }
                                         Text(
-                                            text = "+${tier.leaguePointsReward} Lig Puanı • +${tier.weeklyLeagueBonusSeconds / 60} dk Bonus • +${tier.freezeReward} Seri Dondurma ❄️",
-                                            style = MaterialTheme.typography.labelSmall,
+                                            text = "+${tier.leaguePointsReward} Lig Puanı · +${tier.weeklyLeagueBonusSeconds / 60} dk Bonus · +${tier.freezeReward} Seri Dondurma",
+                                            style = MaterialTheme.typography.labelSmall.copy(fontFeatureSettings = "tnum"),
                                             color = colorScheme.onSurfaceVariant
                                         )
                                     }

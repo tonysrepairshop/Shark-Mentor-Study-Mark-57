@@ -223,16 +223,18 @@ class TimerViewModel(application: Application) : AndroidViewModel(application) {
 
     /**
      * Extends an active countdown session (POMODORO / BLOCK_90 / BREAK) by [extraMinutes].
+     * Delegates exclusively to [FocusTimerService] when running to avoid double-applying the extension.
      */
     fun extendActiveTimer(extraMinutes: Int = 5) {
         val safe = extraMinutes.coerceIn(1, 60)
-        if (FocusTimerService.extendActiveCountdown(safe)) {
-            _timerState.value = FocusTimerService.timerStateFlow.value
+        if (FocusTimerService.isServiceRunning) {
             val intent = Intent(getApplication(), FocusTimerService::class.java).apply {
                 action = FocusTimerService.ACTION_EXTEND_MINUTES
                 putExtra(FocusTimerService.EXTRA_EXTEND_MINUTES, safe)
             }
             runCatching { getApplication<Application>().startService(intent) }
+        } else if (FocusTimerService.extendActiveCountdown(safe)) {
+            _timerState.value = FocusTimerService.timerStateFlow.value
         }
     }
 

@@ -1,4 +1,4 @@
-name: Build SharkMentor Mark 90 APK
+name: Build SharkMentor Mark 91 APK
 
 on:
   push:
@@ -33,6 +33,7 @@ on:
       - mark-87
       - mark-88
       - mark-90
+      - mark-91
   workflow_dispatch:
 
 permissions:
@@ -287,7 +288,7 @@ jobs:
         uses: actions/upload-artifact@v4
         continue-on-error: true
         with:
-          name: SharkMentor-Mark90-debug-apk
+          name: SharkMentor-Mark91-debug-apk
           path: app/build/outputs/apk/debug/app-debug.apk
           if-no-files-found: error
           retention-days: 30
@@ -296,13 +297,13 @@ jobs:
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
-          cp app/build/outputs/apk/debug/app-debug.apk SharkMentor-Mark90-debug.apk
-          gh release delete mark90-apk --yes --cleanup-tag 2>/dev/null || true
+          cp app/build/outputs/apk/debug/app-debug.apk SharkMentor-Mark91-debug.apk
+          gh release delete mark91-apk --yes --cleanup-tag 2>/dev/null || true
           set +e
-          gh release create mark90-apk SharkMentor-Mark90-debug.apk \
+          gh release create mark91-apk SharkMentor-Mark91-debug.apk \
             --target "${{ github.sha }}" \
-            --title "Shark Mentor Study Mark 90 (Debug APK)" \
-            --notes "Mark 90: (1) Apple sadeliği & metin diyeti ('Powered by Emrw' kaldırıldı, 4+1 alt menü, Basit/Pro mod, 60 sn kurulum); (2) Pro İmza Temalar (Klasik + uzun basma renk varyantları, Paper, Yılbaşı — özel dokulu WebP yüzeyler, butonlar, Paper Serif başlıklar, kar efekti, kişisel sınırsız kota koduyla açık); (3) Aralık-Ocak Shark Özeti & anonim Köpekbalığı İkizi (9:16 paylaşım kartı); (4) 3 Katmanlı Okulizyon Deneme Analizi, Android Paylaş entegrasyonu, Süreli Deneme Modu, 3 sn Hızlı Hata Yakalama ve 7 günlük gerçek odak grafikli A4 Haftalık PDF Raporu; (5) Mark 88 ile aynı imza (üzerine güncelleme uyumlu, 16KB hizalı v1+v2+v3)." > release_out.txt 2>&1
+            --title "Shark Mentor Study Mark 91 (Debug APK)" \
+            --notes "Mark 91: (1) 4 Stüdyo Pro Tema (Paper, Ocean, Yılbaşı, Obsidian Titanium — özel WebP arkaplan/logo/buton/kart dokuları); (2) Odak-Öncelikli ana ekran (son odak modunu hatırlar, 25/45/50/60/Özel Pomodoro, +5 dk uzatma, Kronometre tur kaydı, tabular rakamlar); (3) PDF okuyucu %45-%400 ve Not detay %50-%300 iki parmakla yakınlaştırma/uzaklaştırma + Not içine görsel ekleme ve Apple kağıt seçici; (4) Dinamik Takvim -> Planlar ajandası (yalnızca tamamlanmamış aktif/sonraki 2 görev); (5) Shark Wrapped v2 (Room+Firestore tekilleştirme, Lig uyumu, yıl boyu erişim); (6) Shark Ligi & Sohbet Odak Kilidi kesin zaman senkronizasyonu (hafta devri, mola bölünmesi çift sayım ve stale kilit düzeltmesi); (7) Uygulama geneli Apple HIG tasarım birliği." > release_out.txt 2>&1
           REL_EXIT=$?
           set -e
           cat release_out.txt

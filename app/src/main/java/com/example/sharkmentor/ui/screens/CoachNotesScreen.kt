@@ -106,7 +106,7 @@ fun StudentCoachChatScreen(
                         Icon(Icons.AutoMirrored.Filled.ArrowBack, "Geri", tint = MaterialTheme.colorScheme.onSurface)
                     }
                 },
-                colors = TopAppBarDefaults.topAppBarColors(containerColor = MaterialTheme.colorScheme.surface)
+                colors = com.example.sharkmentor.ui.theme.SharkDesignTokens.topBarColors()
             )
         },
         bottomBar = {

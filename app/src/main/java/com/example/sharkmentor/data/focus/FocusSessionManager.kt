@@ -47,11 +47,22 @@ class FocusSessionManager(private val context: Context) {
     }
 
     fun startSession(durationMinutes: Int, subject: String = "Genel") {
-        val endTimestamp = System.currentTimeMillis() + (durationMinutes * 60 * 1000L)
+        val safeMinutes = durationMinutes.coerceAtLeast(1)
+        syncRemainingMillis(remainingMillis = safeMinutes * 60_000L, subject = subject)
+    }
+
+    /**
+     * Synchronizes SharedPreferences end-timestamp and live presence with [FocusTimerService]
+     * on start, resume, or countdown extend (+5 dk) without introducing wall-clock drift.
+     */
+    fun syncRemainingMillis(remainingMillis: Long, subject: String? = null) {
+        val safeRemaining = remainingMillis.coerceAtLeast(60_000L)
+        val endTimestamp = System.currentTimeMillis() + safeRemaining
+        val resolvedSubject = subject?.trim()?.takeIf { it.isNotBlank() } ?: getActiveSubject()
         prefs.edit()
             .putBoolean(KEY_IS_FOCUS_ACTIVE, true)
             .putLong(KEY_SESSION_END_TIMESTAMP, endTimestamp)
-            .putString(KEY_SELECTED_SUBJECT, subject)
+            .putString(KEY_SELECTED_SUBJECT, resolvedSubject)
             .apply()
         _isRunningFlow.value = true
 
@@ -60,10 +71,31 @@ class FocusSessionManager(private val context: Context) {
             com.example.sharkmentor.core.coaching.CoachingEngine.updateLivePresenceOfflineFirst(
                 context = context.applicationContext,
                 isStudying = true,
-                subject = subject
+                subject = resolvedSubject
             )
         }.onFailure { e ->
             Log.w("FocusSessionManager", "Failed to start presence sync: ${e.message}")
+        }
+    }
+
+    /**
+     * Marks focus inactive while paused so FocusChatLockOverlay and widgets never read a ticking
+     * wall-clock endTimestamp during pause, while preserving the active subject for resume.
+     */
+    fun pauseSession() {
+        prefs.edit()
+            .putBoolean(KEY_IS_FOCUS_ACTIVE, false)
+            .putLong(KEY_SESSION_END_TIMESTAMP, 0L)
+            .apply()
+        _isRunningFlow.value = false
+
+        runCatching {
+            com.example.sharkmentor.core.coaching.CoachingEngine.updateLivePresenceOfflineFirst(
+                context = context.applicationContext,
+                isStudying = false
+            )
+        }.onFailure { e ->
+            Log.w("FocusSessionManager", "Failed to pause presence sync: ${e.message}")
         }
     }
 

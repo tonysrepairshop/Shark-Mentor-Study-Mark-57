@@ -261,6 +261,7 @@ fun CoStudyRoomScreen(
         topBar = {
             TopAppBar(
                 expandedHeight = 56.dp,
+                colors = com.example.sharkmentor.ui.theme.SharkDesignTokens.topBarColors(),
                 title = {
                     if (roomState.isJoined) {
                         Column {
