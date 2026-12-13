@@ -511,7 +511,7 @@ fun StreakGoalRewardCelebrationDialog(
             color = colorScheme.surface,
             contentColor = colorScheme.onSurface,
             shadowElevation = 16.dp,
-            border = BorderStroke(1.5.dp, colorScheme.primary.copy(alpha = 0.45f)),
+            border = BorderStroke(0.5.dp, colorScheme.primary.copy(alpha = 0.35f)),
             modifier = Modifier
                 .fillMaxWidth()
                 .padding(12.dp)

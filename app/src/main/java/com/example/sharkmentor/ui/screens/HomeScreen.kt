@@ -2847,7 +2847,7 @@ private fun HomeScreenPreview() {
         Column(
             modifier = Modifier
                 .fillMaxSize()
-                .background(MaterialTheme.colorScheme.background)
+                .background(com.example.sharkmentor.ui.theme.SharkDesignTokens.screenContainerColor())
                 .padding(20.dp),
             verticalArrangement = Arrangement.spacedBy(14.dp),
             horizontalAlignment = Alignment.CenterHorizontally

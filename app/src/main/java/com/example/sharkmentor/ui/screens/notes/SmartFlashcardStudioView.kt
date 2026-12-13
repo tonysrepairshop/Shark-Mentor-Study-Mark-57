@@ -821,7 +821,7 @@ fun SmartFlashcardStudioView(
                                     textAlign = TextAlign.Center,
                                     modifier = Modifier.fillMaxWidth()
                                 )
-                                SharkCoreLabWatermark("SharkStudio CoreLab")
+                                SharkCoreLabWatermark()
                             }
                         }
 
@@ -1392,7 +1392,7 @@ private fun PodcastBetaBottomSheet(
                         )
                     }
                     Text(
-                        text = "SharkStudio CoreLab",
+                        text = "Sesli Özet",
                         fontSize = 9.5.sp,
                         fontWeight = FontWeight.SemiBold,
                         color = colorScheme.primary.copy(alpha = 0.75f)

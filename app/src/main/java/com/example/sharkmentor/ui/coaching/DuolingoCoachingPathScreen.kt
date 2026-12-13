@@ -2474,7 +2474,7 @@ private fun FullScreenMapMilestoneStation(
                         .size(84.dp)
                         .clip(CircleShape)
                         .background(nodeAccent.copy(alpha = 0.16f))
-                        .border(2.dp, nodeAccent.copy(alpha = 0.55f), CircleShape)
+                        .border(1.dp, nodeAccent.copy(alpha = 0.50f), CircleShape)
                 )
             }
             // Subtle 3D bottom lip

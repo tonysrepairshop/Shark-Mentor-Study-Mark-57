@@ -56,6 +56,8 @@ import androidx.compose.ui.window.DialogProperties
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.example.sharkmentor.core.simulation.InteractiveSimulation
 import com.example.sharkmentor.core.simulation.SimulationLabEngine
+import com.example.sharkmentor.ui.theme.SharkDesignTokens
+import com.example.sharkmentor.ui.theme.tactileThemeBackground
 import kotlinx.coroutines.launch
 
 /**
@@ -80,6 +82,8 @@ fun SimulationViewerDialog(
     var currentSim by remember(simulation.id) { mutableStateOf(simulation) }
     var isRefreshing by remember { mutableStateOf(false) }
 
+    val simPalette = SharkDesignTokens.activePalette()
+
     Dialog(
         onDismissRequest = onDismiss,
         properties = DialogProperties(usePlatformDefaultWidth = false)
@@ -88,10 +92,11 @@ fun SimulationViewerDialog(
             modifier = Modifier
                 .fillMaxSize()
                 .background(colorScheme.background)
+                .tactileThemeBackground(simPalette)
         ) {
             // Theme-bound Top Bar with "Simülasyonu Kaydet" on the top-right
             Surface(
-                color = colorScheme.surfaceContainerLow,
+                color = SharkDesignTokens.groupedSurfaceColor(simPalette),
                 modifier = Modifier.fillMaxWidth()
             ) {
                 Row(
@@ -135,7 +140,7 @@ fun SimulationViewerDialog(
                             Spacer(modifier = Modifier.size(0.dp))
                         }
                         Text(
-                            text = "${currentSim.subject} • SharkAI CoreLab",
+                            text = "${currentSim.subject} · Simülasyon",
                             style = MaterialTheme.typography.labelSmall,
                             color = colorScheme.onSurfaceVariant,
                             maxLines = 1,

@@ -1429,7 +1429,7 @@ internal fun BlynkInteractiveStudyBoard(
                 Surface(
                     shape = RoundedCornerShape(22.dp),
                     color = colorScheme.primary.copy(alpha = 0.16f),
-                    border = BorderStroke(2.dp, colorScheme.primary),
+                    border = BorderStroke(1.dp, colorScheme.primary.copy(alpha = 0.75f)),
                     modifier = Modifier
                         .offset(x = gLeft, y = gTop)
                         .width(gWidth)

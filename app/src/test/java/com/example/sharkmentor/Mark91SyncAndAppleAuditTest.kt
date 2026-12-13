@@ -188,9 +188,33 @@ class Mark91SyncAndAppleAuditTest {
 
         val vmSrc = File("src/main/java/com/example/sharkmentor/ui/viewmodel/TimerViewModel.kt").readText()
         assertTrue("TimerViewModel.extendActiveTimer must avoid double-extending running service", vmSrc.contains("if (FocusTimerService.isServiceRunning)"))
+        val lapsDeclIndex = vmSrc.indexOf("private val _stopwatchLaps = MutableStateFlow")
+        val initBlockIndex = vmSrc.indexOf("\n    init {")
+        assertTrue(
+            "_stopwatchLaps must be initialized BEFORE init block so Dispatchers.Main.immediate collection never NPEs on startup",
+            lapsDeclIndex in 1 until initBlockIndex
+        )
 
         val syncSrc = File("src/main/java/com/example/sharkmentor/core/league/SharkLeagueSyncEngine.kt").readText()
         assertTrue(syncSrc.contains("SharkLeagueTimeSyncHelper.reconcileWeeklyFocusSeconds"))
         assertTrue(syncSrc.contains("getActiveSegmentElapsedMillis"))
+
+        val strictBlockerSrc = File("src/main/java/com/example/sharkmentor/service/blocker/StrictAppBlockerService.kt").readText()
+        assertTrue(
+            "StrictAppBlockerService must specify FOREGROUND_SERVICE_TYPE_SPECIAL_USE on API 34+",
+            strictBlockerSrc.contains("FOREGROUND_SERVICE_TYPE_SPECIAL_USE")
+        )
+
+        val bootSrc = File("src/main/java/com/example/sharkmentor/core/service/BootReceiver.kt").readText()
+        assertFalse(
+            "BootReceiver must not start unregistered AppBlockerService foreground service on BOOT_COMPLETED",
+            bootSrc.contains("startForegroundService")
+        )
+
+        val texSrc = File("src/main/java/com/example/sharkmentor/ui/theme/ThemeSurfaceTexture.kt").readText()
+        assertTrue("ThemeSurfaceTexture must cache decoded ImageBitmaps across compositions", texSrc.contains("themeBitmapCache"))
+
+        val watermarkSrc = File("src/main/java/com/example/sharkmentor/ui/components/SharkCoreLabWatermark.kt").readText()
+        assertFalse("SharkCoreLabWatermark must not render CoreLab clutter text", watermarkSrc.contains("\"SharkStudio CoreLab\""))
     }
 }

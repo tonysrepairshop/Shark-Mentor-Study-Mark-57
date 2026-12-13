@@ -23,6 +23,8 @@ import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
+import com.example.sharkmentor.ui.theme.SharkDesignTokens
+import com.example.sharkmentor.ui.theme.tactileThemeBackground
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.awaitEachGesture
 import androidx.compose.foundation.gestures.awaitFirstDown
@@ -619,7 +621,7 @@ fun PdfOpenChoiceDialog(
                     onClick = onOpenAsPdfReader,
                     shape = RoundedCornerShape(16.dp),
                     color = colorScheme.primaryContainer.copy(alpha = 0.55f),
-                    border = BorderStroke(1.5.dp, colorScheme.primary)
+                    border = BorderStroke(1.dp, colorScheme.primary.copy(alpha = 0.65f))
                 ) {
                     Row(
                         modifier = Modifier
@@ -727,7 +729,8 @@ private fun PdfOpenChoiceScreen(
     Box(
         modifier = Modifier
             .fillMaxSize()
-            .background(MaterialTheme.colorScheme.background),
+            .background(MaterialTheme.colorScheme.background)
+            .tactileThemeBackground(SharkDesignTokens.activePalette()),
         contentAlignment = Alignment.Center
     ) {
         PdfOpenChoiceDialog(
@@ -787,12 +790,12 @@ fun PdfReaderScreen(
             val layoutInfo = listState.layoutInfo
             val visibleItems = layoutInfo.visibleItemsInfo
             if (visibleItems.isEmpty()) {
-                listState.firstVisibleItemIndex.coerceIn(0, totalPages - 1)
+                listState.firstVisibleItemIndex.coerceIn(0, (totalPages - 1).coerceAtLeast(0))
             } else {
                 val viewportCenter = (layoutInfo.viewportStartOffset + layoutInfo.viewportEndOffset) / 2
                 visibleItems.minByOrNull { item ->
                     kotlin.math.abs((item.offset + item.size / 2) - viewportCenter)
-                }?.index?.coerceIn(0, totalPages - 1) ?: listState.firstVisibleItemIndex
+                }?.index?.coerceIn(0, (totalPages - 1).coerceAtLeast(0)) ?: listState.firstVisibleItemIndex
             }
         }
     }
@@ -2059,8 +2062,8 @@ fun PdfReaderScreen(
                 tonalElevation = 8.dp,
                 shadowElevation = 10.dp,
                 border = BorderStroke(
-                    width = 1.5.dp,
-                    color = if (isDrawingPanelOpen) colorScheme.onPrimary.copy(alpha = 0.35f) else primaryColor.copy(alpha = 0.7f)
+                    width = 1.dp,
+                    color = if (isDrawingPanelOpen) colorScheme.onPrimary.copy(alpha = 0.35f) else primaryColor.copy(alpha = 0.6f)
                 ),
                 modifier = Modifier
                     .zIndex(20f)
@@ -2259,7 +2262,7 @@ fun PdfReaderScreen(
                             value = sliderPage,
                             onValueChange = { sliderPage = it },
                             onValueChangeFinished = {
-                                val target = sliderPage.roundToInt().coerceIn(0, totalPages - 1)
+                                val target = sliderPage.roundToInt().coerceIn(0, (totalPages - 1).coerceAtLeast(0))
                                 coroutineScope.launch {
                                     listState.scrollToItem(target)
                                 }

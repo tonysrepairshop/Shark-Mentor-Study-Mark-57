@@ -237,7 +237,7 @@ fun ErrorTrainingFloatingAiOverlay(
                 color = colorScheme.primary,
                 contentColor = colorScheme.onPrimary,
                 shadowElevation = 8.dp,
-                border = BorderStroke(1.5.dp, colorScheme.onPrimary.copy(alpha = 0.35f)),
+                border = BorderStroke(1.dp, colorScheme.onPrimary.copy(alpha = 0.32f)),
                 modifier = Modifier
                     .offset { IntOffset(orbX.roundToInt(), orbY.roundToInt()) }
                     .size(54.dp)

@@ -381,7 +381,7 @@ fun BreathingVisualizer(
                     if (isFinished) MaterialTheme.colorScheme.primary.copy(alpha = 0.15f) else MaterialTheme.colorScheme.primary.copy(alpha = 0.22f),
                     CircleShape
                 )
-                .border(2.dp, if (isFinished) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.primary, CircleShape)
+                .border(1.dp, MaterialTheme.colorScheme.primary.copy(alpha = 0.65f), CircleShape)
         )
         Column(
             horizontalAlignment = Alignment.CenterHorizontally,

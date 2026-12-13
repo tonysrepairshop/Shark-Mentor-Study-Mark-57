@@ -45,6 +45,9 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.example.sharkmentor.core.util.AppIconManager
 import com.example.sharkmentor.core.util.GoogleServicesHelper
 import com.example.sharkmentor.data.local.preferences.UserPreferences
+import com.example.sharkmentor.ui.theme.SharkDesignTokens
+import com.example.sharkmentor.ui.theme.ThemeSurfaceTexture
+import com.example.sharkmentor.ui.theme.tactileThemeBackground
 import com.google.firebase.auth.userProfileChangeRequest
 import com.google.firebase.firestore.FieldValue
 import com.google.firebase.firestore.SetOptions
@@ -77,10 +80,15 @@ fun AuthScreen(
     val emailHasError = submitted && email.trim().isBlank()
     val passwordHasError = submitted && password.trim().isBlank()
 
+    val activePalette = SharkDesignTokens.activePalette()
+    val emblemRes = ThemeSurfaceTexture.logoEmblemRes(activePalette)
+        ?: activeIcon.previewDrawableRes
+
     Column(
         modifier = Modifier
             .fillMaxSize()
             .background(MaterialTheme.colorScheme.background)
+            .tactileThemeBackground(activePalette)
             .imePadding()
             .verticalScroll(scrollState)
             .padding(horizontal = 24.dp, vertical = 32.dp),
@@ -94,11 +102,11 @@ fun AuthScreen(
             modifier = Modifier.size(72.dp),
             shape = RoundedCornerShape(18.dp),
             color = MaterialTheme.colorScheme.surfaceContainerHigh,
-            border = BorderStroke(1.2.dp, MaterialTheme.colorScheme.primary.copy(alpha = 0.4f)),
+            border = BorderStroke(0.5.dp, MaterialTheme.colorScheme.primary.copy(alpha = 0.35f)),
             shadowElevation = 3.dp
         ) {
             Image(
-                painter = painterResource(id = activeIcon.previewDrawableRes),
+                painter = painterResource(id = emblemRes),
                 contentDescription = activeIcon.title,
                 contentScale = ContentScale.Crop,
                 modifier = Modifier

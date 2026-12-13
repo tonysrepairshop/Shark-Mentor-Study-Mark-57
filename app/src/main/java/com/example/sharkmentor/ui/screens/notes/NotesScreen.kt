@@ -1286,7 +1286,7 @@ private fun PdfCardItem(
             .clickable(onClick = onClick),
         shape = RoundedCornerShape(16.dp),
         colors = CardDefaults.cardColors(containerColor = cardColor),
-        border = if (doc.isPinned) BorderStroke(1.5.dp, Color(0xFFF59E0B).copy(alpha = 0.75f)) else null
+        border = if (doc.isPinned) BorderStroke(1.dp, Color(0xFFF59E0B).copy(alpha = 0.65f)) else null
     ) {
         Column(
             modifier = Modifier.padding(14.dp)
@@ -1548,7 +1548,7 @@ fun NoteCardItem(
             .clickable(onClick = onClick),
         shape = RoundedCornerShape(16.dp),
         colors = CardDefaults.cardColors(containerColor = cardColor),
-        border = if (note.isPinned) androidx.compose.foundation.BorderStroke(1.5.dp, Color(0xFFF59E0B).copy(alpha = 0.75f)) else null
+        border = if (note.isPinned) androidx.compose.foundation.BorderStroke(1.dp, Color(0xFFF59E0B).copy(alpha = 0.65f)) else null
     ) {
         Column(
             modifier = Modifier.padding(16.dp)

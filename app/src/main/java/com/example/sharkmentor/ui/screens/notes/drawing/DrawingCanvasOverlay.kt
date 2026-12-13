@@ -1249,7 +1249,7 @@ fun DrawingCanvasOverlay(
                         shape = RoundedCornerShape(14.dp),
                         color = surfaceColor.copy(alpha = 0.96f),
                         shadowElevation = 8.dp,
-                        border = BorderStroke(1.5.dp, primaryColor)
+                        border = BorderStroke(1.dp, primaryColor.copy(alpha = 0.65f))
                     ) {
                         Column(modifier = Modifier.fillMaxWidth()) {
                             // GoodNotes-style header: Drag Handle + A-/A+ + Explicit Trash + Safe "Tamam" Save Pill

@@ -238,7 +238,7 @@ fun NoteSettingsScreen(
                                         val y = midY - sin(t * PI.toFloat() * 2f) * amp
                                         val bell = sin(t * PI.toFloat()).coerceIn(0.05f, 1.0f)
                                         val modulated = (0.85f + (bell - 0.5f) * 1.15f * pressureStrength).coerceIn(0.08f, 1.95f)
-                                        val segW = (baseW * (0.16f + 1.35f * modulated)).coerceIn(1.2f, size.height * 0.85f)
+                                        val segW = (baseW * (0.16f + 1.35f * modulated)).coerceIn(1.2f, (size.height * 0.85f).coerceAtLeast(1.2f))
                                         drawLine(
                                             color = primaryColor,
                                             start = Offset(prevX, prevY),

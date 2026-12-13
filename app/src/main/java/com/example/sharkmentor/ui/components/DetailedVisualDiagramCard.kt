@@ -171,7 +171,7 @@ fun normalizeMathSymbolsInSvg(svg: String): String {
 
 /**
  * Renders an AI-generated geometry figure or function graph SVG cleanly inside a themed card
- * with a built-in SharkMentor CoreLab watermark and one-tap PNG Share support.
+ * with one-tap PNG Share support.
  */
 @Composable
 fun DetailedVisualDiagramCard(
@@ -230,7 +230,6 @@ fun DetailedVisualDiagramCard(
         </head>
         <body>
           $svgMarkup
-          <div class="wm">SharkMentor CoreLab</div>
         </body>
         </html>
         """.trimIndent()
@@ -239,7 +238,7 @@ fun DetailedVisualDiagramCard(
     Surface(
         shape = RoundedCornerShape(14.dp),
         color = colorScheme.surface,
-        border = BorderStroke(1.dp, colorScheme.primary.copy(alpha = 0.35f)),
+        border = BorderStroke(0.5.dp, colorScheme.primary.copy(alpha = 0.28f)),
         modifier = modifier.fillMaxWidth()
     ) {
         Column(modifier = Modifier.fillMaxWidth()) {
@@ -253,8 +252,7 @@ fun DetailedVisualDiagramCard(
                 Text(
                     text = "Görsel Çözüm Diyagramı",
                     fontSize = 11.sp,
-                    fontFamily = FontFamily.Monospace,
-                    fontWeight = FontWeight.Bold,
+                    fontWeight = FontWeight.SemiBold,
                     color = colorScheme.primary
                 )
                 Surface(
@@ -266,7 +264,7 @@ fun DetailedVisualDiagramCard(
                                 val canvas = Canvas(bmp)
                                 wv.draw(canvas)
                                 val dir = File(context.cacheDir, "shared_diagrams").apply { mkdirs() }
-                                val outFile = File(dir, "SharkMentor_CoreLab_${System.currentTimeMillis()}.png")
+                                val outFile = File(dir, "SharkMentor_Diyagram_${System.currentTimeMillis()}.png")
                                 FileOutputStream(outFile).use { fos ->
                                     bmp.compress(Bitmap.CompressFormat.PNG, 100, fos)
                                 }
@@ -279,10 +277,15 @@ fun DetailedVisualDiagramCard(
                                 val shareIntent = Intent(Intent.ACTION_SEND).apply {
                                     type = "image/png"
                                     putExtra(Intent.EXTRA_STREAM, uri)
-                                    putExtra(Intent.EXTRA_TEXT, "SharkMentor CoreLab • Detaylı Görsel Çözüm")
+                                    putExtra(Intent.EXTRA_TEXT, "SharkMentor · Görsel Çözüm")
                                     addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
                                 }
-                                context.startActivity(Intent.createChooser(shareIntent, "Görseli Paylaş"))
+                                val chooser = Intent.createChooser(shareIntent, "Görseli Paylaş").apply {
+                                    if (context !is android.app.Activity) {
+                                        addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+                                    }
+                                }
+                                context.startActivity(chooser)
                             }.onFailure {
                                 Toast.makeText(context, "Görsel paylaşılamadı", Toast.LENGTH_SHORT).show()
                             }

@@ -58,6 +58,10 @@ class TimerViewModel(application: Application) : AndroidViewModel(application) {
     private val _timerState = MutableStateFlow(FocusTimerService.timerStateFlow.value)
     val timerState: StateFlow<TimerState> = _timerState.asStateFlow()
 
+    // ── Stopwatch laps (MUST be initialized before init {} collects on Dispatchers.Main.immediate) ─
+    private val _stopwatchLaps = MutableStateFlow<List<Long>>(emptyList())
+    val stopwatchLaps: StateFlow<List<Long>> = _stopwatchLaps.asStateFlow()
+
     // ── init: collect timer state ─────────────────────────────────────────────
     init {
         FocusTimerService.timerStateFlow
@@ -159,8 +163,12 @@ class TimerViewModel(application: Application) : AndroidViewModel(application) {
             }
         }
         
-        getApplication<Application>().startForegroundService(intent)
-        FocusSessionState.setRunning(true)
+        runCatching {
+            androidx.core.content.ContextCompat.startForegroundService(getApplication(), intent)
+            FocusSessionState.setRunning(true)
+        }.onFailure { e ->
+            Log.w("TimerViewModel", "startForegroundService failed: ${e.message}")
+        }
     }
 
     /** Pause the running timer. No-op if not in FOCUSING phase. */
@@ -206,9 +214,6 @@ class TimerViewModel(application: Application) : AndroidViewModel(application) {
     fun confirmPresence() = sendCommand(FocusTimerService.ACTION_CONFIRM_PRESENCE)
 
     // ── Settings & live ergonomics ────────────────────────────────────────────
-
-    private val _stopwatchLaps = MutableStateFlow<List<Long>>(emptyList())
-    val stopwatchLaps: StateFlow<List<Long>> = _stopwatchLaps.asStateFlow()
 
     fun recordStopwatchLap() {
         val st = _timerState.value
@@ -281,14 +286,21 @@ class TimerViewModel(application: Application) : AndroidViewModel(application) {
 
     /**
      * Sends a control command to the already-running [FocusTimerService] via
-     * plain [startService].  Using startService (not startForegroundService) for
-     * non-START actions is correct — the service is already in the foreground.
+     * plain [startService]. Guarded so non-START commands never crash if the service
+     * is already stopped or the app is transitioning to background on Android 12+.
      */
     private fun sendCommand(action: String) {
+        if (!FocusTimerService.isServiceRunning &&
+            (action == FocusTimerService.ACTION_STOP || action == FocusTimerService.ACTION_RESET || action == FocusTimerService.ACTION_PAUSE)
+        ) {
+            return
+        }
         val intent = Intent(getApplication(), FocusTimerService::class.java).apply {
             this.action = action
         }
-        getApplication<Application>().startService(intent)
+        runCatching { getApplication<Application>().startService(intent) }.onFailure { e ->
+            Log.w("TimerViewModel", "sendCommand($action) skipped: ${e.message}")
+        }
     }
 
     // ── Cleanup ───────────────────────────────────────────────────────────────

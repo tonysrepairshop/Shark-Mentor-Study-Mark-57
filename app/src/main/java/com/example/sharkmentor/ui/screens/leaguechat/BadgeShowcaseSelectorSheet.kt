@@ -153,7 +153,7 @@ internal fun BadgeSymbolMedallion(
                 } else {
                     MaterialTheme.colorScheme.surfaceVariant
                 },
-                border = BorderStroke(1.5.dp, MaterialTheme.colorScheme.surface),
+                border = BorderStroke(1.dp, MaterialTheme.colorScheme.surface),
                 modifier = Modifier
                     .align(Alignment.BottomEnd)
                     .size(18.dp)

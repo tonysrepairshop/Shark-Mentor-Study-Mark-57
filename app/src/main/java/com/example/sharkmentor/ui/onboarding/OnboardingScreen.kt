@@ -4,6 +4,7 @@ import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.expandVertically
 import androidx.compose.animation.shrinkVertically
 import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -31,6 +32,8 @@ import com.example.sharkmentor.data.local.SharkMentorDatabase
 import com.example.sharkmentor.data.local.preferences.UserPreferences
 import com.example.sharkmentor.service.sync.SyncWorker
 import com.google.firebase.auth.FirebaseAuth
+import com.example.sharkmentor.ui.theme.SharkDesignTokens
+import com.example.sharkmentor.ui.theme.tactileThemeBackground
 import com.google.firebase.auth.userProfileChangeRequest
 import com.google.firebase.firestore.FieldValue
 import com.google.firebase.firestore.FirebaseFirestore
@@ -63,14 +66,19 @@ fun OnboardingScreen(
     val gradeOptions = listOf("8. Sınıf", "11. Sınıf", "12. Sınıf", "Mezun", "Diğer")
     val examOptions = listOf("YKS 2026", "YKS 2027", "LGS 2026", "KPSS", "DGS")
 
+    val onboardingPalette = SharkDesignTokens.activePalette()
+
     Scaffold(
+        modifier = Modifier
+            .fillMaxSize()
+            .background(MaterialTheme.colorScheme.background)
+            .tactileThemeBackground(onboardingPalette),
+        containerColor = SharkDesignTokens.screenContainerColor(onboardingPalette),
         topBar = {
             TopAppBar(
                 expandedHeight = 50.dp,
                 title = { Text("SharkMentor'a Hoş Geldiniz") },
-                colors = TopAppBarDefaults.topAppBarColors(
-                    containerColor = MaterialTheme.colorScheme.background
-                )
+                colors = SharkDesignTokens.topBarColors(onboardingPalette)
             )
         }
     ) { innerPadding ->

@@ -731,9 +731,9 @@ fun SpaciousPlanTaskCard(
                         else Color.Transparent
                     )
                     .border(
-                        1.5.dp,
+                        1.dp,
                         if (task.isCompleted) MaterialTheme.colorScheme.primary
-                        else MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.5f),
+                        else MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.45f),
                         CircleShape
                     ),
                 contentAlignment = Alignment.Center

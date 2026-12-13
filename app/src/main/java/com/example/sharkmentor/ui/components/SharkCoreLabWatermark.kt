@@ -15,28 +15,11 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 
 /**
- * Subtle brand signature watermark rendered at the bottom of AI-generated cards,
- * podcasts, note summaries, PDF summaries, and studio outputs.
+ * Apple HIG clutter-free signature hook — retained as a clean no-op so AI cards,
+ * summaries, and flashcards render without visual watermark noise.
  */
 @Composable
 fun SharkCoreLabWatermark(
-    label: String = "SharkStudio CoreLab",
-    modifier: Modifier = Modifier
-) {
-    Row(
-        modifier = modifier
-            .fillMaxWidth()
-            .padding(top = 6.dp),
-        horizontalArrangement = Arrangement.End,
-        verticalAlignment = Alignment.CenterVertically
-    ) {
-        Text(
-            text = label,
-            fontSize = 9.5.sp,
-            fontFamily = FontFamily.Monospace,
-            fontWeight = FontWeight.SemiBold,
-            letterSpacing = 0.4.sp,
-            color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.52f)
-        )
-    }
-}
+    @Suppress("UNUSED_PARAMETER") label: String = "",
+    @Suppress("UNUSED_PARAMETER") modifier: Modifier = Modifier
+) = Unit

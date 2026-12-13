@@ -526,7 +526,12 @@ class CampVideoPlaybackService : Service() {
         }
         screenOffReceiver = receiver
         runCatching {
-            registerReceiver(receiver, IntentFilter(Intent.ACTION_SCREEN_OFF))
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+                registerReceiver(receiver, IntentFilter(Intent.ACTION_SCREEN_OFF), Context.RECEIVER_NOT_EXPORTED)
+            } else {
+                @Suppress("UnspecifiedRegisterReceiverFlag")
+                registerReceiver(receiver, IntentFilter(Intent.ACTION_SCREEN_OFF))
+            }
         }
 
         val initialState = CampVideoPlaybackController.state.value

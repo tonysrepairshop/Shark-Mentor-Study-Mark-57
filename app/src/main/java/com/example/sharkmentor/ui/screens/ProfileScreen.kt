@@ -604,7 +604,7 @@ fun ProfileScreen(
                                     .size(22.dp)
                                     .clip(CircleShape)
                                     .background(MaterialTheme.colorScheme.primary)
-                                    .border(1.5.dp, MaterialTheme.colorScheme.surface, CircleShape),
+                                    .border(1.dp, MaterialTheme.colorScheme.surface, CircleShape),
                                 contentAlignment = Alignment.Center
                             ) {
                                 Icon(

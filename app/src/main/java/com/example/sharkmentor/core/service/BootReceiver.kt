@@ -12,20 +12,9 @@ class BootReceiver : BroadcastReceiver() {
         if (intent.action == Intent.ACTION_BOOT_COMPLETED || 
             intent.action == "android.intent.action.QUICKBOOT_POWERON") {
             
-            val sessionManager = FocusSessionManager(context)
-
-            // Strictly check if there is an ongoing unexpired focus session
-            if (sessionManager.isSessionActivelyRunning()) {
-                val serviceIntent = Intent(context, AppBlockerService::class.java)
-                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
-                    context.startForegroundService(serviceIntent)
-                } else {
-                    context.startService(serviceIntent)
-                }
-            } else {
-                // Timer was not running: do nothing, leave all apps unlocked
-                sessionManager.endSession()
-            }
+            // After a device reboot FocusTimerService is never running; always clear any stale
+            // pre-reboot focus flag instead of launching a restricted BOOT_COMPLETED foreground service.
+            runCatching { FocusSessionManager(context).endSession() }
 
             // Always re-schedule background coaching & reminder workers after reboot
             runCatching {

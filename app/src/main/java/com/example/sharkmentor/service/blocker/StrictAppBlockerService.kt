@@ -5,9 +5,11 @@ import android.app.*
 import android.app.usage.UsageStatsManager
 import android.content.Context
 import android.content.Intent
+import android.content.pm.ServiceInfo
 import android.os.Build
 import android.os.IBinder
 import androidx.core.app.NotificationCompat
+import androidx.core.app.ServiceCompat
 import com.example.sharkmentor.ui.screens.dopamine.DopamineLockOverlayActivity
 import kotlinx.coroutines.*
 
@@ -25,7 +27,19 @@ class StrictAppBlockerService : Service() {
 
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
         val action = intent?.action
-        startForeground(992, buildNotification())
+        val notification = buildNotification()
+        runCatching {
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.UPSIDE_DOWN_CAKE) {
+                ServiceCompat.startForeground(
+                    this,
+                    992,
+                    notification,
+                    ServiceInfo.FOREGROUND_SERVICE_TYPE_SPECIAL_USE
+                )
+            } else {
+                startForeground(992, notification)
+            }
+        }
 
         if (action == ACTION_STOP_SERVICE) {
             stopSelf()

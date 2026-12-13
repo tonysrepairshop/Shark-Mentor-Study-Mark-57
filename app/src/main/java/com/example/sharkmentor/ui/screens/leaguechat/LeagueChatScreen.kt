@@ -1005,7 +1005,7 @@ private fun QuestionMessageCard(
         shape = RoundedCornerShape(18.dp),
         colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface.copy(alpha = 0.96f)),
         border = BorderStroke(
-            width = 1.5.dp,
+            width = 1.dp,
             color = when (question.status) {
                 "RESOLVED" -> Color(0xFF10B981).copy(alpha = 0.6f)
                 "PENDING_APPROVAL" -> Color(0xFFF59E0B).copy(alpha = 0.65f)

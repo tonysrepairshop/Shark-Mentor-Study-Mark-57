@@ -72,7 +72,7 @@ object SharkStudioBackgroundHelper {
                 .setContentTitle(title)
                 .setContentText(body)
                 .setStyle(NotificationCompat.BigTextStyle().bigText(body))
-                .setSubText("SharkStudio CoreLab")
+                .setSubText("SharkStudio")
                 .setContentIntent(pi)
                 .setAutoCancel(true)
                 .setVisibility(NotificationCompat.VISIBILITY_PUBLIC)

@@ -66,7 +66,7 @@ fun SplashScreen(onTimeout: () -> Unit) {
                 shape = RoundedCornerShape(24.dp),
                 color = MaterialTheme.colorScheme.surfaceContainerHigh,
                 border = BorderStroke(
-                    width = 1.2.dp,
+                    width = 0.5.dp,
                     color = SharkProThemeAccess.bottomBarBorderColor(
                         activePalette,
                         MaterialTheme.colorScheme.primary.copy(alpha = 0.45f)

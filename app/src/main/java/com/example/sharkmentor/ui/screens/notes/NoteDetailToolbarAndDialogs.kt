@@ -294,7 +294,7 @@ fun CollapsedToolbarBubble(
         modifier = modifier.size(46.dp),
         shape = CircleShape,
         color = surfaceColor,
-        border = androidx.compose.foundation.BorderStroke(1.5.dp, primaryColor),
+        border = androidx.compose.foundation.BorderStroke(1.dp, primaryColor.copy(alpha = 0.65f)),
         shadowElevation = 8.dp,
         tonalElevation = 6.dp
     ) {

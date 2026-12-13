@@ -234,7 +234,7 @@ fun WellnessReminderSmartwatchOverlay(
                     .fillMaxWidth(),
                 shape = RoundedCornerShape(36.dp),
                 color = colorScheme.surface,
-                border = BorderStroke(2.dp, accentColor.copy(alpha = 0.65f * ringPulse)),
+                border = BorderStroke(1.dp, accentColor.copy(alpha = 0.50f * ringPulse)),
                 shadowElevation = 14.dp,
                 tonalElevation = 6.dp
             ) {

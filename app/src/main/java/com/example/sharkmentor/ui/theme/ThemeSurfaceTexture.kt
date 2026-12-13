@@ -129,13 +129,28 @@ internal fun computeCenterCropSrc(
     }
 }
 
+private val themeBitmapCache = java.util.concurrent.ConcurrentHashMap<Int, ImageBitmap>()
+
+@androidx.compose.runtime.Composable
+private fun rememberCachedThemeBitmap(@DrawableRes resId: Int): ImageBitmap? {
+    val context = androidx.compose.ui.platform.LocalContext.current
+    return androidx.compose.runtime.remember(resId) {
+        themeBitmapCache[resId] ?: runCatching {
+            ImageBitmap.imageResource(context.resources, resId).also { decoded ->
+                themeBitmapCache[resId] = decoded
+            }
+        }.getOrNull()
+    }
+}
+
 fun Modifier.tactileThemeBackground(palette: ThemePalette): Modifier = composed {
     val resId = ThemeSurfaceTexture.backgroundTextureRes(palette) ?: return@composed this
     val isDarkSurface = MaterialTheme.colorScheme.background.luminance() <= 0.5f
     val alpha = ThemeSurfaceTexture.backgroundAlpha(palette, isDarkSurface)
     if (alpha <= 0f) return@composed this
-    val bitmap: ImageBitmap = ImageBitmap.imageResource(id = resId)
+    val bitmap: ImageBitmap = rememberCachedThemeBitmap(resId) ?: return@composed this
     this.drawBehind {
+        if (size.width < 1f || size.height < 1f) return@drawBehind
         val dstW = size.width.roundToInt().coerceAtLeast(1)
         val dstH = size.height.roundToInt().coerceAtLeast(1)
         val (srcOffset, srcSize) = computeCenterCropSrc(bitmap.width, bitmap.height, size.width, size.height)
@@ -155,8 +170,9 @@ fun Modifier.tactileThemeCardSurface(palette: ThemePalette): Modifier = composed
     val isDarkSurface = MaterialTheme.colorScheme.surface.luminance() <= 0.5f
     val alpha = ThemeSurfaceTexture.surfaceAlpha(palette, isDarkSurface)
     if (alpha <= 0f) return@composed this
-    val bitmap: ImageBitmap = ImageBitmap.imageResource(id = resId)
+    val bitmap: ImageBitmap = rememberCachedThemeBitmap(resId) ?: return@composed this
     this.drawBehind {
+        if (size.width < 1f || size.height < 1f) return@drawBehind
         val dstW = size.width.roundToInt().coerceAtLeast(1)
         val dstH = size.height.roundToInt().coerceAtLeast(1)
         val (srcOffset, srcSize) = computeCenterCropSrc(bitmap.width, bitmap.height, size.width, size.height)
@@ -175,8 +191,9 @@ fun Modifier.tactileThemeButtonSurface(palette: ThemePalette): Modifier = compos
     val resId = ThemeSurfaceTexture.buttonTextureRes(palette) ?: return@composed this
     val alpha = ThemeSurfaceTexture.buttonAlpha(palette)
     if (alpha <= 0f) return@composed this
-    val bitmap: ImageBitmap = ImageBitmap.imageResource(id = resId)
+    val bitmap: ImageBitmap = rememberCachedThemeBitmap(resId) ?: return@composed this
     this.drawBehind {
+        if (size.width < 1f || size.height < 1f) return@drawBehind
         val dstW = size.width.roundToInt().coerceAtLeast(1)
         val dstH = size.height.roundToInt().coerceAtLeast(1)
         val (srcOffset, srcSize) = computeCenterCropSrc(bitmap.width, bitmap.height, size.width, size.height)

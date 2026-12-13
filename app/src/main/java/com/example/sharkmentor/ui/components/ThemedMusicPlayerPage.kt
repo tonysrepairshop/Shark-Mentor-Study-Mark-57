@@ -1083,7 +1083,7 @@ private fun WallCdPlayerStage(
     Surface(
         shape = RoundedCornerShape(28.dp),
         color = syncPalette?.shellColor ?: Color(0xFF2B293B),
-        border = BorderStroke(2.dp, syncPalette?.shellBorder ?: Color(0xFF3A374E)),
+        border = BorderStroke(1.dp, syncPalette?.shellBorder ?: Color(0xFF3A374E)),
         shadowElevation = 6.dp,
         modifier = modifier
     ) {
@@ -1299,7 +1299,7 @@ private fun CassetteDeckStage(
     Surface(
         shape = RoundedCornerShape(26.dp),
         color = syncPalette?.shellColor ?: Color(0xFF47474B),
-        border = BorderStroke(2.dp, syncPalette?.shellBorder ?: Color(0xFF5A5A5F)),
+        border = BorderStroke(1.dp, syncPalette?.shellBorder ?: Color(0xFF5A5A5F)),
         shadowElevation = 6.dp,
         modifier = modifier
     ) {

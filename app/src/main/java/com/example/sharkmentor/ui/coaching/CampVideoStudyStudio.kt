@@ -1519,7 +1519,7 @@ fun CampVideoStudyStudioContent(
                         shape = CircleShape,
                         color = if (isAiPopupOpen) colorScheme.primaryContainer else colorScheme.primary,
                         contentColor = if (isAiPopupOpen) colorScheme.primary else colorScheme.onPrimary,
-                        border = BorderStroke(1.5.dp, colorScheme.onPrimary.copy(alpha = 0.55f)),
+                        border = BorderStroke(1.dp, colorScheme.onPrimary.copy(alpha = 0.45f)),
                         shadowElevation = 2.dp,
                         modifier = Modifier
                             .offset { IntOffset(orbOffsetX.roundToInt(), orbOffsetY.roundToInt()) }
