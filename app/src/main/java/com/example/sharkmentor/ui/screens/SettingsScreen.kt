@@ -1305,7 +1305,7 @@ private fun SettingsQuickTile(
         color = com.example.sharkmentor.ui.theme.SharkDesignTokens.groupedSurfaceColor(palette),
         border = com.example.sharkmentor.ui.theme.SharkProThemeAccess.cardBorder(
             palette = palette,
-            fallbackOutline = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.32f),
+            fallback = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.32f),
         ),
         modifier = modifier
     ) {

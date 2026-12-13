@@ -164,7 +164,6 @@ fun PlanScreen(
                 }
             }
         },
-        containerColor = MaterialTheme.colorScheme.background,
         modifier = modifier
     ) { padding ->
         Box(modifier = Modifier.padding(padding).fillMaxSize()) {

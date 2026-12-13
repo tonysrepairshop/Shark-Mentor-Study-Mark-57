@@ -190,7 +190,7 @@ fun AppleGroupedCard(
         color = SharkDesignTokens.groupedSurfaceColor(palette),
         border = SharkProThemeAccess.cardBorder(
             palette = palette,
-            fallbackOutline = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.32f),
+            fallback = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.32f),
         ),
     ) {
         Column(

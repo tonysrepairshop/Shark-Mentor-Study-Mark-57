@@ -2275,8 +2275,8 @@ fun NoteDetailScreen(
                         .fillMaxSize()
                         .pointerInput(drawingController.isDrawingActive) {
                             if (drawingController.isDrawingActive) return@pointerInput
-                            androidx.compose.foundation.gestures.awaitEachGesture {
-                                androidx.compose.foundation.gestures.awaitFirstDown(
+                            awaitEachGesture {
+                                awaitFirstDown(
                                     requireUnconsumed = false,
                                     pass = androidx.compose.ui.input.pointer.PointerEventPass.Initial,
                                 )
