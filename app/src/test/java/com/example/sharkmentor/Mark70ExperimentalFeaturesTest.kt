@@ -189,7 +189,7 @@ class Mark70ExperimentalFeaturesTest {
     fun themes_paperObsidianAndCircadianCycleBehaveDeterministically() {
         assertEquals("Paper", ThemePalette.PAPER.title)
         assertEquals("Obsidian", ThemePalette.OBSIDIAN.title)
-        assertEquals(0xFF000000L, ThemePalette.OBSIDIAN.bgHex)
+        assertEquals(0xFF060709L, ThemePalette.OBSIDIAN.bgHex)
         assertTrue(AppThemeMode.entries.contains(AppThemeMode.CIRCADIAN))
 
         assertTrue(isCircadianNightHour(20))

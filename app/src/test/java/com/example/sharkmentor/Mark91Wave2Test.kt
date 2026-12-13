@@ -162,7 +162,7 @@ class Mark91Wave2Test {
             year = 2026,
             rawSessions = localAndCloud,
             leagueSnapshot = WrappedLeagueSnapshot(
-                totalFocusSeconds = 20_000L,
+                totalFocusSeconds = 16_200L,
                 weeklyFocusSeconds = 18_000L, // 300 min league weekly floor > 270 min merged sessions
                 streakDays = 14,
                 mentorPoints = 420,
