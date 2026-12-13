@@ -111,7 +111,10 @@ fun ErrorTrainingScreen(
         }
     }
 
+    val trainingPalette = com.example.sharkmentor.ui.theme.SharkDesignTokens.activePalette()
+    val trainingBg = com.example.sharkmentor.ui.theme.SharkDesignTokens.screenContainerColor(trainingPalette)
     Scaffold(
+        containerColor = trainingBg,
         snackbarHost = { SnackbarHost(snackbarHostState) },
         topBar = {
             TopAppBar(
@@ -120,16 +123,16 @@ fun ErrorTrainingScreen(
                     val activeState = uiState as? TrainingUiState.Active
                     val resolvedTitle = when {
                         !viewModel.targetSubject.isNullOrBlank() && !viewModel.targetTopic.isNullOrBlank() ->
-                            "Pratik: ${viewModel.targetSubject} • ${viewModel.targetTopic}"
-                        !viewModel.targetTopic.isNullOrBlank() -> "Pratik: ${viewModel.targetTopic}"
-                        !viewModel.targetSubject.isNullOrBlank() -> "Pratik: ${viewModel.targetSubject}"
-                        !selectedSubject.isNullOrBlank() -> "Pratik: $selectedSubject"
-                        else -> "Pratik: Genel"
+                            "${viewModel.targetSubject} · ${viewModel.targetTopic}"
+                        !viewModel.targetTopic.isNullOrBlank() -> viewModel.targetTopic
+                        !viewModel.targetSubject.isNullOrBlank() -> viewModel.targetSubject
+                        !selectedSubject.isNullOrBlank() -> selectedSubject
+                        else -> "Hata Antrenmanı"
                     }
                     Text(
                         text = resolvedTitle,
                         style = MaterialTheme.typography.titleMedium.copy(
-                            fontWeight = FontWeight.Bold,
+                            fontWeight = FontWeight.SemiBold,
                             fontSize = 16.sp
                         ),
                         color = MaterialTheme.colorScheme.onBackground
@@ -138,7 +141,13 @@ fun ErrorTrainingScreen(
                 actions = {
                     val activeState = uiState as? TrainingUiState.Active
                     if (activeState != null) {
-                        Text("Kalan: ${activeState.remainingCount}", modifier = Modifier.padding(end = 16.dp), style = MaterialTheme.typography.titleSmall)
+                        Text(
+                            text = "${activeState.remainingCount}",
+                            modifier = Modifier.padding(end = 16.dp),
+                            style = MaterialTheme.typography.titleSmall.copy(fontFeatureSettings = "tnum"),
+                            fontWeight = FontWeight.SemiBold,
+                            color = MaterialTheme.colorScheme.primary
+                        )
                     }
                 },
                 navigationIcon = {
@@ -146,10 +155,7 @@ fun ErrorTrainingScreen(
                         Icon(Icons.Default.Close, contentDescription = "Kapat")
                     }
                 },
-                colors = TopAppBarDefaults.topAppBarColors(
-                    containerColor = MaterialTheme.colorScheme.surface,
-                    titleContentColor = MaterialTheme.colorScheme.onSurface
-                )
+                colors = com.example.sharkmentor.ui.theme.SharkDesignTokens.topBarColors(trainingPalette)
             )
         }
     ) { paddingValues ->
@@ -157,7 +163,7 @@ fun ErrorTrainingScreen(
             modifier = Modifier
                 .fillMaxSize()
                 .padding(paddingValues)
-                .background(MaterialTheme.colorScheme.background),
+                .background(trainingBg),
             contentAlignment = Alignment.Center
         ) {
             when (val state = uiState) {

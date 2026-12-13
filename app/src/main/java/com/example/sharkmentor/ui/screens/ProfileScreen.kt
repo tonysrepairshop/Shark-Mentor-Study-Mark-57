@@ -190,7 +190,8 @@ fun ProfileScreen(
     viewModel: ProfileViewModel = viewModel(),
     onBackClick: () -> Unit,
     onLogoutClick: () -> Unit,
-    onLoginClick: () -> Unit = onLogoutClick
+    onLoginClick: () -> Unit = onLogoutClick,
+    onOpenSharkWrapped: () -> Unit = {},
 ) {
     val context = LocalContext.current
     val userPrefs = remember(context) { UserPreferences.getInstance(context) }
@@ -454,12 +455,15 @@ fun ProfileScreen(
     var selectedTabIndex by rememberSaveable { mutableIntStateOf(0) }
     var showWeeklyCardSheet by rememberSaveable { mutableStateOf(false) }
 
+    val profilePalette = com.example.sharkmentor.ui.theme.SharkDesignTokens.activePalette()
     Scaffold(
+        containerColor = com.example.sharkmentor.ui.theme.SharkDesignTokens.screenContainerColor(profilePalette),
         topBar = {
             Column {
                 TopAppBar(
                     expandedHeight = 50.dp,
-                    title = { Text("Profil ve Hesap") },
+                    title = { Text("Profil", fontWeight = FontWeight.SemiBold) },
+                    colors = com.example.sharkmentor.ui.theme.SharkDesignTokens.topBarColors(profilePalette),
                     navigationIcon = {
                         IconButton(onClick = onBackClick) {
                             Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Geri")
@@ -469,20 +473,20 @@ fun ProfileScreen(
                         TextButton(onClick = { showWeeklyCardSheet = true }) {
                             Icon(
                                 imageVector = Icons.Default.Share,
-                                contentDescription = "Haftalık Shark Kartım",
+                                contentDescription = "Haftalık Kart",
                                 modifier = Modifier.size(16.dp)
                             )
                             Spacer(Modifier.width(4.dp))
                             Text(
-                                text = "Haftalık Kart",
-                                style = MaterialTheme.typography.labelLarge.copy(fontWeight = FontWeight.Bold)
+                                text = "Kartım",
+                                style = MaterialTheme.typography.labelLarge.copy(fontWeight = FontWeight.SemiBold)
                             )
                         }
                     }
                 )
                 TabRow(
                     selectedTabIndex = selectedTabIndex,
-                    containerColor = MaterialTheme.colorScheme.surface,
+                    containerColor = Color.Transparent,
                     contentColor = MaterialTheme.colorScheme.primary
                 ) {
                     Tab(
@@ -736,6 +740,46 @@ fun ProfileScreen(
                         }
                     }
                 )
+            }
+
+            // ── Yıllık Shark Özeti (Yıl Boyu Erişilebilir) ───────────────────
+            item {
+                val wrappedYear = remember { com.example.sharkmentor.core.wrapped.SharkWrappedEngine.resolveWrappedYear() }
+                Surface(
+                    onClick = onOpenSharkWrapped,
+                    modifier = Modifier.fillMaxWidth(),
+                    shape = com.example.sharkmentor.ui.theme.SharkDesignTokens.CardShape,
+                    color = Color(0xFF071728),
+                    border = BorderStroke(0.5.dp, Color(0xFF5EEAD4).copy(alpha = 0.40f)),
+                ) {
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(horizontal = 16.dp, vertical = 14.dp),
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                            Text(
+                                text = "Shark Özeti $wrappedYear",
+                                style = MaterialTheme.typography.titleSmall,
+                                fontWeight = FontWeight.Bold,
+                                color = Color.White,
+                            )
+                            Text(
+                                text = "Yıllık odak, 12 aylık ritim ve Lig özeti",
+                                style = MaterialTheme.typography.labelSmall,
+                                color = Color(0xFF5EEAD4).copy(alpha = 0.88f),
+                            )
+                        }
+                        Text(
+                            text = "Aç ›",
+                            style = MaterialTheme.typography.labelLarge,
+                            fontWeight = FontWeight.Bold,
+                            color = Color(0xFF5EEAD4),
+                        )
+                    }
+                }
             }
 
             // ── Mentor Puanı & 5 Rozet Vitrini Card ──────────────────────────

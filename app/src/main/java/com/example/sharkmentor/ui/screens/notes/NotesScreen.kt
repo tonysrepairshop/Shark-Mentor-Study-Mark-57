@@ -482,7 +482,7 @@ fun NotesScreen(
                         ModernSegmentOption(NotesLibraryTab.NOTES, "Notlar"),
                         ModernSegmentOption(NotesLibraryTab.PDFS, "PDF"),
                         ModernSegmentOption(NotesLibraryTab.CARDS, "Kartlar"),
-                        ModernSegmentOption(NotesLibraryTab.FEYNMAN, "Feynman", badgeText = "BETA"),
+                        ModernSegmentOption(NotesLibraryTab.FEYNMAN, "Feynman"),
                         ModernSegmentOption(NotesLibraryTab.ERRORS, "Hata", badgeCount = dueQuestionsCount)
                     )
                 }
@@ -752,7 +752,7 @@ fun NotesScreen(
                                                 overflow = TextOverflow.Ellipsis
                                             )
                                             Text(
-                                                text = if (sim.subject.isNotBlank()) "${sim.subject} • Simülasyon (BETA)" else "İnteraktif Simülasyon (BETA)",
+                                                text = if (sim.subject.isNotBlank()) "${sim.subject} • Simülasyon" else "İnteraktif Simülasyon",
                                                 style = MaterialTheme.typography.labelSmall,
                                                 color = textMutedColor,
                                                 maxLines = 1,
@@ -1603,7 +1603,9 @@ fun NoteCardItem(
             Spacer(modifier = Modifier.height(8.dp))
 
             val displayPreview = remember(note.content) {
-                val withoutTags = note.content.replace(NOTES_ALL_PDF_TAGS_REGEX, "").trim()
+                val withoutTags = NoteImageTagCodec.stripImageTags(
+                    note.content.replace(NOTES_ALL_PDF_TAGS_REGEX, "")
+                ).trim()
                 NoteRichTextHelper.toPlainText(withoutTags)
                     .lineSequence()
                     .map { it.trim() }

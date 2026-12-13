@@ -148,10 +148,10 @@ fun DrawingStudioBar(
     Surface(
         modifier = modifier.fillMaxWidth(),
         shape = shape,
-        color = surfaceColor,
-        tonalElevation = 6.dp,
-        shadowElevation = 8.dp,
-        border = BorderStroke(1.dp, onSurfaceColor.copy(alpha = 0.12f))
+        color = surfaceColor.copy(alpha = 0.96f),
+        tonalElevation = 4.dp,
+        shadowElevation = 6.dp,
+        border = BorderStroke(0.5.dp, onSurfaceColor.copy(alpha = 0.14f))
     ) {
         Column(modifier = Modifier.fillMaxWidth()) {
             // 0. Main Horizontal Studio Strip (always cleanly visible at top when top-docked)

@@ -200,7 +200,7 @@ class Mark89LeagueFixesAndFeynmanTest {
         assertTrue(noteTitle.contains("Bernoulli İlkesi"))
 
         val md = FeynmanStudioEngine.buildStudyNoteMarkdown(session, parsedEval)
-        assertTrue(md.contains("BETA"))
+        assertTrue(md.contains("Feynman Öğrenme Kartı"))
         assertTrue(md.contains("81/100"))
         assertTrue(md.contains("Basınç farkı rüzgar gibidir."))
 
@@ -209,10 +209,9 @@ class Mark89LeagueFixesAndFeynmanTest {
         assertEquals(FlashcardSourceType.NOTE, cards.first().sourceType)
         assertEquals("Fizik", cards.first().subject)
 
-        // Studio Beta wiring + Mark 84 structural contract preserved
+        // Studio Feynman wiring + Mark 84 structural contract preserved (Mark 91: clean UI without BETA tags)
         val notesScreenSrc = File("src/main/java/com/example/sharkmentor/ui/screens/notes/NotesScreen.kt").readText()
         assertTrue(notesScreenSrc.contains("FEYNMAN"))
-        assertTrue(notesScreenSrc.contains("badgeText = \"BETA\""))
         assertTrue(notesScreenSrc.contains("FeynmanStudioView("))
         assertTrue(notesScreenSrc.contains("mutableStateOf(NotesLibraryTab.DISCOVER.name)"))
     }

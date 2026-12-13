@@ -355,18 +355,20 @@ fun SettingsScreen(
     var showAppIconPicker by remember { mutableStateOf(false) }
 
     Scaffold(
+        containerColor = com.example.sharkmentor.ui.theme.SharkDesignTokens.screenContainerColor(currentPalette),
         snackbarHost = { SnackbarHost(snackbarHostState) },
         topBar = {
             TopAppBar(
                 expandedHeight = 50.dp,
+                colors = com.example.sharkmentor.ui.theme.SharkDesignTokens.topBarColors(currentPalette),
                 title = {
                     Text(
                         when (activeSubPage) {
-                            "coaching_support" -> "Koçluk & Çalışma"
+                            "coaching_support" -> "Koçluk"
                             "focus_wellness" -> "Hatırlatmalar"
-                            "topbar_hub" -> "Üst Bar & Hava Durumu"
+                            "topbar_hub" -> "Üst Çubuk"
                             "topbar_weather" -> "Hava Durumu"
-                            "topbar_texts" -> "Üst Bar Yazıları"
+                            "topbar_texts" -> "Üst Çubuk Yazıları"
                             else -> "Ayarlar"
                         },
                         fontWeight = FontWeight.SemiBold
@@ -1278,31 +1280,15 @@ private fun SettingsGroupCard(
     title: String,
     content: @Composable ColumnScope.() -> Unit
 ) {
-    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-        Text(
-            text = title,
-            style = MaterialTheme.typography.labelMedium,
-            fontWeight = FontWeight.Bold,
-            color = MaterialTheme.colorScheme.primary,
-            modifier = Modifier.padding(horizontal = 4.dp)
-        )
-        Surface(
-            shape = RoundedCornerShape(16.dp),
-            color = MaterialTheme.colorScheme.surfaceContainerLow,
-            border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.45f)),
-            modifier = Modifier.fillMaxWidth()
-        ) {
-            Column(modifier = Modifier.fillMaxWidth(), content = content)
-        }
+    Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+        com.example.sharkmentor.ui.theme.AppleSectionHeader(title = title)
+        com.example.sharkmentor.ui.theme.AppleGroupedCard(content = content)
     }
 }
 
 @Composable
 private fun SettingsCardDivider() {
-    HorizontalDivider(
-        color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.35f),
-        modifier = Modifier.padding(horizontal = 14.dp)
-    )
+    com.example.sharkmentor.ui.theme.AppleHairlineDivider(startIndent = 56.dp)
 }
 
 @Composable
@@ -1312,11 +1298,15 @@ private fun SettingsQuickTile(
     onClick: () -> Unit,
     modifier: Modifier = Modifier
 ) {
+    val palette = com.example.sharkmentor.ui.theme.SharkDesignTokens.activePalette()
     Surface(
         onClick = onClick,
-        shape = RoundedCornerShape(14.dp),
-        color = MaterialTheme.colorScheme.surfaceContainerLow,
-        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.45f)),
+        shape = com.example.sharkmentor.ui.theme.SharkDesignTokens.SubCardShape,
+        color = com.example.sharkmentor.ui.theme.SharkDesignTokens.groupedSurfaceColor(palette),
+        border = com.example.sharkmentor.ui.theme.SharkProThemeAccess.cardBorder(
+            palette = palette,
+            fallbackOutline = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.32f),
+        ),
         modifier = modifier
     ) {
         Row(
@@ -1709,46 +1699,12 @@ private fun SettingRow(
     subtitle: String? = null,
     onClick: () -> Unit
 ) {
-    Row(
-        modifier = Modifier
-            .fillMaxWidth()
-            .clickable(onClick = onClick)
-            .padding(horizontal = 14.dp, vertical = 12.dp),
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(14.dp)
-    ) {
-        Icon(
-            icon,
-            contentDescription = null,
-            tint = MaterialTheme.colorScheme.primary,
-            modifier = Modifier.size(21.dp)
-        )
-        Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
-            Text(
-                label,
-                style = MaterialTheme.typography.bodyMedium,
-                fontWeight = FontWeight.Medium,
-                color = MaterialTheme.colorScheme.onSurface,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis
-            )
-            if (!subtitle.isNullOrBlank()) {
-                Text(
-                    subtitle,
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis
-                )
-            }
-        }
-        Icon(
-            Icons.AutoMirrored.Filled.ArrowForwardIos,
-            contentDescription = null,
-            tint = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.7f),
-            modifier = Modifier.size(14.dp)
-        )
-    }
+    com.example.sharkmentor.ui.theme.AppleSettingsNavRow(
+        icon = icon,
+        title = label,
+        subtitle = subtitle,
+        onClick = onClick,
+    )
 }
 
 fun executePermanentAccountDeletion(context: Context, onComplete: () -> Unit) {

@@ -83,11 +83,15 @@ fun DetailedAnalyticsScreen(
     modifier: Modifier = Modifier,
     analyticsViewModel: AnalyticsViewModel = viewModel()
 ) {
+    val analyticsPalette = com.example.sharkmentor.ui.theme.SharkDesignTokens.activePalette()
+    val analyticsBg = com.example.sharkmentor.ui.theme.SharkDesignTokens.screenContainerColor(analyticsPalette)
     androidx.compose.material3.Scaffold(
+        containerColor = analyticsBg,
         topBar = {
             androidx.compose.material3.TopAppBar(
                 expandedHeight = 50.dp,
-                title = { Text("Detaylı Analiz & Raporlar") },
+                colors = com.example.sharkmentor.ui.theme.SharkDesignTokens.topBarColors(analyticsPalette),
+                title = { Text("Analiz", fontWeight = FontWeight.SemiBold) },
                 navigationIcon = {
                     IconButton(onClick = onBackClick) {
                         Icon(
@@ -102,7 +106,7 @@ fun DetailedAnalyticsScreen(
         Box(
             modifier = modifier
                 .fillMaxSize()
-                .background(MaterialTheme.colorScheme.background)
+                .background(analyticsBg)
                 .padding(innerPadding)
         ) {
             AnalyticsDashboardContent(viewModel = analyticsViewModel)

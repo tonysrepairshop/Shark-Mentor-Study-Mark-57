@@ -208,6 +208,67 @@ object ImageStorageManager {
     }
 
     /**
+     * Saves a user-selected gallery or camera image permanently into app-private `filesDir/note_images/`
+     * at crisp note-reading resolution (max 1600px, JPEG 86%, never writes to Gallery).
+     */
+    suspend fun saveNoteImageFromUri(
+        context: Context,
+        sourceUri: Uri,
+        maxDimension: Int = 1600,
+    ): String = withContext(Dispatchers.IO) {
+        val rawPath = sourceUri.toString()
+        val rawBytes = readBytesFromUri(context, sourceUri, rawPath)
+            ?: throw IllegalArgumentException("Görsel okunamadı")
+        if (rawBytes.isEmpty()) throw IllegalArgumentException("Boş görsel dosyası")
+
+        val bounds = BitmapFactory.Options().apply { inJustDecodeBounds = true }
+        BitmapFactory.decodeByteArray(rawBytes, 0, rawBytes.size, bounds)
+        var sampleSize = 1
+        if (bounds.outWidth > 0 && bounds.outHeight > 0) {
+            while ((bounds.outWidth / sampleSize) > maxDimension * 2 ||
+                (bounds.outHeight / sampleSize) > maxDimension * 2
+            ) {
+                sampleSize *= 2
+            }
+        }
+        val decoded = BitmapFactory.decodeByteArray(
+            rawBytes,
+            0,
+            rawBytes.size,
+            BitmapFactory.Options().apply {
+                inSampleSize = sampleSize
+                inPreferredConfig = Bitmap.Config.ARGB_8888
+            }
+        ) ?: throw IllegalArgumentException("Görsel çözümlenemedi")
+
+        val maxSide = maxOf(decoded.width, decoded.height).coerceAtLeast(1)
+        val scaled = if (maxSide > maxDimension) {
+            val ratio = maxDimension.toFloat() / maxSide.toFloat()
+            val targetW = (decoded.width * ratio).toInt().coerceAtLeast(1)
+            val targetH = (decoded.height * ratio).toInt().coerceAtLeast(1)
+            Bitmap.createScaledBitmap(decoded, targetW, targetH, true).also {
+                if (it !== decoded) decoded.recycle()
+            }
+        } else {
+            decoded
+        }
+
+        val directory = File(context.applicationContext.filesDir, "note_images").apply {
+            if (!exists()) mkdirs()
+        }
+        val outFile = File(directory, "note_img_${UUID.randomUUID()}.jpg")
+        try {
+            FileOutputStream(outFile).use { out ->
+                scaled.compress(Bitmap.CompressFormat.JPEG, 86, out)
+                out.flush()
+            }
+        } finally {
+            if (!scaled.isRecycled) scaled.recycle()
+        }
+        outFile.absolutePath
+    }
+
+    /**
      * Prepares an owned, RAM-only ARGB_8888 [Bitmap] scaled to <= [maxDimension] px.
      * Safely converts HARDWARE bitmaps, never writes to disk or Gallery, and never recycles [source].
      */

@@ -33,13 +33,15 @@ fun HistoryScreen(
 ) {
     val sessions by viewModel.recentSessions.collectAsStateWithLifecycle()
 
+    val historyPalette = com.example.sharkmentor.ui.theme.SharkDesignTokens.activePalette()
     Scaffold(
         modifier = modifier.fillMaxSize(),
-        containerColor = MaterialTheme.colorScheme.background,
+        containerColor = com.example.sharkmentor.ui.theme.SharkDesignTokens.screenContainerColor(historyPalette),
         topBar = {
             TopAppBar(
                 expandedHeight = 50.dp,
-                title = { Text("Çalışma Geçmişi") },
+                colors = com.example.sharkmentor.ui.theme.SharkDesignTokens.topBarColors(historyPalette),
+                title = { Text("Geçmiş", fontWeight = FontWeight.SemiBold) },
                 navigationIcon = {
                     IconButton(onClick = onBackClick) {
                         Icon(

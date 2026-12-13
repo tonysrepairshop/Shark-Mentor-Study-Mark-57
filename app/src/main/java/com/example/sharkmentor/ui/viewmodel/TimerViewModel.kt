@@ -97,6 +97,7 @@ class TimerViewModel(application: Application) : AndroidViewModel(application) {
                     SessionManager.setTimerRunning(false)
                     FocusSessionState.setRunning(false)
                     SessionManager.setBreakActive(false)
+                    if (_stopwatchLaps.value.isNotEmpty()) _stopwatchLaps.value = emptyList()
                 }
 
                 if (!wasActiveSession && isActiveSession && state.currentMode != TimerMode.BREAK) {
@@ -204,10 +205,39 @@ class TimerViewModel(application: Application) : AndroidViewModel(application) {
      */
     fun confirmPresence() = sendCommand(FocusTimerService.ACTION_CONFIRM_PRESENCE)
 
-    // ── Settings mutations (direct companion writes — no service needed) ───────
+    // ── Settings & live ergonomics ────────────────────────────────────────────
+
+    private val _stopwatchLaps = MutableStateFlow<List<Long>>(emptyList())
+    val stopwatchLaps: StateFlow<List<Long>> = _stopwatchLaps.asStateFlow()
+
+    fun recordStopwatchLap() {
+        val st = _timerState.value
+        if (st.currentMode == TimerMode.STOPWATCH && st.timeElapsedMillis > 0L) {
+            _stopwatchLaps.value = (_stopwatchLaps.value + st.timeElapsedMillis).takeLast(12)
+        }
+    }
+
+    fun clearStopwatchLaps() {
+        _stopwatchLaps.value = emptyList()
+    }
 
     /**
-     * Set the POMODORO session length. Clamped to 30..300 minutes.
+     * Extends an active countdown session (POMODORO / BLOCK_90 / BREAK) by [extraMinutes].
+     */
+    fun extendActiveTimer(extraMinutes: Int = 5) {
+        val safe = extraMinutes.coerceIn(1, 60)
+        if (FocusTimerService.extendActiveCountdown(safe)) {
+            _timerState.value = FocusTimerService.timerStateFlow.value
+            val intent = Intent(getApplication(), FocusTimerService::class.java).apply {
+                action = FocusTimerService.ACTION_EXTEND_MINUTES
+                putExtra(FocusTimerService.EXTRA_EXTEND_MINUTES, safe)
+            }
+            runCatching { getApplication<Application>().startService(intent) }
+        }
+    }
+
+    /**
+     * Set the POMODORO session length. Clamped to 10..300 minutes (supports classic 25 dk Pomodoro).
      * Takes effect on the next [startTimer] call; does not interrupt an active session.
      */
     fun setCustomPomodoroDuration(minutes: Int) {

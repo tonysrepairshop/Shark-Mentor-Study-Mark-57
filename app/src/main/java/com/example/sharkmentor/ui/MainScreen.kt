@@ -763,6 +763,9 @@ fun MainScreen(
                                 onLogoutClick = performCleanLogout,
                                 onLoginClick = {
                                     navController.navigate(Screen.Login.route)
+                                },
+                                onOpenSharkWrapped = {
+                                    navigateSmart(Screen.SharkWrapped.route)
                                 }
                             )
                         }

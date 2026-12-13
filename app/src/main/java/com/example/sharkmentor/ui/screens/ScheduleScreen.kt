@@ -73,13 +73,16 @@ fun ScheduleScreen(
 
     val isReadOnly = (uiState as? ScheduleUiState.Success)?.isReadOnlyMode == true
 
+    val schedulePalette = com.example.sharkmentor.ui.theme.SharkDesignTokens.activePalette()
     Scaffold(
+        containerColor = com.example.sharkmentor.ui.theme.SharkDesignTokens.screenContainerColor(schedulePalette),
         topBar = {
             TopAppBar(
                 expandedHeight = 52.dp,
+                colors = com.example.sharkmentor.ui.theme.SharkDesignTokens.topBarColors(schedulePalette),
                 title = {
                     Column {
-                        Text("Haftalık Programım", fontWeight = FontWeight.Bold)
+                        Text("Haftalık Program", fontWeight = FontWeight.SemiBold)
                         if (isReadOnly) {
                             Text("Kurumsal Program (Salt Okunur)", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                         }

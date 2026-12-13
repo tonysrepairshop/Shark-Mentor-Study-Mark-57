@@ -634,7 +634,7 @@ object FeynmanStudioEngine {
     }
 
     fun buildStudyNoteMarkdown(session: FeynmanSessionRecord, report: FeynmanReport): String = buildString {
-        appendLine("# Feynman Öğrenme Kartı (${BETA_TAG_LABEL})")
+        appendLine("# Feynman Öğrenme Kartı")
         appendLine("**Konu:** ${session.topic}")
         if (session.subject.isNotBlank()) appendLine("**Ders:** ${session.subject}")
         appendLine("**Hedef Dinleyici:** ${session.audienceLevel.label}")

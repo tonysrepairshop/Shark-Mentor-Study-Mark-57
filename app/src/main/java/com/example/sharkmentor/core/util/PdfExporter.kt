@@ -314,6 +314,8 @@ object PdfExporter {
             .replace("<u>", "")
             .replace("</u>", "")
             .replace(Regex("\\[PDF_PAGE:[^\\]]+\\]"), "")
+            .replace(Regex("\\[PDF_FILE:[^\\]]+\\]"), "")
+            .replace(Regex("\\[NOTE_IMG:p\\d+:[^\\]]+\\]"), "")
             .replace("\r", "")
             .trim()
     }

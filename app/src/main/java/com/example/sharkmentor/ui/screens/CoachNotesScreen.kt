@@ -66,7 +66,7 @@ fun StudentCoachChatScreen(
             .fillMaxSize()
             .imePadding(),
         contentWindowInsets = WindowInsets(0, 0, 0, 0),
-        containerColor = MaterialTheme.colorScheme.background,
+        containerColor = com.example.sharkmentor.ui.theme.SharkDesignTokens.screenContainerColor(),
         topBar = {
             TopAppBar(
                 expandedHeight = 52.dp,
@@ -165,7 +165,7 @@ fun StudentCoachChatScreen(
         Column(
             modifier = Modifier
                 .fillMaxSize()
-                .background(MaterialTheme.colorScheme.background)
+                .background(com.example.sharkmentor.ui.theme.SharkDesignTokens.screenContainerColor())
                 .padding(innerPadding)
         ) {
             Surface(

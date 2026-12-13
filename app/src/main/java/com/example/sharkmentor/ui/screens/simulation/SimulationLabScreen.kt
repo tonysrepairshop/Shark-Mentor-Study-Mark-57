@@ -132,18 +132,7 @@ fun SimulationViewerDialog(
                                 overflow = TextOverflow.Ellipsis,
                                 modifier = Modifier.weight(1f, fill = false)
                             )
-                            Surface(
-                                shape = RoundedCornerShape(4.dp),
-                                color = colorScheme.primary.copy(alpha = 0.14f)
-                            ) {
-                                Text(
-                                    text = "BETA",
-                                    fontSize = 9.sp,
-                                    fontWeight = FontWeight.Bold,
-                                    color = colorScheme.primary,
-                                    modifier = Modifier.padding(horizontal = 5.dp, vertical = 1.dp)
-                                )
-                            }
+                            Spacer(modifier = Modifier.size(0.dp))
                         }
                         Text(
                             text = "${currentSim.subject} • SharkAI CoreLab",

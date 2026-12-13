@@ -87,11 +87,14 @@ fun CountdownSettingsScreen(
         }
     }
 
+    val countdownPalette = com.example.sharkmentor.ui.theme.SharkDesignTokens.activePalette()
     Scaffold(
+        containerColor = com.example.sharkmentor.ui.theme.SharkDesignTokens.screenContainerColor(countdownPalette),
         topBar = {
             TopAppBar(
                 expandedHeight = 50.dp,
-                title = { Text("Hedef Sınav Tarihi Belirle") },
+                title = { Text("Sınav Tarihi", fontWeight = FontWeight.SemiBold) },
+                colors = com.example.sharkmentor.ui.theme.SharkDesignTokens.topBarColors(countdownPalette),
                 navigationIcon = {
                     IconButton(onClick = onBackClick) {
                         Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Geri")
@@ -104,7 +107,7 @@ fun CountdownSettingsScreen(
             modifier = Modifier
                 .fillMaxSize()
                 .padding(innerPadding)
-                .padding(20.dp),
+                .padding(16.dp),
             verticalArrangement = Arrangement.spacedBy(16.dp)
         ) {
             Row(
@@ -113,9 +116,9 @@ fun CountdownSettingsScreen(
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 Text(
-                    text = "Özel Hedef & Sınav Tarihi",
-                    style = MaterialTheme.typography.titleLarge,
-                    fontWeight = FontWeight.Bold,
+                    text = "Hedef Sınav",
+                    style = MaterialTheme.typography.titleMedium,
+                    fontWeight = FontWeight.SemiBold,
                     modifier = Modifier.weight(1f)
                 )
                 if (isSignedIn) {

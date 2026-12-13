@@ -224,14 +224,17 @@ fun AiSettingsScreen(
         }
     }
 
+    val aiPalette = com.example.sharkmentor.ui.theme.SharkDesignTokens.activePalette()
     Scaffold(
+        containerColor = com.example.sharkmentor.ui.theme.SharkDesignTokens.screenContainerColor(aiPalette),
         snackbarHost = { SnackbarHost(snackbarHostState) },
         topBar = {
             TopAppBar(
+                colors = com.example.sharkmentor.ui.theme.SharkDesignTokens.topBarColors(aiPalette),
                 title = {
                     Text(
                         text = "SharkAI & API",
-                        fontWeight = FontWeight.Bold
+                        fontWeight = FontWeight.SemiBold
                     )
                 },
                 navigationIcon = {
@@ -243,7 +246,7 @@ fun AiSettingsScreen(
                     TextButton(onClick = { persistAll(showFeedback = true) }) {
                         Icon(Icons.Default.Check, contentDescription = null, modifier = Modifier.size(18.dp))
                         Spacer(modifier = Modifier.width(4.dp))
-                        Text("Kaydet", fontWeight = FontWeight.Bold, fontSize = 14.sp)
+                        Text("Kaydet", fontWeight = FontWeight.SemiBold, fontSize = 14.sp)
                     }
                 }
             )
@@ -352,8 +355,8 @@ fun AiSettingsScreen(
                         )
                         HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.35f))
                         AiModuleToggleRow(
-                            title = "Yüzen Video Penceresi (PiP • BETA)",
-                            subtitle = "Video oynarken uygulamadan çıkınca küçük pencerede devam eder",
+                            title = "Yüzen Video Penceresi (PiP)",
+                            subtitle = "Uygulamadan çıkınca küçük pencerede devam eder",
                             checked = videoPipEnabled,
                             onCheckedChange = { themePrefs.setVideoPipEnabled(it) }
                         )

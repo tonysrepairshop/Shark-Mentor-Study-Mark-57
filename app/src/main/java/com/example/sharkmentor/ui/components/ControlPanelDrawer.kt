@@ -269,37 +269,34 @@ private fun ClassicControlPanelContent(
         if (isLinked) {
             DrawerActionRow(
                 icon    = Icons.Default.Business,
-                label   = "Kurum Bilgisi & Koç Bağlantısı",
+                label   = "Kurum & Koç",
                 onClick = { onNavigate(Screen.InstitutionInfo.route) },
             )
             DrawerActionRow(
                 icon    = Icons.Default.Forum,
-                label   = "Koçunla Mesajlaş",
+                label   = "Koç Mesajları",
                 onClick = { onNavigate(Screen.CoachChat.route) },
             )
         }
 
         DrawerActionRow(
             icon    = Icons.Default.AutoGraph,
-            label   = "Deneme Analizi (Okulizyon)",
+            label   = "Deneme Analizi",
             onClick = { onNavigate(Screen.ExamAnalytics.route) },
         )
 
-        val wrappedWindow = remember { com.example.sharkmentor.core.wrapped.SharkWrappedEngine.getVisibilityWindow() }
-        if (wrappedWindow != com.example.sharkmentor.core.wrapped.WrappedVisibilityWindow.HIDDEN) {
-            DrawerActionRow(
-                icon    = Icons.Default.AutoAwesome,
-                label   = "Shark Özeti ${com.example.sharkmentor.core.wrapped.SharkWrappedEngine.resolveWrappedYear()}",
-                onClick = { onNavigate(Screen.SharkWrapped.route) },
-            )
-        }
+        DrawerActionRow(
+            icon    = Icons.Default.AutoAwesome,
+            label   = "Shark Özeti ${com.example.sharkmentor.core.wrapped.SharkWrappedEngine.resolveWrappedYear()}",
+            onClick = { onNavigate(Screen.SharkWrapped.route) },
+        )
 
         val drawerContext = LocalContext.current
         val drawerPrefs = remember(drawerContext) { com.example.sharkmentor.data.local.preferences.UserPreferences.getInstance(drawerContext) }
         val isProMode by drawerPrefs.isProDashboardModeFlow.collectAsStateWithLifecycle()
         DrawerActionRow(
             icon    = Icons.Default.Dashboard,
-            label   = if (isProMode) "Study OS Pro Panel (Açık)" else "Basit Mod (Pro Paneli Aç)",
+            label   = if (isProMode) "Basit Moda Geç" else "Pro Panele Geç",
             onClick = {
                 val next = !isProMode
                 if (onToggleProDashboardMode != null) {
@@ -311,23 +308,21 @@ private fun ClassicControlPanelContent(
             },
         )
 
-        Spacer(Modifier.height(6.dp))
-        Text(
-            text = "ARAÇLAR & LABORATUVAR",
-            style = MaterialTheme.typography.labelSmall,
-            color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.72f),
-            modifier = Modifier.padding(horizontal = 12.dp, vertical = 4.dp),
+        Spacer(Modifier.height(8.dp))
+        com.example.sharkmentor.ui.theme.AppleSectionHeader(
+            title = "Araçlar",
+            modifier = Modifier.padding(horizontal = 8.dp),
         )
 
         DrawerActionRow(
             icon    = Icons.Default.SelfImprovement,
-            label   = "Zen Odası & Zihin Tazeleyici",
+            label   = "Zen Odası",
             onClick = { onNavigate("zen_room") },
         )
 
         DrawerActionRow(
             icon    = Icons.Default.Speed,
-            label   = "PACE / KEEP Sayaç",
+            label   = "PACE / KEEP",
             onClick = { onNavigate(Screen.PaceKeep.route) },
         )
 
@@ -338,7 +333,7 @@ private fun ClassicControlPanelContent(
         )
 
         Spacer(Modifier.height(12.dp))
-        HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.55f))
+        com.example.sharkmentor.ui.theme.AppleHairlineDivider()
         Spacer(Modifier.height(8.dp))
 
         Spacer(Modifier.weight(1f))

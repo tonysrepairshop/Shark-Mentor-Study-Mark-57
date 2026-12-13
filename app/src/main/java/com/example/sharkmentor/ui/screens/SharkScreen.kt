@@ -56,7 +56,7 @@ fun SharkScreen(
     Column(
         modifier = modifier
             .fillMaxSize()
-            .background(MaterialTheme.colorScheme.background)
+            .background(com.example.sharkmentor.ui.theme.SharkDesignTokens.screenContainerColor())
     ) {
         // 2026 Floating Segmented Control (replaces legacy Material 2 full-width TabRow & divider)
         Box(

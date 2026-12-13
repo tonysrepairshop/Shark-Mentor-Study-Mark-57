@@ -21,6 +21,18 @@ interface PlanDao {
     @Query("SELECT * FROM plans WHERE folderId = :folderId ORDER BY dayOfWeek ASC, scheduledTime ASC")
     fun getTasksForFolder(folderId: String): Flow<List<PlanEntity>>
 
+    @Query(
+        """
+        SELECT p.* FROM plans p
+        LEFT JOIN plan_folders f ON p.folderId = f.id
+        WHERE p.dayOfWeek = :dayOfWeek
+          AND p.isCompleted = 0
+          AND (f.isArchived IS NULL OR f.isArchived = 0)
+        ORDER BY p.scheduledTime ASC, p.orderIndex ASC
+        """
+    )
+    fun observeIncompleteTasksForDay(dayOfWeek: Int): Flow<List<PlanEntity>>
+
     @Insert(onConflict = OnConflictStrategy.REPLACE)
     suspend fun insertFolder(folder: PlanFolderEntity)
 

@@ -139,6 +139,7 @@ fun PlanScreen(
     }
 
     Scaffold(
+        containerColor = com.example.sharkmentor.ui.theme.SharkDesignTokens.screenContainerColor(),
         contentWindowInsets = WindowInsets(0, 0, 0, 0),
         floatingActionButton = {
             if (state.selectedFolder != null) {

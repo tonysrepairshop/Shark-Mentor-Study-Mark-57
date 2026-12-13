@@ -251,7 +251,7 @@ fun DetailedVisualDiagramCard(
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 Text(
-                    text = "Görsel Çözüm Diyagramı • BETA",
+                    text = "Görsel Çözüm Diyagramı",
                     fontSize = 11.sp,
                     fontFamily = FontFamily.Monospace,
                     fontWeight = FontWeight.Bold,

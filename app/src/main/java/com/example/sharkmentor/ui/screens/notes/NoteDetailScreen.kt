@@ -8,6 +8,9 @@ import android.net.Uri
 import android.provider.OpenableColumns
 import android.widget.Toast
 import androidx.activity.compose.BackHandler
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.PickVisualMediaRequest
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.core.view.WindowCompat
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.expandVertically
@@ -81,6 +84,7 @@ import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.automirrored.filled.FormatListBulleted
 import androidx.compose.material.icons.automirrored.filled.Send
 import androidx.compose.material.icons.filled.Add
+import androidx.compose.material.icons.filled.AddPhotoAlternate
 import androidx.compose.material.icons.filled.Apps
 import androidx.compose.material.icons.filled.AutoAwesome
 import androidx.compose.material.icons.filled.MusicNote
@@ -254,15 +258,16 @@ internal fun extractPdfFilePathFromContent(rawContent: String): String? {
 }
 
 internal fun stripPdfPageTags(rawContent: String): String {
-    return rawContent
-        .replace(ALL_PDF_TAGS_REGEX, "")
-        .trim()
+    return NoteImageTagCodec.stripImageTags(
+        rawContent.replace(ALL_PDF_TAGS_REGEX, "")
+    ).trim()
 }
 
 internal fun composeContentWithPdfPageTags(
     userText: String,
     pagePaths: List<String>,
-    pdfFilePath: String? = null
+    pdfFilePath: String? = null,
+    noteImagesByPage: Map<Int, List<String>> = emptyMap(),
 ): String {
     val cleanUserText = stripPdfPageTags(userText)
     val tags = buildList {
@@ -272,6 +277,7 @@ internal fun composeContentWithPdfPageTags(
         pagePaths.forEach { path ->
             add("[PDF_PAGE:$path]")
         }
+        addAll(NoteImageTagCodec.composeHeaderLines(noteImagesByPage))
     }
     if (tags.isEmpty()) return cleanUserText
     val tagsHeader = tags.joinToString("\n")
@@ -542,7 +548,19 @@ fun NoteDetailScreen(
     var showMoreMenu by remember { mutableStateOf(false) }
     var showPageStyleDialog by remember { mutableStateOf(false) }
     var showStatsDialog by remember { mutableStateOf(false) }
+    var showImagePickerSheet by remember { mutableStateOf(false) }
+    var lightboxImageTarget by remember { mutableStateOf<Pair<Int, String>?>(null) }
+    var pendingCameraImageUri by remember { mutableStateOf<Uri?>(null) }
     var isNavigationOverviewMode by rememberSaveable(activeNoteId) { mutableStateOf(false) }
+
+    var noteImagesByPage by remember(activeNoteId, initialNote?.id, initialContent) {
+        mutableStateOf(
+            NoteImageTagCodec.extractImagesByPage(
+                rawContent = initialNote?.content ?: initialContent,
+                requireFileExists = true,
+            )
+        )
+    }
 
     var pdfPreviewBitmap by remember(activeNoteId, initialNote?.id, incomingFileUri, initialPdfPreview) {
         mutableStateOf(initialPdfPreview)
@@ -596,10 +614,85 @@ fun NoteDetailScreen(
         }
     }
 
+    fun persistAndAttachNoteImage(uri: Uri) {
+        val targetPage = safeActivePageIndex
+        val snapshot = pageFieldValues.map { it.annotatedString }
+        val pathsCopy = pdfPagePaths.toList()
+        val fileTagCopy = preservedPdfFileTag
+        drawingScope.launch {
+            runCatching {
+                com.example.sharkmentor.core.util.ImageStorageManager.saveNoteImageFromUri(context, uri)
+            }.onSuccess { savedPath ->
+                val updatedImages = NoteImageTagCodec.addImage(noteImagesByPage, targetPage, savedPath)
+                noteImagesByPage = updatedImages
+                pageChangeTick++
+                val fullContent = composeContentWithPdfPageTags(
+                    userText = buildJoinedTaggedText(snapshot),
+                    pagePaths = pathsCopy,
+                    pdfFilePath = fileTagCopy,
+                    noteImagesByPage = updatedImages,
+                )
+                viewModel.onContentChanged(fullContent)
+                viewModel.saveImmediately(overrideContent = fullContent)
+                Toast.makeText(context, "Görsel eklendi", Toast.LENGTH_SHORT).show()
+            }.onFailure {
+                Toast.makeText(context, "Görsel eklenemedi", Toast.LENGTH_SHORT).show()
+            }
+        }
+    }
+
+    fun removeNoteImage(pageIdx: Int, path: String) {
+        val updatedImages = NoteImageTagCodec.removeImage(noteImagesByPage, pageIdx, path)
+        noteImagesByPage = updatedImages
+        pageChangeTick++
+        val fullContent = composeContentWithPdfPageTags(
+            userText = buildJoinedTaggedText(),
+            pagePaths = pdfPagePaths,
+            pdfFilePath = preservedPdfFileTag,
+            noteImagesByPage = updatedImages,
+        )
+        viewModel.onContentChanged(fullContent)
+        viewModel.saveImmediately(overrideContent = fullContent)
+        drawingScope.launch(Dispatchers.IO) {
+            com.example.sharkmentor.core.util.ImageStorageManager.deleteImageFile(path)
+        }
+    }
+
+    val noteGalleryPickerLauncher = rememberLauncherForActivityResult(
+        contract = ActivityResultContracts.PickVisualMedia()
+    ) { uri ->
+        if (uri != null) {
+            persistAndAttachNoteImage(uri)
+        }
+    }
+
+    val noteCameraLauncher = rememberLauncherForActivityResult(
+        contract = ActivityResultContracts.TakePicture()
+    ) { success ->
+        val capturedUri = pendingCameraImageUri
+        pendingCameraImageUri = null
+        if (success && capturedUri != null) {
+            persistAndAttachNoteImage(capturedUri)
+        }
+    }
+
+    fun launchNoteCameraCapture() {
+        runCatching {
+            val tempUri = com.example.sharkmentor.core.util.ImageStorageManager.createTempCameraFileUri(context)
+            pendingCameraImageUri = tempUri
+            noteCameraLauncher.launch(tempUri)
+        }.onFailure {
+            Toast.makeText(context, "Kamera açılamadı", Toast.LENGTH_SHORT).show()
+        }
+    }
+
     fun performDeleteNotePage(targetIdx: Int) {
         if (pageFieldValues.size <= 1 || targetIdx !in pageFieldValues.indices) return
         val oldTotalCount = pageFieldValues.size
         pageFieldValues.removeAt(targetIdx)
+        val removedPageImages = noteImagesByPage[targetIdx].orEmpty()
+        val shiftedImages = NoteImageTagCodec.shiftPagesAfterDelete(noteImagesByPage, targetIdx)
+        noteImagesByPage = shiftedImages
         for (i in targetIdx until (oldTotalCount - 1)) {
             val nextCtrl = pageDrawingControllers[i + 1]
             if (nextCtrl != null) {
@@ -620,12 +713,15 @@ fun NoteDetailScreen(
         val noteIdCopy = vmNoteId
         drawingScope.launch(Dispatchers.Default) {
             val taggedText = buildJoinedTaggedText(snapshot)
-            val fullContent = composeContentWithPdfPageTags(taggedText, pathsCopy, fileTagCopy)
+            val fullContent = composeContentWithPdfPageTags(taggedText, pathsCopy, fileTagCopy, shiftedImages)
             withContext(Dispatchers.Main) {
                 viewModel.onContentChanged(fullContent)
                 viewModel.saveImmediately(overrideContent = fullContent)
             }
             withContext(Dispatchers.IO) {
+                removedPageImages.forEach { imgPath ->
+                    com.example.sharkmentor.core.util.ImageStorageManager.deleteImageFile(imgPath)
+                }
                 DrawingSerializer.deleteNotePageDrawingAndShift(
                     context = context,
                     noteId = noteIdCopy,
@@ -778,8 +874,15 @@ fun NoteDetailScreen(
                     ?.takeIf { it.scheme == ContentResolver.SCHEME_FILE }
                     ?.path
                     ?.takeIf { it.endsWith(".pdf", ignoreCase = true) && File(it).exists() }
+            val extractedNoteImages = NoteImageTagCodec.extractImagesByPage(rawContent, requireFileExists = true)
+            noteImagesByPage = extractedNoteImages
             val cleanDisplayRaw = stripPdfPageTags(rawContent)
-            val persistedContent = composeContentWithPdfPageTags(cleanDisplayRaw, extractedPaths, preservedPdfFileTag)
+            val persistedContent = composeContentWithPdfPageTags(
+                userText = cleanDisplayRaw,
+                pagePaths = extractedPaths,
+                pdfFilePath = preservedPdfFileTag,
+                noteImagesByPage = extractedNoteImages,
+            )
             viewModel.initializeNote(
                 initialNote = initialNote?.copy(content = persistedContent),
                 fallbackTitle = initialTitle,
@@ -791,6 +894,7 @@ fun NoteDetailScreen(
             pdfPagePaths = initialPdfPagePaths.distinct()
             pdfPreviewBitmap = initialPdfPreview
             preservedPdfFileTag = null
+            noteImagesByPage = emptyMap()
             localPdfFilePath = incomingFileUri
                 ?.takeIf { it.scheme == ContentResolver.SCHEME_FILE }
                 ?.path
@@ -820,21 +924,23 @@ fun NoteDetailScreen(
             localPdfFilePath = null
         }
         if (!isNoteLoaded) {
+            noteImagesByPage = NoteImageTagCodec.extractImagesByPage(vmContent, requireFileExists = true)
             val cleanVmRaw = stripPdfPageTags(vmContent)
             populatePagesFromCleanText(cleanVmRaw)
             isNoteLoaded = true
         }
     }
 
-    LaunchedEffect(pageFieldValues.size, pageChangeTick) {
+    LaunchedEffect(pageFieldValues.size, pageChangeTick, noteImagesByPage) {
         if (!isNoteLoaded) return@LaunchedEffect
         kotlinx.coroutines.delay(750L)
         val pagesSnapshot = pageFieldValues.map { it.annotatedString }
         val pathsCopy = pdfPagePaths.toList()
         val fileTagCopy = preservedPdfFileTag
+        val imagesCopy = noteImagesByPage
         val fullContent = withContext(Dispatchers.Default) {
             val taggedText = buildJoinedTaggedText(pagesSnapshot)
-            composeContentWithPdfPageTags(taggedText, pathsCopy, fileTagCopy)
+            composeContentWithPdfPageTags(taggedText, pathsCopy, fileTagCopy, imagesCopy)
         }
         viewModel.onContentChanged(fullContent)
     }
@@ -1011,7 +1117,7 @@ fun NoteDetailScreen(
                     if (safeContent.isNotBlank() && buildJoinedPlainText().isBlank()) {
                         populatePagesFromCleanText(safeContent)
                         viewModel.onContentChanged(
-                            composeContentWithPdfPageTags(safeContent, pdfPagePaths, preservedPdfFileTag)
+                            composeContentWithPdfPageTags(safeContent, pdfPagePaths, preservedPdfFileTag, noteImagesByPage)
                         )
                     }
                 }
@@ -1252,12 +1358,12 @@ fun NoteDetailScreen(
     val saveCurrentNote: () -> Unit = {
         flushNoteSessionTime()
         val taggedText = buildJoinedTaggedText()
-        val fullContent = composeContentWithPdfPageTags(taggedText, pdfPagePaths, preservedPdfFileTag)
+        val fullContent = composeContentWithPdfPageTags(taggedText, pdfPagePaths, preservedPdfFileTag, noteImagesByPage)
         val anyAnnotations = pageDrawingControllers.values.any { it.hasAnyAnnotations }
-        val effectiveTitle = if (vmTitle.isBlank() && fullContent.isBlank() && anyAnnotations) {
-            "Çizimli Not"
-        } else {
-            vmTitle
+        val effectiveTitle = when {
+            vmTitle.isBlank() && fullContent.isBlank() && anyAnnotations -> "Çizimli Not"
+            vmTitle.isBlank() && noteImagesByPage.isNotEmpty() -> "Görselli Not"
+            else -> vmTitle
         }
         viewModel.saveImmediately(
             overrideTitle = effectiveTitle,
@@ -1411,6 +1517,18 @@ fun NoteDetailScreen(
                 }
                 IconButton(
                     onClick = {
+                        keyboardController?.hide()
+                        showImagePickerSheet = true
+                    }
+                ) {
+                    Icon(
+                        imageVector = Icons.Default.AddPhotoAlternate,
+                        contentDescription = "Görsel Ekle",
+                        tint = onSurfaceColor
+                    )
+                }
+                IconButton(
+                    onClick = {
                         isSearchBarVisible = !isSearchBarVisible
                         if (!isSearchBarVisible) searchQuery = ""
                     }
@@ -1424,7 +1542,12 @@ fun NoteDetailScreen(
                 IconButton(
                     onClick = {
                         val taggedText = buildJoinedTaggedText()
-                        val fullContent = composeContentWithPdfPageTags(taggedText, pdfPagePaths, preservedPdfFileTag)
+                        val fullContent = composeContentWithPdfPageTags(
+                            taggedText,
+                            pdfPagePaths,
+                            preservedPdfFileTag,
+                            noteImagesByPage,
+                        )
                         viewModel.onContentChanged(fullContent)
                         viewModel.onPinnedChanged(!isPinned)
                     }
@@ -1453,284 +1576,17 @@ fun NoteDetailScreen(
                         )
                     }
                 }
-                Box {
-                    IconButton(onClick = { showMoreMenu = true }) {
-                        Icon(
-                            imageVector = Icons.Default.MoreVert,
-                            contentDescription = "Diğer İşlemler",
-                            tint = onSurfaceColor
-                        )
+                IconButton(
+                    onClick = {
+                        keyboardController?.hide()
+                        showMoreMenu = true
                     }
-
-                    DropdownMenu(
-                        expanded = showMoreMenu,
-                        onDismissRequest = { showMoreMenu = false }
-                    ) {
-                        DropdownMenuItem(
-                            text = { Text("Not İçinde Ara") },
-                            leadingIcon = {
-                                Icon(
-                                    imageVector = Icons.Default.Search,
-                                    contentDescription = null,
-                                    tint = primaryColor,
-                                    modifier = Modifier.size(20.dp)
-                                )
-                            },
-                            onClick = {
-                                showMoreMenu = false
-                                isNavigationOverviewMode = false
-                                isSearchBarVisible = true
-                            }
-                        )
-
-                        DropdownMenuItem(
-                            text = { Text("Notu Kaydet") },
-                            leadingIcon = {
-                                Icon(
-                                    imageVector = Icons.Default.Check,
-                                    contentDescription = null,
-                                    tint = primaryColor,
-                                    modifier = Modifier.size(20.dp)
-                                )
-                            },
-                            onClick = {
-                                showMoreMenu = false
-                                saveCurrentNote()
-                                Toast.makeText(context, "Not kaydedildi", Toast.LENGTH_SHORT).show()
-                            }
-                        )
-
-                        DropdownMenuItem(
-                            text = { Text("Yeni Sayfa Ekle (${currentPattern.title})") },
-                            leadingIcon = {
-                                Icon(
-                                    imageVector = Icons.Default.Add,
-                                    contentDescription = null,
-                                    tint = primaryColor,
-                                    modifier = Modifier.size(20.dp)
-                                )
-                            },
-                            onClick = {
-                                showMoreMenu = false
-                                val newPageIdx = pageFieldValues.size
-                                pageFieldValues.add(
-                                    TextFieldValue(
-                                        annotatedString = AnnotatedString(""),
-                                        selection = TextRange(0)
-                                    )
-                                )
-                                getOrCreatePageDrawingController(newPageIdx)
-                                activePageIndex = newPageIdx
-                                isNavigationOverviewMode = false
-                                pageChangeTick++
-                                val taggedText = buildJoinedTaggedText()
-                                val fullContent = composeContentWithPdfPageTags(taggedText, pdfPagePaths, preservedPdfFileTag)
-                                viewModel.onContentChanged(fullContent)
-                                Toast.makeText(
-                                    context,
-                                    "Sayfa ${newPageIdx + 1} eklendi (${currentPattern.title} • $currentTintTitle)",
-                                    Toast.LENGTH_SHORT
-                                ).show()
-                            }
-                        )
-
-                        DropdownMenuItem(
-                            text = { Text(if (isNavigationOverviewMode) "Normal Görünüme Dön" else "Gezinti Modu") },
-                            leadingIcon = {
-                                Icon(
-                                    imageVector = Icons.Default.Apps,
-                                    contentDescription = null,
-                                    tint = primaryColor,
-                                    modifier = Modifier.size(20.dp)
-                                )
-                            },
-                            onClick = {
-                                showMoreMenu = false
-                                keyboardController?.hide()
-                                isNavigationOverviewMode = !isNavigationOverviewMode
-                            }
-                        )
-
-                        DropdownMenuItem(
-                            text = {
-                                Text(
-                                    if (showFloatingFocusTimer) "Odak Sayacını Gizle" else "Odak Sayacını Göster"
-                                )
-                            },
-                            leadingIcon = {
-                                Icon(
-                                    imageVector = Icons.Default.Timer,
-                                    contentDescription = null,
-                                    tint = if (showFloatingFocusTimer) primaryColor else onSurfaceColor,
-                                    modifier = Modifier.size(20.dp)
-                                )
-                            },
-                            onClick = {
-                                showMoreMenu = false
-                                NoteDrawingPreferences.setShowFloatingFocusTimer(context, !showFloatingFocusTimer)
-                            }
-                        )
-
-                        DropdownMenuItem(
-                            text = { Text("Yakınlaştır (%${(noteZoomScale * 100).roundToInt()})") },
-                            leadingIcon = {
-                                Icon(
-                                    imageVector = Icons.Default.ZoomIn,
-                                    contentDescription = null,
-                                    modifier = Modifier.size(20.dp)
-                                )
-                            },
-                            onClick = {
-                                showMoreMenu = false
-                                noteZoomScale = (noteZoomScale + 0.15f).coerceAtMost(3.0f)
-                            }
-                        )
-
-                        DropdownMenuItem(
-                            text = { Text(if (noteZoomScale > 0.54f) "Uzaklaştır" else "Yakınlaştırmayı Sıfırla") },
-                            leadingIcon = {
-                                Icon(
-                                    imageVector = Icons.Default.ZoomOut,
-                                    contentDescription = null,
-                                    modifier = Modifier.size(20.dp)
-                                )
-                            },
-                            onClick = {
-                                showMoreMenu = false
-                                noteZoomScale = if (noteZoomScale > 0.54f) {
-                                    (noteZoomScale - 0.15f).coerceAtLeast(0.50f)
-                                } else {
-                                    1.0f
-                                }
-                            }
-                        )
-
-                        DropdownMenuItem(
-                            text = { Text("PDF Olarak Dışa Aktar") },
-                            leadingIcon = {
-                                Icon(
-                                    imageVector = Icons.Default.PictureAsPdf,
-                                    contentDescription = null,
-                                    modifier = Modifier.size(20.dp)
-                                )
-                            },
-                            onClick = {
-                                showMoreMenu = false
-                                saveCurrentNote()
-                                val exportRes = PdfExporter.exportNoteToPdf(
-                                    context = context,
-                                    title = vmTitle,
-                                    rawContent = buildJoinedPlainText()
-                                )
-                                exportRes.onSuccess { res ->
-                                    Toast.makeText(context, "PDF kaydedildi: ${res.fileName}", Toast.LENGTH_SHORT).show()
-                                    PdfExporter.openOrSharePdf(context, res.fileUri, res.fileName)
-                                }.onFailure { err ->
-                                    Toast.makeText(context, "PDF oluşturulamadı: ${err.localizedMessage}", Toast.LENGTH_SHORT).show()
-                                }
-                            }
-                        )
-
-                        DropdownMenuItem(
-                            text = { Text("Sayfa Düzeni") },
-                            leadingIcon = {
-                                Icon(
-                                    imageVector = Icons.Default.Layers,
-                                    contentDescription = null,
-                                    modifier = Modifier.size(20.dp)
-                                )
-                            },
-                            onClick = {
-                                showMoreMenu = false
-                                showPageStyleDialog = true
-                            }
-                        )
-
-                        DropdownMenuItem(
-                            text = { Text("Not İstatistikleri") },
-                            leadingIcon = {
-                                Icon(
-                                    imageVector = Icons.Default.Info,
-                                    contentDescription = null,
-                                    modifier = Modifier.size(20.dp)
-                                )
-                            },
-                            onClick = {
-                                showMoreMenu = false
-                                flushNoteSessionTime()
-                                showStatsDialog = true
-                            }
-                        )
-
-                        DropdownMenuItem(
-                            text = { Text("Kopyasını Oluştur") },
-                            leadingIcon = {
-                                Icon(
-                                    imageVector = Icons.Default.ContentCopy,
-                                    contentDescription = null,
-                                    modifier = Modifier.size(20.dp)
-                                )
-                            },
-                            onClick = {
-                                showMoreMenu = false
-                                val sourceId = vmNoteId
-                                saveCurrentNote()
-                                viewModel.duplicateCurrentNote { newNoteId ->
-                                    drawingScope.launch(Dispatchers.IO) {
-                                        DrawingSerializer.duplicateNoteDrawing(context, sourceId, newNoteId)
-                                    }
-                                    Toast.makeText(context, "Notun kopyası oluşturuldu", Toast.LENGTH_SHORT).show()
-                                }
-                            }
-                        )
-
-                        DropdownMenuItem(
-                            text = { Text("Metin Olarak Paylaş") },
-                            leadingIcon = {
-                                Icon(
-                                    imageVector = Icons.Default.Share,
-                                    contentDescription = null,
-                                    modifier = Modifier.size(20.dp)
-                                )
-                            },
-                            onClick = {
-                                showMoreMenu = false
-                                val sendIntent = Intent().apply {
-                                    action = Intent.ACTION_SEND
-                                    putExtra(Intent.EXTRA_TITLE, vmTitle)
-                                    putExtra(Intent.EXTRA_SUBJECT, vmTitle)
-                                    putExtra(Intent.EXTRA_TEXT, "${vmTitle}\n\n${buildJoinedPlainText().trim()}")
-                                    type = "text/plain"
-                                }
-                                val chooser = Intent.createChooser(sendIntent, "Notu Paylaş")
-                                chooser.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
-                                context.startActivity(chooser)
-                            }
-                        )
-
-                        HorizontalDivider(modifier = Modifier.padding(vertical = 4.dp))
-
-                        DropdownMenuItem(
-                            text = {
-                                Text(
-                                    text = "Notu Sil",
-                                    color = MaterialTheme.colorScheme.error
-                                )
-                            },
-                            leadingIcon = {
-                                Icon(
-                                    imageVector = Icons.Default.Delete,
-                                    contentDescription = null,
-                                    tint = MaterialTheme.colorScheme.error,
-                                    modifier = Modifier.size(20.dp)
-                                )
-                            },
-                            onClick = {
-                                showMoreMenu = false
-                                showDeleteConfirmDialog = true
-                            }
-                        )
-                    }
+                ) {
+                    Icon(
+                        imageVector = Icons.Default.MoreVert,
+                        contentDescription = "Not Ayarları",
+                        tint = onSurfaceColor
+                    )
                 }
                 if (onOpenDrawer != null) {
                     IconButton(
@@ -2371,7 +2227,7 @@ fun NoteDetailScreen(
                                         isNavigationOverviewMode = false
                                         pageChangeTick++
                                         val taggedText = buildJoinedTaggedText()
-                                        val fullContent = composeContentWithPdfPageTags(taggedText, pdfPagePaths, preservedPdfFileTag)
+                                        val fullContent = composeContentWithPdfPageTags(taggedText, pdfPagePaths, preservedPdfFileTag, noteImagesByPage)
                                         viewModel.onContentChanged(fullContent)
                                         drawingScope.launch {
                                             kotlinx.coroutines.delay(80L)
@@ -2909,6 +2765,13 @@ fun NoteDetailScreen(
                                         keyboardController?.show()
                                     }
                             ) {
+                                val pageImagePaths = noteImagesByPage[pageIndex].orEmpty()
+                                Column(
+                                    modifier = Modifier
+                                        .fillMaxWidth()
+                                        .defaultMinSize(minHeight = minBodyHeight)
+                                        .padding(bottom = 36.dp)
+                                ) {
                                 BasicTextField(
                                     value = pageTfv,
                                     onValueChange = { updatedValue ->
@@ -3081,8 +2944,8 @@ fun NoteDetailScreen(
                                     cursorBrush = SolidColor(effectivePaperAccent),
                                     modifier = Modifier
                                         .fillMaxWidth()
-                                        .defaultMinSize(minHeight = minBodyHeight)
-                                        .padding(start = 12.dp, end = 12.dp, top = 4.dp, bottom = 40.dp)
+                                        .defaultMinSize(minHeight = if (pageImagePaths.isEmpty()) minBodyHeight - 36.dp else 110.dp)
+                                        .padding(start = 12.dp, end = 12.dp, top = 4.dp, bottom = 10.dp)
                                         .focusRequester(pageFocusRequester)
                                         .onPreviewKeyEvent { keyEvent ->
                                             if (pageIndex > 0 &&
@@ -3120,6 +2983,21 @@ fun NoteDetailScreen(
                                         }
                                     }
                                 )
+
+                                if (pageImagePaths.isNotEmpty()) {
+                                    NotePageImagesStrip(
+                                        imagePaths = pageImagePaths,
+                                        isDrawingActive = pageCtrl.isDrawingActive,
+                                        onOpenImage = { clickedPath ->
+                                            lightboxImageTarget = pageIndex to clickedPath
+                                        },
+                                        onRemoveImage = { removedPath ->
+                                            removeNoteImage(pageIndex, removedPath)
+                                        },
+                                        modifier = Modifier.padding(horizontal = 12.dp, vertical = 6.dp),
+                                    )
+                                }
+                                }
 
                                 // Kalem & Çizim Stüdyosu Katmanı — yalnızca çizim aktifken veya çizim varsa mount edilir (3GB RAM optimizasyonu)
                                 if (pageCtrl.isDrawingActive || pageCtrl.hasAnyAnnotations) {
@@ -3193,9 +3071,10 @@ fun NoteDetailScreen(
                                     val snapshot = pageFieldValues.map { it.annotatedString }
                                     val pathsCopy = pdfPagePaths.toList()
                                     val fileTagCopy = preservedPdfFileTag
+                                    val imagesCopy = noteImagesByPage
                                     drawingScope.launch {
                                         val fullContent = withContext(Dispatchers.Default) {
-                                            composeContentWithPdfPageTags(buildJoinedTaggedText(snapshot), pathsCopy, fileTagCopy)
+                                            composeContentWithPdfPageTags(buildJoinedTaggedText(snapshot), pathsCopy, fileTagCopy, imagesCopy)
                                         }
                                         viewModel.onContentChanged(fullContent)
                                         kotlinx.coroutines.delay(65L)
@@ -3502,7 +3381,11 @@ fun NoteDetailScreen(
                     onCheckboxToggled = handleCheckboxToggled,
                     onBoldToggled = onBoldToggled,
                     onItalicToggled = onItalicToggled,
-                    onUnderlineToggled = onUnderlineToggled
+                    onUnderlineToggled = onUnderlineToggled,
+                    onAddImage = {
+                        keyboardController?.hide()
+                        showImagePickerSheet = true
+                    }
                 )
 
                 val showSideTextPanel = !drawingController.isDrawingActive && activeColorPanel != ActiveColorPanel.NONE
@@ -3727,17 +3610,139 @@ fun NoteDetailScreen(
         )
     }
 
-    if (showPageStyleDialog) {
-        PageStyleDialog(
+    if (showMoreMenu || showPageStyleDialog) {
+        NoteOptionsBottomSheet(
             currentPattern = currentPattern,
             currentTintHex = currentTintHex,
+            noteZoomScale = noteZoomScale,
+            isPinned = isPinned,
+            isNavigationOverviewMode = isNavigationOverviewMode,
+            showFloatingFocusTimer = showFloatingFocusTimer,
             onPatternSelected = { newPattern ->
                 viewModel.setPaperPattern(newPattern)
             },
             onTintSelected = { newTintHex ->
                 viewModel.setPaperTint(newTintHex)
             },
-            onDismissRequest = { showPageStyleDialog = false }
+            onAddImage = {
+                showImagePickerSheet = true
+            },
+            onAddNewPage = {
+                val newPageIdx = pageFieldValues.size
+                pageFieldValues.add(
+                    TextFieldValue(
+                        annotatedString = AnnotatedString(NoteRichTextHelper.PAGE_SENTINEL),
+                        selection = TextRange(1)
+                    )
+                )
+                getOrCreatePageDrawingController(newPageIdx)
+                activePageIndex = newPageIdx
+                isNavigationOverviewMode = false
+                pageChangeTick++
+                val taggedText = buildJoinedTaggedText()
+                val fullContent = composeContentWithPdfPageTags(
+                    taggedText,
+                    pdfPagePaths,
+                    preservedPdfFileTag,
+                    noteImagesByPage,
+                )
+                viewModel.onContentChanged(fullContent)
+                Toast.makeText(context, "Sayfa ${newPageIdx + 1} eklendi", Toast.LENGTH_SHORT).show()
+            },
+            onToggleOverviewMode = {
+                keyboardController?.hide()
+                isNavigationOverviewMode = !isNavigationOverviewMode
+            },
+            onOpenSearch = {
+                isNavigationOverviewMode = false
+                isSearchBarVisible = true
+            },
+            onZoomChange = { nextZoom ->
+                noteZoomScale = nextZoom.coerceIn(0.50f, 3.0f)
+            },
+            onToggleFloatingTimer = { enabled ->
+                NoteDrawingPreferences.setShowFloatingFocusTimer(context, enabled)
+            },
+            onTogglePin = { pinned ->
+                val taggedText = buildJoinedTaggedText()
+                val fullContent = composeContentWithPdfPageTags(
+                    taggedText,
+                    pdfPagePaths,
+                    preservedPdfFileTag,
+                    noteImagesByPage,
+                )
+                viewModel.onContentChanged(fullContent)
+                viewModel.onPinnedChanged(pinned)
+            },
+            onExportPdf = {
+                saveCurrentNote()
+                val exportRes = PdfExporter.exportNoteToPdf(
+                    context = context,
+                    title = vmTitle,
+                    rawContent = buildJoinedPlainText()
+                )
+                exportRes.onSuccess { res ->
+                    Toast.makeText(context, "PDF kaydedildi: ${res.fileName}", Toast.LENGTH_SHORT).show()
+                    PdfExporter.openOrSharePdf(context, res.fileUri, res.fileName)
+                }.onFailure { err ->
+                    Toast.makeText(context, "PDF oluşturulamadı: ${err.localizedMessage}", Toast.LENGTH_SHORT).show()
+                }
+            },
+            onShareText = {
+                val sendIntent = Intent().apply {
+                    action = Intent.ACTION_SEND
+                    putExtra(Intent.EXTRA_TITLE, vmTitle)
+                    putExtra(Intent.EXTRA_SUBJECT, vmTitle)
+                    putExtra(Intent.EXTRA_TEXT, "${vmTitle}\n\n${buildJoinedPlainText().trim()}")
+                    type = "text/plain"
+                }
+                val chooser = Intent.createChooser(sendIntent, "Notu Paylaş")
+                chooser.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+                context.startActivity(chooser)
+            },
+            onDuplicateNote = {
+                val sourceId = vmNoteId
+                saveCurrentNote()
+                viewModel.duplicateCurrentNote { newNoteId ->
+                    drawingScope.launch(Dispatchers.IO) {
+                        DrawingSerializer.duplicateNoteDrawing(context, sourceId, newNoteId)
+                    }
+                    Toast.makeText(context, "Notun kopyası oluşturuldu", Toast.LENGTH_SHORT).show()
+                }
+            },
+            onOpenStats = {
+                flushNoteSessionTime()
+                showStatsDialog = true
+            },
+            onDeleteNote = {
+                showDeleteConfirmDialog = true
+            },
+            onDismiss = {
+                showMoreMenu = false
+                showPageStyleDialog = false
+            },
+        )
+    }
+
+    if (showImagePickerSheet) {
+        NoteImagePickerSheet(
+            onPickFromGallery = {
+                noteGalleryPickerLauncher.launch(
+                    PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly)
+                )
+            },
+            onCaptureFromCamera = {
+                launchNoteCameraCapture()
+            },
+            onDismiss = { showImagePickerSheet = false },
+        )
+    }
+
+    lightboxImageTarget?.let { (imgPageIdx, imgPath) ->
+        NoteImageLightboxDialog(
+            imagePath = imgPath,
+            onDelete = { removeNoteImage(imgPageIdx, imgPath) },
+            onDismiss = { lightboxImageTarget = null },
         )
     }
 
@@ -3747,6 +3752,7 @@ fun NoteDetailScreen(
             chars = chars,
             lines = lineCount,
             spentSeconds = totalNoteSpentSeconds,
+            imageCount = noteImagesByPage.values.sumOf { it.size },
             onDismissRequest = { showStatsDialog = false }
         )
     }

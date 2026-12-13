@@ -159,12 +159,15 @@ fun ExamAnalyticsScreen(
         }
     }
 
+    val examPalette = com.example.sharkmentor.ui.theme.SharkDesignTokens.activePalette()
     Scaffold(
+        containerColor = com.example.sharkmentor.ui.theme.SharkDesignTokens.screenContainerColor(examPalette),
         topBar = {
             TopAppBar(
+                colors = com.example.sharkmentor.ui.theme.SharkDesignTokens.topBarColors(examPalette),
                 title = {
                     Column {
-                        Text("Deneme Analizi", fontWeight = FontWeight.Bold)
+                        Text("Deneme Analizi", fontWeight = FontWeight.SemiBold)
                         Text(
                             "Okulizyon & Net Takibi",
                             style = MaterialTheme.typography.labelSmall,

@@ -9,27 +9,49 @@ import android.graphics.Color
 import android.graphics.LinearGradient
 import android.graphics.Paint
 import android.graphics.Rect
+import android.graphics.RectF
 import android.graphics.Shader
 import android.graphics.Typeface
+import android.text.TextPaint
+import android.text.TextUtils
+import androidx.compose.runtime.Immutable
 import androidx.core.content.FileProvider
 import com.example.sharkmentor.R
+import com.example.sharkmentor.core.badges.SharkBadgeCatalog
 import com.example.sharkmentor.core.exam.ExamAnalyticsRepository
+import com.example.sharkmentor.core.league.SharkLeagueSyncEngine
+import com.example.sharkmentor.core.util.GoogleServicesHelper
 import com.example.sharkmentor.data.local.SharkMentorDatabase
 import com.example.sharkmentor.data.local.preferences.UserPreferences
+import com.example.sharkmentor.data.repository.StreakRepository
+import com.example.sharkmentor.ui.viewmodel.SharkTier
+import com.example.sharkmentor.ui.viewmodel.toTier
+import com.google.firebase.Timestamp
+import com.google.firebase.firestore.DocumentSnapshot
+import com.google.firebase.firestore.Query
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.async
+import kotlinx.coroutines.coroutineScope
+import kotlinx.coroutines.tasks.await
 import kotlinx.coroutines.withContext
+import kotlinx.coroutines.withTimeoutOrNull
 import java.io.File
 import java.io.FileOutputStream
+import java.time.Instant
+import java.time.LocalDate
+import java.time.ZoneId
+import java.time.temporal.WeekFields
 import java.util.Calendar
 import java.util.Locale
 import kotlin.math.abs
+import kotlin.math.roundToInt
 
 enum class WrappedVisibilityWindow {
-    /** Dec 1–31: Prominent banner on Home (Masa) + Profile. */
+    /** Dec 1–31: Prominent banner on Home (Masa) + Profile + Drawer. */
     HOME_BANNER_DECEMBER,
-    /** Jan 1–31: Off Home, still accessible from Profile / Analytics. */
+    /** Jan 1–31: Off Home, still highlighted in Profile / Analytics. */
     PROFILE_ONLY_JANUARY,
-    /** Feb 1–Nov 30: Hidden until next December. */
+    /** Feb 1–Nov 30: Off Home banner (always accessible on-demand from Profile & Drawer). */
     HIDDEN,
 }
 
@@ -44,6 +66,7 @@ enum class StudyPersona(val title: String, val tagline: String) {
  * Privacy-safe anonymous Shark Twin match.
  * Contains ZERO PII (no real name, surname, email, school, or city).
  */
+@Immutable
 data class SharkTwinMatch(
     val codename: String,
     val targetExam: String,
@@ -52,6 +75,40 @@ data class SharkTwinMatch(
     val compatibilityPercent: Int,
 )
 
+@Immutable
+data class WrappedSubjectShare(
+    val subject: String,
+    val minutes: Int,
+    val percent: Int,
+)
+
+/**
+ * Pure-JVM normalized focus session record unified from Room + Firestore (`sessions` & `focus_sessions`).
+ */
+data class WrappedSessionRecord(
+    val cloudId: String? = null,
+    val completedAtMillis: Long,
+    val durationSeconds: Long,
+    val subject: String = "",
+    val modeName: String = "",
+    val source: String = "",
+)
+
+/**
+ * Authoritative snapshot from Shark League (`students/{uid}` + `weeklyLeague/{uid}` + `StreakRepository`)
+ * ensuring Shark Wrapped NEVER contradicts League stats.
+ */
+data class WrappedLeagueSnapshot(
+    val totalFocusSeconds: Long = 0L,
+    val weeklyFocusSeconds: Long = 0L,
+    val streakDays: Int = 0,
+    val mentorPoints: Int = 0,
+    val tierTitle: String? = null,
+    val unlockedBadgesCount: Int = 0,
+    val syncedFromCloud: Boolean = false,
+)
+
+@Immutable
 data class SharkWrappedSummary(
     val year: Int,
     val totalFocusMinutes: Int,
@@ -64,9 +121,40 @@ data class SharkWrappedSummary(
     val examCount: Int,
     val conqueredErrorCount: Int,
     val twinMatch: SharkTwinMatch,
+    // ── Mark 91 Wave 2 Full-Year & League Parity Fields ──────────────────────
+    val activeStudyDays: Int = 0,
+    val avgActiveDayMinutes: Int = 0,
+    /** Exactly 12 values: Jan (0) .. Dec (11) focus minutes. */
+    val monthlyMinutes: List<Int> = List(12) { 0 },
+    val peakMonthName: String = "",
+    val peakMonthMinutes: Int = 0,
+    val peakHourWindowLabel: String = "20:00 – 23:00",
+    val weekendSharePercent: Int = 0,
+    val topSubjects: List<WrappedSubjectShare> = emptyList(),
+    val bestExamNet: Double? = null,
+    val totalLoggedErrorCount: Int = 0,
+    val leagueTierTitle: String = SharkTier.CAMGOZ.label,
+    val bestStreakDays: Int = 0,
+    val weeklyRecordMinutes: Int = 0,
+    val mentorPoints: Int = 0,
+    val unlockedBadgesCount: Int = 0,
+    val isCloudSynced: Boolean = false,
 )
 
 object SharkWrappedEngine {
+
+    private const val FIRESTORE_TIMEOUT_MS = 8_000L
+    private const val MAX_CLOUD_YEAR_SESSIONS = 3_000L
+
+    private val MONTH_NAMES_TR = listOf(
+        "Ocak", "Şubat", "Mart", "Nisan", "Mayıs", "Haziran",
+        "Temmuz", "Ağustos", "Eylül", "Ekim", "Kasım", "Aralık",
+    )
+
+    val MONTH_SHORT_TR = listOf(
+        "Oca", "Şub", "Mar", "Nis", "May", "Haz",
+        "Tem", "Ağu", "Eyl", "Eki", "Kas", "Ara",
+    )
 
     private val TWIN_ADJECTIVES = listOf(
         "Kuzey", "Derin", "Mavi", "Gümüş", "Hızlı", "Sessiz", "Çevik", "Okyanus", "Kutup", "Sakin"
@@ -75,11 +163,18 @@ object SharkWrappedEngine {
         "Yüzgeç", "Avcı", "Dalga", "Pusula", "Akıntı", "Kaptan", "Gözcü", "Rota"
     )
 
+    private val GENERIC_MODE_TOKENS = setOf(
+        "POMODORO", "STOPWATCH", "BLOCK_90", "BLOCK90", "BLOCK 90",
+        "FREE", "BREAK", "MOLA", "ZORUNLU MOLA", "GENEL", "ODAK",
+        "GENEL ODAK", "KRONOMETRE", "90 DK DERIN ODAK", "90 DK",
+        "PACE/KEEP", "PACE KEEP", "SERBEST", "SERBEST ODAK", "DERIN ODAK",
+    )
+
     /**
-     * Spotify-style calendar visibility rule:
-     * - December: Home + Profile
-     * - January: Profile only (shows previous year's wrapped)
-     * - Feb–Nov: Hidden (unless previewOverride is true)
+     * Calendar visibility rule for the Home spotlight banner:
+     * - December: Home banner + Profile + Drawer
+     * - January: Profile + Drawer (shows previous year's wrapped)
+     * - Feb–Nov: Off Home banner (`HIDDEN`), while Profile & Drawer remain accessible year-round.
      */
     fun getVisibilityWindow(
         calendar: Calendar = Calendar.getInstance(),
@@ -93,9 +188,293 @@ object SharkWrappedEngine {
         }
     }
 
+    /** Profile and Drawer always allow viewing the active year's live Wrapped retrospective. */
+    fun isAccessibleInProfileAndDrawer(): Boolean = true
+
     fun resolveWrappedYear(calendar: Calendar = Calendar.getInstance()): Int {
         val year = calendar.get(Calendar.YEAR)
         return if (calendar.get(Calendar.MONTH) == Calendar.JANUARY) year - 1 else year
+    }
+
+    private fun foldToken(value: String): String = value.uppercase(Locale.ROOT)
+        .replace('İ', 'I')
+        .replace('Ş', 'S')
+        .replace('Ğ', 'G')
+        .replace('Ü', 'U')
+        .replace('Ö', 'O')
+        .replace('Ç', 'C')
+        .trim()
+
+    /**
+     * Canonical subject resolver matching `WeeklySharkCardEngine`:
+     * Extracts real subject from `subject` OR embedded `modeName` (e.g. `"Pomodoro • Fizik"` -> `"Fizik"`),
+     * filtering out generic timer mode tokens so historical sessions are never misclassified.
+     */
+    fun resolveCleanSubject(subject: String?, modeName: String?): String? {
+        val direct = normalizeSubjectCandidate(subject)
+        if (direct != null) return direct
+        val rawMode = modeName?.trim().orEmpty()
+        if (rawMode.isBlank()) return null
+        val delimiters = charArrayOf('•', '|', '-', '—', ':', '/')
+        val parts = rawMode.split(*delimiters).map { it.trim() }.filter { it.isNotBlank() }
+        for (part in parts.asReversed()) {
+            val clean = normalizeSubjectCandidate(part)
+            if (clean != null) return clean
+        }
+        return normalizeSubjectCandidate(rawMode)
+    }
+
+    private fun normalizeSubjectCandidate(raw: String?): String? {
+        val trimmed = raw?.trim().orEmpty()
+        if (trimmed.length < 2) return null
+        val folded = foldToken(trimmed)
+        if (folded in GENERIC_MODE_TOKENS) return null
+        if (folded.contains("SHARKGAME") || folded.contains("MOLA") || folded.contains("BREAK")) return null
+        return trimmed
+    }
+
+    /**
+     * Pure-JVM session filter & Room+Firestore deduplicator for [year].
+     * Prevents double counting when a session exists in both Room and Firestore `sessions`/`focus_sessions`.
+     */
+    fun deduplicateAndFilterYearSessions(
+        rawSessions: List<WrappedSessionRecord>,
+        year: Int,
+        zoneId: ZoneId = ZoneId.systemDefault(),
+    ): List<WrappedSessionRecord> {
+        val yearStartMs = LocalDate.of(year, 1, 1).atStartOfDay(zoneId).toInstant().toEpochMilli()
+        val yearEndMs = LocalDate.of(year + 1, 1, 1).atStartOfDay(zoneId).toInstant().toEpochMilli()
+
+        val valid = rawSessions.filter { s ->
+            val inYear = s.completedAtMillis in yearStartMs until yearEndMs
+            val isRealDuration = s.durationSeconds >= 60L
+            val isNotBreakOrGame =
+                !s.source.equals("sharkgame", ignoreCase = true) &&
+                !s.modeName.contains("SharkGame", ignoreCase = true) &&
+                !s.modeName.contains("Mola", ignoreCase = true) &&
+                !s.modeName.contains("Break", ignoreCase = true)
+            inYear && isRealDuration && isNotBreakOrGame
+        }.sortedByDescending {
+            // Prefer records carrying explicit subject or cloudId during dedup
+            (if (it.subject.isNotBlank()) 2 else 0) + (if (!it.cloudId.isNullOrBlank()) 1 else 0)
+        }
+
+        val seenCloudIds = HashSet<String>()
+        val kept = mutableListOf<WrappedSessionRecord>()
+
+        for (candidate in valid) {
+            val cid = candidate.cloudId?.trim()?.takeIf { it.isNotBlank() }
+            if (cid != null && !seenCloudIds.add(cid)) {
+                continue
+            }
+            val duplicateByFingerprint = kept.any { existing ->
+                abs(existing.completedAtMillis - candidate.completedAtMillis) <= 5_000L &&
+                    existing.durationSeconds == candidate.durationSeconds
+            }
+            if (duplicateByFingerprint) continue
+            kept.add(candidate)
+        }
+
+        return kept.sortedBy { it.completedAtMillis }
+    }
+
+    /**
+     * Pure-JVM full-year aggregation + Shark League parity reconciliation.
+     */
+    fun aggregateYearSummary(
+        year: Int,
+        rawSessions: List<WrappedSessionRecord>,
+        leagueSnapshot: WrappedLeagueSnapshot,
+        targetExam: String,
+        primaryFallbackSubject: String,
+        examCount: Int,
+        examNetDelta: Double?,
+        bestExamNet: Double?,
+        conqueredErrorCount: Int,
+        totalLoggedErrorCount: Int,
+        zoneId: ZoneId = ZoneId.systemDefault(),
+    ): SharkWrappedSummary {
+        val sessions = deduplicateAndFilterYearSessions(rawSessions, year, zoneId)
+        val mergedSeconds = sessions.sumOf { it.durationSeconds.coerceAtLeast(0L) }
+
+        // League Parity Floor: Wrapped NEVER reports less than the student's live League weekly total,
+        // and if historical session subcollections were trimmed/migrated while students/{uid}.totalFocusSeconds
+        // holds authoritative total hours, reconcile seamlessly so it never looks like a 1-day summary.
+        val leagueWeeklyFloor = leagueSnapshot.weeklyFocusSeconds.coerceAtLeast(0L)
+        val leagueTotalFloor = if (sessions.size < 5 && leagueSnapshot.totalFocusSeconds > mergedSeconds) {
+            leagueSnapshot.totalFocusSeconds
+        } else {
+            0L
+        }
+        val authoritativeYearSeconds = maxOf(mergedSeconds, leagueWeeklyFloor, leagueTotalFloor)
+        val totalMinutes = (authoritativeYearSeconds / 60L).toInt()
+
+        val longestMin = ((sessions.maxOfOrNull { it.durationSeconds } ?: 0L) / 60L).toInt()
+        val effectiveSessionCount = when {
+            sessions.isNotEmpty() -> sessions.size
+            totalMinutes > 0 -> (totalMinutes / 30).coerceAtLeast(1)
+            else -> 0
+        }
+        val avgSessionMin = if (sessions.isNotEmpty()) {
+            ((mergedSeconds / sessions.size) / 60L).toInt()
+        } else 25
+
+        // Monthly 12-bar breakdown (Jan=0 .. Dec=11), active days, longest streak in year, weekly record, hour histogram
+        val monthlySec = LongArray(12)
+        val hourlySec = LongArray(24)
+        val dailyTotals = HashMap<LocalDate, Long>()
+        val weeklyTotals = HashMap<String, Long>()
+        val weekFields = WeekFields.ISO
+        var weekendSec = 0L
+        var nightCount = 0
+        var morningCount = 0
+
+        sessions.forEach { s ->
+            val zdt = Instant.ofEpochMilli(s.completedAtMillis).atZone(zoneId)
+            val date = zdt.toLocalDate()
+            val monthIdx = (date.monthValue - 1).coerceIn(0, 11)
+            val hour = zdt.hour.coerceIn(0, 23)
+            monthlySec[monthIdx] += s.durationSeconds
+            hourlySec[hour] += s.durationSeconds
+            dailyTotals[date] = (dailyTotals[date] ?: 0L) + s.durationSeconds
+            val wkKey = "${date.get(weekFields.weekBasedYear())}-W${date.get(weekFields.weekOfWeekBasedYear())}"
+            weeklyTotals[wkKey] = (weeklyTotals[wkKey] ?: 0L) + s.durationSeconds
+
+            if (date.dayOfWeek.value >= 6) weekendSec += s.durationSeconds
+            if (hour >= 21 || hour < 4) nightCount++
+            if (hour in 5..10) morningCount++
+        }
+
+        // If reconciled with a League floor when raw sessions were sparse, place delta into current month
+        if (authoritativeYearSeconds > mergedSeconds) {
+            val currentMonthIdx = (LocalDate.now(zoneId).monthValue - 1).coerceIn(0, 11)
+            monthlySec[currentMonthIdx] += (authoritativeYearSeconds - mergedSeconds)
+        }
+
+        val monthlyMinutes = monthlySec.map { (it / 60L).toInt() }
+        val peakMonthIdx = monthlyMinutes.indices.maxByOrNull { monthlyMinutes[it] } ?: 0
+        val peakMonthMin = monthlyMinutes.getOrElse(peakMonthIdx) { 0 }
+        val peakMonthName = if (peakMonthMin > 0) MONTH_NAMES_TR[peakMonthIdx] else "—"
+
+        val activeDays = maxOf(
+            dailyTotals.count { it.value >= 60L },
+            if (totalMinutes > 0) 1 else 0,
+        )
+        val avgActiveDayMin = if (activeDays > 0) (totalMinutes / activeDays) else 0
+
+        val longestStreakInYear = computeLongestStreakDays(dailyTotals)
+        val bestStreakDays = maxOf(longestStreakInYear, leagueSnapshot.streakDays)
+
+        val peakWeekSec = maxOf(weeklyTotals.values.maxOrNull() ?: 0L, leagueWeeklyFloor)
+        val weeklyRecordMin = (peakWeekSec / 60L).toInt()
+
+        // Find peak 3-hour rolling focus window (e.g. "21:00 – 00:00")
+        var bestWindowStart = 20
+        var bestWindowSec = -1L
+        for (startH in 0..23) {
+            val sum3 = hourlySec[startH] + hourlySec[(startH + 1) % 24] + hourlySec[(startH + 2) % 24]
+            if (sum3 > bestWindowSec) {
+                bestWindowSec = sum3
+                bestWindowStart = startH
+            }
+        }
+        val peakHourWindow = if (bestWindowSec > 0L) {
+            val endH = (bestWindowStart + 3) % 24
+            String.format(Locale.US, "%02d:00 – %02d:00", bestWindowStart, endH)
+        } else {
+            "Henüz oluşmadı"
+        }
+
+        val weekendPct = if (mergedSeconds > 0L) {
+            ((weekendSec.toDouble() / mergedSeconds.toDouble()) * 100.0).roundToInt().coerceIn(0, 100)
+        } else 0
+
+        // Real Subject Ranking (Top 5) using canonical subject + modeName extraction
+        val bySubjectSec = LinkedHashMap<String, Long>()
+        sessions.forEach { s ->
+            val subj = resolveCleanSubject(s.subject, s.modeName)
+            if (subj != null) {
+                bySubjectSec[subj] = (bySubjectSec[subj] ?: 0L) + s.durationSeconds
+            }
+        }
+        val totalTaggedSec = bySubjectSec.values.sum().coerceAtLeast(1L)
+        val topSubjects = bySubjectSec.entries
+            .sortedByDescending { it.value }
+            .take(5)
+            .map { (name, sec) ->
+                WrappedSubjectShare(
+                    subject = name,
+                    minutes = (sec / 60L).toInt(),
+                    percent = ((sec.toDouble() / totalTaggedSec.toDouble()) * 100.0).roundToInt().coerceIn(1, 100),
+                )
+            }
+
+        val topSubj = topSubjects.getOrNull(0)?.subject
+            ?: primaryFallbackSubject.trim().ifBlank { "Genel Odak" }
+        val secondSubj = topSubjects.getOrNull(1)?.subject ?: ""
+
+        val denom = sessions.size.coerceAtLeast(1).toFloat()
+        val persona = inferPersona(avgSessionMin, nightCount / denom, morningCount / denom)
+
+        val resolvedTierTitle = leagueSnapshot.tierTitle?.takeIf { it.isNotBlank() }
+            ?: peakWeekSec.toTier().label
+
+        val twin = computeAnonymousSharkTwin(
+            targetExam = targetExam,
+            topSubject = topSubj,
+            secondSubject = secondSubj.ifBlank { topSubj },
+            persona = persona,
+            totalFocusMinutes = totalMinutes,
+        )
+
+        return SharkWrappedSummary(
+            year = year,
+            totalFocusMinutes = totalMinutes,
+            totalSessions = effectiveSessionCount,
+            longestSessionMinutes = longestMin,
+            topSubject = topSubj,
+            secondSubject = secondSubj,
+            persona = persona,
+            examNetDelta = examNetDelta,
+            examCount = examCount,
+            conqueredErrorCount = conqueredErrorCount,
+            twinMatch = twin,
+            activeStudyDays = activeDays,
+            avgActiveDayMinutes = avgActiveDayMin,
+            monthlyMinutes = monthlyMinutes,
+            peakMonthName = peakMonthName,
+            peakMonthMinutes = peakMonthMin,
+            peakHourWindowLabel = peakHourWindow,
+            weekendSharePercent = weekendPct,
+            topSubjects = topSubjects,
+            bestExamNet = bestExamNet,
+            totalLoggedErrorCount = totalLoggedErrorCount,
+            leagueTierTitle = resolvedTierTitle,
+            bestStreakDays = bestStreakDays,
+            weeklyRecordMinutes = weeklyRecordMin,
+            mentorPoints = leagueSnapshot.mentorPoints,
+            unlockedBadgesCount = leagueSnapshot.unlockedBadgesCount,
+            isCloudSynced = leagueSnapshot.syncedFromCloud,
+        )
+    }
+
+    private fun computeLongestStreakDays(dailyTotals: Map<LocalDate, Long>): Int {
+        val activeDates = dailyTotals
+            .filterValues { it >= 600L } // 10 min daily streak rule matching SharkLeagueSyncEngine
+            .keys
+            .sorted()
+        if (activeDates.isEmpty()) return 0
+        var best = 1
+        var current = 1
+        for (i in 1 until activeDates.size) {
+            if (activeDates[i] == activeDates[i - 1].plusDays(1)) {
+                current++
+                if (current > best) best = current
+            } else {
+                current = 1
+            }
+        }
+        return best
     }
 
     /**
@@ -121,7 +500,7 @@ object SharkWrappedEngine {
         val tagNum = 101 + (hash % 898)
         val compatibility = 88 + (hash % 11) // 88%..98%
 
-        val shared = listOf(cleanTop, cleanSecond).distinct()
+        val shared = listOf(cleanTop, cleanSecond).filter { it.isNotBlank() }.distinct()
         return SharkTwinMatch(
             codename = "$adj $noun #$tagNum",
             targetExam = cleanExam,
@@ -142,6 +521,13 @@ object SharkWrappedEngine {
         else -> StudyPersona.SPRINT_MASTER
     }
 
+    /**
+     * Builds the authoritative full-year [SharkWrappedSummary] combining:
+     * 1. Local Room focus sessions,
+     * 2. Firestore `students/{uid}/sessions` (+ legacy `focus_sessions`) for the entire target year,
+     * 3. Shark League mirror (`students/{uid}`, `weeklyLeague/{uid}`, `SharkLeagueSyncEngine`, `StreakRepository`),
+     * 4. Real mastered errors (`reps > 0 || state >= 2`) and Exam Analytics net progression.
+     */
     suspend fun buildSummary(context: Context): SharkWrappedSummary = withContext(Dispatchers.IO) {
         val appCtx = context.applicationContext
         val db = SharkMentorDatabase.getDatabase(appCtx)
@@ -149,107 +535,210 @@ object SharkWrappedEngine {
         ExamAnalyticsRepository.ensureLoaded(appCtx)
 
         val year = resolveWrappedYear()
-        val yearStartCal = Calendar.getInstance().apply {
-            set(Calendar.YEAR, year)
-            set(Calendar.MONTH, Calendar.JANUARY)
-            set(Calendar.DAY_OF_MONTH, 1)
-            set(Calendar.HOUR_OF_DAY, 0)
-            set(Calendar.MINUTE, 0)
-            set(Calendar.SECOND, 0)
-            set(Calendar.MILLISECOND, 0)
-        }
-        val yearEndCal = Calendar.getInstance().apply {
-            set(Calendar.YEAR, year + 1)
-            set(Calendar.MONTH, Calendar.JANUARY)
-            set(Calendar.DAY_OF_MONTH, 1)
-            set(Calendar.HOUR_OF_DAY, 0)
-            set(Calendar.MINUTE, 0)
-            set(Calendar.SECOND, 0)
-            set(Calendar.MILLISECOND, 0)
-        }
-        val yearStartMs = yearStartCal.timeInMillis
-        val yearEndMs = yearEndCal.timeInMillis
+        val zoneId = ZoneId.systemDefault()
+        val yearStartMs = LocalDate.of(year, 1, 1).atStartOfDay(zoneId).toInstant().toEpochMilli()
+        val yearEndMs = LocalDate.of(year + 1, 1, 1).atStartOfDay(zoneId).toInstant().toEpochMilli()
 
-        // Accurate filtering: only real focus sessions in target year (excludes breaks, SharkGame test runs, <1 min aborts)
-        val allRaw = runCatching { db.sessionDao().getAllSessionsRaw() }.getOrDefault(emptyList())
-        val sessions = allRaw.filter { s ->
-            val inYear = s.completedAt in yearStartMs until yearEndMs
-            val isRealFocus = s.durationSeconds >= 60L &&
-                !s.modeName.contains("Mola", ignoreCase = true) &&
-                !s.modeName.contains("Break", ignoreCase = true) &&
-                !s.modeName.contains("SharkGame", ignoreCase = true)
-            inYear && isRealFocus
-        }
-
-        // Sum seconds first to avoid losing fractional minutes per session
-        val totalSeconds = sessions.sumOf { it.durationSeconds.coerceAtLeast(0L) }
-        val totalMinutes = (totalSeconds / 60L).toInt()
-        val longestMin = ((sessions.maxOfOrNull { it.durationSeconds } ?: 0L) / 60L).toInt()
-        val avgMin = if (sessions.isNotEmpty()) ((totalSeconds / sessions.size) / 60L).toInt() else 25
-
-        // Subject ranking (only real non-blank subjects; fallback cleanly if none tagged)
-        val bySubject = sessions
-            .mapNotNull { s ->
-                val clean = s.subject.trim()
-                if (clean.isNotBlank() && !clean.equals("Genel", ignoreCase = true)) clean to s.durationSeconds else null
+        // 1. Local Room sessions
+        val localRecords = runCatching {
+            db.sessionDao().getAllSessionsRaw().map { s ->
+                WrappedSessionRecord(
+                    cloudId = s.cloudId,
+                    completedAtMillis = s.completedAt,
+                    durationSeconds = s.durationSeconds,
+                    subject = s.subject,
+                    modeName = s.modeName,
+                    source = "",
+                )
             }
-            .groupBy { it.first }
-            .mapValues { (_, list) -> list.sumOf { it.second } }
-            .entries
-            .sortedByDescending { it.value }
-        val topSubj = bySubject.getOrNull(0)?.key ?: prefs.primaryFocusSubject.ifBlank { "Genel Odak" }
-        val secondSubj = bySubject.getOrNull(1)?.key ?: if (topSubj == "Matematik") "Türkçe" else "Matematik"
+        }.getOrDefault(emptyList())
 
-        // Time-of-day ratios for Study Persona
-        val cal = Calendar.getInstance()
-        var nightCount = 0
-        var morningCount = 0
-        sessions.forEach { s ->
-            cal.timeInMillis = s.completedAt
-            val h = cal.get(Calendar.HOUR_OF_DAY)
-            if (h >= 21 || h < 4) nightCount++
-            if (h in 5..10) morningCount++
+        // 2. Local League & Streak baseline
+        val localLeagueStats = runCatching {
+            SharkLeagueSyncEngine.computeAuthoritativeLocalWeeklyStats(appCtx)
+        }.getOrNull()
+        val localWaterStreak = runCatching {
+            StreakRepository(appCtx).streakState.value.streakCount
+        }.getOrDefault(0)
+        val localBadgesCount = runCatching {
+            SharkBadgeCatalog.getUnlockedBadgeIds(appCtx).size
+        }.getOrDefault(0)
+
+        // 3. Authoritative Cloud Fetch (Firestore sessions + legacy focus_sessions + League summary)
+        var cloudRecords: List<WrappedSessionRecord> = emptyList()
+        var cloudTotalSec = 0L
+        var cloudWeeklySec = 0L
+        var cloudStreak = 0
+        var cloudMentorPoints = 0
+        var cloudTierTitle: String? = null
+        var cloudBadgesCount = 0
+        var syncedFromCloud = false
+
+        val auth = GoogleServicesHelper.getFirebaseAuth(appCtx)
+        val uid = GoogleServicesHelper.getCurrentUser(auth, appCtx)
+            ?.takeUnless { it.isAnonymous }
+            ?.uid
+        val firestore = GoogleServicesHelper.getFirebaseFirestore(appCtx)
+
+        if (!uid.isNullOrBlank() && uid != "local_student" && uid != "student_default" && firestore != null) {
+            withTimeoutOrNull(FIRESTORE_TIMEOUT_MS) {
+                coroutineScope {
+                    val studentRef = firestore.collection("students").document(uid)
+                    val leagueRef = firestore.collection("institutions")
+                        .document("GLOBAL_INDIVIDUAL")
+                        .collection("weeklyLeague")
+                        .document(uid)
+
+                    val studentDeferred = async { runCatching { studentRef.get().await() }.getOrNull() }
+                    val leagueDeferred = async { runCatching { leagueRef.get().await() }.getOrNull() }
+                    val primarySessionsDeferred = async {
+                        fetchFirestoreYearSessions(studentRef.collection("sessions"), yearStartMs, yearEndMs)
+                    }
+
+                    val studentDoc = studentDeferred.await()
+                    val leagueDoc = leagueDeferred.await()
+                    val primaryCloud = primarySessionsDeferred.await()
+
+                    // Query legacy `focus_sessions` if primary `sessions` is sparse
+                    val legacyCloud = if (primaryCloud.size < 5) {
+                        fetchFirestoreYearSessions(studentRef.collection("focus_sessions"), yearStartMs, yearEndMs)
+                    } else {
+                        emptyList()
+                    }
+                    cloudRecords = primaryCloud + legacyCloud
+
+                    if (studentDoc != null && studentDoc.exists()) {
+                        syncedFromCloud = true
+                        cloudTotalSec = (studentDoc.getLong("totalFocusSeconds") ?: 0L).coerceAtLeast(0L)
+                        cloudWeeklySec = maxOf(
+                            cloudWeeklySec,
+                            (studentDoc.getLong("weeklyFocusSeconds") ?: 0L).coerceAtLeast(0L),
+                        )
+                        cloudStreak = maxOf(cloudStreak, (studentDoc.getLong("streakDays") ?: 0L).toInt())
+                        cloudMentorPoints = maxOf(cloudMentorPoints, (studentDoc.getLong("mentorPoints") ?: 0L).toInt())
+                        val storedTier = studentDoc.getString("assignedTier")
+                            ?: studentDoc.getString("tier")
+                        cloudTierTitle = parseTierTitle(storedTier) ?: cloudTierTitle
+                        val remoteBadges = (studentDoc.get("unlockedBadges") as? List<*>)?.size ?: 0
+                        cloudBadgesCount = maxOf(cloudBadgesCount, remoteBadges)
+                    }
+
+                    if (leagueDoc != null && leagueDoc.exists()) {
+                        syncedFromCloud = true
+                        cloudWeeklySec = maxOf(
+                            cloudWeeklySec,
+                            (leagueDoc.getLong("weeklyFocusSeconds") ?: 0L).coerceAtLeast(0L),
+                        )
+                        cloudStreak = maxOf(cloudStreak, (leagueDoc.getLong("streakDays") ?: 0L).toInt())
+                        cloudMentorPoints = maxOf(cloudMentorPoints, (leagueDoc.getLong("mentorPoints") ?: 0L).toInt())
+                        val lgTier = leagueDoc.getString("assignedTier") ?: leagueDoc.getString("tier")
+                        cloudTierTitle = parseTierTitle(lgTier) ?: cloudTierTitle
+                    }
+                }
+            }
         }
-        val denom = sessions.size.coerceAtLeast(1).toFloat()
-        val persona = inferPersona(avgMin, nightCount / denom, morningCount / denom)
 
-        // Exam net delta (target year exams)
+        val leagueSnapshot = WrappedLeagueSnapshot(
+            totalFocusSeconds = cloudTotalSec,
+            weeklyFocusSeconds = maxOf(localLeagueStats?.weeklyFocusSeconds ?: 0L, cloudWeeklySec),
+            streakDays = maxOf(localLeagueStats?.streakDays ?: 0, localWaterStreak, cloudStreak),
+            mentorPoints = cloudMentorPoints,
+            tierTitle = cloudTierTitle,
+            unlockedBadgesCount = maxOf(localBadgesCount, cloudBadgesCount),
+            syncedFromCloud = syncedFromCloud,
+        )
+
+        // 4. Target-year Exam progression
         val exams = ExamAnalyticsRepository.examsFlow.value
             .filter { it.examDateMillis in yearStartMs until yearEndMs }
             .sortedBy { it.examDateMillis }
-        val netDelta = if (exams.size >= 2) {
-            exams.last().totalNet - exams.first().totalNet
-        } else null
+        val netDelta = if (exams.size >= 2) exams.last().totalNet - exams.first().totalNet else null
+        val bestNet = exams.maxOfOrNull { it.totalNet }
 
-        // Conquered / tracked errors
-        val errorCount = runCatching { db.errorQuestionDao().getAllQuestionsRaw().size }.getOrDefault(0)
+        // 5. Real mastered/reviewed Error Bank questions (`reps > 0 || state >= 2`)
+        val allErrors = runCatching { db.errorQuestionDao().getAllQuestionsRaw() }.getOrDefault(emptyList())
+        val masteredErrors = allErrors.count { it.reps > 0 || it.state >= 2 }
 
-        val twin = computeAnonymousSharkTwin(
-            targetExam = prefs.studentTargetExam ?: "YKS",
-            topSubject = topSubj,
-            secondSubject = secondSubj,
-            persona = persona,
-            totalFocusMinutes = totalMinutes,
-        )
-
-        SharkWrappedSummary(
+        aggregateYearSummary(
             year = year,
-            totalFocusMinutes = totalMinutes,
-            totalSessions = sessions.size,
-            longestSessionMinutes = longestMin,
-            topSubject = topSubj,
-            secondSubject = secondSubj,
-            persona = persona,
-            examNetDelta = netDelta,
+            rawSessions = localRecords + cloudRecords,
+            leagueSnapshot = leagueSnapshot,
+            targetExam = prefs.studentTargetExam ?: "YKS",
+            primaryFallbackSubject = prefs.primaryFocusSubject,
             examCount = exams.size,
-            conqueredErrorCount = errorCount,
-            twinMatch = twin,
+            examNetDelta = netDelta,
+            bestExamNet = bestNet,
+            conqueredErrorCount = masteredErrors,
+            totalLoggedErrorCount = allErrors.size,
+            zoneId = zoneId,
         )
     }
 
+    private suspend fun fetchFirestoreYearSessions(
+        collection: com.google.firebase.firestore.CollectionReference,
+        yearStartMs: Long,
+        yearEndMs: Long,
+    ): List<WrappedSessionRecord> {
+        val docs = runCatching {
+            collection
+                .whereGreaterThanOrEqualTo("completedAt", yearStartMs)
+                .whereLessThan("completedAt", yearEndMs)
+                .orderBy("completedAt", Query.Direction.DESCENDING)
+                .limit(MAX_CLOUD_YEAR_SESSIONS)
+                .get()
+                .await()
+                .documents
+        }.getOrNull().orEmpty()
+
+        // Fallback query without range filter if legacy docs stored `timestamp` instead of `completedAt`
+        val resolvedDocs = if (docs.isNotEmpty()) {
+            docs
+        } else {
+            runCatching {
+                collection.limit(600L).get().await().documents
+            }.getOrNull().orEmpty()
+        }
+
+        return resolvedDocs.mapNotNull { doc -> parseSessionDocument(doc) }
+    }
+
+    private fun parseSessionDocument(doc: DocumentSnapshot): WrappedSessionRecord? {
+        val completedAt = extractMillis(doc.get("completedAt"))
+            ?: extractMillis(doc.get("timestamp"))
+            ?: extractMillis(doc.get("endTime"))
+            ?: return null
+        val durationSec = doc.getLong("durationSeconds")
+            ?: (doc.getDouble("durationSeconds")?.toLong())
+            ?: ((doc.getLong("durationMinutes") ?: 0L) * 60L)
+        if (durationSec < 60L) return null
+        return WrappedSessionRecord(
+            cloudId = doc.id,
+            completedAtMillis = completedAt,
+            durationSeconds = durationSec,
+            subject = doc.getString("subject").orEmpty(),
+            modeName = doc.getString("modeName") ?: doc.getString("mode").orEmpty(),
+            source = doc.getString("source").orEmpty(),
+        )
+    }
+
+    private fun extractMillis(raw: Any?): Long? = when (raw) {
+        is Long -> raw.takeIf { it > 0L }
+        is Number -> raw.toLong().takeIf { it > 0L }
+        is Timestamp -> raw.toDate().time
+        else -> null
+    }
+
+    private fun parseTierTitle(raw: String?): String? {
+        val clean = raw?.trim().orEmpty()
+        if (clean.isBlank()) return null
+        return SharkTier.entries.firstOrNull {
+            it.name.equals(clean, ignoreCase = true) || it.label.equals(clean, ignoreCase = true)
+        }?.label ?: clean
+    }
+
     /**
-     * Renders a crisp 1080x1920 (9:16) Instagram Story / WhatsApp PNG card
-     * backed by the Nano Banana generated wrapped finale artwork.
+     * Renders a crisp, Apple Replay / Spotify Wrapped-grade 1080×1920 (9:16) editorial PNG card
+     * with overflow-safe text ellipsizing, 12-month mini rhythm chart, League tier, and top subject.
      */
     fun generateStoryPng(context: Context, summary: SharkWrappedSummary): File {
         val w = 1080
@@ -268,9 +757,9 @@ object SharkWrappedEngine {
                 shader = LinearGradient(
                     0f, 0f, 0f, h.toFloat(),
                     intArrayOf(
-                        Color.argb(120, 4, 14, 24),
-                        Color.argb(95, 4, 14, 24),
-                        Color.argb(150, 4, 14, 24),
+                        Color.argb(145, 5, 13, 24),
+                        Color.argb(120, 5, 13, 24),
+                        Color.argb(185, 5, 13, 24),
                     ),
                     null,
                     Shader.TileMode.CLAMP,
@@ -282,7 +771,7 @@ object SharkWrappedEngine {
                 shader = LinearGradient(
                     0f, 0f, w.toFloat(), h.toFloat(),
                     intArrayOf(
-                        Color.parseColor("#071426"),
+                        Color.parseColor("#06111F"),
                         Color.parseColor("#0B253A"),
                         Color.parseColor("#0D3B46"),
                     ),
@@ -293,78 +782,124 @@ object SharkWrappedEngine {
             canvas.drawRect(0f, 0f, w.toFloat(), h.toFloat(), bgPaint)
         }
 
-        val accentPaint = Paint().apply {
-            color = Color.parseColor("#2EC4B6")
-            isAntiAlias = true
-        }
-        val titlePaint = Paint().apply {
-            color = Color.WHITE
-            textSize = 72f
-            typeface = Typeface.create(Typeface.DEFAULT, Typeface.BOLD)
-            isAntiAlias = true
-        }
-        val kpiPaint = Paint().apply {
-            color = Color.parseColor("#2EC4B6")
-            textSize = 112f
-            typeface = Typeface.create(Typeface.DEFAULT, Typeface.BOLD)
-            isAntiAlias = true
-        }
-        val labelPaint = Paint().apply {
-            color = Color.parseColor("#E2E8F0")
-            textSize = 40f
-            isAntiAlias = true
-        }
-        val cardPaint = Paint().apply {
-            color = Color.argb(72, 7, 20, 38)
-            isAntiAlias = true
-        }
-        val cardBorderPaint = Paint().apply {
-            color = Color.argb(70, 255, 255, 255)
+        val accentColor = Color.parseColor("#5EEAD4")
+        val mutedColor = Color.parseColor("#CBD5E1")
+
+        val accentPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = accentColor }
+        val cardPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = Color.argb(115, 7, 18, 34) }
+        val cardBorderPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+            color = Color.argb(65, 255, 255, 255)
             style = Paint.Style.STROKE
-            strokeWidth = 2.5f
-            isAntiAlias = true
+            strokeWidth = 2f
+        }
+        val eyebrowPaint = TextPaint(Paint.ANTI_ALIAS_FLAG).apply {
+            color = accentColor
+            textSize = 34f
+            letterSpacing = 0.14f
+            typeface = Typeface.create(Typeface.SANS_SERIF, Typeface.BOLD)
+        }
+        val heroPaint = TextPaint(Paint.ANTI_ALIAS_FLAG).apply {
+            color = Color.WHITE
+            textSize = 118f
+            typeface = Typeface.create(Typeface.SANS_SERIF, Typeface.BOLD)
+        }
+        val cardTitlePaint = TextPaint(Paint.ANTI_ALIAS_FLAG).apply {
+            color = Color.WHITE
+            textSize = 54f
+            typeface = Typeface.create(Typeface.SANS_SERIF, Typeface.BOLD)
+        }
+        val bodyPaint = TextPaint(Paint.ANTI_ALIAS_FLAG).apply {
+            color = mutedColor
+            textSize = 36f
+            typeface = Typeface.create(Typeface.SANS_SERIF, Typeface.NORMAL)
+        }
+        val smallPaint = TextPaint(Paint.ANTI_ALIAS_FLAG).apply {
+            color = Color.argb(200, 226, 232, 240)
+            textSize = 26f
+            typeface = Typeface.create(Typeface.SANS_SERIF, Typeface.NORMAL)
         }
 
+        fun drawClipped(text: String, x: Float, y: Float, maxW: Float, paint: TextPaint) {
+            val safe = TextUtils.ellipsize(text, paint, maxW, TextUtils.TruncateAt.END).toString()
+            canvas.drawText(safe, x, y, paint)
+        }
+
+        // Header
+        drawClipped("SHARK ÖZETİ ${summary.year}", 84f, 168f, 900f, eyebrowPaint)
+        canvas.drawRoundRect(RectF(84f, 194f, 220f, 202f), 4f, 4f, accentPaint)
+
+        // Hero KPI
         val hours = summary.totalFocusMinutes / 60
         val mins = summary.totalFocusMinutes % 60
-
-        canvas.drawText("SHARK ÖZETİ ${summary.year}", 84f, 180f, labelPaint)
-        canvas.drawRect(84f, 208f, 240f, 218f, accentPaint)
-
-        canvas.drawText("Toplam Odak", 84f, 360f, labelPaint)
-        canvas.drawText("${hours}s ${mins}dk", 84f, 480f, kpiPaint)
-
-        // Card 1: Persona & Top Subject
-        canvas.drawRoundRect(84f, 580f, 996f, 890f, 36f, 36f, cardPaint)
-        canvas.drawRoundRect(84f, 580f, 996f, 890f, 36f, 36f, cardBorderPaint)
-        canvas.drawText("Çalışma Kişiliğin", 132f, 660f, labelPaint)
-        canvas.drawText(summary.persona.title, 132f, 750f, titlePaint)
-        canvas.drawText("En çok: ${summary.topSubject} · ${summary.secondSubject}", 132f, 830f, labelPaint)
-
-        // Card 2: Anonymous Shark Twin
-        canvas.drawRoundRect(84f, 950f, 996f, 1300f, 36f, 36f, cardPaint)
-        canvas.drawRoundRect(84f, 950f, 996f, 1300f, 36f, 36f, cardBorderPaint)
-        canvas.drawText("Köpekbalığı İkizin (Anonim)", 132f, 1030f, labelPaint)
-        canvas.drawText(summary.twinMatch.codename, 132f, 1120f, titlePaint)
-        canvas.drawText(
-            "%${summary.twinMatch.compatibilityPercent} uyum · ${summary.twinMatch.sharedSubjects.joinToString(" & ")}",
-            132f,
-            1210f,
-            labelPaint,
+        drawClipped("Yıllık Toplam Odak", 84f, 290f, 900f, bodyPaint)
+        drawClipped("${hours}s ${mins}dk", 84f, 412f, 912f, heroPaint)
+        drawClipped(
+            "${summary.activeStudyDays} aktif gün · ${summary.totalSessions} oturum · En uzun seri ${summary.bestStreakDays} gün",
+            84f,
+            476f,
+            912f,
+            bodyPaint,
         )
 
-        // Card 3: Exams & Errors
-        canvas.drawRoundRect(84f, 1360f, 996f, 1620f, 36f, 36f, cardPaint)
-        canvas.drawRoundRect(84f, 1360f, 996f, 1620f, 36f, 36f, cardBorderPaint)
-        val deltaStr = summary.examNetDelta?.let {
-            val s = if (it >= 0) "+" else ""
-            "$s${String.format(Locale.US, "%.1f", it)} Net"
-        } ?: "${summary.examCount} Deneme"
-        canvas.drawText("Deneme Trendi: $deltaStr", 132f, 1465f, labelPaint)
-        canvas.drawText("Hata Kumbarası: ${summary.conqueredErrorCount} Soru", 132f, 1550f, labelPaint)
+        // Card 1: 12-Month Mini Rhythm Chart
+        val c1 = RectF(84f, 540f, 996f, 895f)
+        canvas.drawRoundRect(c1, 36f, 36f, cardPaint)
+        canvas.drawRoundRect(c1, 36f, 36f, cardBorderPaint)
+        drawClipped("12 Aylık Ritim  ·  Zirve: ${summary.peakMonthName}", 126f, 612f, 820f, bodyPaint)
 
-        // Clean brand footer
-        canvas.drawText("Shark Mentor Study", 84f, 1810f, labelPaint)
+        val maxM = (summary.monthlyMinutes.maxOrNull() ?: 1).coerceAtLeast(1)
+        val barAreaLeft = 126f
+        val barAreaBottom = 815f
+        val barMaxH = 148f
+        val slotW = 828f / 12f
+        val barW = slotW * 0.56f
+        val dimBarPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = Color.argb(95, 255, 255, 255) }
+        val peakIdx = summary.monthlyMinutes.indices.maxByOrNull { summary.monthlyMinutes[it] } ?: -1
+
+        summary.monthlyMinutes.forEachIndexed { idx, mVal ->
+            val ratio = (mVal.toFloat() / maxM.toFloat()).coerceIn(0f, 1f)
+            val bh = (barMaxH * ratio).coerceAtLeast(if (mVal > 0) 10f else 4f)
+            val bx = barAreaLeft + idx * slotW + (slotW - barW) / 2f
+            val rect = RectF(bx, barAreaBottom - bh, bx + barW, barAreaBottom)
+            canvas.drawRoundRect(rect, 8f, 8f, if (idx == peakIdx && mVal > 0) accentPaint else dimBarPaint)
+            canvas.drawText(MONTH_SHORT_TR[idx].take(1), bx + barW * 0.22f, barAreaBottom + 36f, smallPaint)
+        }
+
+        // Card 2: Top Subject & Persona
+        val c2 = RectF(84f, 935f, 996f, 1245f)
+        canvas.drawRoundRect(c2, 36f, 36f, cardPaint)
+        canvas.drawRoundRect(c2, 36f, 36f, cardBorderPaint)
+        drawClipped("En Güçlü Ders & Kişilik", 126f, 1005f, 820f, bodyPaint)
+        drawClipped(summary.topSubject, 126f, 1090f, 820f, cardTitlePaint)
+        drawClipped(
+            "${summary.persona.title} · Zirve saat: ${summary.peakHourWindowLabel}",
+            126f,
+            1175f,
+            820f,
+            bodyPaint,
+        )
+
+        // Card 3: Shark League & Twin
+        val c3 = RectF(84f, 1285f, 996f, 1620f)
+        canvas.drawRoundRect(c3, 36f, 36f, cardPaint)
+        canvas.drawRoundRect(c3, 36f, 36f, cardBorderPaint)
+        drawClipped("Shark Ligi & İkiz", 126f, 1355f, 820f, bodyPaint)
+        drawClipped(summary.leagueTierTitle, 126f, 1438f, 820f, cardTitlePaint)
+        val examLine = summary.examNetDelta?.let {
+            val sign = if (it >= 0) "+" else ""
+            "$sign${String.format(Locale.US, "%.1f", it)} Net · ${summary.conqueredErrorCount} çözülen hata"
+        } ?: "${summary.conqueredErrorCount} çözülen hata · İkiz: ${summary.twinMatch.codename}"
+        drawClipped(examLine, 126f, 1522f, 820f, bodyPaint)
+        drawClipped(
+            "Haftalık Rekor: ${summary.weeklyRecordMinutes / 60}s ${summary.weeklyRecordMinutes % 60}dk · ${summary.mentorPoints} Mentor Puanı",
+            126f,
+            1578f,
+            820f,
+            smallPaint,
+        )
+
+        // Clean Brand Footer
+        drawClipped("SharkMentor Study", 84f, 1815f, 900f, eyebrowPaint)
 
         val dir = File(context.cacheDir, "wrapped").apply { mkdirs() }
         val file = File(dir, "shark_ozeti_${summary.year}.png")

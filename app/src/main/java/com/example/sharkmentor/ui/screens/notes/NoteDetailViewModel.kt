@@ -65,7 +65,7 @@ KESİN DAVRANIŞ KURALLARI:
         private val PAGE_BREAK_SPLIT_REGEX = Regex("\\n?<!--SHARK_PAGE_BREAK-->\\n?")
 
         private val BASE64_OR_PATH_REGEX = Regex(
-            pattern = "(\\[PDF_(?:PAGE|FILE):[^\\]]+\\]|data:image/[^;]+;base64,[A-Za-z0-9+/=]+|file:///[^\\s]+|/data/user/[^\\s]+|[A-Za-z0-9+/=]{160,})"
+            pattern = "(\\[PDF_(?:PAGE|FILE):[^\\]]+\\]|\\[NOTE_IMG:p\\d+:[^\\]]+\\]|data:image/[^;]+;base64,[A-Za-z0-9+/=]+|file:///[^\\s]+|/data/user/[^\\s]+|[A-Za-z0-9+/=]{160,})"
         )
 
         private val PDF_PAGE_TAG_REGEX = Regex("\\[PDF_PAGE:([^\\]]+)\\]")

@@ -312,18 +312,7 @@ fun FeynmanStudioView(
                                     maxLines = 1,
                                     overflow = TextOverflow.Ellipsis
                                 )
-                                Surface(
-                                    shape = RoundedCornerShape(8.dp),
-                                    color = colorScheme.tertiaryContainer
-                                ) {
-                                    Text(
-                                        text = FeynmanStudioEngine.BETA_TAG_LABEL,
-                                        style = MaterialTheme.typography.labelSmall,
-                                        fontWeight = FontWeight.ExtraBold,
-                                        color = colorScheme.onTertiaryContainer,
-                                        modifier = Modifier.padding(horizontal = 7.dp, vertical = 2.dp)
-                                    )
-                                }
+                                Spacer(modifier = Modifier.size(0.dp))
                             }
                             Text(
                                 text = "Kendi cümlelerinle anlat • AI boşlukları bulsun • Karneyi karta çevir",

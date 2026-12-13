@@ -102,7 +102,7 @@ fun ErrorBankScreen(
                 Icon(Icons.Default.Add, contentDescription = "Hata Ekle")
             }
         },
-        containerColor = MaterialTheme.colorScheme.background
+        containerColor = com.example.sharkmentor.ui.theme.SharkDesignTokens.screenContainerColor()
     ) { padding ->
         Column(
             modifier = Modifier

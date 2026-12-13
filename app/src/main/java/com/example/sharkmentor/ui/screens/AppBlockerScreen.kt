@@ -86,11 +86,14 @@ fun AppBlockerScreen(onBackClick: () -> Unit) {
         isLoading = false
     }
 
+    val blockerPalette = com.example.sharkmentor.ui.theme.SharkDesignTokens.activePalette()
     Scaffold(
+        containerColor = com.example.sharkmentor.ui.theme.SharkDesignTokens.screenContainerColor(blockerPalette),
         topBar = {
             TopAppBar(
                 expandedHeight = 50.dp,
-                title = { Text("App Blocker (Odak Kalkanı)") },
+                colors = com.example.sharkmentor.ui.theme.SharkDesignTokens.topBarColors(blockerPalette),
+                title = { Text("Odak Kalkanı", fontWeight = FontWeight.SemiBold) },
                 navigationIcon = {
                     IconButton(onClick = onBackClick) {
                         Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Geri")

@@ -259,6 +259,13 @@ class FocusTimerService : Service() {
                 handleRemoteSync(mode, targetMinutes, subject, elapsedMs, isPaused)
             }
             ACTION_REMOTE_SYNC_STOP -> handleRemoteSyncStop()
+            ACTION_EXTEND_MINUTES -> {
+                val extraMins = intent.getIntExtra(EXTRA_EXTEND_MINUTES, 5).coerceIn(1, 60)
+                if (extendActiveCountdown(extraMins)) {
+                    val updated = _timerStateFlow.value
+                    runCatching { notificationManager.notify(NOTIFICATION_ID, buildNotification(updated)) }
+                }
+            }
         }
         return START_NOT_STICKY
     }
@@ -1489,6 +1496,7 @@ class FocusTimerService : Service() {
         const val ACTION_CONFIRM_PRESENCE = "com.example.sharkmentor.action.CONFIRM_PRESENCE"
         const val ACTION_REMOTE_SYNC      = "com.example.sharkmentor.action.REMOTE_SYNC"
         const val ACTION_REMOTE_SYNC_STOP = "com.example.sharkmentor.action.REMOTE_SYNC_STOP"
+        const val ACTION_EXTEND_MINUTES   = "com.example.sharkmentor.action.EXTEND_MINUTES"
 
         // Intent extras
         const val EXTRA_MODE               = "extra_mode"
@@ -1498,6 +1506,7 @@ class FocusTimerService : Service() {
         const val EXTRA_SHOW_BLOCK_OVERLAY = "extra_show_block_overlay"
         const val EXTRA_REMOTE_ELAPSED_MS  = "extra_remote_elapsed_ms"
         const val EXTRA_REMOTE_PAUSED      = "extra_remote_paused"
+        const val EXTRA_EXTEND_MINUTES     = "extra_extend_minutes"
 
         // Two-way live sync state flags
         @Volatile
@@ -1596,10 +1605,20 @@ class FocusTimerService : Service() {
 
         // Direct-write settings helpers
         fun updatePomodoroDuration(minutes: Int) {
-            _timerStateFlow.value = _timerStateFlow.value.copy(customPomodoroDurationMinutes = minutes.coerceIn(30, 300))
+            _timerStateFlow.value = _timerStateFlow.value.copy(customPomodoroDurationMinutes = minutes.coerceIn(10, 300))
         }
         fun updateBreakDuration(minutes: Int) {
             _timerStateFlow.value = _timerStateFlow.value.copy(breakDurationMinutes = minutes.coerceIn(5, 20))
+        }
+        fun extendActiveCountdown(extraMinutes: Int): Boolean {
+            val current = _timerStateFlow.value
+            if (current.timerPhase == TimerPhase.IDLE || !current.currentMode.isCountdown || current.totalDurationMillis <= 0L) {
+                return false
+            }
+            val addedMs = extraMinutes.coerceIn(1, 60) * 60_000L
+            val nextTotal = (current.totalDurationMillis + addedMs).coerceAtMost(360L * 60_000L)
+            _timerStateFlow.value = current.copy(totalDurationMillis = nextTotal)
+            return true
         }
         fun resetSessions() {
             _timerStateFlow.value = _timerStateFlow.value.copy(completedConsecutiveSessions = 0, isMandatoryBreakRequired = false)

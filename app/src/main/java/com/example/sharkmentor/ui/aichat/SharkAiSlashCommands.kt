@@ -64,7 +64,7 @@ enum class SharkSlashCommand(
     ),
     DETAYLI(
         command = "/detayli",
-        title = "Detaylı Çözüm (BETA)",
+        title = "Detaylı Çözüm",
         subtitle = "Geometri şekli & fonksiyon grafiği çizerek adım adım açıkla",
         examplePrompt = "f(x) = x² - 4x + 3 parabolünün grafiğini çizip tepe noktasını ve köklerini adım adım bul",
         icon = Icons.Default.AutoFixHigh,
@@ -104,7 +104,7 @@ enum class SharkSlashCommand(
     ),
     SIMULASYON(
         command = "/simulasyon",
-        title = "Simülasyon (BETA)",
+        title = "Simülasyon",
         subtitle = "Fizik, Kimya, Biyoloji ve Tıp konuları için interaktif görselleştirme",
         examplePrompt = "Kalpte büyük ve küçük kan dolaşımı veya eğik atış simülasyonu hazırla",
         icon = Icons.Default.Science,

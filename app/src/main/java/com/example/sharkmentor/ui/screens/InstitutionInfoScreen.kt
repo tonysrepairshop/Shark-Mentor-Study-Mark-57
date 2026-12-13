@@ -95,12 +95,15 @@ fun InstitutionInfoScreen(
 
     // Replaced LaunchedEffect(Unit) block with InstitutionViewModel}
 
+    val instPalette = com.example.sharkmentor.ui.theme.SharkDesignTokens.activePalette()
     Scaffold(
+        containerColor = com.example.sharkmentor.ui.theme.SharkDesignTokens.screenContainerColor(instPalette),
         snackbarHost = { SnackbarHost(snackbarHostState) },
         topBar = {
             TopAppBar(
                 expandedHeight = 50.dp,
-                title = { Text("Kurum Bilgisi & Bağlantı") },
+                colors = com.example.sharkmentor.ui.theme.SharkDesignTokens.topBarColors(instPalette),
+                title = { Text("Kurum & Koç", fontWeight = FontWeight.SemiBold) },
                 navigationIcon = {
                     IconButton(onClick = onBackClick) {
                         Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Geri")

@@ -480,7 +480,7 @@ fun SharkAiScreen(
             modifier = Modifier
                 .fillMaxSize()
                 .padding(top = innerPadding.calculateTopPadding())
-                .background(MaterialTheme.colorScheme.background)
+                .background(com.example.sharkmentor.ui.theme.SharkDesignTokens.screenContainerColor())
                 .imePadding()
         ) {
             if (uiState.currentPersona == AiPersona.GOAL_SETTER) {
@@ -952,7 +952,7 @@ fun SharkAiScreen(
                                                                     overflow = TextOverflow.Ellipsis
                                                                 )
                                                                 Text(
-                                                                    text = "Simülasyonu Aç • BETA",
+                                                                    text = "Simülasyonu Aç",
                                                                     style = MaterialTheme.typography.labelSmall,
                                                                     color = MaterialTheme.colorScheme.primary
                                                                 )

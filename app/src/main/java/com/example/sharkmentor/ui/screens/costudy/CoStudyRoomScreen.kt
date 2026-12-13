@@ -257,7 +257,7 @@ fun CoStudyRoomScreen(
     }
 
     Scaffold(
-        containerColor = MaterialTheme.colorScheme.background,
+        containerColor = com.example.sharkmentor.ui.theme.SharkDesignTokens.screenContainerColor(),
         topBar = {
             TopAppBar(
                 expandedHeight = 56.dp,

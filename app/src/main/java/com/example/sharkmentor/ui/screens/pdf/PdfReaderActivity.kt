@@ -1572,8 +1572,8 @@ fun PdfReaderScreen(
                     )
                     Text(
                         text = "S.${currentPageIndex + 1}/$totalPages" +
-                            if (kotlin.math.abs(zoomScale - PdfViewportZoomMath.DEFAULT_ZOOM) > 0.02f) " • %${(zoomScale * 100).roundToInt()}" else "",
-                        style = MaterialTheme.typography.labelSmall,
+                            if (kotlin.math.abs(zoomScale - PdfViewportZoomMath.DEFAULT_ZOOM) > 0.02f) " · %${(zoomScale * 100).roundToInt()}" else "",
+                        style = MaterialTheme.typography.labelSmall.copy(fontFeatureSettings = "tnum"),
                         color = primaryColor,
                         fontWeight = FontWeight.SemiBold
                     )

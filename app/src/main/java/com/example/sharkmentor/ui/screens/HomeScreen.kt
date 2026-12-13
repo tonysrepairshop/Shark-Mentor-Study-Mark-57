@@ -346,20 +346,78 @@ fun HomeScreen(
         ThemePreferences.initialize(context.applicationContext).palette
     }.collectAsStateWithLifecycle()
 
-    val studyPlanDao = remember(context) {
-        SharkMentorDatabase.getDatabase(context.applicationContext).studyPlanDao()
-    }
+    val appDb = remember(context) { SharkMentorDatabase.getDatabase(context.applicationContext) }
+    val studyPlanDao = remember(appDb) { appDb.studyPlanDao() }
+    val planDao = remember(appDb) { appDb.planDao() }
+
+    val todayLocalDate = remember { java.time.LocalDate.now() }
+    val todayPlanDayOfWeek = remember(todayLocalDate) { todayLocalDate.dayOfWeek.value } // 1=Mon..7=Sun
+
     val allStudyPlanTasks by remember(studyPlanDao) {
         studyPlanDao.observeAllTasks()
     }.collectAsStateWithLifecycle(initialValue = emptyList())
-    val todayDayIndex = remember {
-        // Calendar.MONDAY=2..SUNDAY=1 -> 0=Pazartesi..6=Pazar
-        val dow = java.util.Calendar.getInstance().get(java.util.Calendar.DAY_OF_WEEK)
-        if (dow == java.util.Calendar.SUNDAY) 6 else (dow - java.util.Calendar.MONDAY).coerceIn(0, 6)
+    val todayPlanEntities by remember(planDao, todayPlanDayOfWeek) {
+        planDao.observeIncompleteTasksForDay(todayPlanDayOfWeek)
+    }.collectAsStateWithLifecycle(initialValue = emptyList())
+
+    var todayCalendarEvents by remember {
+        mutableStateOf<List<com.example.sharkmentor.core.calendar.DeviceCalendarEvent>>(emptyList())
     }
-    val todayPlanTasks = remember(allStudyPlanTasks, todayDayIndex) {
-        val exactDay = allStudyPlanTasks.filter { it.dayIndex == todayDayIndex }
-        if (exactDay.isNotEmpty()) exactDay else allStudyPlanTasks.filter { !it.isCompleted }.take(3)
+    var completedCalendarKeys by remember {
+        mutableStateOf(com.example.sharkmentor.core.agenda.DailyCalendarCompletionStore.getCompletedKeysForDate(context))
+    }
+    var agendaNowMillis by remember { mutableStateOf(System.currentTimeMillis()) }
+
+    LaunchedEffect(context) {
+        while (true) {
+            val freshEvents = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) {
+                runCatching {
+                    com.example.sharkmentor.core.calendar.SharkCalendarManager.readTodayEvents(context)
+                }.getOrDefault(emptyList())
+            }
+            todayCalendarEvents = freshEvents
+            completedCalendarKeys = com.example.sharkmentor.core.agenda.DailyCalendarCompletionStore
+                .getCompletedKeysForDate(context)
+            agendaNowMillis = System.currentTimeMillis()
+            kotlinx.coroutines.delay(30_000L)
+        }
+    }
+
+    DisposableEffect(lifecycleOwner, context) {
+        val agendaResumeObserver = LifecycleEventObserver { _, event ->
+            if (event == Lifecycle.Event.ON_RESUME) {
+                uiScope.launch(kotlinx.coroutines.Dispatchers.IO) {
+                    val freshEvents = runCatching {
+                        com.example.sharkmentor.core.calendar.SharkCalendarManager.readTodayEvents(context)
+                    }.getOrDefault(emptyList())
+                    val freshKeys = com.example.sharkmentor.core.agenda.DailyCalendarCompletionStore
+                        .getCompletedKeysForDate(context)
+                    kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.Main) {
+                        todayCalendarEvents = freshEvents
+                        completedCalendarKeys = freshKeys
+                        agendaNowMillis = System.currentTimeMillis()
+                    }
+                }
+            }
+        }
+        lifecycleOwner.lifecycle.addObserver(agendaResumeObserver)
+        onDispose { lifecycleOwner.lifecycle.removeObserver(agendaResumeObserver) }
+    }
+
+    val dynamicAgenda = remember(
+        todayCalendarEvents,
+        completedCalendarKeys,
+        todayPlanEntities,
+        allStudyPlanTasks,
+        agendaNowMillis,
+    ) {
+        com.example.sharkmentor.core.agenda.TodayDynamicAgendaEngine.resolveTodayAgenda(
+            calendarEvents = todayCalendarEvents,
+            completedCalendarKeys = completedCalendarKeys,
+            planEntities = todayPlanEntities,
+            studyTasks = allStudyPlanTasks,
+            nowMillis = agendaNowMillis,
+        )
     }
 
     val pagerState = rememberPagerState(
@@ -795,11 +853,12 @@ fun HomeScreen(
                     }
 
                     // 3. HERO FOCUS TIMER — #1 Centerpiece Immediately Visible on Launch
+                    val stopwatchLaps by viewModel.stopwatchLaps.collectAsStateWithLifecycle()
                     HorizontalPager(
                         state = pagerState,
                         modifier = Modifier
                             .fillMaxWidth()
-                            .height(292.dp),
+                            .height(308.dp),
                         key = { page -> TimerMode.entries[page].name },
                     ) { page ->
                         val mode = TimerMode.entries[page]
@@ -807,14 +866,18 @@ fun HomeScreen(
                             BreakTimerPage(
                                 timerState = timerState,
                                 onSetBreakDuration = viewModel::setBreakDuration,
+                                onExtendMinutes = { viewModel.extendActiveTimer(it) },
                                 modifier = Modifier.fillMaxSize()
                             )
                         } else {
                             TimerPage(
                                 mode = mode,
                                 timerState = timerState,
+                                stopwatchLaps = stopwatchLaps,
                                 onConfirmPresence = viewModel::confirmPresence,
                                 onSetPomodoroDuration = viewModel::setCustomPomodoroDuration,
+                                onExtendMinutes = { viewModel.extendActiveTimer(it) },
+                                onRecordLap = viewModel::recordStopwatchLap,
                                 modifier = Modifier.fillMaxSize()
                             )
                         }
@@ -955,14 +1018,42 @@ fun HomeScreen(
                             modifier = Modifier.fillMaxWidth(),
                             verticalArrangement = Arrangement.spacedBy(12.dp),
                         ) {
-                            TodayPrioritiesCard(
-                                tasks = todayPlanTasks,
+                            DynamicAgendaCard(
+                                agenda = dynamicAgenda,
                                 palette = homeThemePalette,
-                                onToggleTask = { task ->
-                                    uiScope.launch(kotlinx.coroutines.Dispatchers.IO) {
-                                        runCatching {
-                                            studyPlanDao.updateTaskStatus(task.localId, !task.isCompleted)
+                                onCompleteItem = { item ->
+                                    when (item.origin) {
+                                        com.example.sharkmentor.core.agenda.AgendaTaskOrigin.DEVICE_CALENDAR -> {
+                                            item.calendarCompletionKey?.let { key ->
+                                                completedCalendarKeys = com.example.sharkmentor.core.agenda.DailyCalendarCompletionStore
+                                                    .markCompleted(context, key)
+                                                agendaNowMillis = System.currentTimeMillis()
+                                            }
                                         }
+                                        com.example.sharkmentor.core.agenda.AgendaTaskOrigin.PLAN_ENTITY -> {
+                                            item.planEntityId?.let { id ->
+                                                uiScope.launch(kotlinx.coroutines.Dispatchers.IO) {
+                                                    runCatching { planDao.updateTaskCompletion(id, true) }
+                                                }
+                                            }
+                                        }
+                                        com.example.sharkmentor.core.agenda.AgendaTaskOrigin.STUDY_TASK_ENTITY -> {
+                                            item.studyTaskLocalId?.let { id ->
+                                                uiScope.launch(kotlinx.coroutines.Dispatchers.IO) {
+                                                    runCatching { studyPlanDao.updateTaskStatus(id, true) }
+                                                }
+                                            }
+                                        }
+                                    }
+                                },
+                                onSelectForFocus = { item ->
+                                    if (timerState.timerPhase == TimerPhase.IDLE && item.focusSubject.isNotBlank()) {
+                                        CoachingEngine.selectFocusTitle(context, item.focusSubject)
+                                        android.widget.Toast.makeText(
+                                            context,
+                                            "${item.focusSubject} seçildi",
+                                            android.widget.Toast.LENGTH_SHORT,
+                                        ).show()
                                     }
                                 },
                                 onOpenPlans = onNavigateToPlans,
@@ -1254,9 +1345,9 @@ private fun MolaActiveBanner(remainingMillis: Long, modifier: Modifier = Modifie
     )
     Card(
         modifier = modifier,
-        shape = RoundedCornerShape(14.dp),
-        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceVariant),
-        border = BorderStroke(1.dp, MaterialTheme.colorScheme.secondary.copy(alpha = 0.45f)),
+        shape = com.example.sharkmentor.ui.theme.SharkDesignTokens.CardShape,
+        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerHigh.copy(alpha = 0.85f)),
+        border = BorderStroke(com.example.sharkmentor.ui.theme.SharkDesignTokens.HairlineWidth, MaterialTheme.colorScheme.secondary.copy(alpha = 0.40f)),
     ) {
         Row(
             modifier = Modifier
@@ -1278,7 +1369,7 @@ private fun MolaActiveBanner(remainingMillis: Long, modifier: Modifier = Modifie
                         stringResource(R.string.home_break_active),
                         color = MaterialTheme.colorScheme.secondary,
                         fontSize = 13.sp,
-                        fontWeight = FontWeight.Bold
+                        fontWeight = FontWeight.SemiBold
                     )
                     Text(
                         stringResource(R.string.home_break_need_confirm),
@@ -1290,9 +1381,8 @@ private fun MolaActiveBanner(remainingMillis: Long, modifier: Modifier = Modifie
             Text(
                 text = TimeUtils.formatAdaptiveTime(remainingMillis),
                 color = MaterialTheme.colorScheme.secondary,
-                fontSize = 22.sp,
-                fontWeight = FontWeight.ExtraBold,
-                fontFamily = FontFamily.Monospace,
+                style = MaterialTheme.typography.titleLarge.copy(fontFeatureSettings = "tnum"),
+                fontWeight = FontWeight.Bold,
             )
         }
     }
@@ -1381,98 +1471,222 @@ private fun FocusModeSegmentedBar(
 }
 
 @Composable
-private fun TodayPrioritiesCard(
-    tasks: List<com.example.sharkmentor.data.local.entity.StudyTaskEntity>,
+private fun DynamicAgendaCard(
+    agenda: com.example.sharkmentor.core.agenda.DynamicAgendaResult,
     palette: com.example.sharkmentor.core.data.ThemePalette,
-    onToggleTask: (com.example.sharkmentor.data.local.entity.StudyTaskEntity) -> Unit,
+    onCompleteItem: (com.example.sharkmentor.core.agenda.DynamicAgendaItem) -> Unit,
+    onSelectForFocus: (com.example.sharkmentor.core.agenda.DynamicAgendaItem) -> Unit,
     onOpenPlans: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
     val headingFont = com.example.sharkmentor.ui.theme.SharkProThemeAccess.headingFontFamily(palette)
+    val haptic = androidx.compose.ui.platform.LocalHapticFeedback.current
+    val colorScheme = MaterialTheme.colorScheme
+
+    val sourceBadge = when (agenda.source) {
+        com.example.sharkmentor.core.agenda.AgendaSource.CALENDAR -> "Takvim"
+        com.example.sharkmentor.core.agenda.AgendaSource.PLANS -> "Plan"
+        com.example.sharkmentor.core.agenda.AgendaSource.EMPTY -> null
+    }
+
     Card(
         modifier = modifier.fillMaxWidth(),
         shape = com.example.sharkmentor.ui.theme.SharkDesignTokens.CardShape,
         border = com.example.sharkmentor.ui.theme.SharkProThemeAccess.cardBorder(
             palette,
-            MaterialTheme.colorScheme.outlineVariant,
+            colorScheme.outlineVariant.copy(alpha = 0.34f),
         ),
-        colors = com.example.sharkmentor.ui.theme.SharkDesignTokens.elevatedCardColors(),
+        colors = com.example.sharkmentor.ui.theme.SharkDesignTokens.elevatedCardColors(
+            com.example.sharkmentor.ui.theme.SharkDesignTokens.groupedSurfaceColor(palette)
+        ),
     ) {
         Column(
             modifier = Modifier
                 .fillMaxWidth()
                 .tactileThemeCardSurface(palette)
-                .padding(14.dp),
-            verticalArrangement = Arrangement.spacedBy(8.dp),
+                .padding(horizontal = 16.dp, vertical = 14.dp),
+            verticalArrangement = Arrangement.spacedBy(4.dp),
         ) {
             Row(
                 modifier = Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.SpaceBetween,
                 verticalAlignment = Alignment.CenterVertically,
             ) {
-                Text(
-                    text = "Bugünkü Öncelikler",
-                    style = MaterialTheme.typography.titleSmall,
-                    fontFamily = headingFont,
-                    fontWeight = FontWeight.Bold,
-                    color = MaterialTheme.colorScheme.onSurface,
-                )
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                ) {
+                    Text(
+                        text = "Sıradaki",
+                        style = MaterialTheme.typography.titleSmall,
+                        fontFamily = headingFont,
+                        fontWeight = FontWeight.SemiBold,
+                        color = colorScheme.onSurface,
+                    )
+                    if (sourceBadge != null) {
+                        Surface(
+                            shape = com.example.sharkmentor.ui.theme.SharkDesignTokens.PillShape,
+                            color = colorScheme.primary.copy(alpha = 0.11f),
+                        ) {
+                            Text(
+                                text = sourceBadge,
+                                style = MaterialTheme.typography.labelSmall,
+                                fontWeight = FontWeight.SemiBold,
+                                color = colorScheme.primary,
+                                modifier = Modifier.padding(horizontal = 8.dp, vertical = 2.dp),
+                            )
+                        }
+                    }
+                }
                 TextButton(
                     onClick = onOpenPlans,
-                    contentPadding = PaddingValues(horizontal = 8.dp, vertical = 2.dp),
+                    contentPadding = PaddingValues(horizontal = 6.dp, vertical = 2.dp),
                 ) {
-                    Text("Plan →", style = MaterialTheme.typography.labelMedium)
+                    Text(
+                        text = "Tümü ›",
+                        style = MaterialTheme.typography.labelMedium,
+                        fontWeight = FontWeight.SemiBold,
+                        color = colorScheme.primary,
+                    )
                 }
             }
 
-            if (tasks.isEmpty()) {
-                Text(
-                    text = "Bugün için atanmış plan görevi yok. Plan sekmesinden günlük görev ekleyebilirsin.",
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                )
+            if (agenda.items.isEmpty()) {
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(vertical = 8.dp),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    Text(
+                        text = "Sırada bekleyen görev yok",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = colorScheme.onSurfaceVariant,
+                    )
+                    TextButton(
+                        onClick = onOpenPlans,
+                        contentPadding = PaddingValues(horizontal = 8.dp, vertical = 2.dp),
+                    ) {
+                        Text(
+                            text = "Plan Ekle",
+                            style = MaterialTheme.typography.labelMedium,
+                            fontWeight = FontWeight.SemiBold,
+                        )
+                    }
+                }
             } else {
-                tasks.take(4).forEach { task ->
+                Spacer(modifier = Modifier.height(2.dp))
+                agenda.items.forEachIndexed { index, item ->
+                    val isNow = item.status == com.example.sharkmentor.core.agenda.AgendaItemStatus.ACTIVE_NOW
+                    val isSoon = item.status == com.example.sharkmentor.core.agenda.AgendaItemStatus.STARTING_SOON
+
                     Row(
                         modifier = Modifier
                             .fillMaxWidth()
-                            .clip(RoundedCornerShape(10.dp))
-                            .clickable { onToggleTask(task) }
-                            .padding(vertical = 4.dp, horizontal = 2.dp),
+                            .clip(RoundedCornerShape(12.dp))
+                            .background(
+                                if (isNow) colorScheme.primary.copy(alpha = 0.08f) else Color.Transparent
+                            )
+                            .clickable {
+                                haptic.performHapticFeedback(androidx.compose.ui.hapticfeedback.HapticFeedbackType.TextHandleMove)
+                                onSelectForFocus(item)
+                            }
+                            .padding(horizontal = 6.dp, vertical = 10.dp),
                         verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(8.dp),
+                        horizontalArrangement = Arrangement.spacedBy(10.dp),
                     ) {
-                        Icon(
-                            imageVector = if (task.isCompleted) Icons.Default.CheckCircle else Icons.Outlined.RadioButtonUnchecked,
-                            contentDescription = null,
-                            tint = if (task.isCompleted) com.example.sharkmentor.ui.theme.SharkDesignTokens.SuccessGreen
-                            else MaterialTheme.colorScheme.onSurfaceVariant,
-                            modifier = Modifier.size(18.dp),
-                        )
-                        Column(modifier = Modifier.weight(1f)) {
-                            val titleText = listOf(task.subject, task.topic)
-                                .filter { it.isNotBlank() }
-                                .joinToString(" · ")
-                                .ifBlank { task.goal.ifBlank { "Çalışma Görevi" } }
+                        Box(
+                            modifier = Modifier
+                                .size(30.dp)
+                                .clip(CircleShape)
+                                .clickable {
+                                    haptic.performHapticFeedback(androidx.compose.ui.hapticfeedback.HapticFeedbackType.LongPress)
+                                    onCompleteItem(item)
+                                },
+                            contentAlignment = Alignment.Center,
+                        ) {
+                            Icon(
+                                imageVector = Icons.Outlined.RadioButtonUnchecked,
+                                contentDescription = "Tamamla",
+                                tint = if (isNow) colorScheme.primary else colorScheme.onSurfaceVariant.copy(alpha = 0.65f),
+                                modifier = Modifier.size(20.dp),
+                            )
+                        }
+
+                        Column(
+                            modifier = Modifier.weight(1f),
+                            verticalArrangement = Arrangement.spacedBy(2.dp),
+                        ) {
                             Text(
-                                text = titleText,
+                                text = item.title,
                                 style = MaterialTheme.typography.bodyMedium,
-                                fontWeight = FontWeight.Medium,
-                                color = if (task.isCompleted) MaterialTheme.colorScheme.onSurfaceVariant
-                                else MaterialTheme.colorScheme.onSurface,
+                                fontWeight = if (isNow) FontWeight.SemiBold else FontWeight.Medium,
+                                color = colorScheme.onSurface,
                                 maxLines = 1,
                                 overflow = TextOverflow.Ellipsis,
                             )
-                            if (task.goal.isNotBlank()) {
+                            if (item.subtitle.isNotBlank()) {
                                 Text(
-                                    text = task.goal,
+                                    text = item.subtitle,
                                     style = MaterialTheme.typography.labelSmall,
-                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                    color = colorScheme.onSurfaceVariant.copy(alpha = 0.80f),
                                     maxLines = 1,
                                     overflow = TextOverflow.Ellipsis,
                                 )
                             }
                         }
+
+                        Column(
+                            horizontalAlignment = Alignment.End,
+                            verticalArrangement = Arrangement.spacedBy(2.dp),
+                        ) {
+                            when {
+                                isNow -> {
+                                    Row(
+                                        verticalAlignment = Alignment.CenterVertically,
+                                        horizontalArrangement = Arrangement.spacedBy(4.dp),
+                                    ) {
+                                        Box(
+                                            modifier = Modifier
+                                                .size(6.dp)
+                                                .background(colorScheme.primary, CircleShape)
+                                        )
+                                        Text(
+                                            text = "Şimdi",
+                                            style = MaterialTheme.typography.labelSmall,
+                                            fontWeight = FontWeight.Bold,
+                                            color = colorScheme.primary,
+                                        )
+                                    }
+                                }
+                                isSoon && item.startsInMinutes != null -> {
+                                    Surface(
+                                        shape = com.example.sharkmentor.ui.theme.SharkDesignTokens.PillShape,
+                                        color = com.example.sharkmentor.ui.theme.SharkDesignTokens.WarningAmber.copy(alpha = 0.16f),
+                                    ) {
+                                        Text(
+                                            text = "${item.startsInMinutes} dk",
+                                            style = MaterialTheme.typography.labelSmall.copy(fontFeatureSettings = "tnum"),
+                                            fontWeight = FontWeight.Bold,
+                                            color = com.example.sharkmentor.ui.theme.SharkDesignTokens.WarningAmber,
+                                            modifier = Modifier.padding(horizontal = 7.dp, vertical = 1.dp),
+                                        )
+                                    }
+                                }
+                            }
+                            Text(
+                                text = item.timeLabel,
+                                style = MaterialTheme.typography.labelSmall.copy(fontFeatureSettings = "tnum"),
+                                fontWeight = if (isNow) FontWeight.SemiBold else FontWeight.Normal,
+                                color = colorScheme.onSurfaceVariant,
+                                maxLines = 1,
+                            )
+                        }
+                    }
+
+                    if (index < agenda.items.lastIndex) {
+                        com.example.sharkmentor.ui.theme.AppleHairlineDivider(startIndent = 46.dp)
                     }
                 }
             }
@@ -1513,12 +1727,16 @@ private fun ModeIndicatorDots(count: Int, currentPage: Int, modifier: Modifier =
 private fun TimerPage(
     mode                  : TimerMode,
     timerState            : TimerState,
+    stopwatchLaps         : List<Long> = emptyList(),
     onConfirmPresence     : () -> Unit,
     onSetPomodoroDuration : (Int) -> Unit,
+    onExtendMinutes       : (Int) -> Unit = {},
+    onRecordLap           : () -> Unit = {},
     modifier              : Modifier = Modifier,
 ) {
     val configuration = LocalConfiguration.current
-    val maxTimerSize = (configuration.screenWidthDp.dp * 0.55f).coerceAtMost(260.dp)
+    val maxTimerSize = (configuration.screenWidthDp.dp * 0.56f).coerceAtMost(244.dp)
+    val haptic = androidx.compose.ui.platform.LocalHapticFeedback.current
 
     val isThisModeActive = timerState.currentMode == mode
     val isThisModeTicking = isThisModeActive && (timerState.timerPhase == TimerPhase.FOCUSING || timerState.isTicking)
@@ -1529,10 +1747,8 @@ private fun TimerPage(
     Column(
         modifier = modifier.padding(horizontal = 8.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
-        verticalArrangement = Arrangement.spacedBy(8.dp),
+        verticalArrangement = Arrangement.spacedBy(10.dp, Alignment.CenterVertically),
     ) {
-        Text(mode.displayName, color = MaterialTheme.colorScheme.onBackground, fontSize = 16.sp, fontWeight = FontWeight.SemiBold)
-
         if (mode == TimerMode.STOPWATCH) {
             val displayMillis = if (isThisModeActive) timerState.displayMillis else 0L
             StopwatchChronometer(
@@ -1549,7 +1765,7 @@ private fun TimerPage(
             val ringColor = when {
                 isThisModeTicking -> MaterialTheme.colorScheme.primary
                 isThisModePaused -> MaterialTheme.colorScheme.secondary
-                else -> MaterialTheme.colorScheme.primary.copy(alpha = 0.3f)
+                else -> MaterialTheme.colorScheme.primary.copy(alpha = 0.28f)
             }
 
             Box(contentAlignment = Alignment.Center, modifier = Modifier.size(maxTimerSize)) {
@@ -1558,7 +1774,7 @@ private fun TimerPage(
                     ringColor = ringColor,
                     secondaryColor = MaterialTheme.colorScheme.secondary,
                     trackColor = MaterialTheme.colorScheme.surfaceContainerHighest,
-                    strokeWidth = 10.dp,
+                    strokeWidth = 9.dp,
                     isTicking = isThisModeTicking,
                     mode = mode,
                     modifier = Modifier.fillMaxSize()
@@ -1571,27 +1787,26 @@ private fun TimerPage(
                         displayMillis = displayMillis,
                         color = MaterialTheme.colorScheme.onBackground,
                         style = MaterialTheme.typography.displaySmall,
-                        fontSize = if (TimeUtils.formatAdaptiveTime(displayMillis).length > 5) 32.sp else 40.sp
+                        fontSize = if (TimeUtils.formatAdaptiveTime(displayMillis).length > 5) 32.sp else 42.sp
                     )
                     Spacer(Modifier.height(3.dp))
                     Text(
                         text = when {
-                            isThisModeTicking -> if (mode == TimerMode.BREAK) "MOLA VAKTİ" else "ODAKLANIYOR"
+                            isThisModeTicking -> if (mode == TimerMode.BREAK) "MOLA" else "ODAK"
                             isThisModePaused -> "DURAKLATILDI"
                             else -> "HAZIR"
                         },
                         style = MaterialTheme.typography.labelSmall.copy(
-                            letterSpacing = 2.sp,
-                            fontWeight = FontWeight.Bold
+                            letterSpacing = 1.8.sp,
+                            fontWeight = FontWeight.SemiBold
                         ),
                         color = when {
                             isThisModeTicking -> ringColor
                             isThisModePaused -> MaterialTheme.colorScheme.secondary
-                            else -> MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.5f)
+                            else -> MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.55f)
                         }
                     )
 
-                    // For Pomodoro: 4 minimalist cycle dots showing current session progress
                     if (mode == TimerMode.POMODORO) {
                         Spacer(Modifier.height(6.dp))
                         Row(
@@ -1621,36 +1836,92 @@ private fun TimerPage(
             }
         }
 
-        if (mode == TimerMode.STOPWATCH) {
-            AnimatedVisibility(
-                visible = isThisModeActive && timerState.isPresenceCheckActive,
-                enter = slideInVertically() + fadeIn(),
-                exit = slideOutVertically() + fadeOut(),
-            ) {
-                PresenceCheckBanner(
-                    remainingMillis = timerState.presenceCheckRemainingMillis,
-                    onConfirm = onConfirmPresence
-                )
-            }
-        }
-
-        if (mode == TimerMode.BLOCK_90 && (isThisModeTicking || isThisModePaused)) {
-            AfkSensorBadge(isStationary = timerState.isAfkStationary, isActive = isThisModeTicking)
-        }
-
-        if (mode == TimerMode.POMODORO) {
-            AssistChip(
-                onClick = { if (!isThisModeTicking) showDurationPicker = true },
-                label = {
-                    Text(
-                        stringResource(R.string.home_pomodoro_duration) + ": ${timerState.customPomodoroDurationMinutes} dk",
-                        color = if (isThisModeTicking) MaterialTheme.colorScheme.onSurfaceVariant else MaterialTheme.colorScheme.onBackground
+        // Mode-specific zero-friction utility row right beneath the dial
+        when (mode) {
+            TimerMode.STOPWATCH -> {
+                if (isThisModeActive && timerState.isPresenceCheckActive) {
+                    PresenceCheckBanner(
+                        remainingMillis = timerState.presenceCheckRemainingMillis,
+                        onConfirm = onConfirmPresence
                     )
-                },
-                colors = AssistChipDefaults.assistChipColors(containerColor = MaterialTheme.colorScheme.surface),
-                border = if (isThisModeTicking) null else BorderStroke(1.dp, MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.5f)),
-                enabled = !isThisModeTicking,
-            )
+                } else if (isThisModeTicking || isThisModePaused) {
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    ) {
+                        TimerPresetChip(
+                            label = "Tur",
+                            selected = false,
+                            onClick = {
+                                haptic.performHapticFeedback(androidx.compose.ui.hapticfeedback.HapticFeedbackType.TextHandleMove)
+                                onRecordLap()
+                            },
+                        )
+                        stopwatchLaps.lastOrNull()?.let { latestLapMs ->
+                            Text(
+                                text = "Tur ${stopwatchLaps.size} · ${TimeUtils.formatAdaptiveTime(latestLapMs)}",
+                                style = MaterialTheme.typography.labelMedium.copy(fontFeatureSettings = "tnum"),
+                                fontWeight = FontWeight.Medium,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            )
+                        }
+                    }
+                }
+            }
+            TimerMode.BLOCK_90 -> {
+                if (isThisModeTicking || isThisModePaused) {
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    ) {
+                        AfkSensorBadge(isStationary = timerState.isAfkStationary, isActive = isThisModeTicking)
+                        TimerPresetChip(
+                            label = "+5 dk",
+                            selected = false,
+                            onClick = {
+                                haptic.performHapticFeedback(androidx.compose.ui.hapticfeedback.HapticFeedbackType.TextHandleMove)
+                                onExtendMinutes(5)
+                            },
+                        )
+                    }
+                }
+            }
+            TimerMode.POMODORO -> {
+                if (isThisModeTicking || isThisModePaused) {
+                    TimerPresetChip(
+                        label = "+5 dk",
+                        selected = false,
+                        onClick = {
+                            haptic.performHapticFeedback(androidx.compose.ui.hapticfeedback.HapticFeedbackType.TextHandleMove)
+                            onExtendMinutes(5)
+                        },
+                    )
+                } else {
+                    val presets = listOf(25, 45, 50, 60)
+                    Row(
+                        horizontalArrangement = Arrangement.spacedBy(6.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        presets.forEach { mins ->
+                            TimerPresetChip(
+                                label = "${mins}dk",
+                                selected = timerState.customPomodoroDurationMinutes == mins,
+                                onClick = {
+                                    haptic.performHapticFeedback(androidx.compose.ui.hapticfeedback.HapticFeedbackType.TextHandleMove)
+                                    onSetPomodoroDuration(mins)
+                                },
+                            )
+                        }
+                        val isCustom = timerState.customPomodoroDurationMinutes !in presets
+                        TimerPresetChip(
+                            label = if (isCustom) "${timerState.customPomodoroDurationMinutes}dk" else "Özel",
+                            selected = isCustom,
+                            onClick = { showDurationPicker = true },
+                        )
+                    }
+                }
+            }
+            TimerMode.BREAK -> Unit
         }
     }
 
@@ -1658,12 +1929,39 @@ private fun TimerPage(
         DurationPickerDialog(
             currentMinutes = timerState.customPomodoroDurationMinutes,
             label = stringResource(R.string.home_pomodoro_duration),
-            range = 30..300,
+            range = 10..180,
             onDismiss = { showDurationPicker = false },
             onConfirm = { minutes ->
                 onSetPomodoroDuration(minutes)
                 showDurationPicker = false
             },
+        )
+    }
+}
+
+@Composable
+private fun TimerPresetChip(
+    label: String,
+    selected: Boolean,
+    onClick: () -> Unit,
+    accentColor: Color = MaterialTheme.colorScheme.primary,
+) {
+    val colorScheme = MaterialTheme.colorScheme
+    Surface(
+        onClick = onClick,
+        shape = com.example.sharkmentor.ui.theme.SharkDesignTokens.PillShape,
+        color = if (selected) accentColor else colorScheme.surfaceContainerHigh.copy(alpha = 0.78f),
+        border = if (selected) null else BorderStroke(
+            com.example.sharkmentor.ui.theme.SharkDesignTokens.HairlineWidth,
+            colorScheme.outlineVariant.copy(alpha = 0.42f),
+        ),
+    ) {
+        Text(
+            text = label,
+            style = MaterialTheme.typography.labelMedium.copy(fontFeatureSettings = "tnum"),
+            fontWeight = if (selected) FontWeight.Bold else FontWeight.Medium,
+            color = if (selected) colorScheme.onPrimary else colorScheme.onSurface,
+            modifier = Modifier.padding(horizontal = 12.dp, vertical = 6.dp),
         )
     }
 }
@@ -1826,11 +2124,10 @@ private fun TimerText(
     Text(
         text = formatted,
         color = color,
-        style = style,
+        style = style.copy(fontFeatureSettings = "tnum"),
         fontSize = fontSize,
-        fontWeight = FontWeight.ExtraBold,
-        fontFamily = FontFamily.Monospace,
-        letterSpacing = 2.sp,
+        fontWeight = FontWeight.Bold,
+        letterSpacing = 1.sp,
         textAlign = TextAlign.Center,
     )
 }
@@ -1843,10 +2140,12 @@ private fun TimerText(
 private fun BreakTimerPage(
     timerState         : TimerState,
     onSetBreakDuration : (Int) -> Unit,
+    onExtendMinutes    : (Int) -> Unit = {},
     modifier           : Modifier = Modifier,
 ) {
     val configuration = LocalConfiguration.current
-    val maxTimerSize = (configuration.screenWidthDp.dp * 0.55f).coerceAtMost(260.dp)
+    val maxTimerSize = (configuration.screenWidthDp.dp * 0.56f).coerceAtMost(244.dp)
+    val haptic = androidx.compose.ui.platform.LocalHapticFeedback.current
 
     val isBreakPhase = timerState.timerPhase == TimerPhase.MANDATORY_BREAK || timerState.currentMode == TimerMode.BREAK
     val isBreakActive = isBreakPhase && timerState.isTicking
@@ -1858,41 +2157,35 @@ private fun BreakTimerPage(
     val ringColor = when {
         isBreakActive -> MaterialTheme.colorScheme.secondary
         isBreakPaused -> MaterialTheme.colorScheme.secondary.copy(alpha = 0.6f)
-        else -> MaterialTheme.colorScheme.secondary.copy(alpha = 0.3f)
+        else -> MaterialTheme.colorScheme.secondary.copy(alpha = 0.28f)
     }
-
-    var sliderValue by remember(timerState.breakDurationMinutes) { mutableFloatStateOf(timerState.breakDurationMinutes.toFloat()) }
 
     Column(
         modifier = modifier.padding(horizontal = 8.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
-        verticalArrangement = Arrangement.spacedBy(14.dp),
+        verticalArrangement = Arrangement.spacedBy(10.dp, Alignment.CenterVertically),
     ) {
         if (timerState.isMandatoryBreakRequired) {
-            Box(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .background(MaterialTheme.colorScheme.error.copy(alpha = 0.45f), RoundedCornerShape(12.dp))
-                    .padding(horizontal = 12.dp, vertical = 8.dp),
-                contentAlignment = Alignment.Center,
+            Surface(
+                shape = com.example.sharkmentor.ui.theme.SharkDesignTokens.PillShape,
+                color = MaterialTheme.colorScheme.secondary.copy(alpha = 0.14f),
             ) {
                 Text(
-                    stringResource(R.string.mode_break) + " — 2 Seans Tamamlandı",
+                    text = "2 Seans Tamamlandı · Kısa Mola",
                     color = MaterialTheme.colorScheme.secondary,
-                    fontSize = 12.sp,
+                    style = MaterialTheme.typography.labelSmall,
                     fontWeight = FontWeight.SemiBold,
-                    textAlign = TextAlign.Center
+                    modifier = Modifier.padding(horizontal = 12.dp, vertical = 4.dp),
                 )
             }
         }
-        Text(stringResource(R.string.mode_break), color = MaterialTheme.colorScheme.onBackground, fontSize = 16.sp, fontWeight = FontWeight.SemiBold)
         Box(contentAlignment = Alignment.Center, modifier = Modifier.size(maxTimerSize)) {
             CircularTimerRing(
                 progress = animatedProgress,
                 ringColor = ringColor,
                 secondaryColor = MaterialTheme.colorScheme.secondary,
                 trackColor = MaterialTheme.colorScheme.surfaceContainerHighest,
-                strokeWidth = 10.dp,
+                strokeWidth = 9.dp,
                 isTicking = isBreakActive,
                 mode = TimerMode.BREAK,
                 modifier = Modifier.fillMaxSize()
@@ -1902,31 +2195,50 @@ private fun BreakTimerPage(
                     displayMillis = displayMillis,
                     color = MaterialTheme.colorScheme.onBackground,
                     style = MaterialTheme.typography.displaySmall,
-                    fontSize = 38.sp
+                    fontSize = 40.sp
+                )
+                Spacer(Modifier.height(3.dp))
+                Text(
+                    text = when {
+                        isBreakActive -> "MOLA"
+                        isBreakPaused -> "DURAKLATILDI"
+                        else -> "DİNLEN"
+                    },
+                    style = MaterialTheme.typography.labelSmall.copy(
+                        letterSpacing = 1.8.sp,
+                        fontWeight = FontWeight.SemiBold,
+                    ),
+                    color = if (isBreakActive) ringColor else MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.55f),
                 )
             }
         }
-        if (!isBreakActive && !isBreakPaused) {
-            Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                Text(
-                    stringResource(R.string.home_break_duration) + " ${sliderValue.roundToInt()} dk",
-                    color = MaterialTheme.colorScheme.onBackground,
-                    fontSize = 13.sp,
-                    fontWeight = FontWeight.Medium
-                )
-                Slider(
-                    value = sliderValue,
-                    onValueChange = { sliderValue = it },
-                    onValueChangeFinished = { onSetBreakDuration(sliderValue.roundToInt()) },
-                    valueRange = 5f..20f,
-                    steps = 14,
-                    modifier = Modifier.fillMaxWidth(0.8f),
-                    colors = SliderDefaults.colors(
-                        thumbColor = MaterialTheme.colorScheme.secondary,
-                        activeTrackColor = MaterialTheme.colorScheme.secondary,
-                        inactiveTrackColor = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.4f)
-                    ),
-                )
+        if (isBreakActive || isBreakPaused) {
+            TimerPresetChip(
+                label = "+5 dk",
+                selected = false,
+                accentColor = MaterialTheme.colorScheme.secondary,
+                onClick = {
+                    haptic.performHapticFeedback(androidx.compose.ui.hapticfeedback.HapticFeedbackType.TextHandleMove)
+                    onExtendMinutes(5)
+                },
+            )
+        } else {
+            val breakPresets = listOf(5, 10, 15, 20)
+            Row(
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                breakPresets.forEach { mins ->
+                    TimerPresetChip(
+                        label = "${mins}dk",
+                        selected = timerState.breakDurationMinutes == mins,
+                        accentColor = MaterialTheme.colorScheme.secondary,
+                        onClick = {
+                            haptic.performHapticFeedback(androidx.compose.ui.hapticfeedback.HapticFeedbackType.TextHandleMove)
+                            onSetBreakDuration(mins)
+                        },
+                    )
+                }
             }
         }
     }

@@ -79,6 +79,7 @@ import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.automirrored.filled.FormatListBulleted
 import androidx.compose.material.icons.automirrored.filled.Send
 import androidx.compose.material.icons.filled.Add
+import androidx.compose.material.icons.filled.AddPhotoAlternate
 import androidx.compose.material.icons.filled.Apps
 import androidx.compose.material.icons.filled.AutoAwesome
 import androidx.compose.material.icons.filled.MusicNote
@@ -364,6 +365,7 @@ fun RichTextFormattingToolbar(
     onBoldToggled: () -> Unit,
     onItalicToggled: () -> Unit,
     onUnderlineToggled: () -> Unit,
+    onAddImage: (() -> Unit)? = null,
     modifier: Modifier = Modifier,
     dragModifier: Modifier = Modifier
 ) {
@@ -380,27 +382,27 @@ fun RichTextFormattingToolbar(
     val haptic = LocalHapticFeedback.current
 
     val shape = when (dockState) {
-        ToolbarDockState.BOTTOM -> RoundedCornerShape(topStart = 16.dp, topEnd = 16.dp)
-        ToolbarDockState.TOP -> RoundedCornerShape(bottomStart = 16.dp, bottomEnd = 16.dp)
-        ToolbarDockState.LEFT -> RoundedCornerShape(topEnd = 16.dp, bottomEnd = 16.dp)
-        ToolbarDockState.RIGHT -> RoundedCornerShape(topStart = 16.dp, bottomStart = 16.dp)
-        ToolbarDockState.FLOATING -> RoundedCornerShape(20.dp)
+        ToolbarDockState.BOTTOM -> RoundedCornerShape(topStart = 20.dp, topEnd = 20.dp)
+        ToolbarDockState.TOP -> RoundedCornerShape(bottomStart = 20.dp, bottomEnd = 20.dp)
+        ToolbarDockState.LEFT -> RoundedCornerShape(topEnd = 20.dp, bottomEnd = 20.dp)
+        ToolbarDockState.RIGHT -> RoundedCornerShape(topStart = 20.dp, bottomStart = 20.dp)
+        ToolbarDockState.FLOATING -> RoundedCornerShape(22.dp)
     }
 
     val border = when (dockState) {
-        ToolbarDockState.FLOATING -> androidx.compose.foundation.BorderStroke(1.dp, primaryColor.copy(alpha = 0.4f))
+        ToolbarDockState.FLOATING -> androidx.compose.foundation.BorderStroke(0.5.dp, primaryColor.copy(alpha = 0.36f))
         ToolbarDockState.BOTTOM,
         ToolbarDockState.TOP,
         ToolbarDockState.LEFT,
-        ToolbarDockState.RIGHT -> androidx.compose.foundation.BorderStroke(1.dp, onSurfaceColor.copy(alpha = 0.14f))
+        ToolbarDockState.RIGHT -> androidx.compose.foundation.BorderStroke(0.5.dp, onSurfaceColor.copy(alpha = 0.14f))
     }
 
     Surface(
         modifier = modifier,
         shape = shape,
-        color = surfaceColor,
-        tonalElevation = if (dockState == ToolbarDockState.BOTTOM) 6.dp else 8.dp,
-        shadowElevation = if (dockState == ToolbarDockState.BOTTOM) 8.dp else 10.dp,
+        color = surfaceColor.copy(alpha = 0.96f),
+        tonalElevation = 4.dp,
+        shadowElevation = 6.dp,
         border = border
     ) {
         if (isVertical) {
@@ -607,6 +609,17 @@ fun RichTextFormattingToolbar(
                         primaryColor = primaryColor,
                         onSurfaceColor = onSurfaceColor
                     )
+
+                    if (onAddImage != null) {
+                        ToolbarToggleButton(
+                            icon = androidx.compose.material.icons.Icons.Default.AddPhotoAlternate,
+                            contentDescription = "Görsel Ekle",
+                            isActive = false,
+                            onClick = onAddImage,
+                            primaryColor = primaryColor,
+                            onSurfaceColor = onSurfaceColor
+                        )
+                    }
                 } else {
                     PenVerticalToolButton(
                         isSelected = activeDrawTool.isPenTool || activePenPanel == ActivePenPanel.PEN_PACKAGES,
@@ -993,6 +1006,17 @@ fun RichTextFormattingToolbar(
                                 primaryColor = primaryColor,
                                 onSurfaceColor = onSurfaceColor
                             )
+
+                            if (onAddImage != null) {
+                                ToolbarToggleButton(
+                                    icon = Icons.Default.AddPhotoAlternate,
+                                    contentDescription = "Görsel Ekle",
+                                    isActive = false,
+                                    onClick = onAddImage,
+                                    primaryColor = primaryColor,
+                                    onSurfaceColor = onSurfaceColor
+                                )
+                            }
                         } else {
                             // Icon-only dynamic Pen button (no redundant text label; long-press opens Pen Packages)
                             StudioToolButton(
@@ -2147,11 +2171,14 @@ fun NoteStatsDialog(
     chars: Int,
     lines: Int,
     spentSeconds: Long = 0L,
+    imageCount: Int = 0,
     onDismissRequest: () -> Unit
 ) {
     val readMinutes = if (words == 0) 0 else (words / 200).coerceAtLeast(1)
     AlertDialog(
         onDismissRequest = onDismissRequest,
+        shape = RoundedCornerShape(22.dp),
+        containerColor = MaterialTheme.colorScheme.surfaceContainerLow,
         title = {
             Text(
                 text = "Not İstatistikleri",
@@ -2164,23 +2191,29 @@ fun NoteStatsDialog(
                 modifier = Modifier.fillMaxWidth(),
                 verticalArrangement = Arrangement.spacedBy(10.dp)
             ) {
-                StatRow(label = "Kelime Sayısı", value = "$words")
-                StatRow(label = "Karakter Sayısı", value = "$chars")
-                StatRow(label = "Satır Sayısı", value = "$lines")
-                HorizontalDivider(color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.1f))
+                StatRow(label = "Kelime", value = "$words")
+                StatRow(label = "Karakter", value = "$chars")
+                StatRow(label = "Satır", value = "$lines")
+                if (imageCount > 0) {
+                    StatRow(label = "Görsel", value = "$imageCount")
+                }
+                HorizontalDivider(
+                    thickness = 0.5.dp,
+                    color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.4f)
+                )
                 StatRow(
-                    label = "Notta Geçirilen Süre",
+                    label = "Geçirilen Süre",
                     value = NoteTimeTracker.formatDuration(spentSeconds)
                 )
                 StatRow(
-                    label = "Tahmini Okuma Süresi",
+                    label = "Okuma Süresi",
                     value = if (readMinutes == 0) "< 1 dk" else "~$readMinutes dk"
                 )
             }
         },
         confirmButton = {
             TextButton(onClick = onDismissRequest) {
-                Text("Kapat")
+                Text("Bitti", fontWeight = FontWeight.SemiBold)
             }
         }
     )
@@ -2200,8 +2233,8 @@ internal fun StatRow(label: String, value: String) {
         )
         Text(
             text = value,
-            style = MaterialTheme.typography.bodyMedium,
-            fontWeight = FontWeight.Bold,
+            style = MaterialTheme.typography.bodyMedium.copy(fontFeatureSettings = "tnum"),
+            fontWeight = FontWeight.SemiBold,
             color = MaterialTheme.colorScheme.onSurface
         )
     }

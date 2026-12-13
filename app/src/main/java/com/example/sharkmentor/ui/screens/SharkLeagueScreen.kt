@@ -274,13 +274,18 @@ fun SharkLeagueScreen(
         }
     }
 
+    val leaguePalette = com.example.sharkmentor.ui.theme.SharkDesignTokens.activePalette()
+    val leagueBg = com.example.sharkmentor.ui.theme.SharkDesignTokens.screenContainerColor(leaguePalette)
     Scaffold(
-        containerColor = MaterialTheme.colorScheme.background,
+        containerColor = leagueBg,
         topBar = {
             Column(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .background(MaterialTheme.colorScheme.surface)
+                    .background(
+                        if (com.example.sharkmentor.ui.theme.SharkProThemeAccess.isProTheme(leaguePalette)) Color.Transparent
+                        else MaterialTheme.colorScheme.surface
+                    )
             ) {
                 TopAppBar(
                     expandedHeight = 52.dp,
@@ -889,7 +894,7 @@ private fun LeagueContent(
         Row(
             modifier = modifier
                 .fillMaxSize()
-                .background(MaterialTheme.colorScheme.background)
+                .background(com.example.sharkmentor.ui.theme.SharkDesignTokens.screenContainerColor())
         ) {
             Column(
                 modifier = Modifier
@@ -1042,7 +1047,7 @@ private fun LeagueContent(
         LazyColumn(
             modifier = modifier
                 .fillMaxSize()
-                .background(MaterialTheme.colorScheme.background),
+                .background(com.example.sharkmentor.ui.theme.SharkDesignTokens.screenContainerColor()),
             contentPadding = PaddingValues(16.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp)
         ) {

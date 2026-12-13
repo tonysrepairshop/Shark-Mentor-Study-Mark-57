@@ -191,10 +191,11 @@ fun PlansScreenContent(
         )
     }
 
+    val plansBg = com.example.sharkmentor.ui.theme.SharkDesignTokens.screenContainerColor()
     Scaffold(
         modifier = modifier.fillMaxSize(),
         contentWindowInsets = WindowInsets(0, 0, 0, 0),
-        containerColor = MaterialTheme.colorScheme.background,
+        containerColor = plansBg,
         snackbarHost = { SnackbarHost(hostState) },
         floatingActionButton = {
             if (currentModule != NavModule.PLANS) {
@@ -219,13 +220,13 @@ fun PlansScreenContent(
             modifier = Modifier
                 .padding(padding)
                 .fillMaxSize()
-                .background(MaterialTheme.colorScheme.background)
+                .background(plansBg)
         ) {
             // --- 2026 Seamless Borderless Module Switcher ---
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .background(MaterialTheme.colorScheme.background)
+                    .background(Color.Transparent)
                     .padding(top = 6.dp, bottom = 10.dp),
                 verticalAlignment = Alignment.CenterVertically
             ) {
@@ -945,12 +946,12 @@ private fun AddTargetBottomSheet(
                         modifier = Modifier.fillMaxWidth(),
                         colors = ButtonDefaults.outlinedButtonColors(contentColor = MaterialTheme.colorScheme.onBackground)
                     ) {
-                        Text(period.name)
+                        Text(if (period == TargetPeriod.DAILY) "Günlük" else "Haftalık")
                     }
                     DropdownMenu(
                         expanded = periodExpanded,
                         onDismissRequest = { periodExpanded = false },
-                        modifier = Modifier.background(MaterialTheme.colorScheme.background)
+                        modifier = Modifier.background(MaterialTheme.colorScheme.surfaceContainerLow)
                     ) {
                         listOf(TargetPeriod.DAILY, TargetPeriod.WEEKLY).forEach { p ->
                             DropdownMenuItem(
