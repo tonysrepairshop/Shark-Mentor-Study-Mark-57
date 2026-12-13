@@ -22,6 +22,7 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.gestures.awaitEachGesture
 import androidx.compose.foundation.gestures.awaitFirstDown
+import androidx.compose.foundation.gestures.calculateZoom
 import androidx.compose.foundation.gestures.detectDragGestures
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.horizontalScroll
@@ -1581,12 +1582,12 @@ fun NoteDetailScreen(
                             },
                             onClick = {
                                 showMoreMenu = false
-                                noteZoomScale = (noteZoomScale + 0.15f).coerceAtMost(2.0f)
+                                noteZoomScale = (noteZoomScale + 0.15f).coerceAtMost(3.0f)
                             }
                         )
 
                         DropdownMenuItem(
-                            text = { Text(if (noteZoomScale > 0.78f) "Uzaklaştır" else "Yakınlaştırmayı Sıfırla") },
+                            text = { Text(if (noteZoomScale > 0.54f) "Uzaklaştır" else "Yakınlaştırmayı Sıfırla") },
                             leadingIcon = {
                                 Icon(
                                     imageVector = Icons.Default.ZoomOut,
@@ -1596,8 +1597,8 @@ fun NoteDetailScreen(
                             },
                             onClick = {
                                 showMoreMenu = false
-                                noteZoomScale = if (noteZoomScale > 0.78f) {
-                                    (noteZoomScale - 0.15f).coerceAtLeast(0.75f)
+                                noteZoomScale = if (noteZoomScale > 0.54f) {
+                                    (noteZoomScale - 0.15f).coerceAtLeast(0.50f)
                                 } else {
                                     1.0f
                                 }
@@ -2416,6 +2417,29 @@ fun NoteDetailScreen(
                     state = noteListState,
                     modifier = Modifier
                         .fillMaxSize()
+                        .pointerInput(drawingController.isDrawingActive) {
+                            if (drawingController.isDrawingActive) return@pointerInput
+                            androidx.compose.foundation.gestures.awaitEachGesture {
+                                androidx.compose.foundation.gestures.awaitFirstDown(
+                                    requireUnconsumed = false,
+                                    pass = androidx.compose.ui.input.pointer.PointerEventPass.Initial,
+                                )
+                                while (true) {
+                                    val ev = awaitPointerEvent(
+                                        pass = androidx.compose.ui.input.pointer.PointerEventPass.Initial,
+                                    )
+                                    val pressed = ev.changes.filter { it.pressed }
+                                    if (pressed.isEmpty()) break
+                                    if (pressed.size >= 2) {
+                                        val z = ev.calculateZoom()
+                                        if (z != 1f) {
+                                            noteZoomScale = (noteZoomScale * z).coerceIn(0.50f, 3.0f)
+                                        }
+                                        pressed.forEach { it.consume() }
+                                    }
+                                }
+                            }
+                        }
                         .graphicsLayer {
                             scaleX = noteZoomScale
                             scaleY = noteZoomScale
@@ -3575,7 +3599,7 @@ fun NoteDetailScreen(
                         horizontalArrangement = Arrangement.spacedBy(2.dp)
                     ) {
                         IconButton(
-                            onClick = { noteZoomScale = (noteZoomScale - 0.15f).coerceAtLeast(0.75f) },
+                            onClick = { noteZoomScale = (noteZoomScale - 0.15f).coerceAtLeast(0.50f) },
                             modifier = Modifier.size(24.dp)
                         ) {
                             Icon(Icons.Default.Remove, contentDescription = "Uzaklaştır", modifier = Modifier.size(14.dp))
@@ -3590,7 +3614,7 @@ fun NoteDetailScreen(
                                 .padding(horizontal = 4.dp)
                         )
                         IconButton(
-                            onClick = { noteZoomScale = (noteZoomScale + 0.15f).coerceAtMost(2.0f) },
+                            onClick = { noteZoomScale = (noteZoomScale + 0.15f).coerceAtMost(3.0f) },
                             modifier = Modifier.size(24.dp)
                         ) {
                             Icon(Icons.Default.Add, contentDescription = "Yakınlaştır", modifier = Modifier.size(14.dp))

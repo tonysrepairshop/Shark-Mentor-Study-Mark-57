@@ -181,7 +181,7 @@ fun MainScreen(
     val currentPalette by themePrefs.palette.collectAsStateWithLifecycle()
 
     val navController       = rememberNavController()
-    var showSplash by rememberSaveable { mutableStateOf(importedNote == null && targetRoute == null) }
+    var showSplash by rememberSaveable { mutableStateOf(false) }
     var showReflectionDialog by rememberSaveable { mutableStateOf(openReflectionDialog) }
     var pendingImportedNote by remember { mutableStateOf(importedNote) }
     var pendingTargetRoute by remember { mutableStateOf(targetRoute) }
@@ -466,12 +466,16 @@ fun MainScreen(
                             .background(
                                 if (isPaceKeep) androidx.compose.ui.graphics.Color(0xFF071426)
                                 else MaterialTheme.colorScheme.background
+                            )
+                            .then(
+                                if (!isPaceKeep) Modifier.tactileThemeBackground(activeThemePalette)
+                                else Modifier
                             ),
                     ) {
                         Scaffold(
                             modifier = Modifier.fillMaxSize(),
                             contentWindowInsets = WindowInsets(0, 0, 0, 0),
-                            containerColor = if (isPaceKeep) androidx.compose.ui.graphics.Color(0xFF071426) else MaterialTheme.colorScheme.background,
+                            containerColor = if (isPaceKeep) androidx.compose.ui.graphics.Color(0xFF071426) else Color.Transparent,
                             topBar = {
                                 if (shouldShowTopBar) {
                                     SharkMentorTopBar(
@@ -485,6 +489,7 @@ fun MainScreen(
                                         weatherState = weatherState,
                                         weatherSettings = weatherSettings,
                                         hasUnreadDm = hasUnreadDm,
+                                        activePalette = activeThemePalette,
                                         onWeatherClick = { showWeatherDialog = true },
                                         onOpenSharkAi = { navigateSmart(Screen.Shark.route) },
                                         onStartZenSound = { sound, msg ->
@@ -541,7 +546,6 @@ fun MainScreen(
                             Box(
                                 modifier = Modifier
                                     .fillMaxSize()
-                                    .tactileThemeBackground(activeThemePalette)
                                     .padding(appliedInsetPadding)
                                     .consumeWindowInsets(appliedInsetPadding)
                             ) {
@@ -812,9 +816,6 @@ fun MainScreen(
                                     modifier = Modifier.fillMaxSize()
                                 )
                             }
-                            com.example.sharkmentor.ui.theme.ChristmasAmbientSnowOverlay(
-                                enabled = activeThemePalette == com.example.sharkmentor.core.data.ThemePalette.CHRISTMAS,
-                            )
                             }
                 }
 
@@ -1040,6 +1041,7 @@ private fun SharkMentorTopBar(
     weatherState: WeatherUiState,
     weatherSettings: WeatherSettings,
     hasUnreadDm: Boolean = false,
+    activePalette: ThemePalette = ThemePalette.OCEAN,
     showMusicButton: Boolean = true,
     isMusicActive: Boolean = false,
     isMusicPlaying: Boolean = false,
@@ -1054,7 +1056,8 @@ private fun SharkMentorTopBar(
     onMenuClick: () -> Unit
 ) {
     val isLandscape = LocalConfiguration.current.orientation == Configuration.ORIENTATION_LANDSCAPE
-    val hideForFocus = topBarSettings.hideDuringFocus && (isAnyFocusRunning || isPaceKeep)
+    val isPortraitFocusHome = !isLandscape && currentRoute == Screen.Focus.route
+    val hideForFocus = (topBarSettings.hideDuringFocus || isPortraitFocusHome) && (isAnyFocusRunning || isPaceKeep)
     val showTopBarWidgets = !topBarSettings.hideTopBarMenu && !hideForFocus
     val showBubbleFrame = !topBarSettings.hideBubbles
 
@@ -1069,8 +1072,13 @@ private fun SharkMentorTopBar(
                     .fillMaxWidth()
                     .padding(end = 4.dp)
             ) {
-                // App Logo is always fixed on the left
-                SharkMentorBranding(currentRoute = currentRoute, countdown = countdown, isCampus = isCampus)
+                // App Logo + Bespoke Theme Crest is always fixed on the left
+                SharkMentorBranding(
+                    currentRoute = currentRoute,
+                    countdown = countdown,
+                    isCampus = isCampus,
+                    activePalette = activePalette,
+                )
                 if (!isLandscape) {
                     Spacer(modifier = Modifier.weight(1f))
                 }
@@ -1086,7 +1094,7 @@ private fun SharkMentorTopBar(
                                     color = if (isMusicActive || isMusicPlaying) {
                                         colorScheme.primary.copy(alpha = 0.16f)
                                     } else {
-                                        colorScheme.surfaceContainerHigh.copy(alpha = 0.75f)
+                                        colorScheme.surfaceContainerHigh.copy(alpha = 0.72f)
                                     },
                                     contentColor = if (isMusicActive || isMusicPlaying) {
                                         colorScheme.primary
@@ -1106,7 +1114,7 @@ private fun SharkMentorTopBar(
                             }
                         }
                         TopBarModule.WEATHER -> {
-                            if (showTopBarWidgets && (isLandscape || !topBarSettings.isModuleVisible(TopBarModule.AI_BAR))) {
+                            if (showTopBarWidgets && !isPortraitFocusHome && (isLandscape || !topBarSettings.isModuleVisible(TopBarModule.AI_BAR))) {
                                 TopBarWeatherPill(
                                     weatherState = weatherState,
                                     settings = weatherSettings,
@@ -1135,7 +1143,7 @@ private fun SharkMentorTopBar(
                             }
                         }
                         TopBarModule.DM -> {
-                            if (showTopBarWidgets) {
+                            if (showTopBarWidgets && (!isPortraitFocusHome || hasUnreadDm)) {
                                 com.example.sharkmentor.ui.components.TopBarDmShortcutButton(
                                     hasUnread = hasUnreadDm,
                                     showBubble = showBubbleFrame,
@@ -1148,7 +1156,7 @@ private fun SharkMentorTopBar(
                                 Surface(
                                     onClick = onCountdownClick,
                                     shape = RoundedCornerShape(999.dp),
-                                    color = colorScheme.primary.copy(alpha = 0.11f)
+                                    color = colorScheme.primary.copy(alpha = 0.12f)
                                 ) {
                                     Row(
                                         modifier = Modifier.padding(horizontal = 10.dp, vertical = 5.dp),
@@ -1180,7 +1188,7 @@ private fun SharkMentorTopBar(
             Surface(
                 onClick = onMenuClick,
                 shape = CircleShape,
-                color = colorScheme.surfaceContainerHigh.copy(alpha = 0.75f),
+                color = colorScheme.surfaceContainerHigh.copy(alpha = 0.72f),
                 modifier = Modifier
                     .padding(end = 10.dp)
                     .size(36.dp)
@@ -1196,7 +1204,7 @@ private fun SharkMentorTopBar(
             }
         },
         colors = TopAppBarDefaults.topAppBarColors(
-            containerColor = colorScheme.background,
+            containerColor = Color.Transparent,
             titleContentColor = colorScheme.onSurface,
             actionIconContentColor = colorScheme.onSurface
         ),
@@ -1207,111 +1215,74 @@ private fun SharkMentorTopBar(
 internal fun SharkMentorBranding(
     currentRoute: String? = null,
     countdown: String,
-    isCampus: Boolean
+    isCampus: Boolean,
+    activePalette: ThemePalette? = null,
 ) {
+    val ctx = androidx.compose.ui.platform.LocalContext.current
+    val livePalette by remember(ctx) {
+        ThemePreferences.initialize(ctx.applicationContext).palette
+    }.collectAsStateWithLifecycle()
+    val resolvedPalette = activePalette ?: livePalette
+    val headingFont = com.example.sharkmentor.ui.theme.SharkProThemeAccess.headingFontFamily(resolvedPalette)
     val onSurface = MaterialTheme.colorScheme.onSurface
+    val primaryColor = MaterialTheme.colorScheme.primary
     val isLightSurface = MaterialTheme.colorScheme.surface.luminance() > 0.5f
     val studioRed = if (isLightSurface) Color(0xFFDC2626) else Color(0xFFF87171)
 
-    when (currentRoute) {
-        Screen.Shark.route -> {
-            // Aurora Borealis flowing gradient + 3D extruded depth on "AI" (no STUDY subtitle!)
-            val auroraTransition = rememberInfiniteTransition(label = "aurora_ai_brand")
-            val auroraShift by auroraTransition.animateFloat(
-                initialValue = 0f,
-                targetValue = 180f,
-                animationSpec = infiniteRepeatable(
-                    animation = tween(durationMillis = 4200, easing = LinearEasing),
-                    repeatMode = RepeatMode.Reverse
-                ),
-                label = "aurora_shift"
-            )
-            val auroraColors = if (isLightSurface) {
-                listOf(
-                    Color(0xFF0284C7),
-                    Color(0xFF059669),
-                    Color(0xFF7C3AED),
-                    Color(0xFF0EA5E9),
-                    Color(0xFFDB2777)
-                )
-            } else {
-                listOf(
-                    Color(0xFF38BDF8),
-                    Color(0xFF34D399),
-                    Color(0xFFA855F7),
-                    Color(0xFF22D3EE),
-                    Color(0xFFF472B6)
-                )
-            }
-            val auroraBrush = Brush.linearGradient(
-                colors = auroraColors,
-                start = Offset(auroraShift - 60f, 0f),
-                end = Offset(auroraShift + 110f, 44f)
-            )
-            val depthFar = if (isLightSurface) Color(0xFF1E3A8A).copy(alpha = 0.42f) else Color(0xFF312E81).copy(alpha = 0.85f)
-            val depthNear = if (isLightSurface) Color(0xFF0E7490).copy(alpha = 0.55f) else Color(0xFF0891B2).copy(alpha = 0.72f)
-            val aiBaseStyle = MaterialTheme.typography.titleMedium.copy(
-                fontFamily = FontFamily.Monospace,
-                fontWeight = FontWeight.Black,
-                fontSize = 18.sp,
-                letterSpacing = 0.8.sp,
-                lineHeight = 19.sp
-            )
+    Row(
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(8.dp),
+    ) {
+        com.example.sharkmentor.ui.theme.SharkThemeLogoEmblem(
+            palette = resolvedPalette,
+            size = 28.dp,
+            cornerRadius = 8.dp,
+        )
 
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                Text(
-                    text = "Shark",
-                    style = MaterialTheme.typography.titleMedium.copy(lineHeight = 19.sp),
-                    fontWeight = FontWeight.Bold,
-                    color = onSurface,
-                    maxLines = 1
-                )
-                Box(contentAlignment = Alignment.CenterStart) {
-                    // 3D Extruded Back Layer 2
+        when (currentRoute) {
+            Screen.Shark.route -> {
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(5.dp),
+                ) {
                     Text(
-                        text = "AI",
-                        style = aiBaseStyle,
-                        color = depthFar,
-                        modifier = Modifier.offset(x = 1.8.dp, y = 1.8.dp)
+                        text = "Shark",
+                        style = MaterialTheme.typography.titleMedium.copy(
+                            fontFamily = headingFont,
+                            lineHeight = 19.sp,
+                        ),
+                        fontWeight = FontWeight.Bold,
+                        color = onSurface,
+                        maxLines = 1,
                     )
-                    // 3D Extruded Mid Layer 1
-                    Text(
-                        text = "AI",
-                        style = aiBaseStyle,
-                        color = depthNear,
-                        modifier = Modifier.offset(x = 0.9.dp, y = 0.9.dp)
-                    )
-                    // Foreground Aurora Borealis Gradient Layer
-                    Text(
-                        text = "AI",
-                        style = aiBaseStyle.copy(
-                            brush = auroraBrush,
-                            shadow = Shadow(
-                                color = auroraColors.first().copy(alpha = if (isLightSurface) 0.28f else 0.65f),
-                                offset = Offset(0f, 0f),
-                                blurRadius = 8f
-                            )
+                    Surface(
+                        shape = RoundedCornerShape(6.dp),
+                        color = primaryColor.copy(alpha = 0.16f),
+                    ) {
+                        Text(
+                            text = "AI",
+                            style = MaterialTheme.typography.labelMedium,
+                            fontWeight = FontWeight.ExtraBold,
+                            color = primaryColor,
+                            modifier = Modifier.padding(horizontal = 6.dp, vertical = 2.dp),
                         )
-                    )
+                    }
                 }
             }
-        }
 
-        Screen.Notes.route -> {
-            // SharkStudio wordmark (no STUDY subtitle!)
-            Row(verticalAlignment = Alignment.CenterVertically) {
+            Screen.Notes.route -> {
                 Text(
                     text = buildAnnotatedString {
-                        withStyle(SpanStyle(color = onSurface, fontWeight = FontWeight.Bold)) {
+                        withStyle(SpanStyle(color = onSurface, fontWeight = FontWeight.Bold, fontFamily = headingFont)) {
                             append("Shark")
                         }
                         withStyle(
                             SpanStyle(
                                 color = studioRed,
-                                fontFamily = FontFamily.Cursive,
+                                fontFamily = FontFamily.Serif,
                                 fontStyle = FontStyle.Italic,
-                                fontWeight = FontWeight.Bold,
-                                fontSize = 20.sp
+                                fontWeight = FontWeight.SemiBold,
+                                fontSize = 18.sp,
                             )
                         ) {
                             append("Studio")
@@ -1319,32 +1290,33 @@ internal fun SharkMentorBranding(
                     },
                     style = MaterialTheme.typography.titleMedium.copy(lineHeight = 20.sp),
                     maxLines = 1,
-                    overflow = TextOverflow.Ellipsis
+                    overflow = TextOverflow.Ellipsis,
                 )
             }
-        }
 
-        else -> {
-            Row(verticalAlignment = Alignment.CenterVertically) {
+            else -> {
                 Column(
                     modifier = Modifier.width(IntrinsicSize.Max),
-                    horizontalAlignment = Alignment.CenterHorizontally,
-                    verticalArrangement = Arrangement.Center
+                    horizontalAlignment = Alignment.Start,
+                    verticalArrangement = Arrangement.Center,
                 ) {
                     Text(
                         text = "SharkMentor",
-                        style = MaterialTheme.typography.titleMedium.copy(lineHeight = 17.sp),
+                        style = MaterialTheme.typography.titleMedium.copy(
+                            fontFamily = headingFont,
+                            lineHeight = 17.sp,
+                        ),
                         fontWeight = FontWeight.Bold,
                         color = onSurface,
                         maxLines = 1,
-                        overflow = TextOverflow.Ellipsis
+                        overflow = TextOverflow.Ellipsis,
                     )
                     Text(
                         text = if (SpecialMemberConfig.isEmreBey()) "Emrw" else if (isCampus) "C A M P U S" else "S T U D Y",
-                        fontSize = 9.sp,
-                        letterSpacing = 3.sp,
-                        lineHeight = 11.sp,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.65f)
+                        fontSize = 8.5.sp,
+                        letterSpacing = 2.6.sp,
+                        lineHeight = 10.sp,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.65f),
                     )
                 }
             }
@@ -1371,8 +1343,7 @@ private fun SharkMentorBottomBar(
     Box(
         modifier = Modifier
             .fillMaxWidth()
-            .background(colorScheme.background)
-            .tactileThemeBackground(activePalette)
+            .background(Color.Transparent)
             .windowInsetsPadding(WindowInsets.navigationBars)
             .padding(horizontal = 14.dp, vertical = 7.dp),
         contentAlignment = Alignment.Center

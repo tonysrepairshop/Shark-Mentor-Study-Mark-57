@@ -117,9 +117,45 @@ fun ExamAnalyticsScreen(
     LaunchedEffect(Unit) {
         val shared = com.example.sharkmentor.core.exam.PendingSharedExamBus.consume()
         if (shared != null) {
-            prefillSharedText = shared.sharedText.orEmpty()
+            val extractedFromUri = shared.uri?.let { sharedUri ->
+                withContext(Dispatchers.IO) {
+                    runCatching {
+                        val mime = shared.mimeType.orEmpty().lowercase(Locale.ROOT)
+                        when {
+                            mime.startsWith("image/") -> {
+                                val inputImage = com.google.mlkit.vision.common.InputImage.fromFilePath(context, sharedUri)
+                                val recognizer = com.google.mlkit.vision.text.TextRecognition.getClient(
+                                    com.google.mlkit.vision.text.latin.TextRecognizerOptions.DEFAULT_OPTIONS
+                                )
+                                try {
+                                    com.google.android.gms.tasks.Tasks.await(recognizer.process(inputImage)).text.orEmpty()
+                                } finally {
+                                    runCatching { recognizer.close() }
+                                }
+                            }
+                            else -> {
+                                com.example.sharkmentor.core.util.DocumentTextExtractor.extractCleanText(
+                                    context = context,
+                                    uri = sharedUri,
+                                    displayName = "okulizyon_karne.pdf",
+                                    mimeType = shared.mimeType,
+                                )
+                            }
+                        }
+                    }.getOrDefault("")
+                }
+            }.orEmpty()
+
+            prefillSharedText = listOf(shared.sharedText.orEmpty(), extractedFromUri)
+                .map { it.trim() }
+                .filter { it.isNotBlank() }
+                .joinToString("\n")
             showOkulizyonImportDialog = true
-            Toast.makeText(context, "Okulizyon dosyası alındı", Toast.LENGTH_SHORT).show()
+            Toast.makeText(
+                context,
+                if (prefillSharedText.isNotBlank()) "Okulizyon karnesi okundu" else "Okulizyon dosyası alındı",
+                Toast.LENGTH_SHORT
+            ).show()
         }
     }
 

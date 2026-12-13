@@ -3,15 +3,22 @@ package com.example.sharkmentor.ui.splash
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
-import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -22,24 +29,31 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.example.sharkmentor.core.data.ThemePreferences
 import com.example.sharkmentor.core.util.AppIconManager
-import kotlinx.coroutines.delay
+import com.example.sharkmentor.ui.theme.SharkProThemeAccess
+import com.example.sharkmentor.ui.theme.ThemeSurfaceTexture
+import com.example.sharkmentor.ui.theme.tactileThemeBackground
 
 @Composable
 fun SplashScreen(onTimeout: () -> Unit) {
     val context = LocalContext.current
     LaunchedEffect(Unit) {
         AppIconManager.getActiveIcon(context)
-        delay(450)
         onTimeout()
     }
 
     val activeIcon by AppIconManager.activeIconFlow.collectAsStateWithLifecycle()
+    val activePalette by remember(context) {
+        ThemePreferences.initialize(context.applicationContext).palette
+    }.collectAsStateWithLifecycle()
+    val emblemRes = ThemeSurfaceTexture.logoEmblemRes(activePalette) ?: activeIcon.previewDrawableRes
 
     Box(
         modifier = Modifier
             .fillMaxSize()
-            .background(MaterialTheme.colorScheme.background),
+            .background(MaterialTheme.colorScheme.background)
+            .tactileThemeBackground(activePalette),
         contentAlignment = Alignment.Center
     ) {
         Column(
@@ -52,13 +66,16 @@ fun SplashScreen(onTimeout: () -> Unit) {
                 shape = RoundedCornerShape(24.dp),
                 color = MaterialTheme.colorScheme.surfaceContainerHigh,
                 border = BorderStroke(
-                    width = 1.5.dp,
-                    color = MaterialTheme.colorScheme.primary.copy(alpha = 0.45f)
+                    width = 1.2.dp,
+                    color = SharkProThemeAccess.bottomBarBorderColor(
+                        activePalette,
+                        MaterialTheme.colorScheme.primary.copy(alpha = 0.45f)
+                    )
                 ),
                 shadowElevation = 6.dp
             ) {
                 Image(
-                    painter = painterResource(id = activeIcon.previewDrawableRes),
+                    painter = painterResource(id = emblemRes),
                     contentDescription = activeIcon.title,
                     contentScale = ContentScale.Crop,
                     modifier = Modifier
@@ -66,39 +83,16 @@ fun SplashScreen(onTimeout: () -> Unit) {
                         .clip(RoundedCornerShape(24.dp))
                 )
             }
-            Spacer(modifier = Modifier.height(20.dp))
+            Spacer(modifier = Modifier.height(18.dp))
             Text(
-                text = "Shark Mentor Study",
-                style = MaterialTheme.typography.headlineLarge.copy(
+                text = "Shark Mentor",
+                style = MaterialTheme.typography.headlineMedium.copy(
+                    fontFamily = SharkProThemeAccess.headingFontFamily(activePalette),
                     fontWeight = FontWeight.Bold,
-                    letterSpacing = 1.sp
+                    letterSpacing = 0.8.sp
                 ),
                 color = MaterialTheme.colorScheme.onBackground
             )
-            Spacer(modifier = Modifier.height(10.dp))
-            Text(
-                text = "Başarıya giden yolda en sadık yol arkadaşınız",
-                style = MaterialTheme.typography.bodyMedium,
-                color = MaterialTheme.colorScheme.onBackground.copy(alpha = 0.72f)
-            )
         }
-
-        // Loading Ring ~1cm above screen bottom
-        CircularProgressIndicator(
-            modifier = Modifier
-                .align(Alignment.BottomCenter)
-                .padding(bottom = 96.dp)
-                .size(36.dp),
-            color = MaterialTheme.colorScheme.primary,
-            strokeWidth = 3.dp
-        )
-        Text(
-            text = "",
-            style = MaterialTheme.typography.labelMedium,
-color = MaterialTheme.colorScheme.onBackground.copy(alpha = 0.65f),
-modifier = Modifier
-    .align(Alignment.BottomCenter)
-.padding(bottom = 28.dp)
-        )
     }
 }

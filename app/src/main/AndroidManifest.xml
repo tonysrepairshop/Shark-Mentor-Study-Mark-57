@@ -142,7 +142,7 @@
                 <data android:mimeType="application/vnd.openxmlformats-officedocument.wordprocessingml.document" />
             </intent-filter>
 
-            <!-- Android System "Share" (SEND) for .txt, .docx -->
+            <!-- Android System "Share" (SEND) for .txt, .docx, and Okulizyon scorecard images -->
             <intent-filter>
                 <action android:name="android.intent.action.SEND" />
 
@@ -151,6 +151,7 @@
 
                 <data android:mimeType="text/plain" />
                 <data android:mimeType="application/vnd.openxmlformats-officedocument.wordprocessingml.document" />
+                <data android:mimeType="image/*" />
             </intent-filter>
         </activity>
 

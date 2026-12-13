@@ -107,6 +107,7 @@ object ExamAnalyticsRepository {
         context: Context,
         record: MockExamRecord,
     ): Int = withContext(Dispatchers.IO) {
+        if (record.syncedToErrorBank) return@withContext 0
         val dao = SharkMentorDatabase.getDatabase(context.applicationContext).errorQuestionDao()
         var inserted = 0
         val now = System.currentTimeMillis()

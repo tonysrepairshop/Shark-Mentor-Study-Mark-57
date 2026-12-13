@@ -26,6 +26,9 @@ import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.awaitEachGesture
 import androidx.compose.foundation.gestures.awaitFirstDown
+import androidx.compose.foundation.gestures.calculateCentroid
+import androidx.compose.foundation.gestures.calculatePan
+import androidx.compose.foundation.gestures.calculateZoom
 import androidx.compose.foundation.gestures.detectDragGestures
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.gestures.detectTransformGestures
@@ -1531,8 +1534,8 @@ fun PdfReaderScreen(
             isDrawingPanelOpen = false
             activePageController.selectTool(DrawingTool.NONE)
             pageControllers.values.forEach { it.selectTool(DrawingTool.NONE) }
-        } else if (zoomScale > 1.05f) {
-            zoomScale = 1f
+        } else if (kotlin.math.abs(zoomScale - PdfViewportZoomMath.DEFAULT_ZOOM) > 0.03f) {
+            zoomScale = PdfViewportZoomMath.DEFAULT_ZOOM
             panOffset = Offset.Zero
         } else {
             flushAllPageAnnotationsToLibrary(showToast = false)
@@ -1569,7 +1572,7 @@ fun PdfReaderScreen(
                     )
                     Text(
                         text = "S.${currentPageIndex + 1}/$totalPages" +
-                            if (zoomScale > 1.02f) " • %${(zoomScale * 100).roundToInt()}" else "",
+                            if (kotlin.math.abs(zoomScale - PdfViewportZoomMath.DEFAULT_ZOOM) > 0.02f) " • %${(zoomScale * 100).roundToInt()}" else "",
                         style = MaterialTheme.typography.labelSmall,
                         color = primaryColor,
                         fontWeight = FontWeight.SemiBold
@@ -1737,18 +1740,23 @@ fun PdfReaderScreen(
                             }
                         )
                         DropdownMenuItem(
-                            text = { Text(if (zoomScale > 1.05f) "Yakınlaştırmayı Sıfırla (%100)" else "Yakınlaştır (%200)") },
+                            text = {
+                                val isNotDefault = kotlin.math.abs(zoomScale - PdfViewportZoomMath.DEFAULT_ZOOM) > 0.04f
+                                Text(if (isNotDefault) "Yakınlaştırmayı Sıfırla (%100)" else "Yakınlaştır (%200)")
+                            },
                             leadingIcon = {
+                                val isNotDefault = kotlin.math.abs(zoomScale - PdfViewportZoomMath.DEFAULT_ZOOM) > 0.04f
                                 Icon(
-                                    imageVector = if (zoomScale > 1.05f) Icons.Default.Remove else Icons.Default.Add,
+                                    imageVector = if (isNotDefault) Icons.Default.Remove else Icons.Default.Add,
                                     contentDescription = null,
                                     modifier = Modifier.size(20.dp)
                                 )
                             },
                             onClick = {
                                 showMoreMenu = false
-                                if (zoomScale > 1.05f) {
-                                    zoomScale = 1f
+                                val isNotDefault = kotlin.math.abs(zoomScale - PdfViewportZoomMath.DEFAULT_ZOOM) > 0.04f
+                                if (isNotDefault) {
+                                    zoomScale = PdfViewportZoomMath.DEFAULT_ZOOM
                                     panOffset = Offset.Zero
                                 } else {
                                     zoomScale = 2f
@@ -1812,7 +1820,7 @@ fun PdfReaderScreen(
             )
         }
 
-        // Main PDF Viewport with Pinch-to-Zoom & Pan + Lazy On-Demand Page Rendering + Floating Circular Pen Button
+        // Main PDF Viewport with Always-Active Pinch-to-Zoom (45%..400%) & Focal Pan + Crisp Render
         BoxWithConstraints(
             modifier = Modifier
                 .weight(1f)
@@ -1822,17 +1830,74 @@ fun PdfReaderScreen(
             val density = LocalDensity.current
             val viewportWidthPx = constraints.maxWidth.toFloat().coerceAtLeast(1f)
             val viewportHeightPx = constraints.maxHeight.toFloat().coerceAtLeast(1f)
+            val isDrawingInteractionActive = isDrawingPanelOpen || activePageController.activeTool != DrawingTool.NONE
 
-            val zoomGestureModifier = if (!isDrawingPanelOpen && activePageController.activeTool == DrawingTool.NONE) {
+            // Debounced settled zoom for crisp high-DPI page re-render without lagging pinch frames
+            var settledZoomScale by remember { mutableFloatStateOf(zoomScale) }
+            LaunchedEffect(zoomScale) {
+                kotlinx.coroutines.delay(220L)
+                settledZoomScale = zoomScale
+            }
+            val currentRenderWidthPx = PdfViewportZoomMath.targetRenderWidthPx(settledZoomScale)
+            val pageWidthFraction = PdfViewportZoomMath.pageWidthFraction(zoomScale)
+            val activeLayerScale = PdfViewportZoomMath.graphicsLayerScale(zoomScale)
+
+            fun applyPinchTransform(
+                zoomFactor: Float,
+                panDeltaX: Float,
+                panDeltaY: Float,
+                centroidX: Float,
+                centroidY: Float,
+            ) {
+                val oldScale = zoomScale
+                val newScale = PdfViewportZoomMath.clampZoom(oldScale * zoomFactor)
+                zoomScale = newScale
+                if (PdfViewportZoomMath.isZoomedIn(newScale)) {
+                    val (nx, ny) = PdfViewportZoomMath.computeFocalPan(
+                        currentScale = oldScale,
+                        newScale = newScale,
+                        currentPanX = panOffset.x,
+                        currentPanY = panOffset.y,
+                        panDeltaX = panDeltaX,
+                        panDeltaY = panDeltaY,
+                        centroidX = centroidX,
+                        centroidY = centroidY,
+                        viewportWidth = viewportWidthPx,
+                        viewportHeight = viewportHeightPx,
+                    )
+                    panOffset = Offset(nx, ny)
+                } else {
+                    panOffset = Offset.Zero
+                    if (panDeltaY != 0f) {
+                        listState.dispatchRawDelta(-panDeltaY)
+                    }
+                }
+            }
+
+            val viewportGestureModifier = if (!isDrawingInteractionActive) {
                 Modifier
-                    .pointerInput(Unit) {
+                    .pointerInput(viewportWidthPx, viewportHeightPx) {
                         detectTapGestures(
-                            onDoubleTap = {
-                                if (zoomScale > 1.15f) {
-                                    zoomScale = 1f
-                                    panOffset = Offset.Zero
+                            onDoubleTap = { tapPos ->
+                                val oldScale = zoomScale
+                                val targetScale = PdfViewportZoomMath.nextDoubleTapZoom(oldScale)
+                                zoomScale = targetScale
+                                if (PdfViewportZoomMath.isZoomedIn(targetScale)) {
+                                    val (nx, ny) = PdfViewportZoomMath.computeFocalPan(
+                                        currentScale = oldScale,
+                                        newScale = targetScale,
+                                        currentPanX = panOffset.x,
+                                        currentPanY = panOffset.y,
+                                        panDeltaX = 0f,
+                                        panDeltaY = 0f,
+                                        centroidX = tapPos.x,
+                                        centroidY = tapPos.y,
+                                        viewportWidth = viewportWidthPx,
+                                        viewportHeight = viewportHeightPx,
+                                    )
+                                    panOffset = Offset(nx, ny)
                                 } else {
-                                    zoomScale = 2.2f
+                                    panOffset = Offset.Zero
                                 }
                             },
                             onTap = {
@@ -1840,20 +1905,61 @@ fun PdfReaderScreen(
                             }
                         )
                     }
-                    .pointerInput(zoomScale > 1.01f) {
-                        if (zoomScale > 1.01f) {
-                            detectTransformGestures { _, pan, zoom, _ ->
-                                val newScale = (zoomScale * zoom).coerceIn(1f, 4f)
-                                zoomScale = newScale
-                                if (newScale > 1.01f) {
-                                    val maxX = (viewportWidthPx * (newScale - 1f)) * 0.5f
-                                    val maxY = (viewportHeightPx * (newScale - 1f)) * 0.5f
-                                    panOffset = Offset(
-                                        x = (panOffset.x + pan.x).coerceIn(-maxX, maxX),
-                                        y = (panOffset.y + pan.y).coerceIn(-maxY, maxY)
-                                    )
-                                } else {
-                                    panOffset = Offset.Zero
+                    .pointerInput(viewportWidthPx, viewportHeightPx) {
+                        // Always-active multi-touch pinch-to-zoom (works immediately from 100%, 45%, or 400%)
+                        // plus 1-finger pan with seamless vertical overflow into LazyColumn when zoomed in.
+                        awaitEachGesture {
+                            var pastTouchSlop = false
+                            val touchSlop = viewConfiguration.touchSlop
+                            var accumulatedDrag = Offset.Zero
+
+                            awaitFirstDown(
+                                requireUnconsumed = false,
+                                pass = androidx.compose.ui.input.pointer.PointerEventPass.Initial,
+                            )
+
+                            while (true) {
+                                val event = awaitPointerEvent(
+                                    pass = androidx.compose.ui.input.pointer.PointerEventPass.Initial,
+                                )
+                                val pressed = event.changes.filter { it.pressed }
+                                if (pressed.isEmpty()) break
+
+                                if (pressed.size >= 2) {
+                                    val zoomChange = event.calculateZoom()
+                                    val panChange = event.calculatePan()
+                                    val centroid = event.calculateCentroid(useCurrent = true)
+                                    if (zoomChange != 1f || panChange != Offset.Zero) {
+                                        val cx = if (centroid != Offset.Unspecified) centroid.x else viewportWidthPx * 0.5f
+                                        val cy = if (centroid != Offset.Unspecified) centroid.y else viewportHeightPx * 0.5f
+                                        applyPinchTransform(zoomChange, panChange.x, panChange.y, cx, cy)
+                                    }
+                                    pressed.forEach { it.consume() }
+                                } else if (PdfViewportZoomMath.isZoomedIn(zoomScale)) {
+                                    val change = pressed.first()
+                                    val delta = change.positionChange()
+                                    if (!pastTouchSlop) {
+                                        accumulatedDrag += delta
+                                        if (accumulatedDrag.getDistance() > touchSlop) {
+                                            pastTouchSlop = true
+                                        }
+                                    }
+                                    if (pastTouchSlop && delta != Offset.Zero) {
+                                        val layerScale = PdfViewportZoomMath.graphicsLayerScale(zoomScale)
+                                        val maxX = (viewportWidthPx * (layerScale - 1f)) * 0.5f
+                                        val nextX = (panOffset.x + delta.x).coerceIn(-maxX, maxX)
+                                        val (nextY, overflowY) = PdfViewportZoomMath.applyVerticalPanWithOverflow(
+                                            currentPanY = panOffset.y,
+                                            deltaY = delta.y,
+                                            scale = zoomScale,
+                                            viewportHeight = viewportHeightPx,
+                                        )
+                                        panOffset = Offset(nextX, nextY)
+                                        if (overflowY != 0f) {
+                                            listState.dispatchRawDelta(-overflowY / layerScale)
+                                        }
+                                        change.consume()
+                                    }
                                 }
                             }
                         }
@@ -1862,55 +1968,72 @@ fun PdfReaderScreen(
                 Modifier
             }
 
-            LazyColumn(
-                state = listState,
-                userScrollEnabled = !isDrawingPanelOpen && activePageController.activeTool == DrawingTool.NONE && zoomScale <= 1.05f,
-                contentPadding = PaddingValues(
-                    horizontal = 10.dp,
-                    vertical = 12.dp
-                ),
-                verticalArrangement = Arrangement.spacedBy(14.dp),
-                horizontalAlignment = Alignment.CenterHorizontally,
+            Box(
                 modifier = Modifier
                     .fillMaxSize()
-                    .then(zoomGestureModifier)
-                    .graphicsLayer {
-                        scaleX = zoomScale
-                        scaleY = zoomScale
-                        translationX = panOffset.x
-                        translationY = panOffset.y
-                    }
+                    .then(viewportGestureModifier)
             ) {
-                items(
-                    count = totalPages,
-                    key = { pageIdx -> "pdf_page_$pageIdx" }
-                ) { pageIdx ->
-                    val pageController = getOrCreatePageController(pageIdx)
-                    val isNearVisible = kotlin.math.abs(pageIdx - currentPageIndex) <= 1
-
-                    LazyPdfPageCard(
-                        pageIndex = pageIdx,
-                        totalPages = totalPages,
-                        isNearVisible = isNearVisible,
-                        currentVisiblePage = currentPageIndex,
-                        renderer = lazyRenderer,
-                        renderMutex = pdfRenderMutex,
-                        drawingController = pageController,
-                        onTwoFingerScroll = if (zoomScale <= 1.05f) {
-                            { dy, _ -> listState.dispatchRawDelta(-dy) }
-                        } else {
-                            null
-                        },
-                        onLassoAskAi = if (drawingAiEnabled) {
-                            { cropBmp ->
-                                lassoAiCropBitmap?.let { if (!it.isRecycled) runCatching { it.recycle() } }
-                                lassoAiSourceLabel = "PDF • Sayfa ${pageIdx + 1}"
-                                lassoAiCropBitmap = cropBmp
-                            }
-                        } else {
-                            null
+                LazyColumn(
+                    state = listState,
+                    userScrollEnabled = !isDrawingInteractionActive && !PdfViewportZoomMath.isZoomedIn(zoomScale),
+                    contentPadding = PaddingValues(
+                        horizontal = 10.dp,
+                        vertical = 12.dp
+                    ),
+                    verticalArrangement = Arrangement.spacedBy(if (PdfViewportZoomMath.isZoomedOut(zoomScale)) 10.dp else 14.dp),
+                    horizontalAlignment = Alignment.CenterHorizontally,
+                    modifier = Modifier
+                        .fillMaxSize()
+                        .graphicsLayer {
+                            scaleX = activeLayerScale
+                            scaleY = activeLayerScale
+                            translationX = panOffset.x
+                            translationY = panOffset.y
                         }
-                    )
+                ) {
+                    items(
+                        count = totalPages,
+                        key = { pageIdx -> "pdf_page_$pageIdx" }
+                    ) { pageIdx ->
+                        val pageController = getOrCreatePageController(pageIdx)
+                        val keepPageRadius = if (PdfViewportZoomMath.isZoomedOut(zoomScale)) 2 else 1
+                        val isNearVisible = kotlin.math.abs(pageIdx - currentPageIndex) <= keepPageRadius
+
+                        LazyPdfPageCard(
+                            pageIndex = pageIdx,
+                            totalPages = totalPages,
+                            isNearVisible = isNearVisible,
+                            currentVisiblePage = currentPageIndex,
+                            pageWidthFraction = pageWidthFraction,
+                            targetRenderWidthPx = if (pageIdx == currentPageIndex) currentRenderWidthPx else 1120,
+                            renderer = lazyRenderer,
+                            renderMutex = pdfRenderMutex,
+                            drawingController = pageController,
+                            onTwoFingerScroll = if (!PdfViewportZoomMath.isZoomedIn(zoomScale)) {
+                                { dy, _ -> listState.dispatchRawDelta(-dy) }
+                            } else {
+                                null
+                            },
+                            onTwoFingerTransform = { zFactor, dx, dy ->
+                                applyPinchTransform(
+                                    zoomFactor = zFactor,
+                                    panDeltaX = dx,
+                                    panDeltaY = dy,
+                                    centroidX = viewportWidthPx * 0.5f,
+                                    centroidY = viewportHeightPx * 0.5f,
+                                )
+                            },
+                            onLassoAskAi = if (drawingAiEnabled) {
+                                { cropBmp ->
+                                    lassoAiCropBitmap?.let { if (!it.isRecycled) runCatching { it.recycle() } }
+                                    lassoAiSourceLabel = "PDF • Sayfa ${pageIdx + 1}"
+                                    lassoAiCropBitmap = cropBmp
+                                }
+                            } else {
+                                null
+                            }
+                        )
+                    }
                 }
             }
 
@@ -2005,59 +2128,84 @@ fun PdfReaderScreen(
                 viewportHeightPx = viewportHeightPx
             )
 
-            // Floating Zoom Controls (Top-Right)
-            Surface(
+            // Floating Zoom Controls (Top-Right) with 45%..400% range & Quick Zoom Preset Menu
+            var showZoomPresetsMenu by remember { mutableStateOf(false) }
+            Box(
                 modifier = Modifier
                     .align(Alignment.TopEnd)
-                    .padding(12.dp),
-                shape = RoundedCornerShape(20.dp),
-                color = surfaceColor.copy(alpha = 0.90f),
-                tonalElevation = 4.dp,
-                shadowElevation = 6.dp
+                    .padding(12.dp)
             ) {
-                Row(
-                    modifier = Modifier.padding(horizontal = 6.dp, vertical = 2.dp),
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(2.dp)
+                Surface(
+                    shape = RoundedCornerShape(20.dp),
+                    color = surfaceColor.copy(alpha = 0.92f),
+                    tonalElevation = 4.dp,
+                    shadowElevation = 6.dp
                 ) {
-                    IconButton(
-                        onClick = {
-                            val next = (zoomScale - 0.25f).coerceAtLeast(1f)
-                            zoomScale = next
-                            if (next <= 1.01f) panOffset = Offset.Zero
-                        },
-                        enabled = zoomScale > 1.01f,
-                        modifier = Modifier.size(28.dp)
+                    Row(
+                        modifier = Modifier.padding(horizontal = 6.dp, vertical = 2.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(2.dp)
                     ) {
-                        Icon(
-                            imageVector = Icons.Default.Remove,
-                            contentDescription = "Uzaklaştır",
-                            modifier = Modifier.size(16.dp)
+                        IconButton(
+                            onClick = {
+                                val next = PdfViewportZoomMath.stepZoomOut(zoomScale)
+                                zoomScale = next
+                                if (!PdfViewportZoomMath.isZoomedIn(next)) panOffset = Offset.Zero
+                            },
+                            enabled = zoomScale > PdfViewportZoomMath.MIN_ZOOM + 0.01f,
+                            modifier = Modifier.size(28.dp)
+                        ) {
+                            Icon(
+                                imageVector = Icons.Default.Remove,
+                                contentDescription = "Uzaklaştır",
+                                modifier = Modifier.size(16.dp)
+                            )
+                        }
+                        Text(
+                            text = "%${(zoomScale * 100).roundToInt()}",
+                            style = MaterialTheme.typography.labelSmall,
+                            fontWeight = FontWeight.Bold,
+                            color = onSurfaceColor,
+                            modifier = Modifier
+                                .clickable { showZoomPresetsMenu = true }
+                                .padding(horizontal = 5.dp, vertical = 4.dp)
                         )
+                        IconButton(
+                            onClick = {
+                                zoomScale = PdfViewportZoomMath.stepZoomIn(zoomScale)
+                            },
+                            enabled = zoomScale < PdfViewportZoomMath.MAX_ZOOM - 0.01f,
+                            modifier = Modifier.size(28.dp)
+                        ) {
+                            Icon(
+                                imageVector = Icons.Default.Add,
+                                contentDescription = "Yakınlaştır",
+                                modifier = Modifier.size(16.dp)
+                            )
+                        }
                     }
-                    Text(
-                        text = "%${(zoomScale * 100).roundToInt()}",
-                        style = MaterialTheme.typography.labelSmall,
-                        fontWeight = FontWeight.Bold,
-                        color = onSurfaceColor,
-                        modifier = Modifier
-                            .clickable {
-                                zoomScale = if (zoomScale > 1.05f) 1f else 2f
-                                panOffset = Offset.Zero
-                            }
-                            .padding(horizontal = 4.dp)
-                    )
-                    IconButton(
-                        onClick = {
-                            zoomScale = (zoomScale + 0.25f).coerceAtMost(4f)
-                        },
-                        enabled = zoomScale < 3.99f,
-                        modifier = Modifier.size(28.dp)
-                    ) {
-                        Icon(
-                            imageVector = Icons.Default.Add,
-                            contentDescription = "Yakınlaştır",
-                            modifier = Modifier.size(16.dp)
+                }
+
+                DropdownMenu(
+                    expanded = showZoomPresetsMenu,
+                    onDismissRequest = { showZoomPresetsMenu = false },
+                ) {
+                    PdfViewportZoomMath.ZOOM_PRESETS.forEach { preset ->
+                        val pct = (preset * 100).roundToInt()
+                        val isCurrent = kotlin.math.abs(zoomScale - preset) < 0.04f
+                        DropdownMenuItem(
+                            text = {
+                                Text(
+                                    text = if (pct == 100) "%100 (Sayfaya Sığdır)" else "%$pct",
+                                    fontWeight = if (isCurrent) FontWeight.Bold else FontWeight.Normal,
+                                    color = if (isCurrent) primaryColor else onSurfaceColor,
+                                )
+                            },
+                            onClick = {
+                                showZoomPresetsMenu = false
+                                zoomScale = preset
+                                if (!PdfViewportZoomMath.isZoomedIn(preset)) panOffset = Offset.Zero
+                            },
                         )
                     }
                 }
@@ -2515,10 +2663,13 @@ private fun LazyPdfPageCard(
     totalPages: Int,
     isNearVisible: Boolean,
     currentVisiblePage: Int,
+    pageWidthFraction: Float = 1f,
+    targetRenderWidthPx: Int = 1120,
     renderer: LazyPdfPageRenderer,
     renderMutex: Mutex,
     drawingController: DrawingController,
     onTwoFingerScroll: ((Float, Float) -> Unit)? = null,
+    onTwoFingerTransform: ((Float, Float, Float) -> Unit)? = null,
     onLassoAskAi: ((Bitmap) -> Unit)? = null
 ) {
     var pageBitmap by remember(pageIndex) {
@@ -2531,14 +2682,14 @@ private fun LazyPdfPageCard(
         mutableStateOf(false)
     }
 
-    LaunchedEffect(pageIndex, isNearVisible, currentVisiblePage) {
+    LaunchedEffect(pageIndex, isNearVisible, currentVisiblePage, targetRenderWidthPx) {
         if (isNearVisible) {
             hasRenderError = false
             val bmp = try {
                 renderMutex.withLock {
                     renderer.renderPage(
                         pageIndex = pageIndex,
-                        maxWidthPx = 1120,
+                        maxWidthPx = targetRenderWidthPx,
                         visiblePageHint = currentVisiblePage
                     )
                 }
@@ -2579,7 +2730,7 @@ private fun LazyPdfPageCard(
         color = Color.White,
         shadowElevation = 6.dp,
         modifier = Modifier
-            .fillMaxWidth()
+            .fillMaxWidth(fraction = pageWidthFraction.coerceIn(PdfViewportZoomMath.MIN_ZOOM, 1f))
             .widthIn(max = 860.dp)
             .aspectRatio(pageAspectRatio)
             .clip(RoundedCornerShape(8.dp))
@@ -2627,6 +2778,7 @@ private fun LazyPdfPageCard(
                 controller = drawingController,
                 modifier = Modifier.fillMaxSize(),
                 onTwoFingerScroll = onTwoFingerScroll,
+                onTwoFingerTransform = onTwoFingerTransform,
                 onLassoAskAi = onLassoAskAi,
                 directContentBitmapProvider = { pageBitmap?.takeIf { !it.isRecycled } }
             )

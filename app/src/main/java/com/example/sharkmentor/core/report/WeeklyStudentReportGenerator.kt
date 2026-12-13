@@ -167,7 +167,7 @@ object WeeklyStudentReportGenerator {
 
         // Footer
         canvas.drawText(
-            "Shark Mentor Study (Mark 89) tarafından otomatik oluşturuldu.",
+            "Shark Mentor Study (Mark 91) tarafından otomatik oluşturuldu.",
             36f,
             810f,
             Paint().apply {

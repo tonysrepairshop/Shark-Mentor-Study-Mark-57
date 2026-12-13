@@ -719,11 +719,12 @@ fun DashboardScreen(
         com.example.sharkmentor.core.data.ThemePreferences.initialize(context.applicationContext).palette
     }.collectAsStateWithLifecycle()
 
+    val isProBoardBg = com.example.sharkmentor.ui.theme.SharkProThemeAccess.isProTheme(boardThemePalette)
+
     BoxWithConstraints(
         modifier = modifier
             .fillMaxSize()
-            .background(colorScheme.background)
-            .tactileThemeBackground(boardThemePalette)
+            .background(if (isProBoardBg) Color.Transparent else colorScheme.background)
             .pointerInput(isEditMode) {
                 detectTapGestures(
                     onLongPress = {

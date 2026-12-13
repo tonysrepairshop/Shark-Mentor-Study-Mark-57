@@ -166,13 +166,30 @@ fun QuickErrorCaptureDialog(
                             val now = System.currentTimeMillis()
                             scope.launch {
                                 withContext(Dispatchers.IO) {
+                                    val persistedImagePath = pickedImageUri?.let { uri ->
+                                        runCatching {
+                                            val bmp = com.example.sharkmentor.core.util.ImageStorageManager
+                                                .prepareOptimizedBitmapForAi(context.applicationContext, uri, enhanceContrast = false)
+                                            if (bmp != null) {
+                                                try {
+                                                    com.example.sharkmentor.core.util.ImageStorageManager
+                                                        .saveCompressedBitmapForErrorBank(context.applicationContext, bmp)
+                                                        .first
+                                                } finally {
+                                                    if (!bmp.isRecycled) runCatching { bmp.recycle() }
+                                                }
+                                            } else {
+                                                uri.toString()
+                                            }
+                                        }.getOrDefault(uri.toString())
+                                    } ?: "quick_capture://${now}/$selectedSubject"
+
                                     SharkMentorDatabase.getDatabase(context.applicationContext)
                                         .errorQuestionDao()
                                         .insertQuestion(
                                             ErrorQuestionEntity(
                                                 subject = selectedSubject,
-                                                questionImageUri = pickedImageUri?.toString()
-                                                    ?: "quick_capture://${now}/$selectedSubject",
+                                                questionImageUri = persistedImagePath,
                                                 topic = cleanTopic,
                                                 aiTopic = cleanTopic,
                                                 dueDateMillis = now,

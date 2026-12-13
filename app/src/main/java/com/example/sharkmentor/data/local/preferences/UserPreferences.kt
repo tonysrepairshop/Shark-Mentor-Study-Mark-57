@@ -114,6 +114,16 @@ class UserPreferences private constructor(context: Context) {
         get() = prefs.getString(KEY_PRIMARY_FOCUS_SUBJECT, "Matematik") ?: "Matematik"
         set(value) = prefs.edit().putString(KEY_PRIMARY_FOCUS_SUBJECT, value.trim().ifBlank { "Matematik" }).apply()
 
+    /** Mark 91: Last selected focus timer mode (STOPWATCH / BLOCK_90 / POMODORO) restored on launch. */
+    var lastFocusTimerMode: String
+        get() = prefs.getString(KEY_LAST_FOCUS_TIMER_MODE, "STOPWATCH") ?: "STOPWATCH"
+        set(value) {
+            val clean = value.trim().uppercase()
+            if (clean == "STOPWATCH" || clean == "BLOCK_90" || clean == "POMODORO") {
+                prefs.edit().putString(KEY_LAST_FOCUS_TIMER_MODE, clean).apply()
+            }
+        }
+
     fun updateStudentName(name: String?) {
         val clean = name?.trim()?.takeIf { it.isNotBlank() }
         if (clean == studentName) return
@@ -251,6 +261,7 @@ class UserPreferences private constructor(context: Context) {
         private const val KEY_QUICK_SETUP_DONE = "mark89_quick_setup_done"
         private const val KEY_DAILY_GOAL_MINUTES = "mark89_daily_goal_minutes"
         private const val KEY_PRIMARY_FOCUS_SUBJECT = "mark89_primary_focus_subject"
+        private const val KEY_LAST_FOCUS_TIMER_MODE = "mark91_last_focus_timer_mode"
         private const val KEY_COUNTDOWN_UPDATED_AT = "countdown_updated_at"
         private const val KEY_FRIEND_CODE = "shark_friend_code"
         private const val KEY_JOINED_GROUP_CODES = "shark_joined_group_codes"

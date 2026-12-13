@@ -21,6 +21,7 @@ import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -1389,144 +1390,182 @@ fun ThemeSelectorSection(
         }
     }
 
+    val proCtx = LocalContext.current
+    val unlimitedCodeActive = remember(proCtx) {
+        com.example.sharkmentor.ui.theme.SharkProThemeAccess.isUnlimitedCodeActive(proCtx)
+    }
+    val signaturePalettes = com.example.sharkmentor.ui.theme.SharkProThemeAccess.signaturePalettes
+    val flatAccentVariants = remember {
+        ThemePalette.entries.filter {
+            it !in signaturePalettes && (it != ThemePalette.GALATASARAY || SpecialMemberConfig.isEmreBey())
+        }
+    }
+
     Text(
-        "Renk Paleti",
+        "İmza Temalar",
         style = MaterialTheme.typography.labelMedium,
         fontWeight = FontWeight.SemiBold,
         color = MaterialTheme.colorScheme.onSurfaceVariant
     )
 
-    val signaturePalettes = remember {
-        listOf(ThemePalette.OCEAN, ThemePalette.PAPER, ThemePalette.CHRISTMAS)
-    }
-    val accentVariants = remember {
-        ThemePalette.entries.filter {
-            it !in signaturePalettes && (it != ThemePalette.GALATASARAY || SpecialMemberConfig.isEmreBey())
-        }
-    }
-    var showAccentVariantDialog by remember { mutableStateOf(false) }
-
-    Row(
-        modifier = Modifier.fillMaxWidth(),
-        horizontalArrangement = Arrangement.spacedBy(10.dp),
-    ) {
-        signaturePalettes.forEach { palette ->
-            val isClassicSlot = palette == ThemePalette.OCEAN
-            val isSelected = if (isClassicSlot) {
-                currentPalette == ThemePalette.OCEAN || currentPalette in accentVariants
-            } else {
-                currentPalette == palette
-            }
-            val displayPalette = if (isClassicSlot && currentPalette in accentVariants) currentPalette else palette
-            val swatchBg = Color(displayPalette.bgHex)
-            val isLightSwatch = (0.2126f * swatchBg.red + 0.7152f * swatchBg.green + 0.0722f * swatchBg.blue) > 0.55f
-            val labelColor = if (isLightSwatch) Color(0xFF181714) else Color.White
-            val titleLabel = when {
-                isClassicSlot && currentPalette in accentVariants -> "Klasik · ${currentPalette.title}"
-                isClassicSlot -> "Klasik"
-                palette == ThemePalette.PAPER -> "Paper"
-                else -> "Yılbaşı"
-            }
-
-            Card(
-                modifier = Modifier
-                    .weight(1f)
-                    .combinedClickable(
-                        onClick = { onSelectPalette(palette) },
-                        onLongClick = { if (isClassicSlot) showAccentVariantDialog = true },
-                    ),
-                colors = CardDefaults.cardColors(containerColor = swatchBg),
-                border = BorderStroke(
-                    width = if (isSelected) 2.dp else 1.dp,
-                    color = if (isSelected) Color(displayPalette.primaryHex) else MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.55f),
-                ),
-                shape = RoundedCornerShape(14.dp),
+    Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+        signaturePalettes.chunked(2).forEach { rowPalettes ->
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(10.dp),
             ) {
-                val proCtx = LocalContext.current
-                val unlimitedCodeActive = remember(proCtx) { com.example.sharkmentor.ui.theme.SharkProThemeAccess.isUnlimitedCodeActive(proCtx) }
-                Column(modifier = Modifier.padding(11.dp)) {
-                    Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.SpaceBetween,
-                        verticalAlignment = Alignment.CenterVertically,
-                    ) {
-                        Box(modifier = Modifier.size(16.dp).background(Color(displayPalette.primaryHex), CircleShape))
-                        if (com.example.sharkmentor.ui.theme.SharkProThemeAccess.isProTheme(palette)) {
-                            com.example.sharkmentor.ui.theme.ProThemeBadge(isUnlockedViaCode = unlimitedCodeActive)
-                        }
+                rowPalettes.forEach { palette ->
+                    val isSelected = currentPalette == palette
+                    val isPaper = palette == ThemePalette.PAPER
+                    val titleFg = if (isPaper) Color(0xFF231F1A) else Color(0xFFF6F8FA)
+                    val subtitleFg = if (isPaper) Color(0xFF5A5246) else Color.White.copy(alpha = 0.72f)
+                    val bgRes = com.example.sharkmentor.ui.theme.ThemeSurfaceTexture.backgroundTextureRes(palette)
+                    val btnRes = com.example.sharkmentor.ui.theme.ThemeSurfaceTexture.buttonTextureRes(palette)
+                    val accentBorder = if (isSelected) {
+                        Color(palette.primaryHex)
+                    } else {
+                        com.example.sharkmentor.ui.theme.SharkProThemeAccess
+                            .bottomBarBorderColor(palette, MaterialTheme.colorScheme.outlineVariant)
                     }
-                    Spacer(modifier = Modifier.height(6.dp))
-                    Text(
-                        text = titleLabel,
-                        color = labelColor,
-                        fontWeight = FontWeight.Bold,
-                        style = MaterialTheme.typography.labelMedium,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis,
-                    )
-                    if (isClassicSlot) {
-                        Text(
-                            text = "Basılı tut: renk",
-                            color = labelColor.copy(alpha = 0.65f),
-                            style = MaterialTheme.typography.labelSmall,
-                            maxLines = 1,
-                        )
-                    }
-                }
-            }
-        }
-    }
 
-    if (showAccentVariantDialog) {
-        androidx.compose.material3.AlertDialog(
-            onDismissRequest = { showAccentVariantDialog = false },
-            title = { Text("Klasik Renk Tonları", fontWeight = FontWeight.Bold) },
-            text = {
-                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                    (listOf(ThemePalette.OCEAN) + accentVariants).chunked(3).forEach { rowItems ->
-                        Row(
-                            modifier = Modifier.fillMaxWidth(),
-                            horizontalArrangement = Arrangement.spacedBy(8.dp),
-                        ) {
-                            rowItems.forEach { variant ->
-                                val active = currentPalette == variant
-                                Surface(
-                                    modifier = Modifier
-                                        .weight(1f)
-                                        .clickable {
-                                            onSelectPalette(variant)
-                                            showAccentVariantDialog = false
-                                        },
-                                    shape = RoundedCornerShape(12.dp),
-                                    color = Color(variant.bgHex),
-                                    border = BorderStroke(
-                                        if (active) 2.dp else 1.dp,
-                                        if (active) Color(variant.primaryHex) else MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.4f),
-                                    ),
+                    Card(
+                        modifier = Modifier
+                            .weight(1f)
+                            .height(132.dp)
+                            .clickable { onSelectPalette(palette) },
+                        shape = RoundedCornerShape(16.dp),
+                        colors = CardDefaults.cardColors(containerColor = Color(palette.bgHex)),
+                        border = BorderStroke(if (isSelected) 2.dp else 1.dp, accentBorder),
+                    ) {
+                        Box(modifier = Modifier.fillMaxSize()) {
+                            if (bgRes != null) {
+                                androidx.compose.foundation.Image(
+                                    painter = androidx.compose.ui.res.painterResource(id = bgRes),
+                                    contentDescription = null,
+                                    contentScale = androidx.compose.ui.layout.ContentScale.Crop,
+                                    modifier = Modifier.fillMaxSize(),
+                                )
+                            }
+                            Column(
+                                modifier = Modifier
+                                    .fillMaxSize()
+                                    .padding(12.dp),
+                                verticalArrangement = Arrangement.SpaceBetween,
+                            ) {
+                                Row(
+                                    modifier = Modifier.fillMaxWidth(),
+                                    horizontalArrangement = Arrangement.SpaceBetween,
+                                    verticalAlignment = Alignment.CenterVertically,
                                 ) {
-                                    Column(
-                                        modifier = Modifier.padding(10.dp),
-                                        horizontalAlignment = Alignment.CenterHorizontally,
-                                        verticalArrangement = Arrangement.spacedBy(4.dp),
-                                    ) {
-                                        Box(modifier = Modifier.size(18.dp).background(Color(variant.primaryHex), CircleShape))
-                                        Text(
-                                            text = variant.title,
-                                            color = Color.White,
-                                            style = MaterialTheme.typography.labelSmall,
-                                            maxLines = 1,
+                                    com.example.sharkmentor.ui.theme.SharkThemeLogoEmblem(
+                                        palette = palette,
+                                        size = 34.dp,
+                                        cornerRadius = 10.dp,
+                                    )
+                                    com.example.sharkmentor.ui.theme.ProThemeBadge(
+                                        isUnlockedViaCode = unlimitedCodeActive,
+                                    )
+                                }
+
+                                Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                                    Text(
+                                        text = com.example.sharkmentor.ui.theme.SharkProThemeAccess.displayTitle(palette),
+                                        color = titleFg,
+                                        fontFamily = com.example.sharkmentor.ui.theme.SharkProThemeAccess.headingFontFamily(palette),
+                                        fontWeight = FontWeight.Bold,
+                                        style = MaterialTheme.typography.titleSmall,
+                                        maxLines = 1,
+                                        overflow = TextOverflow.Ellipsis,
+                                    )
+                                    Text(
+                                        text = com.example.sharkmentor.ui.theme.SharkProThemeAccess.subtitleTag(palette),
+                                        color = subtitleFg,
+                                        style = MaterialTheme.typography.labelSmall,
+                                        fontSize = 10.sp,
+                                        maxLines = 1,
+                                        overflow = TextOverflow.Ellipsis,
+                                    )
+                                }
+
+                                // Miniature preview of the theme's bespoke button surface
+                                Box(
+                                    modifier = Modifier
+                                        .fillMaxWidth()
+                                        .height(22.dp)
+                                        .clip(RoundedCornerShape(7.dp))
+                                        .background(Color(palette.bgHex)),
+                                    contentAlignment = Alignment.Center,
+                                ) {
+                                    if (btnRes != null) {
+                                        androidx.compose.foundation.Image(
+                                            painter = androidx.compose.ui.res.painterResource(id = btnRes),
+                                            contentDescription = null,
+                                            contentScale = androidx.compose.ui.layout.ContentScale.Crop,
+                                            modifier = Modifier.fillMaxSize(),
                                         )
                                     }
+                                    Text(
+                                        text = if (isSelected) "Aktif Tema" else "Önizle & Seç",
+                                        color = com.example.sharkmentor.ui.theme.SharkProThemeAccess
+                                            .signatureButtonContentColor(palette, Color.White),
+                                        fontSize = 9.5.sp,
+                                        fontWeight = FontWeight.SemiBold,
+                                    )
                                 }
                             }
                         }
                     }
                 }
-            },
-            confirmButton = {
-                TextButton(onClick = { showAccentVariantDialog = false }) { Text("Kapat") }
-            },
-        )
+            }
+        }
+    }
+
+    Spacer(modifier = Modifier.height(6.dp))
+
+    Text(
+        "Düz Renk Tonları",
+        style = MaterialTheme.typography.labelMedium,
+        fontWeight = FontWeight.SemiBold,
+        color = MaterialTheme.colorScheme.onSurfaceVariant
+    )
+
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .horizontalScroll(rememberScrollState()),
+        horizontalArrangement = Arrangement.spacedBy(8.dp),
+    ) {
+        flatAccentVariants.forEach { variant ->
+            val active = currentPalette == variant
+            Surface(
+                onClick = { onSelectPalette(variant) },
+                shape = RoundedCornerShape(12.dp),
+                color = Color(variant.bgHex),
+                border = BorderStroke(
+                    width = if (active) 2.dp else 1.dp,
+                    color = if (active) Color(variant.primaryHex) else MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.45f),
+                ),
+            ) {
+                Row(
+                    modifier = Modifier.padding(horizontal = 12.dp, vertical = 8.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(7.dp),
+                ) {
+                    Box(
+                        modifier = Modifier
+                            .size(12.dp)
+                            .background(Color(variant.primaryHex), CircleShape)
+                    )
+                    Text(
+                        text = variant.title,
+                        color = Color.White,
+                        style = MaterialTheme.typography.labelSmall,
+                        fontWeight = if (active) FontWeight.Bold else FontWeight.Medium,
+                        maxLines = 1,
+                    )
+                }
+            }
+        }
     }
 }
 

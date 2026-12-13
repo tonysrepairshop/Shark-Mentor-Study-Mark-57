@@ -59,10 +59,11 @@ class Mark90WrappedAndThemeTest {
         assertNotNull(ThemeSurfaceTexture.elevatedSurfaceTextureRes(ThemePalette.PAPER))
         assertNotNull(ThemeSurfaceTexture.backgroundTextureRes(ThemePalette.OCEAN))
         assertNotNull(ThemeSurfaceTexture.backgroundTextureRes(ThemePalette.CHRISTMAS))
+        assertNotNull(ThemeSurfaceTexture.backgroundTextureRes(ThemePalette.OBSIDIAN))
 
         assertNull(ThemeSurfaceTexture.backgroundTextureRes(ThemePalette.SOOTY))
-        assertNull(ThemeSurfaceTexture.backgroundTextureRes(ThemePalette.OBSIDIAN))
         assertNull(ThemeSurfaceTexture.backgroundTextureRes(ThemePalette.FOREST))
         assertNull(ThemeSurfaceTexture.backgroundTextureRes(ThemePalette.COFFEE))
+        assertNull(ThemeSurfaceTexture.backgroundTextureRes(ThemePalette.RAINY))
     }
 }

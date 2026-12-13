@@ -106,11 +106,16 @@ class LazyPdfPageRenderer(private val pdfFile: File) {
         maxWidthPx: Int = 1200,
         visiblePageHint: Int = pageIndex
     ): Bitmap? = withContext(Dispatchers.IO) {
-        getCachedPage(pageIndex)?.let { return@withContext it }
+        val safeTargetW = maxWidthPx.coerceIn(720, 2400)
+        getCachedPage(pageIndex)?.let { cached ->
+            if (cached.width >= safeTargetW - 80) return@withContext cached
+        }
 
         renderMutex.withLock {
             if (isClosed) return@withLock null
-            getCachedPage(pageIndex)?.let { return@withLock it }
+            getCachedPage(pageIndex)?.let { cached ->
+                if (cached.width >= safeTargetW - 80) return@withLock cached
+            }
 
             trimAroundVisiblePage(visiblePageHint, keepRadius = 1)
 
@@ -122,7 +127,7 @@ class LazyPdfPageRenderer(private val pdfFile: File) {
                 page = renderer.openPage(pageIndex)
                 val srcW = page.width.coerceAtLeast(1)
                 val srcH = page.height.coerceAtLeast(1)
-                val targetW = minOf((srcW * 2).coerceAtLeast(720), maxWidthPx)
+                val targetW = safeTargetW
                 val targetH = ((srcH.toFloat() / srcW.toFloat()) * targetW.toFloat()).toInt().coerceAtLeast(1)
 
                 val bitmap = try {

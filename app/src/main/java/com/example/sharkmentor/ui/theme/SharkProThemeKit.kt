@@ -3,6 +3,7 @@ package com.example.sharkmentor.ui.theme
 import android.content.Context
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -14,19 +15,17 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableLongStateOf
-import androidx.compose.runtime.remember
-import androidx.compose.runtime.setValue
-import androidx.compose.runtime.withFrameNanos
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.geometry.CornerRadius
@@ -34,21 +33,25 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.example.sharkmentor.core.ai.SharkTokenQuotaManager
 import com.example.sharkmentor.core.data.ThemePalette
-import kotlin.math.sin
 
 /**
- * Mark 90 Pro Signature Theme Access & Craft Kit.
+ * Mark 91 Pro Signature Theme Access & Studio Craft Kit.
  *
- * - Signature Pro themes: Paper Pro, Shark Deep Glass Pro (Ocean), Yılbaşı Pro (Christmas).
- * - Currently open for testing (`ENFORCE_PRO_PAYWALL = false`) with `PRO` badges visible.
- * - Wired directly to `SharkTokenQuotaManager`'s personal unlimited quota code so
- *   when paywall enforcement is enabled later, the personal unlimited code unlocks all Pro themes.
+ * 4 Signature Pro themes crafted with bespoke studio WebP backgrounds, patterned logos,
+ * tactile primary buttons, and calm card surfaces (zero cheap Canvas gimmicks):
+ * - Paper Pro (archival cotton & ink letterpress)
+ * - Shark Ocean Pro (deep sapphire caustics & bathymetry)
+ * - Yılbaşı Pro (evergreen velvet & champagne gold-foil)
+ * - Obsidian Titanium Pro (OLED matte carbon & brushed titanium)
  */
 object SharkProThemeAccess {
     /** Flip to true when Pro subscription paywall launches; personal unlimited code always bypasses it. */
@@ -57,11 +60,36 @@ object SharkProThemeAccess {
     val ChampagneGold = Color(0xFFD4AF37)
     val PaperInk = Color(0xFF2B2822)
     val OceanGlow = Color(0xFF2EC4B6)
+    val TitaniumSilver = Color(0xFFC8CDD4)
+
+    val signaturePalettes: List<ThemePalette> = listOf(
+        ThemePalette.OCEAN,
+        ThemePalette.PAPER,
+        ThemePalette.CHRISTMAS,
+        ThemePalette.OBSIDIAN,
+    )
 
     fun isProTheme(palette: ThemePalette): Boolean =
         palette == ThemePalette.PAPER ||
             palette == ThemePalette.CHRISTMAS ||
-            palette == ThemePalette.OCEAN
+            palette == ThemePalette.OCEAN ||
+            palette == ThemePalette.OBSIDIAN
+
+    fun displayTitle(palette: ThemePalette): String = when (palette) {
+        ThemePalette.OCEAN -> "Shark Okyanus"
+        ThemePalette.PAPER -> "Paper"
+        ThemePalette.CHRISTMAS -> "Yılbaşı"
+        ThemePalette.OBSIDIAN -> "Obsidian"
+        else -> palette.title
+    }
+
+    fun subtitleTag(palette: ThemePalette): String = when (palette) {
+        ThemePalette.OCEAN -> "Derin Cam & Batimetri"
+        ThemePalette.PAPER -> "Pamuk Kağıt & Gravür"
+        ThemePalette.CHRISTMAS -> "Çam Kadife & Altın Varak"
+        ThemePalette.OBSIDIAN -> "OLED Karbon & Titanyum"
+        else -> palette.desc
+    }
 
     fun isUnlimitedCodeActive(context: Context): Boolean {
         SharkTokenQuotaManager.ensureLoaded(context.applicationContext)
@@ -77,17 +105,27 @@ object SharkProThemeAccess {
         if (palette == ThemePalette.PAPER) FontFamily.Serif else FontFamily.Default
 
     fun cardBorder(palette: ThemePalette, fallback: Color): BorderStroke = when (palette) {
-        ThemePalette.PAPER -> BorderStroke(1.1.dp, PaperInk.copy(alpha = 0.24f))
-        ThemePalette.OCEAN -> BorderStroke(1.dp, OceanGlow.copy(alpha = 0.30f))
-        ThemePalette.CHRISTMAS -> BorderStroke(1.2.dp, ChampagneGold.copy(alpha = 0.42f))
+        ThemePalette.PAPER -> BorderStroke(1.dp, PaperInk.copy(alpha = 0.22f))
+        ThemePalette.OCEAN -> BorderStroke(1.dp, OceanGlow.copy(alpha = 0.28f))
+        ThemePalette.CHRISTMAS -> BorderStroke(1.dp, ChampagneGold.copy(alpha = 0.36f))
+        ThemePalette.OBSIDIAN -> BorderStroke(1.dp, TitaniumSilver.copy(alpha = 0.24f))
         else -> BorderStroke(1.dp, fallback.copy(alpha = 0.14f))
     }
 
     fun bottomBarBorderColor(palette: ThemePalette, fallback: Color): Color = when (palette) {
         ThemePalette.PAPER -> PaperInk.copy(alpha = 0.20f)
-        ThemePalette.OCEAN -> OceanGlow.copy(alpha = 0.28f)
-        ThemePalette.CHRISTMAS -> ChampagneGold.copy(alpha = 0.38f)
+        ThemePalette.OCEAN -> OceanGlow.copy(alpha = 0.26f)
+        ThemePalette.CHRISTMAS -> ChampagneGold.copy(alpha = 0.34f)
+        ThemePalette.OBSIDIAN -> TitaniumSilver.copy(alpha = 0.22f)
         else -> fallback.copy(alpha = 0.14f)
+    }
+
+    fun signatureButtonContentColor(palette: ThemePalette, fallback: Color): Color = when (palette) {
+        ThemePalette.PAPER -> Color(0xFFF8F4EC)
+        ThemePalette.OCEAN -> Color(0xFFF3FAFD)
+        ThemePalette.CHRISTMAS -> Color(0xFFFAF3E0)
+        ThemePalette.OBSIDIAN -> Color(0xFFF5F7FA)
+        else -> fallback
     }
 }
 
@@ -115,70 +153,115 @@ fun ProThemeBadge(
 }
 
 /**
- * Tactile Signature Primary Button that adapts its surface texture, rim highlight,
- * and typography to Paper Pro, Shark Deep Glass Pro, and Yılbaşı Pro.
+ * Bespoke patterned theme logo crest for TopAppBar, Splash, and Settings Theme Showcase.
+ * Renders null-safely (empty) for flat accent palettes.
+ */
+@Composable
+fun SharkThemeLogoEmblem(
+    palette: ThemePalette,
+    size: Dp = 28.dp,
+    cornerRadius: Dp = 8.dp,
+    modifier: Modifier = Modifier,
+) {
+    val logoRes = ThemeSurfaceTexture.logoEmblemRes(palette) ?: return
+    val shape = RoundedCornerShape(cornerRadius)
+    val borderColor = when (palette) {
+        ThemePalette.PAPER -> SharkProThemeAccess.PaperInk.copy(alpha = 0.28f)
+        ThemePalette.OCEAN -> SharkProThemeAccess.OceanGlow.copy(alpha = 0.45f)
+        ThemePalette.CHRISTMAS -> SharkProThemeAccess.ChampagneGold.copy(alpha = 0.55f)
+        ThemePalette.OBSIDIAN -> SharkProThemeAccess.TitaniumSilver.copy(alpha = 0.42f)
+        else -> MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.3f)
+    }
+    Image(
+        painter = painterResource(id = logoRes),
+        contentDescription = "${SharkProThemeAccess.displayTitle(palette)} logosu",
+        contentScale = ContentScale.Crop,
+        modifier = modifier
+            .size(size)
+            .clip(shape)
+            .border(BorderStroke(0.9.dp, borderColor), shape),
+    )
+}
+
+/**
+ * Tactile Signature Primary CTA Button with bespoke studio WebP button texture
+ * (linen weave for Paper, deep sapphire glass for Ocean, emerald gold-lattice for Yılbaşı,
+ * brushed carbon-titanium for Obsidian). Used exclusively for high-priority primary CTAs.
  */
 @Composable
 fun SharkSignatureButton(
     palette: ThemePalette,
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
+    enabled: Boolean = true,
+    height: Dp = 50.dp,
     content: @Composable RowScope.() -> Unit,
 ) {
     val shape = SharkDesignTokens.ButtonShape
+    val isSignature = SharkProThemeAccess.isProTheme(palette)
     val containerColor = when (palette) {
-        ThemePalette.PAPER -> Color(0xFF2B2822)
-        ThemePalette.OCEAN -> Color(0xFF0E3449)
-        ThemePalette.CHRISTMAS -> Color(0xFF163525)
+        ThemePalette.PAPER -> Color(0xFF26221C)
+        ThemePalette.OCEAN -> Color(0xFF0C3147)
+        ThemePalette.CHRISTMAS -> Color(0xFF102A1E)
+        ThemePalette.OBSIDIAN -> Color(0xFF14171D)
         else -> MaterialTheme.colorScheme.primary
     }
+    val contentColor = SharkProThemeAccess.signatureButtonContentColor(
+        palette = palette,
+        fallback = MaterialTheme.colorScheme.onPrimary,
+    )
     val border = when (palette) {
-        ThemePalette.PAPER -> BorderStroke(1.2.dp, Color(0xFF4A443A))
-        ThemePalette.OCEAN -> BorderStroke(1.dp, SharkProThemeAccess.OceanGlow.copy(alpha = 0.55f))
-        ThemePalette.CHRISTMAS -> BorderStroke(1.2.dp, SharkProThemeAccess.ChampagneGold.copy(alpha = 0.65f))
+        ThemePalette.PAPER -> BorderStroke(1.dp, Color(0xFF5A5144).copy(alpha = 0.72f))
+        ThemePalette.OCEAN -> BorderStroke(1.dp, SharkProThemeAccess.OceanGlow.copy(alpha = 0.48f))
+        ThemePalette.CHRISTMAS -> BorderStroke(1.1.dp, SharkProThemeAccess.ChampagneGold.copy(alpha = 0.56f))
+        ThemePalette.OBSIDIAN -> BorderStroke(1.dp, SharkProThemeAccess.TitaniumSilver.copy(alpha = 0.38f))
         else -> null
     }
 
     Box(
         modifier = modifier
             .fillMaxWidth()
-            .height(48.dp)
+            .height(height)
+            .alpha(if (enabled) 1f else 0.48f)
             .clip(shape)
             .background(containerColor)
-            .tactileThemeCardSurface(palette)
+            .tactileThemeButtonSurface(palette)
             .then(if (border != null) Modifier.border(border, shape) else Modifier)
             .drawWithContent {
                 drawContent()
-                if (palette == ThemePalette.OCEAN || palette == ThemePalette.CHRISTMAS) {
-                    val rimColor = if (palette == ThemePalette.OCEAN) {
-                        SharkProThemeAccess.OceanGlow.copy(alpha = 0.35f)
-                    } else {
-                        SharkProThemeAccess.ChampagneGold.copy(alpha = 0.32f)
+                if (isSignature) {
+                    val rimColor = when (palette) {
+                        ThemePalette.PAPER -> Color(0xFFE7DFCF).copy(alpha = 0.16f)
+                        ThemePalette.OCEAN -> SharkProThemeAccess.OceanGlow.copy(alpha = 0.30f)
+                        ThemePalette.CHRISTMAS -> SharkProThemeAccess.ChampagneGold.copy(alpha = 0.28f)
+                        ThemePalette.OBSIDIAN -> Color.White.copy(alpha = 0.22f)
+                        else -> Color.Transparent
                     }
-                    drawLine(
-                        color = rimColor,
-                        start = Offset(16f, 1.5f),
-                        end = Offset(size.width - 16f, 1.5f),
-                        strokeWidth = 2f,
-                    )
+                    if (rimColor.alpha > 0f) {
+                        drawLine(
+                            color = rimColor,
+                            start = Offset(18f, 1.5f),
+                            end = Offset(size.width - 18f, 1.5f),
+                            strokeWidth = 1.6f,
+                        )
+                    }
                 }
             }
-            .clickable(onClick = onClick),
+            .clickable(enabled = enabled, onClick = onClick),
         contentAlignment = Alignment.Center,
     ) {
-        Row(
-            horizontalArrangement = Arrangement.Center,
-            verticalAlignment = Alignment.CenterVertically,
-            content = content,
-        )
+        CompositionLocalProvider(LocalContentColor provides contentColor) {
+            Row(
+                horizontalArrangement = Arrangement.Center,
+                verticalAlignment = Alignment.CenterVertically,
+                content = content,
+            )
+        }
     }
 }
 
 /**
- * Signature Progress Bar:
- * - Paper: Ink-pen warm track
- * - Ocean: Bioluminescent turquoise gradient bar
- * - Christmas: Champagne-gold shimmer bar
+ * Signature Progress Bar adapted to all 4 Signature Pro themes.
  */
 @Composable
 fun SharkSignatureProgressBar(
@@ -191,19 +274,21 @@ fun SharkSignatureProgressBar(
         ThemePalette.PAPER -> SharkProThemeAccess.PaperInk.copy(alpha = 0.14f)
         ThemePalette.OCEAN -> SharkProThemeAccess.OceanGlow.copy(alpha = 0.16f)
         ThemePalette.CHRISTMAS -> SharkProThemeAccess.ChampagneGold.copy(alpha = 0.18f)
+        ThemePalette.OBSIDIAN -> SharkProThemeAccess.TitaniumSilver.copy(alpha = 0.16f)
         else -> MaterialTheme.colorScheme.surfaceVariant
     }
     val fillBrush = when (palette) {
-        ThemePalette.PAPER -> Brush.horizontalGradient(listOf(Color(0xFF3E382F), Color(0xFF1F1C18)))
+        ThemePalette.PAPER -> Brush.horizontalGradient(listOf(Color(0xFF474036), Color(0xFF1F1C18)))
         ThemePalette.OCEAN -> Brush.horizontalGradient(listOf(Color(0xFF0EA5E9), Color(0xFF2EC4B6)))
         ThemePalette.CHRISTMAS -> Brush.horizontalGradient(listOf(Color(0xFFB48A28), Color(0xFFE7C86B)))
+        ThemePalette.OBSIDIAN -> Brush.horizontalGradient(listOf(Color(0xFF9CA3AF), Color(0xFFF3F4F6)))
         else -> Brush.horizontalGradient(listOf(MaterialTheme.colorScheme.primary, MaterialTheme.colorScheme.primary))
     }
 
     Canvas(
         modifier = modifier
             .fillMaxWidth()
-            .height(7.dp),
+            .height(6.dp),
     ) {
         val r = CornerRadius(size.height / 2f, size.height / 2f)
         drawRoundRect(color = trackColor, cornerRadius = r)
@@ -218,52 +303,11 @@ fun SharkSignatureProgressBar(
 }
 
 /**
- * Ultra-lightweight ambient snow particles (~18 slow flakes) for Yılbaşı Pro theme.
- * Automatically pauses when disabled (e.g. during active focus timer) so battery & FPS stay optimal.
+ * Retained as a clean no-op for API compatibility; Mark 91 replaced procedural Canvas
+ * snow circles with genuine gold-foil evergreen studio artwork.
  */
 @Composable
 fun ChristmasAmbientSnowOverlay(
-    enabled: Boolean,
-    modifier: Modifier = Modifier,
-) {
-    if (!enabled) return
-
-    data class Flake(val xFrac: Float, val speed: Float, val radius: Float, val phase: Float, val alpha: Float)
-    val flakes = remember {
-        List(28) { i ->
-            Flake(
-                xFrac = ((i * 37 + 13) % 100) / 100f,
-                speed = 0.016f + (i % 5) * 0.0055f,
-                radius = 2.6f + (i % 3) * 1.4f,
-                phase = i * 0.7f,
-                alpha = 0.34f + (i % 4) * 0.12f,
-            )
-        }
-    }
-
-    var frameNanos by remember { mutableLongStateOf(0L) }
-    LaunchedEffect(enabled) {
-        val start = withFrameNanos { it }
-        while (true) {
-            val now = withFrameNanos { it }
-            frameNanos = now - start
-        }
-    }
-
-    val seconds = frameNanos / 1_000_000_000f
-    Canvas(modifier = modifier.fillMaxSize()) {
-        val w = size.width
-        val h = size.height
-        flakes.forEach { f ->
-            val yNorm = (f.phase * 0.15f + seconds * f.speed) % 1f
-            val drift = sin(seconds * 0.9f + f.phase) * 14f
-            val cx = (f.xFrac * w + drift).coerceIn(0f, w)
-            val cy = yNorm * h
-            drawCircle(
-                color = Color.White.copy(alpha = f.alpha),
-                radius = f.radius,
-                center = Offset(cx, cy),
-            )
-        }
-    }
-}
+    @Suppress("UNUSED_PARAMETER") enabled: Boolean,
+    @Suppress("UNUSED_PARAMETER") modifier: Modifier = Modifier,
+) = Unit

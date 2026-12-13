@@ -162,6 +162,7 @@ fun DrawingCanvasOverlay(
     controller: DrawingController,
     modifier: Modifier = Modifier,
     onTwoFingerScroll: ((deltaY: Float, deltaX: Float) -> Unit)? = null,
+    onTwoFingerTransform: ((zoomFactor: Float, deltaX: Float, deltaY: Float) -> Unit)? = null,
     onLassoAskAi: ((Bitmap) -> Unit)? = null,
     directContentBitmapProvider: (() -> Bitmap?)? = null,
     defaultTextBoxColor: Color = Color(0xFF0F172A)
@@ -469,6 +470,8 @@ fun DrawingCanvasOverlay(
 
     var lastStylusActivityMs by remember { mutableLongStateOf(0L) }
     val currentOnTwoFingerScroll by rememberUpdatedState(onTwoFingerScroll)
+    val currentOnTwoFingerTransform by rememberUpdatedState(onTwoFingerTransform)
+    val hasTwoFingerHandler = onTwoFingerScroll != null || onTwoFingerTransform != null
 
     val activeTool = controller.activeTool
     val stylusTrackerModifier = if (activeTool == DrawingTool.NONE || activeTool == DrawingTool.TEXT_BOX) {
@@ -492,7 +495,7 @@ fun DrawingCanvasOverlay(
     val pointerModifier = if (activeTool == DrawingTool.NONE) {
         Modifier
     } else if (activeTool == DrawingTool.TEXT_BOX) {
-        Modifier.pointerInput(activeTool, canvasSize, onTwoFingerScroll != null) {
+        Modifier.pointerInput(activeTool, canvasSize, hasTwoFingerHandler) {
             awaitEachGesture {
                 val down = awaitFirstDown(requireUnconsumed = false)
                 val startPos = down.position
@@ -504,8 +507,9 @@ fun DrawingCanvasOverlay(
                     if (pressed.size >= 2) {
                         multiTouchScroll = true
                         val scrollCb = currentOnTwoFingerScroll
-                        if (scrollCb != null) {
-                            runTwoFingerScrollLoop(event, scrollCb)
+                        val transformCb = currentOnTwoFingerTransform
+                        if (scrollCb != null || transformCb != null) {
+                            runTwoFingerScrollLoop(event, scrollCb, transformCb)
                         }
                         break
                     }
@@ -558,7 +562,7 @@ fun DrawingCanvasOverlay(
             prefStylusButtonsEnabled,
             prefStylusHoldAction,
             prefLastEraser,
-            onTwoFingerScroll != null
+            hasTwoFingerHandler
         ) {
             awaitEachGesture {
                 val down = awaitFirstDown(requireUnconsumed = false)
@@ -593,8 +597,9 @@ fun DrawingCanvasOverlay(
 
                         val touchPressedCount = pressedChanges.count { it.type == PointerType.Touch }
                         val scrollCallback = currentOnTwoFingerScroll
-                        if (touchPressedCount >= 2 && scrollCallback != null) {
-                            runTwoFingerScrollLoop(event, scrollCallback)
+                        val transformCallback = currentOnTwoFingerTransform
+                        if (touchPressedCount >= 2 && (scrollCallback != null || transformCallback != null)) {
+                            runTwoFingerScrollLoop(event, scrollCallback, transformCallback)
                             break
                         }
 
@@ -749,8 +754,9 @@ fun DrawingCanvasOverlay(
                             controller.endEraserGesture()
                         }
                         val scrollCallback = currentOnTwoFingerScroll
-                        if (scrollCallback != null) {
-                            runTwoFingerScrollLoop(event, scrollCallback)
+                        val transformCallback = currentOnTwoFingerTransform
+                        if (scrollCallback != null || transformCallback != null) {
+                            runTwoFingerScrollLoop(event, scrollCallback, transformCallback)
                         }
                         break
                     }
@@ -1937,9 +1943,11 @@ fun DrawingCanvasOverlay(
 
 private suspend fun AwaitPointerEventScope.runTwoFingerScrollLoop(
     initialEvent: PointerEvent,
-    onTwoFingerScroll: (deltaY: Float, deltaX: Float) -> Unit
+    onTwoFingerScroll: ((deltaY: Float, deltaX: Float) -> Unit)?,
+    onTwoFingerTransform: ((zoomFactor: Float, deltaX: Float, deltaY: Float) -> Unit)? = null,
 ) {
     var scrollEvent = initialEvent
+    var previousSpan = -1f
     while (true) {
         val activePointers = scrollEvent.changes.filter { it.pressed }
         if (activePointers.isEmpty()) break
@@ -1955,10 +1963,26 @@ private suspend fun AwaitPointerEventScope.runTwoFingerScrollLoop(
             val count = activePointers.size.toFloat()
             val avgDx = sumDx / count
             val avgDy = sumDy / count
-            if (avgDy != 0f || avgDx != 0f) {
-                onTwoFingerScroll(avgDy, avgDx)
+
+            val p0 = activePointers[0].position
+            val p1 = activePointers[1].position
+            val currentSpan = (p0 - p1).getDistance()
+            val zoomFactor = if (previousSpan > 16f && currentSpan > 16f) {
+                (currentSpan / previousSpan).coerceIn(0.85f, 1.18f)
+            } else {
+                1f
+            }
+            previousSpan = currentSpan
+
+            if (onTwoFingerTransform != null) {
+                if (zoomFactor != 1f || avgDy != 0f || avgDx != 0f) {
+                    onTwoFingerTransform(zoomFactor, avgDx, avgDy)
+                }
+            } else if (avgDy != 0f || avgDx != 0f) {
+                onTwoFingerScroll?.invoke(avgDy, avgDx)
             }
         } else {
+            previousSpan = -1f
             activePointers.forEach { it.consume() }
         }
         scrollEvent = awaitPointerEvent()

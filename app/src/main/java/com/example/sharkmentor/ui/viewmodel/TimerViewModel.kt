@@ -41,14 +41,21 @@ import com.example.sharkmentor.data.topbar.FocusSessionState
  */
 class TimerViewModel(application: Application) : AndroidViewModel(application) {
 
-    // ── Pager page (index into TimerMode.entries: 0=STOPWATCH, 1=BLOCK_90, …) ─
-    private val _currentPage = MutableStateFlow(0)
+    private val userPrefs = com.example.sharkmentor.data.local.preferences.UserPreferences.getInstance(application)
+
+    // ── Pager page (restored from last saved focus mode, or active running session) ─
+    private val _currentPage = MutableStateFlow(
+        resolveInitialFocusPageIndex(
+            savedModeName = userPrefs.lastFocusTimerMode,
+            activeState = FocusTimerService.timerStateFlow.value,
+        )
+    )
     val currentPage: StateFlow<Int> = _currentPage.asStateFlow()
 
     private val dndManager = DndManager(application)
 
     // ── Merged UI state ───────────────────────────────────────────────────────
-    private val _timerState = MutableStateFlow(TimerState())
+    private val _timerState = MutableStateFlow(FocusTimerService.timerStateFlow.value)
     val timerState: StateFlow<TimerState> = _timerState.asStateFlow()
 
     // ── init: collect timer state ─────────────────────────────────────────────
@@ -120,6 +127,9 @@ class TimerViewModel(application: Application) : AndroidViewModel(application) {
      * MUST be called while the app is foregrounded.
      */
     fun startTimer(mode: TimerMode, subject: String = "") {
+        if (mode != TimerMode.BREAK) {
+            userPrefs.lastFocusTimerMode = mode.name
+        }
         val state = _timerState.value
         val resolvedSubject = subject.trim().takeIf { it.isNotBlank() }
             ?: runCatching {
@@ -227,7 +237,12 @@ class TimerViewModel(application: Application) : AndroidViewModel(application) {
      * Does NOT start or stop the timer.
      */
     fun onPageChanged(page: Int) {
-        _currentPage.value = page
+        val safePage = page.coerceIn(0, TimerMode.entries.lastIndex)
+        _currentPage.value = safePage
+        val mode = TimerMode.entries.getOrNull(safePage)
+        if (mode != null && mode != TimerMode.BREAK) {
+            userPrefs.lastFocusTimerMode = mode.name
+        }
     }
 
     // ── Internal helpers ──────────────────────────────────────────────────────
@@ -283,6 +298,28 @@ class TimerViewModel(application: Application) : AndroidViewModel(application) {
         val phase = FocusTimerService.timerStateFlow.value.timerPhase
         if (phase != TimerPhase.FOCUSING && phase != TimerPhase.MANDATORY_BREAK) {
             FocusSessionState.setRunning(false)
+        }
+    }
+
+    companion object {
+        /**
+         * Pure-JVM helper resolving which [TimerMode] page the Focus screen should open on:
+         * 1. If a focus/break session is currently active or paused, snap directly to that active mode.
+         * 2. Otherwise restore the user's last saved focus mode (STOPWATCH / BLOCK_90 / POMODORO).
+         * 3. Falls back to STOPWATCH (index 0) if unset or invalid.
+         */
+        fun resolveInitialFocusPageIndex(
+            savedModeName: String?,
+            activeState: TimerState = TimerState(),
+        ): Int {
+            if (activeState.timerPhase != TimerPhase.IDLE) {
+                val activeIdx = TimerMode.entries.indexOf(activeState.currentMode)
+                if (activeIdx >= 0) return activeIdx
+            }
+            val parsed = savedModeName?.trim()?.uppercase()?.let { raw ->
+                TimerMode.entries.firstOrNull { it.name == raw && it != TimerMode.BREAK }
+            }
+            return if (parsed != null) TimerMode.entries.indexOf(parsed) else 0
         }
     }
 }
