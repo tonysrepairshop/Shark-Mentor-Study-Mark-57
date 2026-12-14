@@ -158,7 +158,7 @@ fun LeagueMemberProfileSheet(
                     Column(verticalArrangement = Arrangement.spacedBy(3.dp)) {
                         Text(
                             text = realName,
-                            style = MaterialTheme.typography.titleLarge.copy(fontWeight = FontWeight.Black),
+                            style = MaterialTheme.typography.titleLarge.copy(fontWeight = FontWeight.Bold),
                             color = MaterialTheme.colorScheme.onSurface,
                             maxLines = 1,
                             overflow = TextOverflow.Ellipsis
@@ -726,7 +726,7 @@ private fun MemberStatTile(
                 }
                 Text(
                     text = value,
-                    style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.Black),
+                    style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.Bold),
                     color = MaterialTheme.colorScheme.onSurface,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis

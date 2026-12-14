@@ -267,7 +267,7 @@ fun CoStudyRoomScreen(
                         Column {
                             Text(
                                 text = roomState.roomName.ifBlank { "Birlikte Çalış Odası" },
-                                style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Black),
+                                style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold),
                                 maxLines = 1,
                                 overflow = TextOverflow.Ellipsis
                             )
@@ -284,7 +284,7 @@ fun CoStudyRoomScreen(
                         Column {
                             Text(
                                 text = "Birlikte Çalış Odası",
-                                style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Black)
+                                style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold)
                             )
                             Text(
                                 text = "Sessiz ortak odak masası • Ders & Müzik canlı",
@@ -775,7 +775,7 @@ private fun CoStudyLobbyView(
                         Text(
                             text = "🎧 Sessiz Birlikte Çalış Odası",
                             style = MaterialTheme.typography.titleMedium.copy(
-                                fontWeight = FontWeight.Black,
+                                fontWeight = FontWeight.Bold,
                                 color = Color.White
                             )
                         )
@@ -1028,7 +1028,7 @@ private fun SharedPomodoroBanner(
                         Text(
                             text = CoStudyRoomManager.formatClockSeconds(remainingSec),
                             modifier = Modifier.padding(horizontal = 12.dp, vertical = 6.dp),
-                            style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Black),
+                            style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold),
                             color = MaterialTheme.colorScheme.primary
                         )
                     }
@@ -1130,7 +1130,7 @@ private fun MyDeskControlCard(
 
                 Text(
                     text = CoStudyRoomManager.formatClockSeconds(elapsedMillis / 1000L),
-                    style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Black),
+                    style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold),
                     color = if (isRunning) Color(0xFF10B981) else MaterialTheme.colorScheme.onSurface
                 )
             }
@@ -1352,7 +1352,7 @@ private fun ParticipantDeskCard(
                 Spacer(Modifier.width(6.dp))
                 Text(
                     text = if (liveSec > 0L) CoStudyRoomManager.formatClockSeconds(liveSec) else "00:00",
-                    style = MaterialTheme.typography.labelLarge.copy(fontWeight = FontWeight.Black),
+                    style = MaterialTheme.typography.labelLarge.copy(fontWeight = FontWeight.Bold),
                     color = if (participant.isFocusing) accentGreen else MaterialTheme.colorScheme.onSurfaceVariant
                 )
             }

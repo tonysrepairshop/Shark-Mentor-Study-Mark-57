@@ -69,7 +69,7 @@ fun LoginScreen(
             Text(
                 text = "SharkMentor",
                 style = MaterialTheme.typography.headlineLarge.copy(
-                    fontWeight = FontWeight.Black,
+                    fontWeight = FontWeight.Bold,
                     letterSpacing = 1.sp
                 ),
                 color = MaterialTheme.colorScheme.primary

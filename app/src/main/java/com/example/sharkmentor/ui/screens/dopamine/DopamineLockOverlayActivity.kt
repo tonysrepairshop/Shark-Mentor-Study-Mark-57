@@ -54,7 +54,7 @@ class DopamineLockOverlayActivity : ComponentActivity() {
                     Spacer(modifier = Modifier.height(20.dp))
                     Text(
                         "Dopamin Orucu Devrede",
-                        fontWeight = FontWeight.Black,
+                        fontWeight = FontWeight.Bold,
                         fontSize = 22.sp,
                         color = Color.White
                     )

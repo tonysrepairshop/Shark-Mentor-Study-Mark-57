@@ -342,7 +342,7 @@ val lifecycleOwner = LocalLifecycleOwner.current
                                 Column {
                                     Text(
                                         text = uiState.activeGroupName.ifBlank { "Grup & Soru Sohbeti" },
-                                        style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Black),
+                                        style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold),
                                         color = MaterialTheme.colorScheme.onSurface,
                                         maxLines = 1,
                                         overflow = TextOverflow.Ellipsis
@@ -358,7 +358,7 @@ val lifecycleOwner = LocalLifecycleOwner.current
                                 Column {
                                     Text(
                                         text = "Mesaj İstekleri & DM",
-                                        style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Black),
+                                        style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold),
                                         color = MaterialTheme.colorScheme.onSurface
                                     )
                                     val pendingCount = uiState.dmThreads.count { it.isIncomingRequest }
@@ -1286,7 +1286,7 @@ private fun QuestionMessageCard(
                     ) {
                         Text(
                             text = rewardTier.summaryBadge(),
-                            style = MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight.Black),
+                            style = MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight.Bold),
                             color = tierColor,
                             modifier = Modifier.weight(1f)
                         )

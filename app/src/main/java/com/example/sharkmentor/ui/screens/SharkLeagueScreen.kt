@@ -709,7 +709,7 @@ private fun IncomingStudyInviteBanner(
             Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
                 Text(
                     text = "${invite.fromName} seni çalışmaya dürttü",
-                    style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.Black),
+                    style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.Bold),
                     color = MaterialTheme.colorScheme.onPrimaryContainer
                 )
                 Text(
@@ -763,7 +763,7 @@ private fun InlineNameSetupCard(
         ) {
             Text(
                 text = "Adını Belirle",
-                style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.Black),
+                style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.Bold),
                 color = MaterialTheme.colorScheme.onSecondaryContainer
             )
             Text(
@@ -1883,7 +1883,7 @@ private fun MyTierCard(
                         )
                         Text(
                             text = zoneHeadline,
-                            style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.Black),
+                            style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.Bold),
                             color = zoneColor
                         )
                     }
@@ -2225,7 +2225,7 @@ private fun LeaderboardRow(
                                 text = "#$rank",
                                 style = MaterialTheme.typography.labelSmall.copy(
                                     fontSize = 9.sp,
-                                    fontWeight = FontWeight.Black,
+                                    fontWeight = FontWeight.Bold,
                                     lineHeight = 10.sp
                                 ),
                                 color = podiumAccentColor
@@ -2235,7 +2235,7 @@ private fun LeaderboardRow(
                         Box(contentAlignment = Alignment.Center) {
                             Text(
                                 text = "#$rank",
-                                style = MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight.Black),
+                                style = MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight.Bold),
                                 color = if (rankZone.isRelegationZone) {
                                     MaterialTheme.colorScheme.error
                                 } else {
@@ -2281,7 +2281,7 @@ private fun LeaderboardRow(
                                     text = podiumBadgeLabel,
                                     style = MaterialTheme.typography.labelSmall.copy(
                                         fontSize = 9.sp,
-                                        fontWeight = FontWeight.Black
+                                        fontWeight = FontWeight.Bold
                                     ),
                                     color = podiumAccentColor,
                                     modifier = Modifier.padding(horizontal = 5.dp, vertical = 2.dp)
@@ -2390,7 +2390,7 @@ private fun LeaderboardRow(
                 Column(horizontalAlignment = Alignment.End) {
                     Text(
                         text = "${effHours}s ${effMins}dk",
-                        style = MaterialTheme.typography.labelLarge.copy(fontWeight = FontWeight.Black),
+                        style = MaterialTheme.typography.labelLarge.copy(fontWeight = FontWeight.Bold),
                         color = podiumAccentColor ?: accentColor
                     )
                     if (bonusMins > 0L) {
@@ -2654,7 +2654,7 @@ private fun SharkLeagueTiersSheet(
                                             text = "Sen",
                                             style = MaterialTheme.typography.labelSmall.copy(
                                                 fontSize = 9.sp,
-                                                fontWeight = FontWeight.Black
+                                                fontWeight = FontWeight.Bold
                                             ),
                                             color = MaterialTheme.colorScheme.onPrimary,
                                             modifier = Modifier.padding(horizontal = 5.dp, vertical = 1.dp)
@@ -2664,7 +2664,7 @@ private fun SharkLeagueTiersSheet(
                             }
                             Text(
                                 text = tier.label,
-                                style = MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight.Black),
+                                style = MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight.Bold),
                                 color = if (isSelected) MaterialTheme.colorScheme.onPrimaryContainer else tierAccent,
                                 maxLines = 1,
                                 overflow = TextOverflow.Ellipsis
@@ -2701,7 +2701,7 @@ private fun SharkLeagueTiersSheet(
                     ) {
                         Text(
                             text = "${selectedTier.label} Ligi (${selectedEntries.size} öğrenci)",
-                            style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.Black),
+                            style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.Bold),
                             color = MaterialTheme.colorScheme.onSurface
                         )
                         val advanceHint = if (higherTier != null) "İlk 3 + Orta → ${higherTier.label}" else "Zirve Lig"

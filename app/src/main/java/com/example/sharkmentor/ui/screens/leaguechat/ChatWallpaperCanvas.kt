@@ -775,7 +775,7 @@ fun ChatWallpaperPickerSheet(
                 Column(modifier = Modifier.weight(1f)) {
                     Text(
                         text = "Sohbet Duvar Kağıdı",
-                        style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Black),
+                        style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold),
                         color = MaterialTheme.colorScheme.onSurface
                     )
                     Text(

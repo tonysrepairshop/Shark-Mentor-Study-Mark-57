@@ -1122,7 +1122,7 @@ internal fun PanelCalendarSpotlightBanner(
                     Text(
                         text = monthShort,
                         fontSize = 9.sp,
-                        fontWeight = FontWeight.Black,
+                        fontWeight = FontWeight.Bold,
                         letterSpacing = 0.6.sp,
                         color = colorScheme.onPrimary.copy(alpha = 0.85f),
                         maxLines = 1
@@ -1131,7 +1131,7 @@ internal fun PanelCalendarSpotlightBanner(
                         text = dayNumber,
                         fontSize = 21.sp,
                         lineHeight = 22.sp,
-                        fontWeight = FontWeight.Black,
+                        fontWeight = FontWeight.Bold,
                         color = colorScheme.onPrimary,
                         maxLines = 1
                     )
@@ -1166,7 +1166,7 @@ internal fun PanelCalendarSpotlightBanner(
                         Text(
                             text = statusLabel,
                             fontSize = 9.5.sp,
-                            fontWeight = FontWeight.Black,
+                            fontWeight = FontWeight.Bold,
                             letterSpacing = 0.4.sp,
                             color = if (isUrgentOrLive) colorScheme.onPrimary else colorScheme.primary,
                             modifier = Modifier.padding(horizontal = 7.dp, vertical = 2.dp),
@@ -1354,7 +1354,7 @@ internal fun TodayCalendarWidgetCard(
                                         Text(
                                             text = dayNumber,
                                             fontSize = 15.sp,
-                                            fontWeight = FontWeight.Black,
+                                            fontWeight = FontWeight.Bold,
                                             color = colorScheme.onPrimary
                                         )
                                     }
@@ -1384,7 +1384,7 @@ internal fun TodayCalendarWidgetCard(
                                     text = headlineTiming?.first
                                         ?: if (todayEvents.isNotEmpty()) "${todayEvents.size} etkinlik" else "Takvim",
                                     fontSize = 10.sp,
-                                    fontWeight = FontWeight.Black,
+                                    fontWeight = FontWeight.Bold,
                                     color = if (headlineTiming?.second == true) colorScheme.onPrimary else colorScheme.primary,
                                     modifier = Modifier.padding(horizontal = 8.dp, vertical = 3.dp)
                                 )
@@ -1434,7 +1434,7 @@ internal fun TodayCalendarWidgetCard(
                                                 Text(
                                                     text = SharkCalendarManager.formatEventTimeRange(ev),
                                                     fontSize = 9.5.sp,
-                                                    fontWeight = FontWeight.Black,
+                                                    fontWeight = FontWeight.Bold,
                                                     color = if (isHeadline) colorScheme.onPrimary else colorScheme.primary,
                                                     modifier = Modifier.padding(horizontal = 6.dp, vertical = 2.dp),
                                                     maxLines = 1

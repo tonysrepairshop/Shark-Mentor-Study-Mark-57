@@ -87,7 +87,7 @@ fun AiSolutionVisualCard(
                         Text(
                             text = "%02d".format(index + 1),
                             style = MaterialTheme.typography.labelSmall.copy(
-                                fontWeight = FontWeight.Black,
+                                fontWeight = FontWeight.Bold,
                                 fontFamily = FontFamily.Monospace,
                                 fontSize = 10.sp
                             ),

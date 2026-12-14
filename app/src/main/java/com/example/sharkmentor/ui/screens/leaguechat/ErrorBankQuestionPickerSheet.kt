@@ -129,7 +129,7 @@ fun ErrorBankQuestionPickerSheet(
                 Column(modifier = Modifier.weight(1f)) {
                     Text(
                         text = "Hata Kumbarası'ndan Soru Seç",
-                        style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Black),
+                        style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold),
                         color = MaterialTheme.colorScheme.onSurface
                     )
                     Text(
