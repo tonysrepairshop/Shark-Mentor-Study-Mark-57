@@ -71,7 +71,7 @@ object NoteImageOcrIndexer {
     suspend fun indexPending(context: Context) = withContext(Dispatchers.IO) {
         ensureLoaded(context)
         val dir = File(context.applicationContext.filesDir, "note_images")
-        val files = dir.listFiles { f -> f.isFile && f.name !in index }.orEmpty()
+        val files = dir.listFiles { f -> f.isFile && !index.containsKey(f.name) }.orEmpty()
         if (files.isEmpty()) return@withContext
         val recognizer = TextRecognition.getClient(TextRecognizerOptions.DEFAULT_OPTIONS)
         try {
