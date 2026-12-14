@@ -509,7 +509,7 @@ fun SharkAiScreen(
                 Surface(
                     color = MaterialTheme.colorScheme.surface,
                     shape = RoundedCornerShape(16.dp),
-                    border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline.copy(alpha = 0.3f)),
+                    border = BorderStroke(com.example.sharkmentor.ui.theme.SharkDesignTokens.HairlineWidth, MaterialTheme.colorScheme.outline.copy(alpha = 0.3f)),
                     modifier = Modifier
                         .fillMaxWidth()
                         .padding(horizontal = 16.dp, vertical = 6.dp)
@@ -692,7 +692,7 @@ fun SharkAiScreen(
                             ) {
                                 Surface(
                                     color = MaterialTheme.colorScheme.surface,
-                                    border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline.copy(alpha = 0.3f)),
+                                    border = BorderStroke(com.example.sharkmentor.ui.theme.SharkDesignTokens.HairlineWidth, MaterialTheme.colorScheme.outline.copy(alpha = 0.3f)),
                                     shape = RoundedCornerShape(12.dp)
                                 ) {
                                     RichChatText(
@@ -811,7 +811,7 @@ fun SharkAiScreen(
                                                 .weight(1f)
                                                 .fillMaxWidth(),
                                             color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.5f),
-                                            border = BorderStroke(1.dp, MaterialTheme.colorScheme.primary.copy(alpha = 0.3f)),
+                                            border = BorderStroke(com.example.sharkmentor.ui.theme.SharkDesignTokens.HairlineWidth, MaterialTheme.colorScheme.primary.copy(alpha = 0.3f)),
                                             shape = RoundedCornerShape(4.dp, 16.dp, 16.dp, 16.dp),
                                             tonalElevation = 2.dp
                                         ) {
@@ -931,7 +931,7 @@ fun SharkAiScreen(
                                                         },
                                                         shape = RoundedCornerShape(12.dp),
                                                         color = MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.72f),
-                                                        border = BorderStroke(1.dp, MaterialTheme.colorScheme.primary.copy(alpha = 0.45f)),
+                                                        border = BorderStroke(com.example.sharkmentor.ui.theme.SharkDesignTokens.HairlineWidth, MaterialTheme.colorScheme.primary.copy(alpha = 0.45f)),
                                                         modifier = Modifier.fillMaxWidth()
                                                     ) {
                                                         Row(
@@ -1090,7 +1090,7 @@ fun SharkAiScreen(
                                     .weight(1f)
                                     .fillMaxWidth(),
                                 color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.5f),
-                                border = BorderStroke(1.dp, MaterialTheme.colorScheme.primary.copy(alpha = 0.3f)),
+                                border = BorderStroke(com.example.sharkmentor.ui.theme.SharkDesignTokens.HairlineWidth, MaterialTheme.colorScheme.primary.copy(alpha = 0.3f)),
                                 shape = RoundedCornerShape(4.dp, 16.dp, 16.dp, 16.dp),
                                 tonalElevation = 2.dp
                             ) {
@@ -1136,7 +1136,7 @@ fun SharkAiScreen(
                                 },
                                 shape = RoundedCornerShape(20.dp),
                                 color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.85f),
-                                border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline.copy(alpha = 0.2f))
+                                border = BorderStroke(com.example.sharkmentor.ui.theme.SharkDesignTokens.HairlineWidth, MaterialTheme.colorScheme.outline.copy(alpha = 0.2f))
                             ) {
                                 Row(
                                     modifier = Modifier.padding(horizontal = 14.dp, vertical = 9.dp),
@@ -1263,7 +1263,7 @@ fun SharkAiScreen(
                         .padding(horizontal = 16.dp, vertical = 4.dp),
                     shape = RoundedCornerShape(16.dp),
                     color = MaterialTheme.colorScheme.surfaceContainerHigh,
-                    border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.65f)),
+                    border = BorderStroke(com.example.sharkmentor.ui.theme.SharkDesignTokens.HairlineWidth, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.65f)),
                     tonalElevation = 2.dp
                 ) {
                     Column(
@@ -1422,7 +1422,7 @@ fun SharkAiScreen(
                     ),
                 shape = RoundedCornerShape(22.dp),
                 color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.62f),
-                border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.55f))
+                border = BorderStroke(com.example.sharkmentor.ui.theme.SharkDesignTokens.HairlineWidth, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.55f))
             ) {
                 Column(
                     modifier = Modifier
@@ -2196,7 +2196,7 @@ private fun StudentDossierInterviewDialog(
                 .imePadding(),
             shape = RoundedCornerShape(24.dp),
             color = MaterialTheme.colorScheme.surface,
-            border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline.copy(alpha = 0.2f)),
+            border = BorderStroke(com.example.sharkmentor.ui.theme.SharkDesignTokens.HairlineWidth, MaterialTheme.colorScheme.outline.copy(alpha = 0.2f)),
             tonalElevation = 4.dp
         ) {
             Column(
@@ -2359,7 +2359,7 @@ private fun AttachmentThumbnailStrip(
         modifier = modifier,
         shape = RoundedCornerShape(16.dp),
         color = MaterialTheme.colorScheme.surfaceContainerHigh,
-        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline.copy(alpha = 0.25f)),
+        border = BorderStroke(com.example.sharkmentor.ui.theme.SharkDesignTokens.HairlineWidth, MaterialTheme.colorScheme.outline.copy(alpha = 0.25f)),
         tonalElevation = 3.dp
     ) {
         Row(

@@ -1038,8 +1038,8 @@ private fun QuestionMessageCard(
         border = BorderStroke(
             width = 1.dp,
             color = when (question.status) {
-                "RESOLVED" -> Color(0xFF10B981).copy(alpha = 0.6f)
-                "PENDING_APPROVAL" -> Color(0xFFF59E0B).copy(alpha = 0.65f)
+                "RESOLVED" -> com.example.sharkmentor.ui.theme.SharkDesignTokens.SuccessGreen.copy(alpha = 0.6f)
+                "PENDING_APPROVAL" -> com.example.sharkmentor.ui.theme.SharkDesignTokens.WarningAmber.copy(alpha = 0.65f)
                 else -> MaterialTheme.colorScheme.primary.copy(alpha = 0.55f)
             }
         ),
@@ -1161,8 +1161,8 @@ private fun QuestionMessageCard(
                     else -> "Açık Soru"
                 }
                 val statusColor = when (question.status) {
-                    "RESOLVED" -> Color(0xFF10B981)
-                    "PENDING_APPROVAL" -> Color(0xFFF59E0B)
+                    "RESOLVED" -> com.example.sharkmentor.ui.theme.SharkDesignTokens.SuccessGreen
+                    "PENDING_APPROVAL" -> com.example.sharkmentor.ui.theme.SharkDesignTokens.WarningAmber
                     else -> MaterialTheme.colorScheme.primary
                 }
                 Surface(
@@ -1332,12 +1332,12 @@ private fun QuestionMessageCard(
                 Surface(
                     modifier = Modifier.fillMaxWidth(),
                     shape = RoundedCornerShape(10.dp),
-                    color = Color(0xFF10B981).copy(alpha = 0.14f)
+                    color = com.example.sharkmentor.ui.theme.SharkDesignTokens.SuccessGreen.copy(alpha = 0.14f)
                 ) {
                     Text(
                         text = "Çözüm Onaylandı${question.solverName?.takeIf { it.isNotBlank() }?.let { " • Çözen: $it" } ?: ""}",
                         style = MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight.Bold),
-                        color = Color(0xFF059669),
+                        color = com.example.sharkmentor.ui.theme.SharkDesignTokens.SuccessGreen,
                         modifier = Modifier.padding(horizontal = 10.dp, vertical = 8.dp)
                     )
                 }
@@ -1352,7 +1352,7 @@ private fun QuestionMessageCard(
                 border = BorderStroke(
                     1.dp,
                     if (isSavedToErrorBank) {
-                        Color(0xFF10B981).copy(alpha = 0.55f)
+                        com.example.sharkmentor.ui.theme.SharkDesignTokens.SuccessGreen.copy(alpha = 0.55f)
                     } else {
                         MaterialTheme.colorScheme.outlineVariant
                     }
@@ -1361,13 +1361,13 @@ private fun QuestionMessageCard(
                 Icon(
                     imageVector = if (isSavedToErrorBank) Icons.Default.Check else Icons.Default.CloudDownload,
                     contentDescription = null,
-                    tint = if (isSavedToErrorBank) Color(0xFF059669) else MaterialTheme.colorScheme.primary,
+                    tint = if (isSavedToErrorBank) com.example.sharkmentor.ui.theme.SharkDesignTokens.SuccessGreen else MaterialTheme.colorScheme.primary,
                     modifier = Modifier.size(16.dp)
                 )
                 Spacer(Modifier.width(6.dp))
                 Text(
                     text = if (isSavedToErrorBank) "Hata Bankasına Kaydedildi" else "Hata Bankama Kaydet",
-                    color = if (isSavedToErrorBank) Color(0xFF059669) else MaterialTheme.colorScheme.primary,
+                    color = if (isSavedToErrorBank) com.example.sharkmentor.ui.theme.SharkDesignTokens.SuccessGreen else MaterialTheme.colorScheme.primary,
                     style = MaterialTheme.typography.labelLarge.copy(fontWeight = FontWeight.Bold)
                 )
             }
@@ -1396,9 +1396,9 @@ private fun SolutionReplyCard(
         ChatImageCache.decodeBase64Bitmap(solution.solutionImageBase64)
     }
     val statusColor = when (solution.approvalStatus) {
-        "APPROVED" -> Color(0xFF10B981)
+        "APPROVED" -> com.example.sharkmentor.ui.theme.SharkDesignTokens.SuccessGreen
         "REJECTED" -> MaterialTheme.colorScheme.error
-        else -> Color(0xFFF59E0B)
+        else -> com.example.sharkmentor.ui.theme.SharkDesignTokens.WarningAmber
     }
     val statusLabel = when (solution.approvalStatus) {
         "APPROVED" -> "Onaylandı: +${solution.escrowPoints} Puan & +${solution.escrowBonusMinutes} dk"
@@ -1558,7 +1558,7 @@ private fun SolutionReplyCard(
                         modifier = Modifier.weight(1f),
                         shape = RoundedCornerShape(10.dp),
                         colors = ButtonDefaults.buttonColors(
-                            containerColor = Color(0xFF10B981),
+                            containerColor = com.example.sharkmentor.ui.theme.SharkDesignTokens.SuccessGreen,
                             contentColor = Color.White
                         )
                     ) {
@@ -2565,7 +2565,7 @@ private fun ZoomableQuestionImageDialog(
                                     offset = Offset.Zero
                                 }
                             ) {
-                                Text("Sıfırla", color = Color(0xFF38BDF8), fontWeight = FontWeight.SemiBold)
+                                Text("Sıfırla", color = com.example.sharkmentor.ui.theme.SharkDesignTokens.InfoBlue, fontWeight = FontWeight.SemiBold)
                             }
                         }
                         IconButton(onClick = onDismiss) {
