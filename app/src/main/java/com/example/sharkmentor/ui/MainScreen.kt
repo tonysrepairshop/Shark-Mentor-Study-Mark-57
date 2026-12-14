@@ -1346,56 +1346,74 @@ private fun SharkMentorBottomBar(
 ) {
     val colorScheme = MaterialTheme.colorScheme
     val localView = androidx.compose.ui.platform.LocalView.current
-    val topHairline = com.example.sharkmentor.ui.theme.SharkProThemeAccess.bottomBarBorderColor(
+    val proBorder = com.example.sharkmentor.ui.theme.SharkProThemeAccess.bottomBarBorderColor(
         activePalette,
         colorScheme.outlineVariant
     )
-    Surface(
-        modifier = Modifier.fillMaxWidth(),
-        color = colorScheme.surfaceContainerLow.copy(alpha = 0.88f),
-        tonalElevation = 0.dp,
-        shadowElevation = 0.dp,
+    Box(
+        modifier = Modifier
+            .fillMaxWidth()
+            .background(Color.Transparent)
+            .windowInsetsPadding(WindowInsets.navigationBars)
+            .padding(horizontal = 14.dp, vertical = 7.dp),
+        contentAlignment = Alignment.Center
     ) {
-        Column(
+        Surface(
             modifier = Modifier
-                .fillMaxWidth()
-                .windowInsetsPadding(WindowInsets.navigationBars),
-            horizontalAlignment = Alignment.CenterHorizontally,
-        ) {
-            androidx.compose.material3.HorizontalDivider(
-                thickness = com.example.sharkmentor.ui.theme.SharkDesignTokens.HairlineWidth,
-                color = topHairline,
+                .widthIn(max = 520.dp)
+                .fillMaxWidth(),
+            shape = RoundedCornerShape(26.dp),
+            color = colorScheme.surfaceContainer.copy(alpha = 0.94f),
+            tonalElevation = 3.dp,
+            shadowElevation = 6.dp,
+            border = BorderStroke(
+                if (com.example.sharkmentor.ui.theme.SharkProThemeAccess.isProTheme(activePalette)) 1.2.dp else 0.5.dp,
+                proBorder
             )
+        ) {
             Row(
                 modifier = Modifier
-                    .widthIn(max = 640.dp)
                     .fillMaxWidth()
-                    .padding(horizontal = 8.dp, vertical = 5.dp),
-                horizontalArrangement = Arrangement.SpaceEvenly,
+                    .padding(horizontal = 6.dp, vertical = 6.dp),
+                horizontalArrangement = Arrangement.spacedBy(2.dp),
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 Screen.bottomBarItems.forEach { screen ->
                     @Suppress("SENSELESS_COMPARISON")
                     if (screen != null && screen.icon != null) {
+                        val isCenterShark = screen == Screen.Shark
                         val isSelected = currentDestination?.hierarchy?.any {
                             it.route == screen.route ||
                                 (screen == Screen.Focus && it.route == Screen.DashboardHome.route) ||
                                 (screen == Screen.Notes && it.route == Screen.ErrorBank.route) ||
                                 (screen == Screen.Dashboard && it.route == Screen.Resources.route)
                         } == true
-                        val contentTint by animateColorAsState(
-                            targetValue = if (isSelected) {
-                                colorScheme.primary
-                            } else {
-                                colorScheme.onSurfaceVariant.copy(alpha = 0.72f)
+                        val pillBg by animateColorAsState(
+                            targetValue = when {
+                                isCenterShark && isSelected -> colorScheme.primary
+                                isCenterShark -> colorScheme.primary.copy(alpha = 0.10f)
+                                isSelected -> colorScheme.primary.copy(alpha = 0.14f)
+                                else -> Color.Transparent
                             },
-                            animationSpec = tween(180),
-                            label = "tab_fg"
+                            animationSpec = tween(200),
+                            label = "dock_pill_bg"
+                        )
+                        val contentTint by animateColorAsState(
+                            targetValue = when {
+                                isCenterShark && isSelected -> colorScheme.onPrimary
+                                isCenterShark -> colorScheme.primary
+                                isSelected -> colorScheme.primary
+                                else -> colorScheme.onSurfaceVariant.copy(alpha = 0.78f)
+                            },
+                            animationSpec = tween(200),
+                            label = "dock_pill_fg"
                         )
 
                         Column(
                             modifier = Modifier
                                 .weight(1f)
+                                .clip(RoundedCornerShape(20.dp))
+                                .background(pillBg)
                                 .clickable(
                                     interactionSource = remember { MutableInteractionSource() },
                                     indication = null,
@@ -1406,22 +1424,22 @@ private fun SharkMentorBottomBar(
                                         onTabSelected(screen)
                                     }
                                 )
-                                .padding(vertical = 4.dp, horizontal = 2.dp),
+                                .padding(vertical = 7.dp, horizontal = 2.dp),
                             horizontalAlignment = Alignment.CenterHorizontally,
                             verticalArrangement = Arrangement.spacedBy(2.dp)
                         ) {
                             Box(contentAlignment = Alignment.TopEnd) {
                                 Icon(
-                                    imageVector = if (isSelected) screen.icon else screen.unselectedIcon,
+                                    imageVector = screen.icon,
                                     contentDescription = screen.label,
                                     tint = contentTint,
-                                    modifier = Modifier.size(22.dp)
+                                    modifier = Modifier.size(if (isCenterShark) 21.dp else 20.dp)
                                 )
                                 if (screen == Screen.Notes && dueQuestionsCount > 0) {
                                     Box(
                                         modifier = Modifier
                                             .offset(x = 3.dp, y = (-2).dp)
-                                            .size(6.dp)
+                                            .size(7.dp)
                                             .clip(CircleShape)
                                             .background(colorScheme.primary)
                                     )
@@ -1429,9 +1447,9 @@ private fun SharkMentorBottomBar(
                             }
                             Text(
                                 text = screen.label,
-                                fontSize = 10.sp,
-                                lineHeight = 12.sp,
-                                fontWeight = if (isSelected) FontWeight.SemiBold else FontWeight.Normal,
+                                fontSize = 10.5.sp,
+                                lineHeight = 13.sp,
+                                fontWeight = if (isSelected || isCenterShark) FontWeight.Bold else FontWeight.Medium,
                                 color = contentTint,
                                 maxLines = 1,
                                 softWrap = false,
