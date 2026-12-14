@@ -853,7 +853,7 @@ fun ErrorQuestionCard(
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .background(MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.45f))
+                    .background(androidx.compose.ui.graphics.Color.Transparent)
                     .padding(horizontal = 6.dp, vertical = 4.dp),
                 horizontalArrangement = Arrangement.spacedBy(4.dp),
                 verticalAlignment = Alignment.CenterVertically
@@ -1024,18 +1024,17 @@ fun AddErrorQuestionDialog(
     }
 }
 
+@OptIn(androidx.compose.foundation.layout.ExperimentalLayoutApi::class)
 @Composable
 fun FlowRow(
     horizontalArrangement: Arrangement.Horizontal = Arrangement.Start,
     verticalArrangement: Arrangement.Vertical = Arrangement.Top,
     content: @Composable () -> Unit
 ) {
-    // Basic fallback for FlowRow using standard compose elements if FlowRow is not available in the foundation layer.
-    // In actual Compose 1.4+ Contexts, FlowRow is ExperimentalLayoutApi. 
-    // We will use a regular Row for this basic implementation if not many items, or LazyRow.
-    androidx.compose.foundation.lazy.LazyRow(horizontalArrangement = horizontalArrangement) {
-        item { content() }
-    }
+    androidx.compose.foundation.layout.FlowRow(
+        horizontalArrangement = horizontalArrangement,
+        verticalArrangement = verticalArrangement
+    ) { content() }
 }
 
 @OptIn(ExperimentalMaterial3Api::class)

@@ -280,7 +280,7 @@ fun AiSettingsScreen(
                 Surface(
                     color = MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.42f),
                     shape = RoundedCornerShape(16.dp),
-                    border = BorderStroke(1.dp, MaterialTheme.colorScheme.primary.copy(alpha = 0.25f)),
+                    border = BorderStroke(com.example.sharkmentor.ui.theme.SharkDesignTokens.HairlineWidth, MaterialTheme.colorScheme.primary.copy(alpha = 0.25f)),
                     modifier = Modifier.fillMaxWidth()
                 ) {
                     Row(
@@ -327,7 +327,7 @@ fun AiSettingsScreen(
                 Surface(
                     color = MaterialTheme.colorScheme.surfaceContainerLow,
                     shape = RoundedCornerShape(16.dp),
-                    border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f)),
+                    border = BorderStroke(com.example.sharkmentor.ui.theme.SharkDesignTokens.HairlineWidth, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f)),
                     modifier = Modifier.fillMaxWidth()
                 ) {
                     Column(
@@ -368,7 +368,7 @@ fun AiSettingsScreen(
                     Surface(
                         color = MaterialTheme.colorScheme.surfaceContainerLow,
                         shape = RoundedCornerShape(16.dp),
-                        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f)),
+                        border = BorderStroke(com.example.sharkmentor.ui.theme.SharkDesignTokens.HairlineWidth, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f)),
                         modifier = Modifier.fillMaxWidth()
                     ) {
                         Column(
@@ -837,7 +837,7 @@ private fun ProviderConfigCard(
         color = MaterialTheme.colorScheme.surfaceContainerLow,
         shape = RoundedCornerShape(16.dp),
         border = BorderStroke(
-            width = if (isPreferred) 1.5.dp else 1.dp,
+            width = if (isPreferred) 1.dp else com.example.sharkmentor.ui.theme.SharkDesignTokens.HairlineWidth,
             color = if (isPreferred) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f)
         ),
         modifier = Modifier.fillMaxWidth()
@@ -1126,7 +1126,7 @@ private fun ProviderConfigCard(
                                         MaterialTheme.colorScheme.surface
                                     },
                                     border = BorderStroke(
-                                        width = if (isSelected) 1.8.dp else 1.dp,
+                                        width = if (isSelected) 1.dp else com.example.sharkmentor.ui.theme.SharkDesignTokens.HairlineWidth,
                                         color = if (isSelected) {
                                             MaterialTheme.colorScheme.primary
                                         } else {
