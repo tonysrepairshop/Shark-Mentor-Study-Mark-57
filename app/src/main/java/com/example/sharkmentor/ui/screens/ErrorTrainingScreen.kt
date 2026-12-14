@@ -259,9 +259,9 @@ fun TrainingCardContent(
     ) {
         if (isGeneralTraining && currentQuestion.subject.isNotBlank()) {
             Surface(
-                shape = androidx.compose.foundation.shape.RoundedCornerShape(8.dp),
+                shape = com.example.sharkmentor.ui.theme.SharkDesignTokens.PillShape,
                 color = MaterialTheme.colorScheme.primary.copy(alpha = 0.12f),
-                border = androidx.compose.foundation.BorderStroke(1.dp, MaterialTheme.colorScheme.primary.copy(alpha = 0.3f)),
+                border = BorderStroke(com.example.sharkmentor.ui.theme.SharkDesignTokens.HairlineWidth, MaterialTheme.colorScheme.primary.copy(alpha = 0.3f)),
                 modifier = Modifier.padding(start = 16.dp, top = 16.dp, end = 16.dp, bottom = 8.dp)
             ) {
                 Row(
@@ -277,7 +277,7 @@ fun TrainingCardContent(
                     Text(
                         text = currentQuestion.subject.uppercase(java.util.Locale("tr")),
                         style = MaterialTheme.typography.labelSmall.copy(
-                            fontWeight = FontWeight.Bold,
+                            fontWeight = FontWeight.SemiBold,
                             fontSize = 11.sp,
                             letterSpacing = 0.5.sp
                         ),
@@ -291,7 +291,7 @@ fun TrainingCardContent(
         if (parsedTwinData != null) {
             Surface(
                 modifier = Modifier.fillMaxWidth().padding(16.dp),
-                shape = MaterialTheme.shapes.medium,
+                shape = com.example.sharkmentor.ui.theme.SharkDesignTokens.SubCardShape,
                 color = MaterialTheme.colorScheme.primaryContainer,
                 contentColor = MaterialTheme.colorScheme.onPrimaryContainer
             ) {
@@ -301,7 +301,7 @@ fun TrainingCardContent(
                 ) {
                     Icon(Icons.Default.Science, contentDescription = "Twin Mode")
                     Spacer(modifier = Modifier.width(8.dp))
-                    Text("Benzer Soru", fontWeight = FontWeight.Bold)
+                    Text("Benzer Soru", fontWeight = FontWeight.SemiBold)
                 }
             }
         } else {
@@ -320,7 +320,7 @@ fun TrainingCardContent(
             AnimatedVisibility(visible = interactionState.socraticHint != null) {
                 Surface(
                     modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp),
-                    shape = MaterialTheme.shapes.medium,
+                    shape = com.example.sharkmentor.ui.theme.SharkDesignTokens.SubCardShape,
                     color = MaterialTheme.colorScheme.primaryContainer,
                     contentColor = MaterialTheme.colorScheme.onPrimaryContainer
                 ) {
@@ -352,13 +352,13 @@ fun TrainingCardContent(
                     !isOptionChecked && isSelected -> MaterialTheme.colorScheme.primary
                     isOptionChecked && isCorrectOption -> ScoreGreen
                     isOptionChecked && isSelected && !isCorrectOption -> MaterialTheme.colorScheme.error
-                    else -> MaterialTheme.colorScheme.surfaceVariant
+                    else -> MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.35f)
                 }
                 
                 val containerColor = when {
                     isOptionChecked && isCorrectOption -> ScoreGreen.copy(alpha = 0.1f)
                     isOptionChecked && isSelected && !isCorrectOption -> MaterialTheme.colorScheme.errorContainer
-                    else -> MaterialTheme.colorScheme.surface
+                    else -> com.example.sharkmentor.ui.theme.SharkDesignTokens.groupedSurfaceColor()
                 }
 
                 Card(
@@ -366,7 +366,11 @@ fun TrainingCardContent(
                         .fillMaxWidth()
                         .padding(horizontal = 16.dp, vertical = 4.dp)
                         .clickable(enabled = !isOptionChecked) { viewModel.selectOption(index) },
-                    border = BorderStroke(1.dp, borderColor),
+                    shape = com.example.sharkmentor.ui.theme.SharkDesignTokens.SubCardShape,
+                    border = BorderStroke(
+                        if (!isOptionChecked && !isSelected) com.example.sharkmentor.ui.theme.SharkDesignTokens.HairlineWidth else 1.dp,
+                        borderColor
+                    ),
                     colors = CardDefaults.cardColors(containerColor = containerColor)
                 ) {
                     Row(

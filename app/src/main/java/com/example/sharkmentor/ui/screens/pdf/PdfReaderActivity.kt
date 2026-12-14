@@ -23,6 +23,11 @@ import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
+import com.example.sharkmentor.ui.theme.AppleGroupedCard
+import com.example.sharkmentor.ui.theme.AppleHairlineDivider
+import com.example.sharkmentor.ui.theme.AppleSectionHeader
+import com.example.sharkmentor.ui.theme.AppleSettingsNavRow
+import com.example.sharkmentor.ui.theme.AppleSettingsSwitchRow
 import com.example.sharkmentor.ui.theme.SharkDesignTokens
 import com.example.sharkmentor.ui.theme.tactileThemeBackground
 import androidx.compose.foundation.clickable
@@ -73,6 +78,7 @@ import androidx.compose.material.icons.filled.CheckCircle
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.Edit
 import androidx.compose.material.icons.filled.FormatUnderlined
+import androidx.compose.material.icons.filled.Info
 import androidx.compose.material.icons.filled.MoreVert
 import androidx.compose.material.icons.filled.NoteAdd
 import androidx.compose.material.icons.filled.PictureAsPdf
@@ -80,12 +86,10 @@ import androidx.compose.material.icons.filled.Remove
 import androidx.compose.material.icons.filled.Share
 import androidx.compose.material.icons.filled.Stop
 import androidx.compose.material.icons.filled.Timer
-import androidx.compose.material3.AlertDialog
+import androidx.compose.material.icons.filled.ViewCarousel
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.CircularProgressIndicator
-import androidx.compose.material3.DropdownMenu
-import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.HorizontalDivider
@@ -103,6 +107,7 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.TopAppBarDefaults
+import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
@@ -568,9 +573,10 @@ fun PdfOpenChoiceDialog(
     Dialog(onDismissRequest = onDismiss) {
         Surface(
             shape = RoundedCornerShape(24.dp),
-            color = colorScheme.surface,
-            tonalElevation = 8.dp,
-            shadowElevation = 12.dp,
+            color = colorScheme.surfaceContainerLow,
+            tonalElevation = 2.dp,
+            shadowElevation = 3.dp,
+            border = SharkDesignTokens.cardBorder(),
             modifier = Modifier
                 .fillMaxWidth()
                 .widthIn(max = 420.dp)
@@ -1601,9 +1607,9 @@ fun PdfReaderScreen(
                 Surface(
                     onClick = { flushAllPageAnnotationsToLibrary(showToast = true) },
                     enabled = !isFlushingDrawings,
-                    shape = RoundedCornerShape(16.dp),
-                    color = primaryColor.copy(alpha = 0.14f),
-                    border = BorderStroke(1.dp, primaryColor.copy(alpha = 0.45f)),
+                    shape = SharkDesignTokens.PillShape,
+                    color = primaryColor.copy(alpha = 0.12f),
+                    border = BorderStroke(SharkDesignTokens.HairlineWidth, primaryColor.copy(alpha = 0.36f)),
                     modifier = Modifier.padding(end = 2.dp)
                 ) {
                     Row(
@@ -1614,7 +1620,7 @@ fun PdfReaderScreen(
                         if (isFlushingDrawings) {
                             CircularProgressIndicator(
                                 modifier = Modifier.size(13.dp),
-                                strokeWidth = 1.8.dp,
+                                strokeWidth = 1.6.dp,
                                 color = primaryColor
                             )
                         } else {
@@ -1628,7 +1634,7 @@ fun PdfReaderScreen(
                         Text(
                             text = if (isFlushingDrawings) "Kaydediliyor" else "Kaydedildi",
                             fontSize = 11.sp,
-                            fontWeight = FontWeight.Bold,
+                            fontWeight = FontWeight.SemiBold,
                             color = primaryColor,
                             maxLines = 1
                         )
@@ -1678,134 +1684,27 @@ fun PdfReaderScreen(
                     )
                 }
 
-                // More Menu
-                Box {
-                    IconButton(
-                        onClick = { showMoreMenu = true },
-                        modifier = Modifier.size(32.dp)
-                    ) {
-                        Icon(
-                            imageVector = Icons.Default.MoreVert,
-                            contentDescription = "Diğer Seçenekler",
-                            tint = onSurfaceColor,
-                            modifier = Modifier.size(19.dp)
-                        )
-                    }
-                    DropdownMenu(
-                        expanded = showMoreMenu,
-                        onDismissRequest = { showMoreMenu = false }
-                    ) {
-                        DropdownMenuItem(
-                            text = { Text("Çizimleri Şimdi Kaydet") },
-                            leadingIcon = {
-                                Icon(
-                                    imageVector = Icons.Default.CheckCircle,
-                                    contentDescription = null,
-                                    tint = primaryColor,
-                                    modifier = Modifier.size(20.dp)
-                                )
-                            },
-                            onClick = {
-                                showMoreMenu = false
-                                flushAllPageAnnotationsToLibrary(showToast = true)
-                            }
-                        )
-                        DropdownMenuItem(
-                            text = {
-                                Text(
-                                    if (isSavingPageNote) "Sayfa Kaydediliyor..."
-                                    else "Bu Sayfayı Not Olarak Kaydet"
-                                )
-                            },
-                            enabled = !isSavingPageNote,
-                            leadingIcon = {
-                                Icon(
-                                    imageVector = Icons.Default.NoteAdd,
-                                    contentDescription = null,
-                                    tint = primaryColor,
-                                    modifier = Modifier.size(20.dp)
-                                )
-                            },
-                            onClick = {
-                                showMoreMenu = false
-                                saveCurrentPageAsNote()
-                            }
-                        )
-                        DropdownMenuItem(
-                            text = { Text("Tüm PDF'i Metin Notuna Dönüştür") },
-                            leadingIcon = {
-                                Icon(Icons.Default.Edit, contentDescription = null, modifier = Modifier.size(20.dp))
-                            },
-                            onClick = {
-                                showMoreMenu = false
-                                flushAllPageAnnotationsToLibrary(showToast = false)
-                                onSwitchToEditableNote()
-                            }
-                        )
-                        DropdownMenuItem(
-                            text = {
-                                val isNotDefault = kotlin.math.abs(zoomScale - PdfViewportZoomMath.DEFAULT_ZOOM) > 0.04f
-                                Text(if (isNotDefault) "Yakınlaştırmayı Sıfırla (%100)" else "Yakınlaştır (%200)")
-                            },
-                            leadingIcon = {
-                                val isNotDefault = kotlin.math.abs(zoomScale - PdfViewportZoomMath.DEFAULT_ZOOM) > 0.04f
-                                Icon(
-                                    imageVector = if (isNotDefault) Icons.Default.Remove else Icons.Default.Add,
-                                    contentDescription = null,
-                                    modifier = Modifier.size(20.dp)
-                                )
-                            },
-                            onClick = {
-                                showMoreMenu = false
-                                val isNotDefault = kotlin.math.abs(zoomScale - PdfViewportZoomMath.DEFAULT_ZOOM) > 0.04f
-                                if (isNotDefault) {
-                                    zoomScale = PdfViewportZoomMath.DEFAULT_ZOOM
-                                    panOffset = Offset.Zero
-                                } else {
-                                    zoomScale = 2f
-                                }
-                            }
-                        )
-                        DropdownMenuItem(
-                            text = {
-                                Text(
-                                    if (showFloatingFocusTimer) "Odak Sayacını Gizle" else "Odak Sayacını Göster"
-                                )
-                            },
-                            leadingIcon = {
-                                Icon(
-                                    imageVector = Icons.Default.Timer,
-                                    contentDescription = null,
-                                    tint = if (showFloatingFocusTimer) primaryColor else onSurfaceColor,
-                                    modifier = Modifier.size(20.dp)
-                                )
-                            },
-                            onClick = {
-                                showMoreMenu = false
-                                NoteDrawingPreferences.setShowFloatingFocusTimer(context, !showFloatingFocusTimer)
-                            }
-                        )
-                        DropdownMenuItem(
-                            text = {
-                                Text(
-                                    if (isExportingPdf) "PDF Hazırlanıyor..."
-                                    else "Çizimli PDF Paylaş"
-                                )
-                            },
-                            enabled = !isExportingPdf,
-                            leadingIcon = {
-                                Icon(Icons.Default.Share, contentDescription = null, modifier = Modifier.size(20.dp))
-                            },
-                            onClick = {
-                                showMoreMenu = false
-                                shareAnnotatedPdf()
-                            }
-                        )
-                    }
+                // Apple PDF Options Bottom Sheet trigger
+                IconButton(
+                    onClick = { showMoreMenu = true },
+                    modifier = Modifier.size(32.dp)
+                ) {
+                    Icon(
+                        imageVector = Icons.Default.MoreVert,
+                        contentDescription = "PDF Ayarları",
+                        tint = onSurfaceColor,
+                        modifier = Modifier.size(19.dp)
+                    )
                 }
             },
-            colors = TopAppBarDefaults.topAppBarColors(containerColor = surfaceColor)
+            colors = TopAppBarDefaults.topAppBarColors(
+                containerColor = surfaceColor.copy(alpha = 0.92f),
+                titleContentColor = onSurfaceColor,
+                navigationIconContentColor = onSurfaceColor,
+                actionIconContentColor = onSurfaceColor
+            )
         )
+        AppleHairlineDivider()
 
         // Top-Docked Drawing Panel (1:1 identical to Notes Drawing Panel) flush directly below TopAppBar
         AnimatedVisibility(
@@ -2058,12 +1957,12 @@ fun PdfReaderScreen(
 
             Surface(
                 shape = CircleShape,
-                color = if (isDrawingPanelOpen) primaryColor else surfaceColor.copy(alpha = 0.96f),
-                tonalElevation = 8.dp,
-                shadowElevation = 10.dp,
+                color = if (isDrawingPanelOpen) primaryColor else surfaceColor.copy(alpha = 0.94f),
+                tonalElevation = 2.dp,
+                shadowElevation = 3.dp,
                 border = BorderStroke(
-                    width = 1.dp,
-                    color = if (isDrawingPanelOpen) colorScheme.onPrimary.copy(alpha = 0.35f) else primaryColor.copy(alpha = 0.6f)
+                    width = SharkDesignTokens.HairlineWidth,
+                    color = if (isDrawingPanelOpen) colorScheme.onPrimary.copy(alpha = 0.28f) else primaryColor.copy(alpha = 0.40f)
                 ),
                 modifier = Modifier
                     .zIndex(20f)
@@ -2131,18 +2030,21 @@ fun PdfReaderScreen(
                 viewportHeightPx = viewportHeightPx
             )
 
-            // Floating Zoom Controls (Top-Right) with 45%..400% range & Quick Zoom Preset Menu
-            var showZoomPresetsMenu by remember { mutableStateOf(false) }
-            Box(
+            // Floating Zoom Controls (Top-Right) with 45%..400% range & Inline Apple Preset Pill Bar
+            var showZoomPresetsBar by remember { mutableStateOf(false) }
+            Column(
                 modifier = Modifier
                     .align(Alignment.TopEnd)
-                    .padding(12.dp)
+                    .padding(12.dp),
+                horizontalAlignment = Alignment.End,
+                verticalArrangement = Arrangement.spacedBy(6.dp)
             ) {
                 Surface(
-                    shape = RoundedCornerShape(20.dp),
+                    shape = SharkDesignTokens.PillShape,
                     color = surfaceColor.copy(alpha = 0.92f),
-                    tonalElevation = 4.dp,
-                    shadowElevation = 6.dp
+                    tonalElevation = 2.dp,
+                    shadowElevation = 3.dp,
+                    border = BorderStroke(SharkDesignTokens.HairlineWidth, onSurfaceColor.copy(alpha = 0.14f))
                 ) {
                     Row(
                         modifier = Modifier.padding(horizontal = 6.dp, vertical = 2.dp),
@@ -2166,12 +2068,13 @@ fun PdfReaderScreen(
                         }
                         Text(
                             text = "%${(zoomScale * 100).roundToInt()}",
-                            style = MaterialTheme.typography.labelSmall,
-                            fontWeight = FontWeight.Bold,
-                            color = onSurfaceColor,
+                            style = MaterialTheme.typography.labelSmall.copy(fontFeatureSettings = "tnum"),
+                            fontWeight = FontWeight.SemiBold,
+                            color = if (showZoomPresetsBar) primaryColor else onSurfaceColor,
                             modifier = Modifier
-                                .clickable { showZoomPresetsMenu = true }
-                                .padding(horizontal = 5.dp, vertical = 4.dp)
+                                .clip(SharkDesignTokens.PillShape)
+                                .clickable { showZoomPresetsBar = !showZoomPresetsBar }
+                                .padding(horizontal = 6.dp, vertical = 4.dp)
                         )
                         IconButton(
                             onClick = {
@@ -2189,27 +2092,47 @@ fun PdfReaderScreen(
                     }
                 }
 
-                DropdownMenu(
-                    expanded = showZoomPresetsMenu,
-                    onDismissRequest = { showZoomPresetsMenu = false },
+                AnimatedVisibility(
+                    visible = showZoomPresetsBar,
+                    enter = fadeIn() + expandVertically(),
+                    exit = fadeOut() + shrinkVertically()
                 ) {
-                    PdfViewportZoomMath.ZOOM_PRESETS.forEach { preset ->
-                        val pct = (preset * 100).roundToInt()
-                        val isCurrent = kotlin.math.abs(zoomScale - preset) < 0.04f
-                        DropdownMenuItem(
-                            text = {
-                                Text(
-                                    text = if (pct == 100) "%100 (Sayfaya Sığdır)" else "%$pct",
-                                    fontWeight = if (isCurrent) FontWeight.Bold else FontWeight.Normal,
-                                    color = if (isCurrent) primaryColor else onSurfaceColor,
-                                )
-                            },
-                            onClick = {
-                                showZoomPresetsMenu = false
-                                zoomScale = preset
-                                if (!PdfViewportZoomMath.isZoomedIn(preset)) panOffset = Offset.Zero
-                            },
-                        )
+                    Surface(
+                        shape = SharkDesignTokens.SubCardShape,
+                        color = surfaceColor.copy(alpha = 0.94f),
+                        tonalElevation = 2.dp,
+                        shadowElevation = 3.dp,
+                        border = BorderStroke(SharkDesignTokens.HairlineWidth, onSurfaceColor.copy(alpha = 0.14f))
+                    ) {
+                        Row(
+                            modifier = Modifier
+                                .horizontalScroll(rememberScrollState())
+                                .padding(horizontal = 6.dp, vertical = 5.dp),
+                            horizontalArrangement = Arrangement.spacedBy(4.dp),
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            PdfViewportZoomMath.ZOOM_PRESETS.forEach { preset ->
+                                val pct = (preset * 100).roundToInt()
+                                val isCurrent = kotlin.math.abs(zoomScale - preset) < 0.04f
+                                Surface(
+                                    onClick = {
+                                        zoomScale = preset
+                                        if (!PdfViewportZoomMath.isZoomedIn(preset)) panOffset = Offset.Zero
+                                        showZoomPresetsBar = false
+                                    },
+                                    shape = SharkDesignTokens.PillShape,
+                                    color = if (isCurrent) primaryColor else Color.Transparent,
+                                ) {
+                                    Text(
+                                        text = "%$pct",
+                                        style = MaterialTheme.typography.labelSmall.copy(fontFeatureSettings = "tnum"),
+                                        fontWeight = if (isCurrent) FontWeight.SemiBold else FontWeight.Medium,
+                                        color = if (isCurrent) colorScheme.onPrimary else onSurfaceColor,
+                                        modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp)
+                                    )
+                                }
+                            }
+                        }
                     }
                 }
             }
@@ -2224,11 +2147,11 @@ fun PdfReaderScreen(
                     .padding(horizontal = 16.dp, vertical = 10.dp)
             ) {
                 Surface(
-                    shape = RoundedCornerShape(20.dp),
+                    shape = SharkDesignTokens.CardShape,
                     color = surfaceColor.copy(alpha = 0.94f),
-                    tonalElevation = 6.dp,
-                    shadowElevation = 8.dp,
-                    border = BorderStroke(1.dp, onSurfaceColor.copy(alpha = 0.12f)),
+                    tonalElevation = 2.dp,
+                    shadowElevation = 3.dp,
+                    border = BorderStroke(SharkDesignTokens.HairlineWidth, onSurfaceColor.copy(alpha = 0.14f)),
                     modifier = Modifier
                         .fillMaxWidth()
                         .widthIn(max = 560.dp)
@@ -2275,8 +2198,8 @@ fun PdfReaderScreen(
 
                         Text(
                             text = "${currentPageIndex + 1} / $totalPages",
-                            style = MaterialTheme.typography.labelMedium,
-                            fontWeight = FontWeight.Bold,
+                            style = MaterialTheme.typography.labelMedium.copy(fontFeatureSettings = "tnum"),
+                            fontWeight = FontWeight.SemiBold,
                             color = primaryColor
                         )
 
@@ -2310,108 +2233,204 @@ fun PdfReaderScreen(
         )
     }
 
+    if (showMoreMenu) {
+        PdfOptionsBottomSheet(
+            title = pdfFile.title,
+            currentPage = currentPageIndex + 1,
+            totalPages = totalPages,
+            zoomScale = zoomScale,
+            isDrawingPanelOpen = isDrawingPanelOpen,
+            showFloatingFocusTimer = showFloatingFocusTimer,
+            showPageScrubber = showPageScrubber,
+            isSavingPageNote = isSavingPageNote,
+            isExportingPdf = isExportingPdf,
+            onSaveAnnotations = {
+                showMoreMenu = false
+                flushAllPageAnnotationsToLibrary(showToast = true)
+            },
+            onSavePageAsNote = {
+                showMoreMenu = false
+                saveCurrentPageAsNote()
+            },
+            onConvertToEditableNote = {
+                showMoreMenu = false
+                flushAllPageAnnotationsToLibrary(showToast = false)
+                onSwitchToEditableNote()
+            },
+            onShareAnnotatedPdf = {
+                showMoreMenu = false
+                shareAnnotatedPdf()
+            },
+            onZoomChange = { newZoom ->
+                val clamped = PdfViewportZoomMath.clampZoom(newZoom)
+                zoomScale = clamped
+                if (!PdfViewportZoomMath.isZoomedIn(clamped)) panOffset = Offset.Zero
+            },
+            onToggleDrawingPanel = { enabled ->
+                isDrawingPanelOpen = enabled
+                if (enabled) {
+                    activePageController.selectActiveOrLastPen()
+                } else {
+                    activePageController.selectTool(DrawingTool.NONE)
+                    pageControllers.values.forEach { it.selectTool(DrawingTool.NONE) }
+                }
+            },
+            onToggleFloatingTimer = { enabled ->
+                NoteDrawingPreferences.setShowFloatingFocusTimer(context, enabled)
+            },
+            onTogglePageScrubber = { enabled ->
+                showPageScrubber = enabled
+            },
+            onOpenSearch = {
+                showMoreMenu = false
+                showPdfSearchDialog = true
+            },
+            onDismiss = { showMoreMenu = false }
+        )
+    }
+
     if (showPdfSearchDialog) {
-        AlertDialog(
+        val searchSheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
+        ModalBottomSheet(
             onDismissRequest = { showPdfSearchDialog = false },
-            title = { Text("PDF İçinde Ara", fontWeight = FontWeight.Bold) },
-            text = {
-                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                    Row(
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(6.dp)
-                    ) {
-                        OutlinedTextField(
-                            value = pdfSearchQuery,
-                            onValueChange = { pdfSearchQuery = it },
-                            placeholder = { Text("Kelime yaz...") },
-                            singleLine = true,
-                            modifier = Modifier.weight(1f)
-                        )
-                        Button(
-                            onClick = {
-                                val q = pdfSearchQuery.trim()
-                                if (q.isBlank() || isSearchingPdf) return@Button
-                                coroutineScope.launch {
-                                    isSearchingPdf = true
-                                    val found = kotlinx.coroutines.withContext(Dispatchers.IO) {
-                                        val matches = mutableListOf<Pair<Int, String>>()
-                                        val maxP = totalPages.coerceAtMost(80)
-                                        for (pIdx in 0 until maxP) {
-                                            val pageTxt = pageTextCache[pIdx] ?: runCatching {
-                                                PdfBitmapConverter.extractPdfPageRangeTextFast(
-                                                    context = context.applicationContext,
-                                                    pdfFile = pdfFile.localFile,
-                                                    startPageZeroBased = pIdx,
-                                                    endPageZeroBased = pIdx,
-                                                    maxChars = 6_000
-                                                )
-                                            }.getOrDefault("").also { pageTextCache[pIdx] = it }
-                                            val hitIdx = pageTxt.indexOf(q, ignoreCase = true)
-                                            if (hitIdx >= 0) {
-                                                val s = (hitIdx - 28).coerceAtLeast(0)
-                                                val e = (hitIdx + q.length + 52).coerceAtMost(pageTxt.length)
-                                                matches.add(pIdx to pageTxt.substring(s, e).replace("\n", " ").trim())
-                                            }
-                                        }
-                                        matches
-                                    }
-                                    pdfSearchResults = found
-                                    isSearchingPdf = false
-                                }
-                            },
-                            enabled = !isSearchingPdf && pdfSearchQuery.isNotBlank(),
-                            contentPadding = PaddingValues(horizontal = 12.dp, vertical = 10.dp)
-                        ) {
-                            Text(if (isSearchingPdf) "..." else "Ara", fontSize = 12.sp, fontWeight = FontWeight.Bold)
-                        }
+            sheetState = searchSheetState,
+            containerColor = colorScheme.surfaceContainerLow,
+            contentColor = onSurfaceColor,
+            shape = RoundedCornerShape(topStart = 24.dp, topEnd = 24.dp),
+        ) {
+            Column(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .navigationBarsPadding()
+                    .padding(horizontal = 16.dp)
+                    .padding(bottom = 24.dp),
+                verticalArrangement = Arrangement.spacedBy(12.dp)
+            ) {
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    Text(
+                        text = "PDF İçinde Ara",
+                        style = MaterialTheme.typography.titleMedium,
+                        fontWeight = FontWeight.Bold,
+                        color = onSurfaceColor
+                    )
+                    TextButton(onClick = { showPdfSearchDialog = false }) {
+                        Text("Bitti", fontWeight = FontWeight.SemiBold, color = primaryColor)
                     }
-                    if (pdfSearchResults.isNotEmpty()) {
-                        Text(
-                            text = "${pdfSearchResults.size} sayfada bulundu (gitmek için dokun):",
-                            style = MaterialTheme.typography.labelSmall,
-                            color = primaryColor,
-                            fontWeight = FontWeight.SemiBold
-                        )
+                }
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(8.dp)
+                ) {
+                    OutlinedTextField(
+                        value = pdfSearchQuery,
+                        onValueChange = { pdfSearchQuery = it },
+                        placeholder = { Text("Kelime yaz...") },
+                        singleLine = true,
+                        shape = SharkDesignTokens.SubCardShape,
+                        modifier = Modifier.weight(1f)
+                    )
+                    Button(
+                        onClick = {
+                            val q = pdfSearchQuery.trim()
+                            if (q.isBlank() || isSearchingPdf) return@Button
+                            coroutineScope.launch {
+                                isSearchingPdf = true
+                                val found = kotlinx.coroutines.withContext(Dispatchers.IO) {
+                                    val matches = mutableListOf<Pair<Int, String>>()
+                                    val maxP = totalPages.coerceAtMost(80)
+                                    for (pIdx in 0 until maxP) {
+                                        val pageTxt = pageTextCache[pIdx] ?: runCatching {
+                                            PdfBitmapConverter.extractPdfPageRangeTextFast(
+                                                context = context.applicationContext,
+                                                pdfFile = pdfFile.localFile,
+                                                startPageZeroBased = pIdx,
+                                                endPageZeroBased = pIdx,
+                                                maxChars = 6_000
+                                            )
+                                        }.getOrDefault("").also { pageTextCache[pIdx] = it }
+                                        val hitIdx = pageTxt.indexOf(q, ignoreCase = true)
+                                        if (hitIdx >= 0) {
+                                            val s = (hitIdx - 28).coerceAtLeast(0)
+                                            val e = (hitIdx + q.length + 52).coerceAtMost(pageTxt.length)
+                                            matches.add(pIdx to pageTxt.substring(s, e).replace("\n", " ").trim())
+                                        }
+                                    }
+                                    matches
+                                }
+                                pdfSearchResults = found
+                                isSearchingPdf = false
+                            }
+                        },
+                        enabled = !isSearchingPdf && pdfSearchQuery.isNotBlank(),
+                        shape = SharkDesignTokens.ButtonShape,
+                        contentPadding = PaddingValues(horizontal = 16.dp, vertical = 14.dp)
+                    ) {
+                        Text(if (isSearchingPdf) "..." else "Ara", fontSize = 13.sp, fontWeight = FontWeight.SemiBold)
+                    }
+                }
+                if (pdfSearchResults.isNotEmpty()) {
+                    AppleSectionHeader("${pdfSearchResults.size} SAYFADA BULUNDU")
+                    AppleGroupedCard {
                         Column(
                             modifier = Modifier
                                 .fillMaxWidth()
-                                .heightIn(max = 220.dp)
+                                .heightIn(max = 260.dp)
                                 .verticalScroll(rememberScrollState()),
-                            verticalArrangement = Arrangement.spacedBy(6.dp)
                         ) {
-                            pdfSearchResults.take(25).forEach { (pageIdx, snippet) ->
-                                Surface(
-                                    onClick = {
-                                        showPdfSearchDialog = false
-                                        coroutineScope.launch {
-                                            runCatching { listState.scrollToItem(pageIdx) }
+                            pdfSearchResults.take(25).forEachIndexed { idx, (pageIdx, snippet) ->
+                                Row(
+                                    modifier = Modifier
+                                        .fillMaxWidth()
+                                        .clickable {
+                                            showPdfSearchDialog = false
+                                            coroutineScope.launch {
+                                                runCatching { listState.scrollToItem(pageIdx) }
+                                            }
                                         }
-                                    },
-                                    shape = RoundedCornerShape(8.dp),
-                                    color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.5f),
-                                    modifier = Modifier.fillMaxWidth()
+                                        .padding(horizontal = 14.dp, vertical = 11.dp),
+                                    verticalAlignment = Alignment.CenterVertically,
+                                    horizontalArrangement = Arrangement.spacedBy(10.dp),
                                 ) {
+                                    Surface(
+                                        shape = SharkDesignTokens.PillShape,
+                                        color = primaryColor.copy(alpha = 0.12f),
+                                    ) {
+                                        Text(
+                                            text = "S.${pageIdx + 1}",
+                                            style = MaterialTheme.typography.labelSmall.copy(fontFeatureSettings = "tnum"),
+                                            fontWeight = FontWeight.SemiBold,
+                                            color = primaryColor,
+                                            modifier = Modifier.padding(horizontal = 8.dp, vertical = 3.dp)
+                                        )
+                                    }
                                     Text(
-                                        text = "Sayfa ${pageIdx + 1}: ...$snippet...",
+                                        text = "...$snippet...",
                                         style = MaterialTheme.typography.bodySmall,
-                                        modifier = Modifier.padding(8.dp)
+                                        color = onSurfaceColor,
+                                        maxLines = 2,
+                                        overflow = TextOverflow.Ellipsis,
+                                        modifier = Modifier.weight(1f)
                                     )
+                                }
+                                if (idx < pdfSearchResults.take(25).lastIndex) {
+                                    AppleHairlineDivider(startIndent = 14.dp)
                                 }
                             }
                         }
-                    } else if (!isSearchingPdf && pdfSearchQuery.isNotBlank()) {
-                        Text(
-                            text = "Ara butonuna basarak PDF içinde arayabilirsiniz.",
-                            style = MaterialTheme.typography.labelSmall,
-                            color = onSurfaceColor.copy(alpha = 0.65f)
-                        )
                     }
+                } else if (!isSearchingPdf && pdfSearchQuery.isNotBlank()) {
+                    Text(
+                        text = "Sonuç görmek için Ara'ya dokun.",
+                        style = MaterialTheme.typography.labelSmall,
+                        color = onSurfaceColor.copy(alpha = 0.65f)
+                    )
                 }
-            },
-            confirmButton = {
-                TextButton(onClick = { showPdfSearchDialog = false }) { Text("Kapat") }
             }
-        )
+        }
     }
 
     if (showAiSheet && notesAiEnabled) {
@@ -2420,8 +2439,9 @@ fun PdfReaderScreen(
                 cancelPdfAiAnalysis()
                 showAiSheet = false
             },
-            containerColor = surfaceColor,
-            contentColor = onSurfaceColor
+            containerColor = colorScheme.surfaceContainerLow,
+            contentColor = onSurfaceColor,
+            shape = RoundedCornerShape(topStart = 24.dp, topEnd = 24.dp)
         ) {
             Column(
                 modifier = Modifier
@@ -2731,7 +2751,7 @@ private fun LazyPdfPageCard(
     Surface(
         shape = RoundedCornerShape(8.dp),
         color = Color.White,
-        shadowElevation = 6.dp,
+        shadowElevation = 2.dp,
         modifier = Modifier
             .fillMaxWidth(fraction = pageWidthFraction.coerceIn(PdfViewportZoomMath.MIN_ZOOM, 1f))
             .widthIn(max = 860.dp)
@@ -2794,8 +2814,11 @@ private fun LazyPdfPageCard(
             ) {
                 Text(
                     text = "${pageIndex + 1} / $totalPages",
-                    fontSize = 10.sp,
-                    fontWeight = FontWeight.SemiBold,
+                    style = MaterialTheme.typography.labelSmall.copy(
+                        fontSize = 10.sp,
+                        fontWeight = FontWeight.SemiBold,
+                        fontFeatureSettings = "tnum"
+                    ),
                     color = Color.White,
                     modifier = Modifier.padding(horizontal = 8.dp, vertical = 3.dp)
                 )
@@ -2803,3 +2826,325 @@ private fun LazyPdfPageCard(
         }
     }
 }
+
+/**
+ * Mark 91 Wave 4 — Apple iPadOS-grade PDF Options & Reader Settings Bottom Sheet.
+ * Replaces legacy DropdownMenu popups with quick action tiles, live zoom stepper & presets,
+ * grouped study toggles, and document tools matching NoteOptionsBottomSheet.
+ */
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+private fun PdfOptionsBottomSheet(
+    title: String,
+    currentPage: Int,
+    totalPages: Int,
+    zoomScale: Float,
+    isDrawingPanelOpen: Boolean,
+    showFloatingFocusTimer: Boolean,
+    showPageScrubber: Boolean,
+    isSavingPageNote: Boolean,
+    isExportingPdf: Boolean,
+    onSaveAnnotations: () -> Unit,
+    onSavePageAsNote: () -> Unit,
+    onConvertToEditableNote: () -> Unit,
+    onShareAnnotatedPdf: () -> Unit,
+    onZoomChange: (Float) -> Unit,
+    onToggleDrawingPanel: (Boolean) -> Unit,
+    onToggleFloatingTimer: (Boolean) -> Unit,
+    onTogglePageScrubber: (Boolean) -> Unit,
+    onOpenSearch: () -> Unit,
+    onDismiss: () -> Unit,
+) {
+    val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
+    val colorScheme = MaterialTheme.colorScheme
+
+    ModalBottomSheet(
+        onDismissRequest = onDismiss,
+        sheetState = sheetState,
+        containerColor = colorScheme.surfaceContainerLow,
+        shape = RoundedCornerShape(topStart = 24.dp, topEnd = 24.dp),
+    ) {
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .navigationBarsPadding()
+                .verticalScroll(rememberScrollState())
+                .padding(horizontal = 16.dp)
+                .padding(bottom = 24.dp),
+            verticalArrangement = Arrangement.spacedBy(16.dp),
+        ) {
+            // Sheet Title Row
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Column(modifier = Modifier.weight(1f)) {
+                    Text(
+                        text = "PDF Ayarları",
+                        style = MaterialTheme.typography.titleMedium,
+                        fontWeight = FontWeight.Bold,
+                        color = colorScheme.onSurface,
+                    )
+                    Text(
+                        text = title,
+                        style = MaterialTheme.typography.labelSmall,
+                        color = colorScheme.onSurfaceVariant,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                    )
+                }
+                TextButton(onClick = onDismiss) {
+                    Text(
+                        text = "Bitti",
+                        fontWeight = FontWeight.SemiBold,
+                        color = colorScheme.primary,
+                    )
+                }
+            }
+
+            // 4-Tile Quick Action Grid
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+            ) {
+                PdfQuickActionTile(
+                    icon = Icons.Default.CheckCircle,
+                    label = "Kaydet",
+                    tint = colorScheme.primary,
+                    onClick = onSaveAnnotations,
+                    modifier = Modifier.weight(1f),
+                )
+                PdfQuickActionTile(
+                    icon = Icons.Default.NoteAdd,
+                    label = if (isSavingPageNote) "Kayıt..." else "Not Al",
+                    tint = SharkDesignTokens.InfoBlue,
+                    enabled = !isSavingPageNote,
+                    onClick = onSavePageAsNote,
+                    modifier = Modifier.weight(1f),
+                )
+                PdfQuickActionTile(
+                    icon = Icons.Default.Edit,
+                    label = "Metne Çevir",
+                    tint = SharkDesignTokens.WarningAmber,
+                    onClick = onConvertToEditableNote,
+                    modifier = Modifier.weight(1f),
+                )
+                PdfQuickActionTile(
+                    icon = Icons.Default.Share,
+                    label = if (isExportingPdf) "Hazır..." else "Paylaş",
+                    tint = SharkDesignTokens.SuccessGreen,
+                    enabled = !isExportingPdf,
+                    onClick = onShareAnnotatedPdf,
+                    modifier = Modifier.weight(1f),
+                )
+            }
+
+            // Zoom Stepper + Preset Strip
+            Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                AppleSectionHeader("YAKINLAŞTIRMA")
+                AppleGroupedCard {
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(horizontal = 14.dp, vertical = 10.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                    ) {
+                        Text(
+                            text = "Ölçek (%45 – %400)",
+                            style = MaterialTheme.typography.bodyMedium,
+                            fontWeight = FontWeight.Medium,
+                            color = colorScheme.onSurface,
+                        )
+                        Row(
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(6.dp),
+                        ) {
+                            Surface(
+                                onClick = { onZoomChange(PdfViewportZoomMath.stepZoomOut(zoomScale)) },
+                                enabled = zoomScale > PdfViewportZoomMath.MIN_ZOOM + 0.01f,
+                                shape = CircleShape,
+                                color = colorScheme.surfaceVariant.copy(alpha = 0.7f),
+                                modifier = Modifier.size(32.dp),
+                            ) {
+                                Box(contentAlignment = Alignment.Center) {
+                                    Icon(
+                                        imageVector = Icons.Default.Remove,
+                                        contentDescription = "Uzaklaştır",
+                                        modifier = Modifier.size(16.dp),
+                                        tint = colorScheme.onSurface,
+                                    )
+                                }
+                            }
+                            Text(
+                                text = "%${(zoomScale * 100).roundToInt()}",
+                                style = MaterialTheme.typography.labelLarge.copy(fontFeatureSettings = "tnum"),
+                                fontWeight = FontWeight.SemiBold,
+                                color = colorScheme.primary,
+                                modifier = Modifier
+                                    .clip(SharkDesignTokens.PillShape)
+                                    .clickable { onZoomChange(PdfViewportZoomMath.DEFAULT_ZOOM) }
+                                    .padding(horizontal = 8.dp, vertical = 4.dp),
+                            )
+                            Surface(
+                                onClick = { onZoomChange(PdfViewportZoomMath.stepZoomIn(zoomScale)) },
+                                enabled = zoomScale < PdfViewportZoomMath.MAX_ZOOM - 0.01f,
+                                shape = CircleShape,
+                                color = colorScheme.surfaceVariant.copy(alpha = 0.7f),
+                                modifier = Modifier.size(32.dp),
+                            ) {
+                                Box(contentAlignment = Alignment.Center) {
+                                    Icon(
+                                        imageVector = Icons.Default.Add,
+                                        contentDescription = "Yakınlaştır",
+                                        modifier = Modifier.size(16.dp),
+                                        tint = colorScheme.onSurface,
+                                    )
+                                }
+                            }
+                        }
+                    }
+
+                    AppleHairlineDivider(startIndent = 14.dp)
+
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .horizontalScroll(rememberScrollState())
+                            .padding(horizontal = 12.dp, vertical = 10.dp),
+                        horizontalArrangement = Arrangement.spacedBy(6.dp),
+                    ) {
+                        PdfViewportZoomMath.ZOOM_PRESETS.forEach { preset ->
+                            val pct = (preset * 100).roundToInt()
+                            val isSelected = kotlin.math.abs(zoomScale - preset) < 0.04f
+                            Surface(
+                                onClick = { onZoomChange(preset) },
+                                shape = SharkDesignTokens.PillShape,
+                                color = if (isSelected) colorScheme.primary else colorScheme.surfaceVariant.copy(alpha = 0.55f),
+                            ) {
+                                Text(
+                                    text = if (pct == 100) "%100 Sığdır" else "%$pct",
+                                    style = MaterialTheme.typography.labelSmall.copy(fontFeatureSettings = "tnum"),
+                                    fontWeight = if (isSelected) FontWeight.SemiBold else FontWeight.Medium,
+                                    color = if (isSelected) colorScheme.onPrimary else colorScheme.onSurface,
+                                    modifier = Modifier.padding(horizontal = 10.dp, vertical = 6.dp),
+                                )
+                            }
+                        }
+                    }
+                }
+            }
+
+            // View & Study Toggles
+            Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                AppleSectionHeader("GÖRÜNÜM VE ÇALIŞMA")
+                AppleGroupedCard {
+                    AppleSettingsSwitchRow(
+                        icon = Icons.Default.Timer,
+                        title = "Odak Sayacı",
+                        subtitle = "Yüzen zamanlayıcıyı göster",
+                        checked = showFloatingFocusTimer,
+                        onCheckedChange = onToggleFloatingTimer,
+                        iconTint = colorScheme.primary,
+                    )
+                    AppleHairlineDivider(startIndent = 56.dp)
+                    AppleSettingsSwitchRow(
+                        icon = Icons.Default.BorderColor,
+                        title = "Çizim Modu",
+                        subtitle = "Kalem, fosforlu ve kement çubuğu",
+                        checked = isDrawingPanelOpen,
+                        onCheckedChange = onToggleDrawingPanel,
+                        iconTint = SharkDesignTokens.WarningAmber,
+                    )
+                    if (totalPages > 1) {
+                        AppleHairlineDivider(startIndent = 56.dp)
+                        AppleSettingsSwitchRow(
+                            icon = Icons.Default.ViewCarousel,
+                            title = "Sayfa Çubuğu",
+                            subtitle = "Alt hızlı sayfa geçiş çubuğu",
+                            checked = showPageScrubber,
+                            onCheckedChange = onTogglePageScrubber,
+                            iconTint = SharkDesignTokens.InfoBlue,
+                        )
+                    }
+                }
+            }
+
+            // Document Tools & Info
+            Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                AppleSectionHeader("BELGE")
+                AppleGroupedCard {
+                    AppleSettingsNavRow(
+                        icon = Icons.Default.Search,
+                        title = "PDF İçinde Ara",
+                        subtitle = "Sayfalarda kelime bul",
+                        onClick = onOpenSearch,
+                        iconTint = SharkDesignTokens.InfoBlue,
+                    )
+                    AppleHairlineDivider(startIndent = 56.dp)
+                    AppleSettingsNavRow(
+                        icon = Icons.Default.Info,
+                        title = "Belge Konumu",
+                        valueText = "Sayfa $currentPage / $totalPages",
+                        onClick = {},
+                        iconTint = colorScheme.onSurfaceVariant,
+                        showChevron = false,
+                    )
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun PdfQuickActionTile(
+    icon: androidx.compose.ui.graphics.vector.ImageVector,
+    label: String,
+    tint: Color,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+    enabled: Boolean = true,
+) {
+    val colorScheme = MaterialTheme.colorScheme
+    Surface(
+        onClick = onClick,
+        enabled = enabled,
+        shape = SharkDesignTokens.SubCardShape,
+        color = SharkDesignTokens.groupedSurfaceColor(),
+        border = SharkDesignTokens.cardBorder(),
+        modifier = modifier,
+    ) {
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(horizontal = 6.dp, vertical = 12.dp),
+            horizontalAlignment = Alignment.CenterHorizontally,
+            verticalArrangement = Arrangement.spacedBy(6.dp),
+        ) {
+            Box(
+                modifier = Modifier
+                    .size(34.dp)
+                    .clip(RoundedCornerShape(10.dp))
+                    .background(tint.copy(alpha = if (enabled) 0.14f else 0.06f)),
+                contentAlignment = Alignment.Center,
+            ) {
+                Icon(
+                    imageVector = icon,
+                    contentDescription = label,
+                    tint = if (enabled) tint else tint.copy(alpha = 0.45f),
+                    modifier = Modifier.size(18.dp),
+                )
+            }
+            Text(
+                text = label,
+                style = MaterialTheme.typography.labelSmall,
+                fontWeight = FontWeight.Medium,
+                color = if (enabled) colorScheme.onSurface else colorScheme.onSurface.copy(alpha = 0.45f),
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+            )
+        }
+    }
+}
+

@@ -322,17 +322,24 @@ class UserDataSyncListener(private val context: Context) {
                             db.noteDao().deleteNoteById(doc.id)
                             return@forEach
                         }
+                        if (com.example.sharkmentor.data.repository.NoteRepositoryImpl.hasPendingCloudWrite(doc.id)) {
+                            return@forEach
+                        }
                         val remoteUpdatedAt = doc.getSafeLong("updatedAt")
                             ?: doc.getSafeLong("lastModifiedMillis")
                             ?: System.currentTimeMillis()
                         val existing = db.noteDao().getNoteById(doc.id)
-                        if (existing != null && (!existing.isSynced || existing.updatedAt > remoteUpdatedAt)) {
+                        if (existing != null && (!existing.isSynced || existing.updatedAt >= remoteUpdatedAt)) {
                             return@forEach
                         }
+                        val localImgDir = com.example.sharkmentor.core.util.NoteImageCloudSync.noteImagesDir(context).absolutePath
+                        val rawContent = doc.getSafeString("content") ?: ""
+                        val normalizedContent = com.example.sharkmentor.ui.screens.notes.NoteImageTagCodec
+                            .rewriteContentPathsToLocalDir(rawContent, localImgDir)
                         val entity = NoteEntity(
                             id = doc.id,
                             title = doc.getSafeString("title") ?: "",
-                            content = doc.getSafeString("content") ?: "",
+                            content = normalizedContent,
                             colorHex = doc.getSafeString("colorHex") ?: "#F8FAFC",
                             isPinned = doc.getSafeBoolean("isPinned") ?: doc.getSafeBoolean("pinned") ?: false,
                             createdAt = doc.getSafeLong("createdAt") ?: existing?.createdAt ?: System.currentTimeMillis(),
@@ -340,6 +347,16 @@ class UserDataSyncListener(private val context: Context) {
                             isSynced = true
                         )
                         db.noteDao().upsertNote(entity)
+                        if (normalizedContent.contains("[NOTE_IMG:")) {
+                            com.example.sharkmentor.ui.screens.notes.NoteImageTagCodec
+                                .extractAllImagePaths(normalizedContent, requireFileExists = false)
+                                .forEach { imgPath ->
+                                    scope.launch {
+                                        com.example.sharkmentor.core.util.NoteImageCloudSync
+                                            .ensureNoteImageDownloaded(context, imgPath)
+                                    }
+                                }
+                        }
                     } catch (ex: Exception) {
                         Log.e(TAG, "Error parsing note doc ${doc.id}", ex)
                     }

@@ -264,7 +264,7 @@ fun NoteOptionsBottomSheet(
                                             .clip(CircleShape)
                                             .background(displayColor)
                                             .border(
-                                                width = if (selected) 2.5.dp else 1.dp,
+                                                width = if (selected) 1.dp else SharkDesignTokens.HairlineWidth,
                                                 color = if (selected) colorScheme.primary else colorScheme.outlineVariant,
                                                 shape = CircleShape,
                                             ),
@@ -506,7 +506,7 @@ private fun PaperPatternPreviewTile(
                 .clip(RoundedCornerShape(12.dp))
                 .background(paperColor)
                 .border(
-                    width = if (isSelected) 2.dp else SharkDesignTokens.HairlineWidth,
+                    width = if (isSelected) 1.dp else SharkDesignTokens.HairlineWidth,
                     color = if (isSelected) colorScheme.primary else colorScheme.outlineVariant.copy(alpha = 0.55f),
                     shape = RoundedCornerShape(12.dp),
                 ),
@@ -629,6 +629,7 @@ fun NotePageImagesStrip(
     onOpenImage: (String) -> Unit,
     onRemoveImage: (String) -> Unit,
     modifier: Modifier = Modifier,
+    syncRefreshTick: Int = 0,
 ) {
     if (imagePaths.isEmpty()) return
     val colorScheme = MaterialTheme.colorScheme
@@ -638,6 +639,10 @@ fun NotePageImagesStrip(
         verticalArrangement = Arrangement.spacedBy(10.dp),
     ) {
         imagePaths.forEach { path ->
+            val fileExists = remember(path, syncRefreshTick) {
+                val f = File(path)
+                f.exists() && f.length() > 0L
+            }
             Box(
                 modifier = Modifier
                     .fillMaxWidth()
@@ -647,16 +652,39 @@ fun NotePageImagesStrip(
                         color = colorScheme.outlineVariant.copy(alpha = 0.45f),
                         shape = RoundedCornerShape(14.dp),
                     )
-                    .clickable(enabled = !isDrawingActive) { onOpenImage(path) },
+                    .clickable(enabled = !isDrawingActive && fileExists) { onOpenImage(path) },
             ) {
-                AsyncImage(
-                    model = File(path),
-                    contentDescription = "Not görseli",
-                    contentScale = ContentScale.FillWidth,
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .heightIn(max = 360.dp),
-                )
+                if (fileExists) {
+                    AsyncImage(
+                        model = File(path),
+                        contentDescription = "Not görseli",
+                        contentScale = ContentScale.FillWidth,
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .heightIn(max = 360.dp),
+                    )
+                } else {
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .background(colorScheme.surfaceContainerHigh.copy(alpha = 0.65f))
+                            .padding(horizontal = 16.dp, vertical = 22.dp),
+                        horizontalArrangement = Arrangement.Center,
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        androidx.compose.material3.CircularProgressIndicator(
+                            modifier = Modifier.size(16.dp),
+                            strokeWidth = 2.dp,
+                            color = colorScheme.primary,
+                        )
+                        Spacer(modifier = Modifier.width(10.dp))
+                        Text(
+                            text = "Görsel buluttan yükleniyor...",
+                            style = MaterialTheme.typography.labelMedium,
+                            color = colorScheme.onSurfaceVariant,
+                        )
+                    }
+                }
                 if (!isDrawingActive) {
                     Surface(
                         onClick = { onRemoveImage(path) },

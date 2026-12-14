@@ -78,6 +78,7 @@ import com.example.sharkmentor.core.badges.SharkBadgeCatalog
 import com.example.sharkmentor.core.badges.SharkBadgeChip
 import com.example.sharkmentor.core.badges.SharkBadgeDef
 import com.example.sharkmentor.core.badges.SharkBadgeSymbolIcon
+import com.example.sharkmentor.ui.theme.SharkDesignTokens
 import java.util.Locale
 
 internal enum class BadgeFilterCategory(val label: String) {
@@ -196,7 +197,7 @@ internal fun BadgeTierDetailDialog(
     }
     val category = remember(badge.id, badge.title) { resolveBadgeCategory(badge) }
     val activeTier = progress.unlockedTier
-    val surfaceColor = MaterialTheme.colorScheme.surface
+    val surfaceColor = MaterialTheme.colorScheme.surfaceContainerLow
     val accentColor = activeTier?.let { Color(it.primaryColorHex) } ?: Color(badge.primaryColorHex)
     val accentTextColor = readableTierTextColor(activeTier, accentColor, surfaceColor)
     val tiers = listOf(BadgeTier.BRONZE, BadgeTier.SILVER, BadgeTier.GOLD, BadgeTier.MEGALODON)
@@ -204,6 +205,7 @@ internal fun BadgeTierDetailDialog(
     AlertDialog(
         onDismissRequest = onDismiss,
         containerColor = surfaceColor,
+        shape = RoundedCornerShape(24.dp),
         title = {
             Row(
                 verticalAlignment = Alignment.CenterVertically,
@@ -221,7 +223,7 @@ internal fun BadgeTierDetailDialog(
                 ) {
                     Text(
                         text = badge.title,
-                        style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Black),
+                        style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold),
                         color = MaterialTheme.colorScheme.onSurface
                     )
                     Row(
@@ -501,7 +503,7 @@ fun BadgeShowcaseSelectorSheet(
         onDismissRequest = onDismiss,
         sheetState = sheetState,
         shape = RoundedCornerShape(topStart = 24.dp, topEnd = 24.dp),
-        containerColor = MaterialTheme.colorScheme.surface
+        containerColor = MaterialTheme.colorScheme.surfaceContainerLow
     ) {
         Column(
             modifier = Modifier
@@ -520,22 +522,25 @@ fun BadgeShowcaseSelectorSheet(
                 Column(modifier = Modifier.weight(1f)) {
                     Text(
                         text = "Vitrini Düzenle (Maks. ${SharkBadgeCatalog.MAX_SHOWCASE_BADGES})",
-                        style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Black),
+                        style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold),
                         color = MaterialTheme.colorScheme.onSurface
                     )
                     Text(
-                        text = "${allBadges.size} kademeli rozetten en fazla ${SharkBadgeCatalog.MAX_SHOWCASE_BADGES} vitrin rozeti seç • $mentorPoints Mentor Puanı",
-                        style = MaterialTheme.typography.labelSmall,
+                        text = "${allBadges.size} rozet • $mentorPoints Mentor Puanı",
+                        style = MaterialTheme.typography.labelSmall.copy(fontFeatureSettings = "tnum"),
                         color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
                 }
                 Surface(
                     color = MaterialTheme.colorScheme.primaryContainer,
-                    shape = RoundedCornerShape(10.dp)
+                    shape = SharkDesignTokens.PillShape
                 ) {
                     Text(
                         text = "${selectedIds.size}/${SharkBadgeCatalog.MAX_SHOWCASE_BADGES}",
-                        style = MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight.Black),
+                        style = MaterialTheme.typography.labelMedium.copy(
+                            fontWeight = FontWeight.Bold,
+                            fontFeatureSettings = "tnum"
+                        ),
                         color = MaterialTheme.colorScheme.onPrimaryContainer,
                         modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp)
                     )

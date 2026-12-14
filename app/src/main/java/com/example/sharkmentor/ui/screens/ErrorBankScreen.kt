@@ -50,6 +50,14 @@ import com.example.sharkmentor.ui.viewmodel.ErrorBankViewModel
 import com.example.sharkmentor.ui.viewmodel.SharkAiHandoffManager
 import com.example.sharkmentor.ui.viewmodel.SubjectFolderItem
 
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
+import com.example.sharkmentor.ui.theme.AppleGroupedCard
+import com.example.sharkmentor.ui.theme.AppleHairlineDivider
+import com.example.sharkmentor.ui.theme.AppleSectionHeader
+import com.example.sharkmentor.ui.theme.AppleSettingsNavRow
+import com.example.sharkmentor.ui.theme.SharkDesignTokens
 import com.example.sharkmentor.ui.screens.components.EditQuestionClassificationDialog
 import com.example.sharkmentor.ui.screens.components.QuickQuestionPreviewDialog
 import com.example.sharkmentor.ui.errorbank.components.QuestionImagePickerWithCrop
@@ -115,7 +123,8 @@ fun ErrorBankScreen(
                 Surface(
                     modifier = Modifier.fillMaxWidth().padding(bottom = 12.dp),
                     color = MaterialTheme.colorScheme.primary.copy(alpha = 0.12f),
-                    shape = RoundedCornerShape(18.dp)
+                    shape = SharkDesignTokens.CardShape,
+                    border = SharkDesignTokens.cardBorder()
                 ) {
                     Row(
                         modifier = Modifier.padding(horizontal = 16.dp, vertical = 11.dp),
@@ -128,7 +137,7 @@ fun ErrorBankScreen(
                         }
                         Text(
                             text = formatAdaptiveTime(timerState.displayMillis),
-                            style = MaterialTheme.typography.titleMedium,
+                            style = MaterialTheme.typography.titleMedium.copy(fontFeatureSettings = "tnum"),
                             fontWeight = FontWeight.Bold,
                             color = MaterialTheme.colorScheme.onSurface
                         )
@@ -136,11 +145,9 @@ fun ErrorBankScreen(
                 }
             }
 
-            // 2026 Tonal Header Summary Card
-            Surface(
-                color = MaterialTheme.colorScheme.surfaceContainerLow,
-                shape = RoundedCornerShape(24.dp),
-                modifier = Modifier.fillMaxWidth().padding(bottom = 14.dp)
+            // Apple HIG Header Summary Card
+            AppleGroupedCard(
+                modifier = Modifier.padding(bottom = 14.dp)
             ) {
                 Column(modifier = Modifier.padding(18.dp)) {
                     Row(
@@ -167,7 +174,7 @@ fun ErrorBankScreen(
                                 selectedSubject != null -> "$selectedSubject: ${folders.find { it.subjectName == selectedSubject }?.dueCount ?: 0} Tekrar"
                                 else -> "Tekrar Bekleyen: $dueQuestionsCount"
                             },
-                            style = MaterialTheme.typography.titleMedium,
+                            style = MaterialTheme.typography.titleMedium.copy(fontFeatureSettings = "tnum"),
                             fontWeight = FontWeight.Bold,
                             color = MaterialTheme.colorScheme.onSurface,
                             modifier = Modifier.weight(1f).padding(start = if (selectedSubject != null) 8.dp else 0.dp)
@@ -196,7 +203,7 @@ fun ErrorBankScreen(
                             Icon(
                                 imageVector = Icons.Default.Refresh,
                                 contentDescription = "Yenile",
-                                tint = MaterialTheme.colorScheme.primary,
+                                tint = MaterialTheme.colorScheme.onSurfaceVariant,
                                 modifier = Modifier.rotate(rotation)
                             )
                         }
@@ -208,7 +215,7 @@ fun ErrorBankScreen(
                             selectedSubject != null -> "${subjectQuestions.size} soru"
                             else -> "Toplam ${uiState.allQuestions.size} soru"
                         },
-                        style = MaterialTheme.typography.bodyMedium,
+                        style = MaterialTheme.typography.bodyMedium.copy(fontFeatureSettings = "tnum"),
                         color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
                     Spacer(modifier = Modifier.height(16.dp))
@@ -595,6 +602,7 @@ fun ErrorBankScreen(
     }
 }
 
+@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun ErrorQuestionCard(
     question: ErrorQuestionEntity,
@@ -614,7 +622,9 @@ fun ErrorQuestionCard(
 
     Card(
         modifier = Modifier.fillMaxWidth().height(235.dp).clickable { onClick() },
-        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface)
+        shape = SharkDesignTokens.CardShape,
+        border = SharkDesignTokens.cardBorder(),
+        colors = CardDefaults.cardColors(containerColor = SharkDesignTokens.groupedSurfaceColor())
     ) {
         Column(modifier = Modifier.fillMaxSize()) {
             Box(
@@ -741,57 +751,91 @@ fun ErrorQuestionCard(
                         )
                     }
 
-                    // Topic reassignment & Subject/Topic edit dropdown
-                    DropdownMenu(
-                        expanded = showTopicMenu,
-                        onDismissRequest = { showTopicMenu = false }
-                    ) {
-                        DropdownMenuItem(
-                            text = {
-                                Text(
-                                    text = "Dersi / Konuyu Düzenle",
-                                    fontWeight = FontWeight.Bold,
-                                    color = MaterialTheme.colorScheme.primary
-                                )
-                            },
-                            leadingIcon = {
-                                Icon(
-                                    imageVector = Icons.Default.Edit,
-                                    contentDescription = null,
-                                    tint = MaterialTheme.colorScheme.primary,
-                                    modifier = Modifier.size(16.dp)
-                                )
-                            },
-                            onClick = {
-                                showTopicMenu = false
-                                onEditClassification()
-                            }
-                        )
-                        HorizontalDivider()
-                        Text(
-                            text = "Konu (${question.subject})",
-                            style = MaterialTheme.typography.labelMedium,
-                            fontWeight = FontWeight.Bold,
-                            modifier = Modifier.padding(horizontal = 12.dp, vertical = 4.dp),
-                            color = MaterialTheme.colorScheme.onSurfaceVariant
-                        )
-                        val allTopics = (availableTopics + listOfNotNull(question.aiTopic, question.topic)).distinct()
-                        allTopics.forEach { topic ->
-                            DropdownMenuItem(
-                                text = { Text(topic) },
-                                onClick = {
-                                    onTopicChange(topic)
-                                    showTopicMenu = false
-                                },
-                                trailingIcon = if (topic == (question.aiTopic ?: question.topic)) ({
-                                    Icon(
-                                        Icons.Default.CheckCircle,
-                                        contentDescription = null,
-                                        tint = MaterialTheme.colorScheme.primary,
-                                        modifier = Modifier.size(16.dp)
+                    // Topic reassignment & Subject/Topic edit Apple ModalBottomSheet
+                    if (showTopicMenu) {
+                        val topicSheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
+                        ModalBottomSheet(
+                            onDismissRequest = { showTopicMenu = false },
+                            sheetState = topicSheetState,
+                            containerColor = MaterialTheme.colorScheme.surfaceContainerLow,
+                            shape = RoundedCornerShape(topStart = 24.dp, topEnd = 24.dp),
+                        ) {
+                            Column(
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .navigationBarsPadding()
+                                    .verticalScroll(rememberScrollState())
+                                    .padding(horizontal = 16.dp)
+                                    .padding(bottom = 24.dp),
+                                verticalArrangement = Arrangement.spacedBy(12.dp),
+                            ) {
+                                Row(
+                                    modifier = Modifier.fillMaxWidth(),
+                                    horizontalArrangement = Arrangement.SpaceBetween,
+                                    verticalAlignment = Alignment.CenterVertically,
+                                ) {
+                                    Text(
+                                        text = "Ders ve Konu",
+                                        style = MaterialTheme.typography.titleMedium,
+                                        fontWeight = FontWeight.Bold,
+                                        color = MaterialTheme.colorScheme.onSurface,
                                     )
-                                }) else null
-                            )
+                                    TextButton(onClick = { showTopicMenu = false }) {
+                                        Text("Bitti", fontWeight = FontWeight.SemiBold)
+                                    }
+                                }
+
+                                AppleGroupedCard {
+                                    AppleSettingsNavRow(
+                                        icon = Icons.Default.Edit,
+                                        title = "Dersi / Konuyu Düzenle",
+                                        subtitle = question.subject,
+                                        iconTint = MaterialTheme.colorScheme.primary,
+                                        onClick = {
+                                            showTopicMenu = false
+                                            onEditClassification()
+                                        }
+                                    )
+                                }
+
+                                AppleSectionHeader("KONULAR (${question.subject})")
+                                val allTopics = (availableTopics + listOfNotNull(question.aiTopic, question.topic)).distinct()
+                                AppleGroupedCard {
+                                    allTopics.forEachIndexed { idx, topic ->
+                                        val isSelected = topic == (question.aiTopic ?: question.topic)
+                                        Row(
+                                            modifier = Modifier
+                                                .fillMaxWidth()
+                                                .clickable {
+                                                    onTopicChange(topic)
+                                                    showTopicMenu = false
+                                                }
+                                                .padding(horizontal = 16.dp, vertical = 13.dp),
+                                            verticalAlignment = Alignment.CenterVertically,
+                                            horizontalArrangement = Arrangement.SpaceBetween,
+                                        ) {
+                                            Text(
+                                                text = topic,
+                                                style = MaterialTheme.typography.bodyMedium,
+                                                fontWeight = if (isSelected) FontWeight.SemiBold else FontWeight.Normal,
+                                                color = if (isSelected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurface,
+                                                modifier = Modifier.weight(1f),
+                                            )
+                                            if (isSelected) {
+                                                Icon(
+                                                    imageVector = Icons.Default.CheckCircle,
+                                                    contentDescription = null,
+                                                    tint = MaterialTheme.colorScheme.primary,
+                                                    modifier = Modifier.size(18.dp),
+                                                )
+                                            }
+                                        }
+                                        if (idx < allTopics.lastIndex) {
+                                            AppleHairlineDivider(startIndent = 16.dp)
+                                        }
+                                    }
+                                }
+                            }
                         }
                     }
                 }
@@ -817,14 +861,14 @@ fun ErrorQuestionCard(
                 Surface(
                     onClick = onSolveClick,
                     modifier = Modifier.weight(1f).height(28.dp),
-                    shape = RoundedCornerShape(6.dp),
+                    shape = RoundedCornerShape(8.dp),
                     color = MaterialTheme.colorScheme.primaryContainer
                 ) {
                     Box(contentAlignment = Alignment.Center) {
                         Text(
                             text = "Soru Çözümü",
                             style = MaterialTheme.typography.labelSmall,
-                            fontWeight = FontWeight.Bold,
+                            fontWeight = FontWeight.SemiBold,
                             color = MaterialTheme.colorScheme.onPrimaryContainer,
                             maxLines = 1
                         )
@@ -833,14 +877,14 @@ fun ErrorQuestionCard(
                 Surface(
                     onClick = onTwinClick,
                     modifier = Modifier.weight(1f).height(28.dp),
-                    shape = RoundedCornerShape(6.dp),
+                    shape = RoundedCornerShape(8.dp),
                     color = MaterialTheme.colorScheme.secondaryContainer
                 ) {
                     Box(contentAlignment = Alignment.Center) {
                         Text(
                             text = "Benzer Soru",
                             style = MaterialTheme.typography.labelSmall,
-                            fontWeight = FontWeight.Bold,
+                            fontWeight = FontWeight.SemiBold,
                             color = MaterialTheme.colorScheme.onSecondaryContainer,
                             maxLines = 1
                         )
@@ -859,64 +903,104 @@ fun AddErrorQuestionDialog(
 ) {
     val context = LocalContext.current
     val coroutineScope = rememberCoroutineScope()
-    
+    val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
+
     var questionUri by remember { mutableStateOf<Uri?>(null) }
     var solutionUri by remember { mutableStateOf<Uri?>(null) }
     var selectedTopic by remember { mutableStateOf("Matematik") }
     var isSaving by remember { mutableStateOf(false) }
 
     val topics = listOf(
-        "Matematik", "Fizik", "Kimya", "Biyoloji", "Türkçe / Edebiyat", 
-        "Tarih", "Coğrafya", "Felsefe / Din", 
-        "İngilizce", "Fransızca", "Almanca", "İtalyanca", 
+        "Matematik", "Fizik", "Kimya", "Biyoloji", "Türkçe / Edebiyat",
+        "Tarih", "Coğrafya", "Felsefe / Din",
+        "İngilizce", "Fransızca", "Almanca", "İtalyanca",
         "Genel Yetenek / Diğer"
     )
 
-    AlertDialog(
+    ModalBottomSheet(
         onDismissRequest = { if (!isSaving) onDismiss() },
-        title = { Text("Yeni Hata Ekle") },
-        text = {
-            Column(modifier = Modifier.fillMaxWidth()) {
-                // Topic Selector
-                Text("Ders", style = MaterialTheme.typography.labelMedium)
-                Spacer(modifier = Modifier.height(4.dp))
-                // Simple dropdown alternative using radio buttons or exposed dropdown
-                // For simplicity, a horizontal scrollable row of chips could work, but a dropdown is better.
-                // I'll use a simple compose layout for chips.
-                FlowRow(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+        sheetState = sheetState,
+        containerColor = MaterialTheme.colorScheme.surfaceContainerLow,
+        shape = RoundedCornerShape(topStart = 24.dp, topEnd = 24.dp),
+    ) {
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .navigationBarsPadding()
+                .verticalScroll(rememberScrollState())
+                .padding(horizontal = 16.dp)
+                .padding(bottom = 24.dp),
+            verticalArrangement = Arrangement.spacedBy(14.dp),
+        ) {
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Text(
+                    text = "Yeni Hata Ekle",
+                    style = MaterialTheme.typography.titleMedium,
+                    fontWeight = FontWeight.Bold,
+                    color = MaterialTheme.colorScheme.onSurface,
+                )
+                TextButton(onClick = onDismiss, enabled = !isSaving) {
+                    Text("İptal", fontWeight = FontWeight.Medium)
+                }
+            }
+
+            Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                AppleSectionHeader("DERS SEÇİMİ")
+                FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                     topics.forEach { topic ->
-                        FilterChip(
-                            selected = topic == selectedTopic,
+                        val isSelected = topic == selectedTopic
+                        Surface(
                             onClick = { selectedTopic = topic },
-                            label = { Text(topic) }
+                            shape = SharkDesignTokens.PillShape,
+                            color = if (isSelected) MaterialTheme.colorScheme.primary else SharkDesignTokens.groupedSurfaceColor(),
+                            border = if (isSelected) null else SharkDesignTokens.cardBorder(),
+                        ) {
+                            Text(
+                                text = topic,
+                                style = MaterialTheme.typography.labelMedium,
+                                fontWeight = if (isSelected) FontWeight.SemiBold else FontWeight.Medium,
+                                color = if (isSelected) MaterialTheme.colorScheme.onPrimary else MaterialTheme.colorScheme.onSurface,
+                                modifier = Modifier.padding(horizontal = 12.dp, vertical = 7.dp),
+                            )
+                        }
+                    }
+                }
+            }
+
+            Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                AppleSectionHeader("SORU FOTOĞRAFI *")
+                AppleGroupedCard {
+                    Box(modifier = Modifier.padding(12.dp)) {
+                        QuestionImagePickerWithCrop(
+                            selectedImageUri = questionUri,
+                            onImageSelected = { questionUri = it }
                         )
                     }
                 }
-                
-                Spacer(modifier = Modifier.height(16.dp))
-
-                // Question Image
-                Text("Soru Fotoğrafı *", style = MaterialTheme.typography.labelMedium)
-                Spacer(modifier = Modifier.height(4.dp))
-                QuestionImagePickerWithCrop(
-                    selectedImageUri = questionUri,
-                    onImageSelected = { questionUri = it }
-                )
-
-                Spacer(modifier = Modifier.height(16.dp))
-
-                // Solution Image
-                Text("Çözüm Fotoğrafı", style = MaterialTheme.typography.labelMedium)
-                Spacer(modifier = Modifier.height(4.dp))
-                QuestionImagePickerWithCrop(
-                    selectedImageUri = solutionUri,
-                    onImageSelected = { solutionUri = it }
-                )
             }
-        },
-        confirmButton = {
+
+            Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                AppleSectionHeader("ÇÖZÜM FOTOĞRAFI (İSTEĞE BAĞLI)")
+                AppleGroupedCard {
+                    Box(modifier = Modifier.padding(12.dp)) {
+                        QuestionImagePickerWithCrop(
+                            selectedImageUri = solutionUri,
+                            onImageSelected = { solutionUri = it }
+                        )
+                    }
+                }
+            }
+
             Button(
                 enabled = questionUri != null && !isSaving,
+                shape = SharkDesignTokens.ButtonShape,
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .height(50.dp),
                 onClick = {
                     isSaving = true
                     coroutineScope.launch {
@@ -927,18 +1011,17 @@ fun AddErrorQuestionDialog(
                 }
             ) {
                 if (isSaving) {
-                    CircularProgressIndicator(modifier = Modifier.size(16.dp), strokeWidth = 2.dp)
+                    CircularProgressIndicator(
+                        modifier = Modifier.size(18.dp),
+                        strokeWidth = 2.dp,
+                        color = MaterialTheme.colorScheme.onPrimary
+                    )
                 } else {
-                    Text("Kaydet")
+                    Text("Kaydet", fontWeight = FontWeight.SemiBold)
                 }
             }
-        },
-        dismissButton = {
-            TextButton(onClick = onDismiss, enabled = !isSaving) {
-                Text("İptal")
-            }
         }
-    )
+    }
 }
 
 @Composable
@@ -964,38 +1047,53 @@ fun AiTrainingFolderCard(
     Card(
         modifier = Modifier
             .width(230.dp)
-            .height(106.dp),
+            .height(108.dp),
         onClick = onStartFolderTraining,
-        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.45f))
+        shape = SharkDesignTokens.CardShape,
+        border = SharkDesignTokens.cardBorder(),
+        colors = CardDefaults.cardColors(containerColor = SharkDesignTokens.groupedSurfaceColor())
     ) {
         Column(
             modifier = Modifier
                 .fillMaxSize()
-                .padding(12.dp),
+                .padding(14.dp),
             verticalArrangement = Arrangement.SpaceBetween
         ) {
-            Text(
-                text = folder.title,
-                style = MaterialTheme.typography.titleSmall,
-                fontWeight = FontWeight.Bold,
-                color = MaterialTheme.colorScheme.onSurface,
-                maxLines = 2
-            )
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.Top
+            ) {
+                Text(
+                    text = folder.title,
+                    style = MaterialTheme.typography.titleSmall,
+                    fontWeight = FontWeight.SemiBold,
+                    color = MaterialTheme.colorScheme.onSurface,
+                    maxLines = 2,
+                    modifier = Modifier.weight(1f)
+                )
+                Icon(
+                    imageVector = Icons.AutoMirrored.Filled.KeyboardArrowRight,
+                    contentDescription = null,
+                    tint = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.55f),
+                    modifier = Modifier.size(18.dp)
+                )
+            }
             Surface(
-                shape = RoundedCornerShape(8.dp),
+                shape = SharkDesignTokens.SubCardShape,
                 color = MaterialTheme.colorScheme.primary,
                 modifier = Modifier
                     .fillMaxWidth()
                     .clickable { onStartFolderTraining() }
             ) {
                 Box(
-                    modifier = Modifier.padding(vertical = 5.dp),
+                    modifier = Modifier.padding(vertical = 6.dp),
                     contentAlignment = Alignment.Center
                 ) {
                     Text(
                         text = "Pratik Yap",
                         style = MaterialTheme.typography.labelSmall,
-                        fontWeight = FontWeight.Bold,
+                        fontWeight = FontWeight.SemiBold,
                         color = MaterialTheme.colorScheme.onPrimary
                     )
                 }
@@ -1014,22 +1112,38 @@ fun SubjectFolderCard(
     Card(
         modifier = Modifier
             .fillMaxWidth()
-            .height(126.dp),
+            .height(130.dp),
         onClick = onClick,
-        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceVariant)
+        shape = SharkDesignTokens.CardShape,
+        border = SharkDesignTokens.cardBorder(),
+        colors = CardDefaults.cardColors(containerColor = SharkDesignTokens.groupedSurfaceColor())
     ) {
         Column(
             modifier = Modifier
                 .fillMaxSize()
-                .padding(12.dp),
+                .padding(14.dp),
             verticalArrangement = Arrangement.SpaceBetween
         ) {
-            Text(
-                text = folder.subjectName.uppercase(java.util.Locale("tr")),
-                style = MaterialTheme.typography.titleMedium,
-                fontWeight = FontWeight.Bold,
-                color = MaterialTheme.colorScheme.primary
-            )
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Text(
+                    text = folder.subjectName,
+                    style = MaterialTheme.typography.titleSmall,
+                    fontWeight = FontWeight.Bold,
+                    color = MaterialTheme.colorScheme.onSurface,
+                    maxLines = 1,
+                    modifier = Modifier.weight(1f)
+                )
+                Icon(
+                    imageVector = Icons.AutoMirrored.Filled.KeyboardArrowRight,
+                    contentDescription = null,
+                    tint = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.55f),
+                    modifier = Modifier.size(18.dp)
+                )
+            }
             Row(
                 modifier = Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.SpaceBetween,
@@ -1037,39 +1151,39 @@ fun SubjectFolderCard(
             ) {
                 Text(
                     text = "${folder.totalCount} soru",
-                    style = MaterialTheme.typography.bodySmall,
+                    style = MaterialTheme.typography.labelMedium.copy(fontFeatureSettings = "tnum"),
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
                 if (folder.dueCount > 0) {
                     Box(
                         modifier = Modifier
-                            .background(MaterialTheme.colorScheme.error, RoundedCornerShape(12.dp))
+                            .background(MaterialTheme.colorScheme.error, SharkDesignTokens.PillShape)
                             .padding(horizontal = 8.dp, vertical = 2.dp)
                     ) {
                         Text(
                             text = "${folder.dueCount} Tekrar",
-                            style = MaterialTheme.typography.labelSmall,
+                            style = MaterialTheme.typography.labelSmall.copy(fontFeatureSettings = "tnum"),
                             color = MaterialTheme.colorScheme.onError,
-                            fontWeight = FontWeight.Bold
+                            fontWeight = FontWeight.SemiBold
                         )
                     }
                 }
             }
             Surface(
-                shape = RoundedCornerShape(8.dp),
-                color = MaterialTheme.colorScheme.primary.copy(alpha = 0.16f),
+                shape = SharkDesignTokens.SubCardShape,
+                color = MaterialTheme.colorScheme.primary.copy(alpha = 0.14f),
                 modifier = Modifier
                     .fillMaxWidth()
                     .clickable { onStartFolderTraining() }
             ) {
                 Box(
-                    modifier = Modifier.padding(vertical = 5.dp),
+                    modifier = Modifier.padding(vertical = 6.dp),
                     contentAlignment = Alignment.Center
                 ) {
                     Text(
                         text = "Pratik Yap",
                         style = MaterialTheme.typography.labelSmall,
-                        fontWeight = FontWeight.Bold,
+                        fontWeight = FontWeight.SemiBold,
                         color = MaterialTheme.colorScheme.primary
                     )
                 }
@@ -1095,19 +1209,21 @@ fun TopicFolderCard(
     Card(
         modifier = Modifier
             .fillMaxWidth()
-            .height(132.dp),
+            .height(134.dp),
         onClick = onClick,
+        shape = SharkDesignTokens.CardShape,
+        border = SharkDesignTokens.cardBorder(),
         colors = CardDefaults.cardColors(
             containerColor = if (folder.isAllWildcard)
                 MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.40f)
             else
-                MaterialTheme.colorScheme.surfaceVariant
+                SharkDesignTokens.groupedSurfaceColor()
         )
     ) {
         Column(
             modifier = Modifier
                 .fillMaxSize()
-                .padding(12.dp),
+                .padding(14.dp),
             verticalArrangement = Arrangement.SpaceBetween
         ) {
             Row(
@@ -1118,49 +1234,56 @@ fun TopicFolderCard(
                 Column(modifier = Modifier.weight(1f)) {
                     Text(
                         text = folder.topicName,
-                        style = MaterialTheme.typography.titleMedium,
+                        style = MaterialTheme.typography.titleSmall,
                         fontWeight = FontWeight.Bold,
                         color = if (folder.isAllWildcard) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurface,
                         maxLines = 2
                     )
                     Spacer(modifier = Modifier.height(2.dp))
                     Text(
-                        text = "${folder.totalCount} Soru",
-                        style = MaterialTheme.typography.bodySmall,
+                        text = "${folder.totalCount} soru",
+                        style = MaterialTheme.typography.labelMedium.copy(fontFeatureSettings = "tnum"),
                         color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
                 }
                 if (folder.dueCount > 0) {
                     Box(
                         modifier = Modifier
-                            .background(MaterialTheme.colorScheme.error, RoundedCornerShape(10.dp))
-                            .padding(horizontal = 6.dp, vertical = 2.dp)
+                            .background(MaterialTheme.colorScheme.error, SharkDesignTokens.PillShape)
+                            .padding(horizontal = 7.dp, vertical = 2.dp)
                     ) {
                         Text(
                             text = "${folder.dueCount} Tekrar",
-                            style = MaterialTheme.typography.labelSmall,
+                            style = MaterialTheme.typography.labelSmall.copy(fontFeatureSettings = "tnum"),
                             color = MaterialTheme.colorScheme.onError,
-                            fontWeight = FontWeight.Bold
+                            fontWeight = FontWeight.SemiBold
                         )
                     }
+                } else {
+                    Icon(
+                        imageVector = Icons.AutoMirrored.Filled.KeyboardArrowRight,
+                        contentDescription = null,
+                        tint = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.55f),
+                        modifier = Modifier.size(18.dp)
+                    )
                 }
             }
 
             Surface(
-                shape = RoundedCornerShape(8.dp),
-                color = MaterialTheme.colorScheme.primary.copy(alpha = 0.16f),
+                shape = SharkDesignTokens.SubCardShape,
+                color = MaterialTheme.colorScheme.primary.copy(alpha = 0.14f),
                 modifier = Modifier
                     .fillMaxWidth()
                     .clickable { onStartPractice() }
             ) {
                 Box(
-                    modifier = Modifier.padding(vertical = 5.dp),
+                    modifier = Modifier.padding(vertical = 6.dp),
                     contentAlignment = Alignment.Center
                 ) {
                     Text(
                         text = if (folder.isAllWildcard) "Tümünü Çöz" else "Pratik Yap",
                         style = MaterialTheme.typography.labelSmall,
-                        fontWeight = FontWeight.Bold,
+                        fontWeight = FontWeight.SemiBold,
                         color = MaterialTheme.colorScheme.primary
                     )
                 }

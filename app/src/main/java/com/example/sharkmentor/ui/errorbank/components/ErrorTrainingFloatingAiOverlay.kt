@@ -236,11 +236,11 @@ fun ErrorTrainingFloatingAiOverlay(
                 shape = CircleShape,
                 color = colorScheme.primary,
                 contentColor = colorScheme.onPrimary,
-                shadowElevation = 8.dp,
-                border = BorderStroke(1.dp, colorScheme.onPrimary.copy(alpha = 0.32f)),
+                shadowElevation = 3.dp,
+                border = BorderStroke(com.example.sharkmentor.ui.theme.SharkDesignTokens.HairlineWidth, colorScheme.onPrimary.copy(alpha = 0.28f)),
                 modifier = Modifier
                     .offset { IntOffset(orbX.roundToInt(), orbY.roundToInt()) }
-                    .size(54.dp)
+                    .size(52.dp)
                     .pointerInput(maxW, maxH) {
                         detectDragGestures { change, dragAmount ->
                             change.consume()
@@ -253,7 +253,7 @@ fun ErrorTrainingFloatingAiOverlay(
                     Icon(
                         imageVector = Icons.Default.AutoAwesome,
                         contentDescription = "SharkAI Antrenman Asistanı",
-                        modifier = Modifier.size(24.dp)
+                        modifier = Modifier.size(22.dp)
                     )
                 }
             }
@@ -269,10 +269,10 @@ fun ErrorTrainingFloatingAiOverlay(
                 .padding(horizontal = 12.dp, vertical = 12.dp)
         ) {
             Surface(
-                shape = RoundedCornerShape(22.dp),
-                color = colorScheme.surface,
-                border = BorderStroke(1.dp, colorScheme.primary.copy(alpha = 0.4f)),
-                shadowElevation = 14.dp,
+                shape = com.example.sharkmentor.ui.theme.SharkDesignTokens.CardShape,
+                color = colorScheme.surfaceContainerLow,
+                border = com.example.sharkmentor.ui.theme.SharkDesignTokens.cardBorder(),
+                shadowElevation = 4.dp,
                 modifier = Modifier
                     .fillMaxWidth()
                     .heightIn(min = 260.dp, max = 500.dp)
@@ -301,7 +301,7 @@ fun ErrorTrainingFloatingAiOverlay(
                             )
                             Column {
                                 Text(
-                                    text = "SharkAI • Antrenman Asistanı",
+                                    text = "SharkAI • Antrenman",
                                     style = MaterialTheme.typography.titleSmall,
                                     fontWeight = FontWeight.Bold,
                                     color = colorScheme.onSurface
@@ -325,16 +325,16 @@ fun ErrorTrainingFloatingAiOverlay(
 
                     if (isMarkedWrongBySolution) {
                         Surface(
-                            shape = RoundedCornerShape(8.dp),
-                            color = Color(0xFFEF4444).copy(alpha = 0.13f),
-                            border = BorderStroke(1.dp, Color(0xFFEF4444).copy(alpha = 0.45f)),
+                            shape = com.example.sharkmentor.ui.theme.SharkDesignTokens.SubCardShape,
+                            color = com.example.sharkmentor.ui.theme.SharkDesignTokens.DangerRed.copy(alpha = 0.12f),
+                            border = BorderStroke(com.example.sharkmentor.ui.theme.SharkDesignTokens.HairlineWidth, com.example.sharkmentor.ui.theme.SharkDesignTokens.DangerRed.copy(alpha = 0.36f)),
                             modifier = Modifier.fillMaxWidth()
                         ) {
                             Text(
-                                text = "Bu soru çözüme gönderildiği için antrenmanda yanlış (Tekrar) olarak işaretlendi.",
+                                text = "Çözüm istendiği için tekrar olarak işaretlendi.",
                                 fontSize = 11.sp,
-                                fontWeight = FontWeight.SemiBold,
-                                color = Color(0xFFDC2626),
+                                fontWeight = FontWeight.Medium,
+                                color = colorScheme.error,
                                 modifier = Modifier.padding(horizontal = 10.dp, vertical = 6.dp)
                             )
                         }

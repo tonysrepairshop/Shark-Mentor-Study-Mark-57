@@ -80,12 +80,12 @@ import java.io.File
 import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
+import androidx.compose.foundation.layout.navigationBarsPadding
+import androidx.compose.material.icons.filled.Edit
 import androidx.compose.material.icons.filled.TrackChanges
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.CircularProgressIndicator
-import androidx.compose.material3.DropdownMenu
-import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.FilterChipDefaults
@@ -93,11 +93,17 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
+import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
+import androidx.compose.material3.rememberModalBottomSheetState
+import com.example.sharkmentor.ui.theme.AppleGroupedCard
+import com.example.sharkmentor.ui.theme.AppleHairlineDivider
+import com.example.sharkmentor.ui.theme.AppleSettingsNavRow
+import com.example.sharkmentor.ui.theme.SharkDesignTokens
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -330,7 +336,7 @@ fun SharkAiScreen(
         containerColor = Color.Transparent,
         topBar = {
             Surface(
-                color = MaterialTheme.colorScheme.background,
+                color = SharkDesignTokens.screenContainerColor(),
                 tonalElevation = 0.dp,
                 modifier = Modifier.fillMaxWidth()
             ) {
@@ -350,45 +356,31 @@ fun SharkAiScreen(
                     Row(
                         modifier = Modifier
                             .fillMaxWidth()
-                            .padding(horizontal = 14.dp, vertical = 7.dp),
+                            .padding(horizontal = 16.dp, vertical = 6.dp),
                         horizontalArrangement = Arrangement.spacedBy(8.dp),
                         verticalAlignment = Alignment.CenterVertically
                     ) {
                         Row(
                             modifier = Modifier.weight(1f),
                             verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.spacedBy(8.dp)
+                            horizontalArrangement = Arrangement.spacedBy(6.dp)
                         ) {
-                            Icon(
-                                imageVector = Icons.Default.AutoAwesome,
-                                contentDescription = "Shark AI",
-                                tint = MaterialTheme.colorScheme.primary,
-                                modifier = Modifier.size(18.dp)
-                            )
-                            Text(
-                                text = "Shark AI",
-                                style = MaterialTheme.typography.titleSmall,
-                                fontWeight = FontWeight.Bold,
-                                color = MaterialTheme.colorScheme.onSurface,
-                                maxLines = 1,
-                                overflow = TextOverflow.Ellipsis
-                            )
                             if (activeSubRunnerCmd != null) {
                                 Surface(
-                                    color = MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.72f),
-                                    shape = RoundedCornerShape(12.dp),
-                                    border = BorderStroke(1.dp, MaterialTheme.colorScheme.primary.copy(alpha = 0.35f)),
+                                    color = MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.78f),
+                                    shape = SharkDesignTokens.PillShape,
+                                    border = BorderStroke(SharkDesignTokens.HairlineWidth, MaterialTheme.colorScheme.primary.copy(alpha = 0.35f)),
                                     modifier = Modifier.clickable { viewModel.resetToDefaultPersona() }
                                 ) {
                                     Row(
-                                        modifier = Modifier.padding(horizontal = 8.dp, vertical = 3.dp),
+                                        modifier = Modifier.padding(horizontal = 10.dp, vertical = 5.dp),
                                         verticalAlignment = Alignment.CenterVertically,
                                         horizontalArrangement = Arrangement.spacedBy(4.dp)
                                     ) {
                                         Text(
                                             text = activeSubRunnerCmd,
                                             fontSize = 11.sp,
-                                            fontWeight = FontWeight.Bold,
+                                            fontWeight = FontWeight.SemiBold,
                                             color = MaterialTheme.colorScheme.onPrimaryContainer
                                         )
                                         Icon(
@@ -396,6 +388,32 @@ fun SharkAiScreen(
                                             contentDescription = "Alt çalıştırıcıyı kapat",
                                             tint = MaterialTheme.colorScheme.onPrimaryContainer,
                                             modifier = Modifier.size(12.dp)
+                                        )
+                                    }
+                                }
+                            } else {
+                                Surface(
+                                    color = SharkDesignTokens.groupedSurfaceColor(),
+                                    shape = SharkDesignTokens.PillShape,
+                                    border = SharkDesignTokens.cardBorder(),
+                                ) {
+                                    Row(
+                                        modifier = Modifier.padding(horizontal = 10.dp, vertical = 5.dp),
+                                        verticalAlignment = Alignment.CenterVertically,
+                                        horizontalArrangement = Arrangement.spacedBy(5.dp)
+                                    ) {
+                                        Icon(
+                                            imageVector = Icons.Default.AutoAwesome,
+                                            contentDescription = null,
+                                            tint = MaterialTheme.colorScheme.primary,
+                                            modifier = Modifier.size(13.dp)
+                                        )
+                                        Text(
+                                            text = "Asistan",
+                                            style = MaterialTheme.typography.labelSmall,
+                                            fontWeight = FontWeight.Medium,
+                                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                            maxLines = 1
                                         )
                                     }
                                 }
@@ -408,15 +426,15 @@ fun SharkAiScreen(
                         ) {
                             Surface(
                                 onClick = { showChatHistorySheet = true },
-                                color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.72f),
-                                shape = RoundedCornerShape(16.dp),
-                                border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline.copy(alpha = 0.22f)),
+                                color = SharkDesignTokens.groupedSurfaceColor(),
+                                shape = SharkDesignTokens.PillShape,
+                                border = SharkDesignTokens.cardBorder(),
                                 modifier = Modifier.heightIn(min = 32.dp)
                             ) {
                                 Row(
                                     modifier = Modifier
                                         .heightIn(min = 32.dp)
-                                        .padding(horizontal = 9.dp, vertical = 5.dp),
+                                        .padding(horizontal = 10.dp, vertical = 5.dp),
                                     verticalAlignment = Alignment.CenterVertically,
                                     horizontalArrangement = Arrangement.spacedBy(4.dp)
                                 ) {
@@ -428,7 +446,7 @@ fun SharkAiScreen(
                                     )
                                     Text(
                                         text = "Sohbetler (${chatSessions.size})",
-                                        fontSize = 11.sp,
+                                        style = MaterialTheme.typography.labelSmall.copy(fontFeatureSettings = "tnum"),
                                         fontWeight = FontWeight.SemiBold,
                                         color = MaterialTheme.colorScheme.onSurface,
                                         maxLines = 1
@@ -443,14 +461,14 @@ fun SharkAiScreen(
                                     Toast.makeText(context, "Yeni sohbet", Toast.LENGTH_SHORT).show()
                                 },
                                 color = MaterialTheme.colorScheme.primary.copy(alpha = 0.14f),
-                                shape = RoundedCornerShape(16.dp),
-                                border = BorderStroke(1.dp, MaterialTheme.colorScheme.primary.copy(alpha = 0.4f)),
+                                shape = SharkDesignTokens.PillShape,
+                                border = BorderStroke(SharkDesignTokens.HairlineWidth, MaterialTheme.colorScheme.primary.copy(alpha = 0.36f)),
                                 modifier = Modifier.heightIn(min = 32.dp)
                             ) {
                                 Row(
                                     modifier = Modifier
                                         .heightIn(min = 32.dp)
-                                        .padding(horizontal = 9.dp, vertical = 5.dp),
+                                        .padding(horizontal = 10.dp, vertical = 5.dp),
                                     verticalAlignment = Alignment.CenterVertically,
                                     horizontalArrangement = Arrangement.spacedBy(3.dp)
                                 ) {
@@ -463,7 +481,7 @@ fun SharkAiScreen(
                                     Text(
                                         text = "Yeni",
                                         fontSize = 11.sp,
-                                        fontWeight = FontWeight.Bold,
+                                        fontWeight = FontWeight.SemiBold,
                                         color = MaterialTheme.colorScheme.primary,
                                         maxLines = 1
                                     )
@@ -565,14 +583,15 @@ fun SharkAiScreen(
                                 val tyt = wizardState.tytProjection
                                 val ayt = wizardState.aytProjection
 
-                                Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                                Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
                                     Surface(
-                                        color = MaterialTheme.colorScheme.background.copy(alpha = 0.5f),
-                                        shape = RoundedCornerShape(8.dp),
+                                        color = SharkDesignTokens.groupedSurfaceColor(),
+                                        shape = SharkDesignTokens.SubCardShape,
+                                        border = SharkDesignTokens.cardBorder(),
                                         modifier = Modifier.fillMaxWidth()
                                     ) {
-                                        Column(modifier = Modifier.padding(8.dp)) {
-                                            Text("TYT", fontSize = 12.sp, fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.primary)
+                                        Column(modifier = Modifier.padding(10.dp)) {
+                                            Text("TYT", fontSize = 12.sp, fontWeight = FontWeight.SemiBold, color = MaterialTheme.colorScheme.primary)
                                             Row(
                                                 modifier = Modifier
                                                     .fillMaxWidth()
@@ -580,28 +599,29 @@ fun SharkAiScreen(
                                                 horizontalArrangement = Arrangement.SpaceBetween
                                             ) {
                                                 Column(horizontalAlignment = Alignment.Start) {
-                                                    Text("Mevcut Taban", fontSize = 10.sp, fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.primary)
-                                                    Text("${tyt?.currentAverageNet ?: 0f} Net", fontSize = 13.sp, fontWeight = FontWeight.Black, color = MaterialTheme.colorScheme.onSurface)
+                                                    Text("Mevcut Taban", fontSize = 10.sp, fontWeight = FontWeight.Medium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                                                    Text("${tyt?.currentAverageNet ?: 0f} Net", style = MaterialTheme.typography.labelLarge.copy(fontFeatureSettings = "tnum"), fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.onSurface)
                                                 }
                                                 Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                                                    Text("Sene Sonu Hedefi", fontSize = 10.sp, fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.secondary)
-                                                    Text("${tyt?.targetNet ?: 0f} Net", fontSize = 13.sp, fontWeight = FontWeight.Black, color = MaterialTheme.colorScheme.onSurface)
+                                                    Text("Sene Sonu Hedefi", fontSize = 10.sp, fontWeight = FontWeight.Medium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                                                    Text("${tyt?.targetNet ?: 0f} Net", style = MaterialTheme.typography.labelLarge.copy(fontFeatureSettings = "tnum"), fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.onSurface)
                                                 }
                                                 Column(horizontalAlignment = Alignment.End) {
-                                                    Text("Beklenen Projeksiyon", fontSize = 10.sp, fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.primary)
-                                                    Text("${tyt?.projectedNet ?: 0f} Net", fontSize = 13.sp, fontWeight = FontWeight.Black, color = MaterialTheme.colorScheme.onSurface)
+                                                    Text("Beklenen Projeksiyon", fontSize = 10.sp, fontWeight = FontWeight.Medium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                                                    Text("${tyt?.projectedNet ?: 0f} Net", style = MaterialTheme.typography.labelLarge.copy(fontFeatureSettings = "tnum"), fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.primary)
                                                 }
                                             }
                                         }
                                     }
 
                                     Surface(
-                                        color = MaterialTheme.colorScheme.background.copy(alpha = 0.5f),
-                                        shape = RoundedCornerShape(8.dp),
+                                        color = SharkDesignTokens.groupedSurfaceColor(),
+                                        shape = SharkDesignTokens.SubCardShape,
+                                        border = SharkDesignTokens.cardBorder(),
                                         modifier = Modifier.fillMaxWidth()
                                     ) {
-                                        Column(modifier = Modifier.padding(8.dp)) {
-                                            Text("AYT", fontSize = 12.sp, fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.tertiary)
+                                        Column(modifier = Modifier.padding(10.dp)) {
+                                            Text("AYT", fontSize = 12.sp, fontWeight = FontWeight.SemiBold, color = MaterialTheme.colorScheme.tertiary)
                                             Row(
                                                 modifier = Modifier
                                                     .fillMaxWidth()
@@ -609,16 +629,16 @@ fun SharkAiScreen(
                                                 horizontalArrangement = Arrangement.SpaceBetween
                                             ) {
                                                 Column(horizontalAlignment = Alignment.Start) {
-                                                    Text("Mevcut Taban", fontSize = 10.sp, fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.primary)
-                                                    Text("${ayt?.currentAverageNet ?: 0f} Net", fontSize = 13.sp, fontWeight = FontWeight.Black, color = MaterialTheme.colorScheme.onSurface)
+                                                    Text("Mevcut Taban", fontSize = 10.sp, fontWeight = FontWeight.Medium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                                                    Text("${ayt?.currentAverageNet ?: 0f} Net", style = MaterialTheme.typography.labelLarge.copy(fontFeatureSettings = "tnum"), fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.onSurface)
                                                 }
                                                 Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                                                    Text("Sene Sonu Hedefi", fontSize = 10.sp, fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.secondary)
-                                                    Text("${ayt?.targetNet ?: 0f} Net", fontSize = 13.sp, fontWeight = FontWeight.Black, color = MaterialTheme.colorScheme.onSurface)
+                                                    Text("Sene Sonu Hedefi", fontSize = 10.sp, fontWeight = FontWeight.Medium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                                                    Text("${ayt?.targetNet ?: 0f} Net", style = MaterialTheme.typography.labelLarge.copy(fontFeatureSettings = "tnum"), fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.onSurface)
                                                 }
                                                 Column(horizontalAlignment = Alignment.End) {
-                                                    Text("Beklenen Projeksiyon", fontSize = 10.sp, fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.primary)
-                                                    Text("${ayt?.projectedNet ?: 0f} Net", fontSize = 13.sp, fontWeight = FontWeight.Black, color = MaterialTheme.colorScheme.onSurface)
+                                                    Text("Beklenen Projeksiyon", fontSize = 10.sp, fontWeight = FontWeight.Medium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                                                    Text("${ayt?.projectedNet ?: 0f} Net", style = MaterialTheme.typography.labelLarge.copy(fontFeatureSettings = "tnum"), fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.tertiary)
                                                 }
                                             }
                                         }
@@ -731,33 +751,16 @@ fun SharkAiScreen(
                                         )
                                     }
                                 }
-                                DropdownMenu(
-                                    expanded = showMenu,
-                                    onDismissRequest = { showMenu = false }
-                                ) {
-                                    DropdownMenuItem(
-                                        text = { Text("Kopyala") },
-                                        onClick = {
-                                            clipboardManager.setText(AnnotatedString(msg.text))
-                                            Toast.makeText(context, "Kopyalandı", Toast.LENGTH_SHORT).show()
-                                            showMenu = false
-                                        }
-                                    )
-                                    DropdownMenuItem(
-                                        text = { Text("Düzenle") },
-                                        onClick = {
-                                            viewModel.onInputTextChanged(msg.text)
-                                            showMenu = false
-                                        }
-                                    )
-                                    DropdownMenuItem(
-                                        text = { Text("Sil") },
-                                        onClick = {
-                                            viewModel.deleteMessage(msg.id)
-                                            showMenu = false
-                                        }
-                                    )
-                                }
+                                AiMessageActionSheet(
+                                    visible = showMenu,
+                                    onDismiss = { showMenu = false },
+                                    onCopy = {
+                                        clipboardManager.setText(AnnotatedString(msg.text))
+                                        Toast.makeText(context, "Kopyalandı", Toast.LENGTH_SHORT).show()
+                                    },
+                                    onEdit = { viewModel.onInputTextChanged(msg.text) },
+                                    onDelete = { viewModel.deleteMessage(msg.id) }
+                                )
                             }
                         }
                         else -> {
@@ -1020,33 +1023,16 @@ fun SharkAiScreen(
                                         }
                                     }
                                 }
-                                DropdownMenu(
-                                    expanded = showMenu,
-                                    onDismissRequest = { showMenu = false }
-                                ) {
-                                    DropdownMenuItem(
-                                        text = { Text("Kopyala") },
-                                        onClick = {
-                                            clipboardManager.setText(AnnotatedString(msg.text))
-                                            Toast.makeText(context, "Kopyalandı", Toast.LENGTH_SHORT).show()
-                                            showMenu = false
-                                        }
-                                    )
-                                    DropdownMenuItem(
-                                        text = { Text("Düzenle") },
-                                        onClick = {
-                                            viewModel.onInputTextChanged(msg.text)
-                                            showMenu = false
-                                        }
-                                    )
-                                    DropdownMenuItem(
-                                        text = { Text("Sil") },
-                                        onClick = {
-                                            viewModel.deleteMessage(msg.id)
-                                            showMenu = false
-                                        }
-                                    )
-                                }
+                                AiMessageActionSheet(
+                                    visible = showMenu,
+                                    onDismiss = { showMenu = false },
+                                    onCopy = {
+                                        clipboardManager.setText(AnnotatedString(msg.text))
+                                        Toast.makeText(context, "Kopyalandı", Toast.LENGTH_SHORT).show()
+                                    },
+                                    onEdit = { viewModel.onInputTextChanged(msg.text) },
+                                    onDelete = { viewModel.deleteMessage(msg.id) }
+                                )
                             }
                         }
                     }
@@ -1641,7 +1627,7 @@ fun SharkAiScreen(
             }
             ModalBottomSheet(
                 onDismissRequest = { showCustomModelSheet = false },
-                containerColor = MaterialTheme.colorScheme.surface,
+                containerColor = MaterialTheme.colorScheme.surfaceContainerLow,
                 contentColor = MaterialTheme.colorScheme.onSurface,
                 shape = RoundedCornerShape(topStart = 24.dp, topEnd = 24.dp)
             ) {
@@ -1682,9 +1668,9 @@ fun SharkAiScreen(
 
                     customProviderGroups.forEach { group ->
                         Surface(
-                            shape = RoundedCornerShape(16.dp),
-                            color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.42f),
-                            border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f)),
+                            shape = SharkDesignTokens.CardShape,
+                            color = SharkDesignTokens.groupedSurfaceColor(),
+                            border = SharkDesignTokens.cardBorder(),
                             modifier = Modifier.fillMaxWidth()
                         ) {
                             Column(
@@ -1699,7 +1685,7 @@ fun SharkAiScreen(
                                     Text(
                                         text = group.companyName,
                                         style = MaterialTheme.typography.labelLarge,
-                                        fontWeight = FontWeight.Bold,
+                                        fontWeight = FontWeight.SemiBold,
                                         color = MaterialTheme.colorScheme.primary
                                     )
                                     IconButton(
@@ -1724,14 +1710,14 @@ fun SharkAiScreen(
                                             viewModel.selectCustomModelInline(group.provider, option.id)
                                             showCustomModelSheet = false
                                         },
-                                        shape = RoundedCornerShape(11.dp),
+                                        shape = SharkDesignTokens.SubCardShape,
                                         color = if (isSelectedModel) {
                                             MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.72f)
                                         } else {
                                             MaterialTheme.colorScheme.surface.copy(alpha = 0.75f)
                                         },
                                         border = BorderStroke(
-                                            1.dp,
+                                            SharkDesignTokens.HairlineWidth,
                                             if (isSelectedModel) {
                                                 MaterialTheme.colorScheme.primary.copy(alpha = 0.55f)
                                             } else {
@@ -1751,7 +1737,7 @@ fun SharkAiScreen(
                                                 Text(
                                                     text = option.displayName.ifBlank { option.id },
                                                     style = MaterialTheme.typography.bodyMedium,
-                                                    fontWeight = if (isSelectedModel) FontWeight.Bold else FontWeight.Medium,
+                                                    fontWeight = if (isSelectedModel) FontWeight.SemiBold else FontWeight.Medium,
                                                     color = if (isSelectedModel) {
                                                         MaterialTheme.colorScheme.onPrimaryContainer
                                                     } else {
@@ -1791,168 +1777,78 @@ fun SharkAiScreen(
         if (showAttachmentSheet) {
             ModalBottomSheet(
                 onDismissRequest = { showAttachmentSheet = false },
-                containerColor = MaterialTheme.colorScheme.surface,
+                containerColor = MaterialTheme.colorScheme.surfaceContainerLow,
                 shape = RoundedCornerShape(topStart = 24.dp, topEnd = 24.dp)
             ) {
                 Column(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .padding(horizontal = 20.dp)
-                        .padding(bottom = 36.dp, top = 8.dp),
+                        .navigationBarsPadding()
+                        .padding(horizontal = 16.dp)
+                        .padding(bottom = 28.dp, top = 4.dp),
                     verticalArrangement = Arrangement.spacedBy(12.dp)
                 ) {
-                    Text(
-                        text = "Dosya Ekle",
-                        style = MaterialTheme.typography.titleMedium,
-                        fontWeight = FontWeight.Bold,
-                        color = MaterialTheme.colorScheme.onSurface
-                    )
-
-                    // 1. Kamera
-                    Surface(
-                        onClick = {
-                            showAttachmentSheet = false
-                            val permissionCheck = androidx.core.content.ContextCompat.checkSelfPermission(
-                                context,
-                                android.Manifest.permission.CAMERA
-                            )
-                            if (permissionCheck == android.content.pm.PackageManager.PERMISSION_GRANTED) {
-                                val uri = createTempPictureUri(context)
-                                tempCameraUri = uri
-                                cameraLauncher.launch(uri)
-                            } else {
-                                cameraPermissionLauncher.launch(android.Manifest.permission.CAMERA)
-                            }
-                        },
-                        shape = RoundedCornerShape(16.dp),
-                        color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.5f),
-                        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline.copy(alpha = 0.2f)),
-                        modifier = Modifier.fillMaxWidth()
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                        verticalAlignment = Alignment.CenterVertically
                     ) {
-                        Row(
-                            modifier = Modifier.padding(14.dp),
-                            verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.spacedBy(14.dp)
-                        ) {
-                            Box(
-                                modifier = Modifier
-                                    .size(44.dp)
-                                    .clip(CircleShape)
-                                    .background(MaterialTheme.colorScheme.primary.copy(alpha = 0.15f)),
-                                contentAlignment = Alignment.Center
-                            ) {
-                                Icon(
-                                    imageVector = Icons.Default.CameraAlt,
-                                    contentDescription = null,
-                                    tint = MaterialTheme.colorScheme.primary,
-                                    modifier = Modifier.size(24.dp)
-                                )
-                            }
-                            Column {
-                                Text(
-                                    text = "Kamera",
-                                    fontWeight = FontWeight.Bold,
-                                    color = MaterialTheme.colorScheme.onSurface
-                                )
-                                Text(
-                                    text = "Fotoğraf çek",
-                                    style = MaterialTheme.typography.bodySmall,
-                                    color = MaterialTheme.colorScheme.onSurfaceVariant
-                                )
-                            }
+                        Text(
+                            text = "Dosya Ekle",
+                            style = MaterialTheme.typography.titleMedium,
+                            fontWeight = FontWeight.Bold,
+                            color = MaterialTheme.colorScheme.onSurface
+                        )
+                        TextButton(onClick = { showAttachmentSheet = false }) {
+                            Text("Vazgeç", fontWeight = FontWeight.Medium)
                         }
                     }
 
-                    // 2. Galeri
-                    Surface(
-                        onClick = {
-                            showAttachmentSheet = false
-                            pickVisualMediaLauncher.launch(
-                                PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly)
-                            )
-                        },
-                        shape = RoundedCornerShape(16.dp),
-                        color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.5f),
-                        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline.copy(alpha = 0.2f)),
-                        modifier = Modifier.fillMaxWidth()
-                    ) {
-                        Row(
-                            modifier = Modifier.padding(14.dp),
-                            verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.spacedBy(14.dp)
-                        ) {
-                            Box(
-                                modifier = Modifier
-                                    .size(44.dp)
-                                    .clip(CircleShape)
-                                    .background(MaterialTheme.colorScheme.secondary.copy(alpha = 0.15f)),
-                                contentAlignment = Alignment.Center
-                            ) {
-                                Icon(
-                                    imageVector = Icons.Default.PhotoLibrary,
-                                    contentDescription = null,
-                                    tint = MaterialTheme.colorScheme.secondary,
-                                    modifier = Modifier.size(24.dp)
+                    AppleGroupedCard {
+                        AppleSettingsNavRow(
+                            icon = Icons.Default.CameraAlt,
+                            title = "Kamera",
+                            subtitle = "Soru veya sayfa fotoğrafı çek",
+                            iconTint = MaterialTheme.colorScheme.primary,
+                            onClick = {
+                                showAttachmentSheet = false
+                                val permissionCheck = androidx.core.content.ContextCompat.checkSelfPermission(
+                                    context,
+                                    android.Manifest.permission.CAMERA
+                                )
+                                if (permissionCheck == android.content.pm.PackageManager.PERMISSION_GRANTED) {
+                                    val uri = createTempPictureUri(context)
+                                    tempCameraUri = uri
+                                    cameraLauncher.launch(uri)
+                                } else {
+                                    cameraPermissionLauncher.launch(android.Manifest.permission.CAMERA)
+                                }
+                            }
+                        )
+                        AppleHairlineDivider(startIndent = 56.dp)
+                        AppleSettingsNavRow(
+                            icon = Icons.Default.PhotoLibrary,
+                            title = "Galeri",
+                            subtitle = "Cihazdan görsel seç",
+                            iconTint = SharkDesignTokens.InfoBlue,
+                            onClick = {
+                                showAttachmentSheet = false
+                                pickVisualMediaLauncher.launch(
+                                    PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly)
                                 )
                             }
-                            Column {
-                                Text(
-                                    text = "Galeri",
-                                    fontWeight = FontWeight.Bold,
-                                    color = MaterialTheme.colorScheme.onSurface
-                                )
-                                Text(
-                                    text = "Görsel seç",
-                                    style = MaterialTheme.typography.bodySmall,
-                                    color = MaterialTheme.colorScheme.onSurfaceVariant
-                                )
+                        )
+                        AppleHairlineDivider(startIndent = 56.dp)
+                        AppleSettingsNavRow(
+                            icon = Icons.Default.PictureAsPdf,
+                            title = "PDF / Belge",
+                            subtitle = "PDF veya dosya ekle",
+                            iconTint = SharkDesignTokens.WarningAmber,
+                            onClick = {
+                                showAttachmentSheet = false
+                                safPickerLauncher.launch(arrayOf("application/pdf", "image/*"))
                             }
-                        }
-                    }
-
-                    // 3. PDF / Dosya
-                    Surface(
-                        onClick = {
-                            showAttachmentSheet = false
-                            safPickerLauncher.launch(arrayOf("application/pdf", "image/*"))
-                        },
-                        shape = RoundedCornerShape(16.dp),
-                        color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.5f),
-                        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline.copy(alpha = 0.2f)),
-                        modifier = Modifier.fillMaxWidth()
-                    ) {
-                        Row(
-                            modifier = Modifier.padding(14.dp),
-                            verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.spacedBy(14.dp)
-                        ) {
-                            Box(
-                                modifier = Modifier
-                                    .size(44.dp)
-                                    .clip(CircleShape)
-                                    .background(MaterialTheme.colorScheme.tertiary.copy(alpha = 0.15f)),
-                                contentAlignment = Alignment.Center
-                            ) {
-                                Icon(
-                                    imageVector = Icons.Default.PictureAsPdf,
-                                    contentDescription = null,
-                                    tint = MaterialTheme.colorScheme.tertiary,
-                                    modifier = Modifier.size(24.dp)
-                                )
-                            }
-                            Column {
-                                Text(
-                                    text = "PDF / Belge",
-                                    fontWeight = FontWeight.Bold,
-                                    color = MaterialTheme.colorScheme.onSurface
-                                )
-                                Text(
-                                    text = "Dosya seç",
-                                    style = MaterialTheme.typography.bodySmall,
-                                    color = MaterialTheme.colorScheme.onSurfaceVariant
-                                )
-                            }
-                        }
+                        )
                     }
                 }
             }
@@ -1964,7 +1860,7 @@ fun SharkAiScreen(
             }
             ModalBottomSheet(
                 onDismissRequest = { showChatHistorySheet = false },
-                containerColor = MaterialTheme.colorScheme.surface,
+                containerColor = MaterialTheme.colorScheme.surfaceContainerLow,
                 shape = RoundedCornerShape(topStart = 24.dp, topEnd = 24.dp)
             ) {
                 Column(
@@ -2192,41 +2088,54 @@ fun SharkAiScreen(
             }
         }
 
-        // Explicit confirmation dialog before mutating or syncing Student Dossier via Shark AI
+        // Explicit confirmation sheet before mutating or syncing Student Dossier via Shark AI
         pendingDossierAction?.let { action ->
-            androidx.compose.material3.AlertDialog(
+            val dossierSheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
+            ModalBottomSheet(
                 onDismissRequest = { viewModel.cancelPendingDossierAction() },
-                shape = RoundedCornerShape(20.dp),
-                containerColor = MaterialTheme.colorScheme.surface,
-                title = {
+                sheetState = dossierSheetState,
+                shape = RoundedCornerShape(topStart = 24.dp, topEnd = 24.dp),
+                containerColor = MaterialTheme.colorScheme.surfaceContainerLow,
+            ) {
+                Column(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .navigationBarsPadding()
+                        .padding(horizontal = 20.dp)
+                        .padding(bottom = 24.dp),
+                    verticalArrangement = Arrangement.spacedBy(12.dp),
+                ) {
                     Text(
                         text = action.title,
                         style = MaterialTheme.typography.titleMedium,
                         fontWeight = FontWeight.Bold,
                         color = MaterialTheme.colorScheme.onSurface
                     )
-                },
-                text = {
                     Text(
                         text = action.description,
                         style = MaterialTheme.typography.bodyMedium,
                         color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
-                },
-                confirmButton = {
                     Button(
                         onClick = { viewModel.confirmPendingDossierAction() },
-                        shape = RoundedCornerShape(12.dp)
+                        shape = SharkDesignTokens.ButtonShape,
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .height(48.dp)
                     ) {
-                        Text("Onayla")
+                        Text("Onayla", fontWeight = FontWeight.SemiBold)
                     }
-                },
-                dismissButton = {
-                    TextButton(onClick = { viewModel.cancelPendingDossierAction() }) {
-                        Text("İptal")
+                    OutlinedButton(
+                        onClick = { viewModel.cancelPendingDossierAction() },
+                        shape = SharkDesignTokens.ButtonShape,
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .height(46.dp)
+                    ) {
+                        Text("İptal", fontWeight = FontWeight.Medium)
                     }
                 }
-            )
+            }
         }
 
         // Pre-Plan Readiness Check-In Card when student requests building/rebuilding a plan via Shark AI
@@ -2686,3 +2595,83 @@ private fun ModeSelectorCard(
         }
     }
 }
+
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+private fun AiMessageActionSheet(
+    visible: Boolean,
+    onDismiss: () -> Unit,
+    onCopy: () -> Unit,
+    onEdit: () -> Unit,
+    onDelete: () -> Unit,
+) {
+    if (!visible) return
+    val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
+    ModalBottomSheet(
+        onDismissRequest = onDismiss,
+        sheetState = sheetState,
+        containerColor = MaterialTheme.colorScheme.surfaceContainerLow,
+        shape = RoundedCornerShape(topStart = 24.dp, topEnd = 24.dp),
+    ) {
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .navigationBarsPadding()
+                .padding(horizontal = 16.dp)
+                .padding(bottom = 24.dp),
+            verticalArrangement = Arrangement.spacedBy(12.dp),
+        ) {
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Text(
+                    text = "Mesaj İşlemleri",
+                    style = MaterialTheme.typography.titleMedium,
+                    fontWeight = FontWeight.Bold,
+                    color = MaterialTheme.colorScheme.onSurface,
+                )
+                TextButton(onClick = onDismiss) {
+                    Text("Kapat", fontWeight = FontWeight.SemiBold)
+                }
+            }
+            AppleGroupedCard {
+                AppleSettingsNavRow(
+                    icon = Icons.Default.ContentCopy,
+                    title = "Kopyala",
+                    iconTint = SharkDesignTokens.InfoBlue,
+                    showChevron = false,
+                    onClick = {
+                        onDismiss()
+                        onCopy()
+                    }
+                )
+                AppleHairlineDivider(startIndent = 56.dp)
+                AppleSettingsNavRow(
+                    icon = Icons.Default.Edit,
+                    title = "Düzenle",
+                    iconTint = SharkDesignTokens.WarningAmber,
+                    showChevron = false,
+                    onClick = {
+                        onDismiss()
+                        onEdit()
+                    }
+                )
+                AppleHairlineDivider(startIndent = 56.dp)
+                AppleSettingsNavRow(
+                    icon = Icons.Default.DeleteOutline,
+                    title = "Mesajı Sil",
+                    iconTint = MaterialTheme.colorScheme.error,
+                    titleColor = MaterialTheme.colorScheme.error,
+                    showChevron = false,
+                    onClick = {
+                        onDismiss()
+                        onDelete()
+                    }
+                )
+            }
+        }
+    }
+}
+

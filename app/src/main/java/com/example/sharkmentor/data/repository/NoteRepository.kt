@@ -7,6 +7,7 @@ interface NoteRepository {
     fun getAllNotesFlow(): Flow<List<NoteEntity>>
     suspend fun getNoteById(id: String): NoteEntity?
     suspend fun insertOrUpdateNote(note: NoteEntity)
+    suspend fun flushNoteImmediately(note: NoteEntity) = insertOrUpdateNote(note)
     suspend fun saveNote(note: NoteEntity)
     suspend fun deleteNote(noteId: String)
 }

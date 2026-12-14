@@ -507,6 +507,33 @@ object VaultBackupManager {
             questionsArray.put(qObj)
         }
 
+        // Capture note-attached images referenced by [NOTE_IMG:pN:...] tags
+        val noteImagesObject = JSONObject()
+        val seenNoteImageNames = HashSet<String>()
+        for (note in allNotes) {
+            if (!note.content.contains("[NOTE_IMG:")) continue
+            val imgPaths = com.example.sharkmentor.ui.screens.notes.NoteImageTagCodec
+                .extractAllImagePaths(note.content, requireFileExists = false)
+            for (rawPath in imgPaths) {
+                val fileName = com.example.sharkmentor.ui.screens.notes.NoteImageTagCodec.extractFileName(rawPath)
+                if (fileName.isBlank() || !seenNoteImageNames.add(fileName)) continue
+                val localFile = com.example.sharkmentor.core.util.NoteImageCloudSync.resolveLocalFile(context, rawPath)
+                if (!localFile.exists() || localFile.length() <= 0L) continue
+                val processed = processQuestionImageForVault(context, localFile.absolutePath, uidForImageUpload)
+                if (processed != null) {
+                    if (processed.wasNewlyUploaded) uploadedImages++ else reusedImages++
+                    noteImagesObject.put(
+                        fileName,
+                        JSONObject().apply {
+                            put("hash", processed.sha256Hash)
+                            if (!processed.downloadUrl.isNullOrBlank()) put("url", processed.downloadUrl)
+                            if (!processed.inlineWebpBase64.isNullOrBlank()) put("inlineWebp", processed.inlineWebpBase64)
+                        }
+                    )
+                }
+            }
+        }
+
         val root = JSONObject().apply {
             put("format", "SHK-VAULT")
             put("version", FORMAT_VERSION)
@@ -514,6 +541,7 @@ object VaultBackupManager {
             put("notes", notesArray)
             put("drawings", drawingsObject)
             put("notePageDrawings", notePageDrawingsObject)
+            put("noteImages", noteImagesObject)
             put("questions", questionsArray)
             put("pdfAnnotations", pdfAnnotationsObject)
         }
@@ -537,8 +565,40 @@ object VaultBackupManager {
         val db = SharkMentorDatabase.getDatabase(context)
         val noteDao = db.noteDao()
         val errorQuestionDao = db.errorQuestionDao()
+        val localNoteImagesDir = com.example.sharkmentor.core.util.NoteImageCloudSync.noteImagesDir(context)
 
-        // 1. Restore Notes
+        // 0. Restore Note-Attached Images into filesDir/note_images/<fileName>
+        val noteImagesObj = rootJson.optJSONObject("noteImages")
+        if (noteImagesObj != null) {
+            val imgKeys = noteImagesObj.keys()
+            while (imgKeys.hasNext()) {
+                val rawFileName = imgKeys.next()
+                val safeFileName = com.example.sharkmentor.ui.screens.notes.NoteImageTagCodec.extractFileName(rawFileName)
+                if (safeFileName.isBlank()) continue
+                val destFile = File(localNoteImagesDir, safeFileName)
+                if (destFile.exists() && destFile.length() > 0L) continue
+                val meta = noteImagesObj.optJSONObject(rawFileName) ?: continue
+                val restoredPath = resolveOrDownloadQuestionImage(
+                    context = context,
+                    existingPath = "",
+                    imageHash = meta.optString("hash", "").takeIf { it.isNotBlank() },
+                    vaultDownloadUrl = meta.optString("url", "").takeIf { it.isNotBlank() },
+                    inlineWebpBase64 = meta.optString("inlineWebp", "").takeIf { it.isNotBlank() },
+                    uid = currentUid,
+                    prefix = "note"
+                )
+                if (restoredPath.isNotBlank()) {
+                    runCatching {
+                        val src = File(restoredPath)
+                        if (src.exists() && src.length() > 0L && src.absolutePath != destFile.absolutePath) {
+                            src.copyTo(destFile, overwrite = true)
+                        }
+                    }
+                }
+            }
+        }
+
+        // 1. Restore Notes (with remapped local note_images paths)
         val notesArray = rootJson.optJSONArray("notes") ?: JSONArray()
         val notesToUpsert = ArrayList<NoteEntity>(notesArray.length())
         for (i in 0 until notesArray.length()) {
@@ -548,11 +608,14 @@ object VaultBackupManager {
             val existing = noteDao.getNoteById(id)
             val incomingUpdatedAt = obj.optLong("updatedAt", System.currentTimeMillis())
             if (existing == null || incomingUpdatedAt >= existing.updatedAt) {
+                val rawContent = obj.optString("content", "")
+                val normalizedContent = com.example.sharkmentor.ui.screens.notes.NoteImageTagCodec
+                    .rewriteContentPathsToLocalDir(rawContent, localNoteImagesDir.absolutePath)
                 notesToUpsert.add(
                     NoteEntity(
                         id = id,
                         title = obj.optString("title", ""),
-                        content = obj.optString("content", ""),
+                        content = normalizedContent,
                         colorHex = obj.optString("colorHex", "#F8FAFC"),
                         isPinned = obj.optBoolean("isPinned", false),
                         createdAt = obj.optLong("createdAt", incomingUpdatedAt),

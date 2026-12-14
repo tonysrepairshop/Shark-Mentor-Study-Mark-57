@@ -48,6 +48,8 @@ class NoteRepositoryImpl(
             }.getOrElse { payload.hashCode().toString() }
         }
 
+        fun hasPendingCloudWrite(noteId: String): Boolean = pendingNotes.containsKey(noteId)
+
         /**
          * Immediately flushes any debounced note edits to Firestore (called on editor exit / onCleared)
          * so zero user edits are lost while eliminating keystroke write storms.
@@ -62,10 +64,23 @@ class NoteRepositoryImpl(
                     FirebaseAuth.getInstance().currentUser?.uid
                         ?: GoogleServicesHelper.getFirebaseAuth(appCtx)?.currentUser?.uid
                 }.getOrNull() ?: return@launch
+                val dao = runCatching {
+                    com.example.sharkmentor.data.local.SharkMentorDatabase.getDatabase(appCtx).noteDao()
+                }.getOrNull()
                 snapshot.forEach { (noteId, note) ->
                     pendingWriteJobs.remove(noteId)?.cancel()
                     if (pendingNotes.remove(noteId, note)) {
-                        pushNoteToFirestoreInternal(fs, uid, note)
+                        com.example.sharkmentor.core.util.NoteImageCloudSync
+                            .uploadAllReferencedNoteImagesAsync(appCtx, note.content)
+                        val pushed = pushNoteToFirestoreInternal(fs, uid, note)
+                        if (pushed && dao != null) {
+                            runCatching {
+                                val current = dao.getNoteById(note.id)
+                                if (current != null && computeNoteContentHash(current) == computeNoteContentHash(note)) {
+                                    dao.upsertNote(current.copy(isSynced = true))
+                                }
+                            }
+                        }
                     }
                 }
             }
@@ -75,10 +90,10 @@ class NoteRepositoryImpl(
             fs: com.google.firebase.firestore.FirebaseFirestore,
             uid: String,
             note: NoteEntity
-        ) {
+        ): Boolean {
             val hash = computeNoteContentHash(note)
             val cacheKey = "${uid}_${note.id}"
-            if (lastSyncedHashByNoteId[cacheKey] == hash) return
+            if (lastSyncedHashByNoteId[cacheKey] == hash) return true
             val noteMap = mapOf(
                 "id" to note.id,
                 "title" to note.title,
@@ -90,14 +105,16 @@ class NoteRepositoryImpl(
                 "updatedAt" to note.updatedAt,
                 "isSynced" to true
             )
-            runCatching {
+            return runCatching {
                 fs.collection("users").document(uid)
                     .collection("notes").document(note.id)
                     .set(noteMap)
                     .await()
                 lastSyncedHashByNoteId[cacheKey] = hash
-            }.onFailure { e ->
+                true
+            }.getOrElse { e ->
                 Log.w(TAG, "Firestore note sync failed (saved locally in Room): ${e.message}")
+                false
             }
         }
     }
@@ -139,21 +156,29 @@ class NoteRepositoryImpl(
                     .get()
                     .await()
 
+                val localImgDir = com.example.sharkmentor.core.util.NoteImageCloudSync.noteImagesDir(appContext).absolutePath
+
                 snapshot.documents.forEach { doc ->
                     runCatching {
                         if (doc.getBoolean("isDeleted") == true) {
                             noteDao.deleteNoteById(doc.id)
                             return@runCatching
                         }
-                        val remoteUpdatedAt = doc.getLong("updatedAt") ?: System.currentTimeMillis()
-                        val existing = noteDao.getNoteById(doc.id)
-                        if (existing != null && (!existing.isSynced || existing.updatedAt > remoteUpdatedAt)) {
+                        if (hasPendingCloudWrite(doc.id)) {
                             return@runCatching
                         }
+                        val remoteUpdatedAt = doc.getLong("updatedAt") ?: System.currentTimeMillis()
+                        val existing = noteDao.getNoteById(doc.id)
+                        if (existing != null && (!existing.isSynced || existing.updatedAt >= remoteUpdatedAt)) {
+                            return@runCatching
+                        }
+                        val rawRemoteContent = doc.getString("content") ?: ""
+                        val normalizedContent = com.example.sharkmentor.ui.screens.notes.NoteImageTagCodec
+                            .rewriteContentPathsToLocalDir(rawRemoteContent, localImgDir)
                         val entity = NoteEntity(
                             id = doc.id,
                             title = doc.getString("title") ?: "",
-                            content = doc.getString("content") ?: "",
+                            content = normalizedContent,
                             colorHex = doc.getString("colorHex") ?: "#F8FAFC",
                             isPinned = doc.getBoolean("isPinned") ?: doc.getBoolean("pinned") ?: false,
                             createdAt = doc.getLong("createdAt") ?: existing?.createdAt ?: System.currentTimeMillis(),
@@ -162,6 +187,16 @@ class NoteRepositoryImpl(
                         )
                         noteDao.upsertNote(entity)
                         lastSyncedHashByNoteId["${uid}_${entity.id}"] = computeNoteContentHash(entity)
+                        if (normalizedContent.contains("[NOTE_IMG:")) {
+                            com.example.sharkmentor.ui.screens.notes.NoteImageTagCodec
+                                .extractAllImagePaths(normalizedContent, requireFileExists = false)
+                                .forEach { imgPath ->
+                                    sharedScope.launch {
+                                        com.example.sharkmentor.core.util.NoteImageCloudSync
+                                            .ensureNoteImageDownloaded(appContext, imgPath)
+                                    }
+                                }
+                        }
                     }.onFailure { e ->
                         Log.w(TAG, "Failed to parse remote note ${doc.id}: ${e.message}")
                     }
@@ -194,30 +229,75 @@ class NoteRepositoryImpl(
     override suspend fun insertOrUpdateNote(note: NoteEntity) {
         withContext(Dispatchers.IO) {
             val uid = currentUid
-            val updatedNote = note.copy(
-                updatedAt = System.currentTimeMillis(),
-                isSynced = uid != null
-            )
-            noteDao.upsertNote(updatedNote)
+            val nowTs = maxOf(note.updatedAt, System.currentTimeMillis())
+            val candidate = note.copy(updatedAt = nowTs)
+            val contentHash = computeNoteContentHash(candidate)
+            val alreadySyncedToCloud = uid != null && lastSyncedHashByNoteId["${uid}_${candidate.id}"] == contentHash
+
+            // CRITICAL: Keep isSynced = false until Firestore actually acknowledges the write,
+            // preventing UserDataSyncListener or periodic pulls from clobbering newly added note images!
+            val localEntity = candidate.copy(isSynced = alreadySyncedToCloud)
+            noteDao.upsertNote(localEntity)
+
+            if (FirebaseAuth.getInstance().currentUser == null || uid == null || alreadySyncedToCloud) {
+                return@withContext
+            }
+
+            if (localEntity.content.contains("[NOTE_IMG:")) {
+                com.example.sharkmentor.core.util.NoteImageCloudSync
+                    .uploadAllReferencedNoteImagesAsync(appContext, localEntity.content)
+            }
+
+            // Coalesce rapid typing/editing into 1 Firestore write every 12s (flushed on image attach / editor close)
+            pendingNotes[localEntity.id] = localEntity
+            pendingWriteJobs[localEntity.id]?.cancel()
+            pendingWriteJobs[localEntity.id] = sharedScope.launch {
+                delay(CLOUD_WRITE_DEBOUNCE_MS)
+                val latest = pendingNotes.remove(localEntity.id) ?: return@launch
+                pendingWriteJobs.remove(localEntity.id)
+                val fs = firestore ?: return@launch
+                val pushed = pushNoteToFirestoreInternal(fs, uid, latest)
+                if (pushed) {
+                    runCatching {
+                        val current = noteDao.getNoteById(latest.id)
+                        if (current != null && computeNoteContentHash(current) == computeNoteContentHash(latest)) {
+                            noteDao.upsertNote(current.copy(isSynced = true))
+                        }
+                    }
+                }
+            }
+        }
+    }
+
+    override suspend fun flushNoteImmediately(note: NoteEntity) {
+        withContext(Dispatchers.IO) {
+            val uid = currentUid
+            val nowTs = maxOf(note.updatedAt, System.currentTimeMillis())
+            val localEntity = note.copy(updatedAt = nowTs, isSynced = false)
+            pendingWriteJobs.remove(localEntity.id)?.cancel()
+            pendingNotes[localEntity.id] = localEntity
+            noteDao.upsertNote(localEntity)
+
+            if (localEntity.content.contains("[NOTE_IMG:")) {
+                com.example.sharkmentor.core.util.NoteImageCloudSync
+                    .uploadAllReferencedNoteImagesAsync(appContext, localEntity.content)
+            }
 
             if (FirebaseAuth.getInstance().currentUser == null || uid == null) {
+                pendingNotes.remove(localEntity.id)
                 return@withContext
             }
 
-            val contentHash = computeNoteContentHash(updatedNote)
-            if (lastSyncedHashByNoteId["${uid}_${updatedNote.id}"] == contentHash) {
-                return@withContext
-            }
-
-            // Coalesce rapid typing/editing into 1 Firestore write every 12s (flushed on editor close)
-            pendingNotes[updatedNote.id] = updatedNote
-            pendingWriteJobs[updatedNote.id]?.cancel()
-            pendingWriteJobs[updatedNote.id] = sharedScope.launch {
-                delay(CLOUD_WRITE_DEBOUNCE_MS)
-                val latest = pendingNotes.remove(updatedNote.id) ?: return@launch
-                pendingWriteJobs.remove(updatedNote.id)
-                val fs = firestore ?: return@launch
-                pushNoteToFirestoreInternal(fs, uid, latest)
+            val fs = firestore ?: return@withContext
+            val pushed = pushNoteToFirestoreInternal(fs, uid, localEntity)
+            pendingNotes.remove(localEntity.id, localEntity)
+            if (pushed) {
+                runCatching {
+                    val current = noteDao.getNoteById(localEntity.id)
+                    if (current != null && computeNoteContentHash(current) == computeNoteContentHash(localEntity)) {
+                        noteDao.upsertNote(current.copy(isSynced = true))
+                    }
+                }
             }
         }
     }

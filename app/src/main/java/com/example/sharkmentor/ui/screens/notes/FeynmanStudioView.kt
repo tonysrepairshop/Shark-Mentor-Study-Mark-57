@@ -83,6 +83,7 @@ import com.example.sharkmentor.core.feynman.FeynmanStudioEngine
 import com.example.sharkmentor.core.feynman.FeynmanTurn
 import com.example.sharkmentor.core.util.ImportedPdfDocument
 import com.example.sharkmentor.data.local.entity.NoteEntity
+import com.example.sharkmentor.ui.theme.SharkDesignTokens
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 
@@ -263,17 +264,17 @@ fun FeynmanStudioView(
             .padding(horizontal = 16.dp, vertical = 10.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp)
     ) {
-        // ── Beta Hero Card ──────────────────────────────────────────────
+        // ── Apple HIG Hero & Step Progress Card ──────────────────────────
         Surface(
-            shape = RoundedCornerShape(18.dp),
-            color = colorScheme.surfaceContainerHigh,
-            border = BorderStroke(0.6.dp, colorScheme.outlineVariant.copy(alpha = 0.28f))
+            shape = SharkDesignTokens.CardShape,
+            color = SharkDesignTokens.groupedSurfaceColor(),
+            border = SharkDesignTokens.cardBorder()
         ) {
             Column(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .padding(14.dp),
-                verticalArrangement = Arrangement.spacedBy(8.dp)
+                    .padding(16.dp),
+                verticalArrangement = Arrangement.spacedBy(10.dp)
             ) {
                 Row(
                     modifier = Modifier.fillMaxWidth(),
@@ -282,43 +283,38 @@ fun FeynmanStudioView(
                 ) {
                     Row(
                         verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(8.dp),
+                        horizontalArrangement = Arrangement.spacedBy(10.dp),
                         modifier = Modifier.weight(1f)
                     ) {
                         Box(
                             modifier = Modifier
                                 .size(34.dp)
                                 .clip(RoundedCornerShape(10.dp))
-                                .background(colorScheme.primaryContainer),
+                                .background(colorScheme.primary.copy(alpha = 0.14f)),
                             contentAlignment = Alignment.Center
                         ) {
                             Icon(
                                 imageVector = Icons.Rounded.Psychology,
                                 contentDescription = null,
-                                tint = colorScheme.onPrimaryContainer,
-                                modifier = Modifier.size(20.dp)
+                                tint = colorScheme.primary,
+                                modifier = Modifier.size(19.dp)
                             )
                         }
                         Column(modifier = Modifier.weight(1f)) {
-                            Row(
-                                verticalAlignment = Alignment.CenterVertically,
-                                horizontalArrangement = Arrangement.spacedBy(6.dp)
-                            ) {
-                                Text(
-                                    text = "Feynman Stüdyo",
-                                    style = MaterialTheme.typography.titleMedium,
-                                    fontWeight = FontWeight.Bold,
-                                    color = colorScheme.onSurface,
-                                    maxLines = 1,
-                                    overflow = TextOverflow.Ellipsis
-                                )
-                                Spacer(modifier = Modifier.size(0.dp))
-                            }
                             Text(
-                                text = "Kendi cümlelerinle anlat • AI boşlukları bulsun • Karneyi karta çevir",
-                                style = MaterialTheme.typography.bodySmall,
+                                text = "Feynman Stüdyo",
+                                style = MaterialTheme.typography.titleMedium,
+                                fontWeight = FontWeight.Bold,
+                                color = colorScheme.onSurface,
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis
+                            )
+                            Text(
+                                text = "Anlat · Boşlukları gör · Karta dönüştür",
+                                style = MaterialTheme.typography.labelSmall,
                                 color = colorScheme.onSurfaceVariant,
-                                maxLines = 2
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis
                             )
                         }
                     }
@@ -337,6 +333,18 @@ fun FeynmanStudioView(
                         }
                     }
                 }
+
+                // Slim Apple Step Progress Track
+                val stepProgress = ((currentStep.ordinal + 1).toFloat() / 4f).coerceIn(0.25f, 1f)
+                LinearProgressIndicator(
+                    progress = { stepProgress },
+                    color = colorScheme.primary,
+                    trackColor = colorScheme.outlineVariant.copy(alpha = 0.25f),
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .height(3.dp)
+                        .clip(CircleShape)
+                )
 
                 // 4-step capsule strip
                 val stepItems = listOf(
@@ -497,7 +505,7 @@ fun FeynmanStudioView(
                 // ── STEP 1: TOPIC, SUBJECT, AUDIENCE & OPTIONAL SOURCE ───
                 Surface(
                     shape = RoundedCornerShape(16.dp),
-                    color = colorScheme.surfaceContainerLow,
+                    color = SharkDesignTokens.groupedSurfaceColor(),
                     border = BorderStroke(0.5.dp, colorScheme.outlineVariant.copy(alpha = 0.28f))
                 ) {
                     Column(
@@ -752,7 +760,7 @@ fun FeynmanStudioView(
                 // ── STEP 2: EXPLAIN FREELY (WRITTEN + VOICE) ─────────────
                 Surface(
                     shape = RoundedCornerShape(16.dp),
-                    color = colorScheme.surfaceContainerLow,
+                    color = SharkDesignTokens.groupedSurfaceColor(),
                     border = BorderStroke(0.5.dp, colorScheme.outlineVariant.copy(alpha = 0.28f))
                 ) {
                     Column(
@@ -918,7 +926,7 @@ fun FeynmanStudioView(
                 // ── STEP 3: SOCRATIC GAP-HUNTING ROUNDS ─────────────────
                 Surface(
                     shape = RoundedCornerShape(16.dp),
-                    color = colorScheme.surfaceContainerLow,
+                    color = SharkDesignTokens.groupedSurfaceColor(),
                     border = BorderStroke(0.5.dp, colorScheme.outlineVariant.copy(alpha = 0.28f))
                 ) {
                     Column(
@@ -1141,7 +1149,7 @@ fun FeynmanStudioView(
                 } else {
                     Surface(
                         shape = RoundedCornerShape(18.dp),
-                        color = colorScheme.surfaceContainerLow,
+                        color = SharkDesignTokens.groupedSurfaceColor(),
                         border = BorderStroke(0.6.dp, colorScheme.outlineVariant.copy(alpha = 0.28f))
                     ) {
                         Column(
@@ -1315,13 +1323,13 @@ fun FeynmanStudioView(
                                     modifier = Modifier.weight(1f)
                                 ) {
                                     Icon(
-                                        imageVector = Icons.Rounded.BookmarkAdd,
+                                        imageVector = if (savedNoteId != null) Icons.Rounded.CheckCircle else Icons.Rounded.BookmarkAdd,
                                         contentDescription = null,
                                         modifier = Modifier.size(16.dp)
                                     )
                                     Spacer(Modifier.width(5.dp))
                                     Text(
-                                        text = if (savedNoteId != null) "Notlarda ✓" else "Notlara Kaydet",
+                                        text = if (savedNoteId != null) "Notlarda" else "Notlara Kaydet",
                                         maxLines = 1,
                                         overflow = TextOverflow.Ellipsis
                                     )
@@ -1354,7 +1362,7 @@ fun FeynmanStudioView(
                                             }
                                         }
                                     },
-                                    shape = RoundedCornerShape(14.dp),
+                                    shape = SharkDesignTokens.ButtonShape,
                                     contentPadding = PaddingValues(horizontal = 10.dp, vertical = 10.dp),
                                     colors = ButtonDefaults.buttonColors(
                                         containerColor = colorScheme.primary,
@@ -1372,7 +1380,7 @@ fun FeynmanStudioView(
                                         text = if (savedDeckId != null) "Kartlarda Aç" else "Kartlara Ekle",
                                         maxLines = 1,
                                         overflow = TextOverflow.Ellipsis,
-                                        fontWeight = FontWeight.Bold
+                                        fontWeight = FontWeight.SemiBold
                                     )
                                 }
                             }
@@ -1386,7 +1394,7 @@ fun FeynmanStudioView(
                                         report = null
                                         currentStep = FeynmanStep.EXPLAIN
                                     },
-                                    shape = RoundedCornerShape(14.dp),
+                                    shape = SharkDesignTokens.ButtonShape,
                                     modifier = Modifier.weight(1f)
                                 ) {
                                     Icon(
@@ -1400,7 +1408,7 @@ fun FeynmanStudioView(
 
                                 TextButton(
                                     onClick = { startFreshSession() },
-                                    shape = RoundedCornerShape(14.dp)
+                                    shape = SharkDesignTokens.ButtonShape
                                 ) {
                                     Text("Yeni Konu")
                                 }
@@ -1430,8 +1438,8 @@ private fun ScoreMetricBar(label: String, score: Int) {
             )
             Text(
                 text = "$score/100",
-                style = MaterialTheme.typography.labelMedium,
-                fontWeight = FontWeight.Bold,
+                style = MaterialTheme.typography.labelMedium.copy(fontFeatureSettings = "tnum"),
+                fontWeight = FontWeight.SemiBold,
                 color = colorScheme.onSurface
             )
         }
@@ -1441,7 +1449,7 @@ private fun ScoreMetricBar(label: String, score: Int) {
             trackColor = colorScheme.surfaceContainerHighest,
             modifier = Modifier
                 .fillMaxWidth()
-                .height(7.dp)
+                .height(6.dp)
                 .clip(CircleShape)
         )
     }
@@ -1455,19 +1463,20 @@ private fun ReportBulletCard(
 ) {
     val colorScheme = MaterialTheme.colorScheme
     Surface(
-        shape = RoundedCornerShape(12.dp),
-        color = containerColor
+        shape = SharkDesignTokens.SubCardShape,
+        color = containerColor,
+        border = SharkDesignTokens.cardBorder()
     ) {
         Column(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(12.dp),
+                .padding(14.dp),
             verticalArrangement = Arrangement.spacedBy(5.dp)
         ) {
             Text(
                 text = title,
                 style = MaterialTheme.typography.labelMedium,
-                fontWeight = FontWeight.Bold,
+                fontWeight = FontWeight.SemiBold,
                 color = colorScheme.onSurface
             )
             bullets.forEach { bullet ->

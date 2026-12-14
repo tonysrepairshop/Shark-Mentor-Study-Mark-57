@@ -58,14 +58,11 @@ import androidx.compose.material.icons.filled.PushPin
 import androidx.compose.material.icons.filled.Remove
 import androidx.compose.material.icons.filled.Timer
 import androidx.compose.material.icons.filled.ZoomIn
-import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.CircularProgressIndicator
-import androidx.compose.material3.DropdownMenu
-import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.FilterChipDefaults
@@ -73,6 +70,7 @@ import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Scaffold
@@ -81,6 +79,11 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.TopAppBarDefaults
+import androidx.compose.material3.rememberModalBottomSheetState
+import com.example.sharkmentor.ui.theme.AppleGroupedCard
+import com.example.sharkmentor.ui.theme.AppleHairlineDivider
+import com.example.sharkmentor.ui.theme.AppleSettingsNavRow
+import com.example.sharkmentor.ui.theme.SharkDesignTokens
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
@@ -831,37 +834,65 @@ val lifecycleOwner = LocalLifecycleOwner.current
 
     val deleteCandidate = pendingDeleteMessage
     if (deleteCandidate != null) {
-        AlertDialog(
+        val deleteSheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
+        ModalBottomSheet(
             onDismissRequest = { pendingDeleteMessage = null },
-            title = { Text("Mesajı Sil", fontWeight = FontWeight.Bold) },
-            text = {
+            sheetState = deleteSheetState,
+            containerColor = MaterialTheme.colorScheme.surfaceContainerLow,
+            shape = RoundedCornerShape(topStart = 24.dp, topEnd = 24.dp),
+        ) {
+            Column(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .navigationBarsPadding()
+                    .padding(horizontal = 20.dp)
+                    .padding(bottom = 24.dp),
+                verticalArrangement = Arrangement.spacedBy(12.dp),
+            ) {
+                Text(
+                    text = "Mesajı Sil",
+                    style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold),
+                    color = MaterialTheme.colorScheme.onSurface,
+                )
                 Text(
                     text = when {
                         deleteCandidate.questionCard != null ->
-                            "Paylaşılan bu soruyu sohbetten kalıcı olarak kaldırmak istiyor musunuz?"
+                            "Paylaşılan bu soru sohbetten kalıcı olarak silinecek."
                         deleteCandidate.solutionReply != null ->
-                            "Bu çözüm önerisini sohbetten silmek istiyor musunuz?"
+                            "Bu çözüm önerisi sohbetten kalıcı olarak silinecek."
                         else ->
-                            "Bu mesajı sohbetten kalıcı olarak silmek istiyor musunuz?"
-                    }
+                            "Bu mesaj sohbetten kalıcı olarak silinecek."
+                    },
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
-            },
-            dismissButton = {
-                TextButton(onClick = { pendingDeleteMessage = null }) {
-                    Text("İptal")
-                }
-            },
-            confirmButton = {
-                TextButton(
+                Button(
                     onClick = {
                         pendingDeleteMessage = null
                         chatViewModel.deleteMessage(deleteCandidate)
-                    }
+                    },
+                    colors = ButtonDefaults.buttonColors(
+                        containerColor = MaterialTheme.colorScheme.error,
+                        contentColor = MaterialTheme.colorScheme.onError,
+                    ),
+                    shape = SharkDesignTokens.ButtonShape,
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .height(48.dp),
                 ) {
-                    Text("Sil", color = MaterialTheme.colorScheme.error, fontWeight = FontWeight.Bold)
+                    Text("Sil", fontWeight = FontWeight.SemiBold)
+                }
+                OutlinedButton(
+                    onClick = { pendingDeleteMessage = null },
+                    shape = SharkDesignTokens.ButtonShape,
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .height(46.dp),
+                ) {
+                    Text("Vazgeç", fontWeight = FontWeight.Medium)
                 }
             }
-        )
+        }
     }
 
     if (showWallpaperPicker) {
@@ -2268,6 +2299,7 @@ private fun EmptyChatPlaceholder(
     }
 }
 
+@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 private fun MessageActionDropdown(
     expanded: Boolean,
@@ -2280,72 +2312,88 @@ private fun MessageActionDropdown(
     canCopy: Boolean = false,
     onCopy: () -> Unit = {}
 ) {
-    DropdownMenu(
-        expanded = expanded,
-        onDismissRequest = onDismiss
+    if (!expanded) return
+    val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
+    ModalBottomSheet(
+        onDismissRequest = onDismiss,
+        sheetState = sheetState,
+        containerColor = MaterialTheme.colorScheme.surfaceContainerLow,
+        shape = RoundedCornerShape(topStart = 24.dp, topEnd = 24.dp),
     ) {
-        if (canCopy) {
-            DropdownMenuItem(
-                text = { Text("Kopyala") },
-                leadingIcon = {
-                    Icon(
-                        imageVector = Icons.Default.ContentCopy,
-                        contentDescription = null,
-                        modifier = Modifier.size(18.dp)
-                    )
-                },
-                onClick = {
-                    onDismiss()
-                    onCopy()
-                }
-            )
-        }
-        DropdownMenuItem(
-            text = { Text("Yanıtla") },
-            leadingIcon = {
-                Icon(
-                    imageVector = Icons.AutoMirrored.Filled.Reply,
-                    contentDescription = null,
-                    modifier = Modifier.size(18.dp)
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .navigationBarsPadding()
+                .padding(horizontal = 16.dp)
+                .padding(bottom = 24.dp),
+            verticalArrangement = Arrangement.spacedBy(12.dp),
+        ) {
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Text(
+                    text = "Mesaj İşlemleri",
+                    style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold),
+                    color = MaterialTheme.colorScheme.onSurface,
                 )
-            },
-            onClick = {
-                onDismiss()
-                onReply()
+                TextButton(onClick = onDismiss) {
+                    Text("Kapat", fontWeight = FontWeight.SemiBold)
+                }
             }
-        )
-        if (isMine && canEdit) {
-            DropdownMenuItem(
-                text = { Text("Düzenle") },
-                leadingIcon = {
-                    Icon(
-                        imageVector = Icons.Default.Edit,
-                        contentDescription = null,
-                        modifier = Modifier.size(18.dp)
+            AppleGroupedCard {
+                if (canCopy) {
+                    AppleSettingsNavRow(
+                        icon = Icons.Default.ContentCopy,
+                        title = "Kopyala",
+                        iconTint = SharkDesignTokens.InfoBlue,
+                        showChevron = false,
+                        onClick = {
+                            onDismiss()
+                            onCopy()
+                        }
                     )
-                },
-                onClick = {
-                    onDismiss()
-                    onEdit()
+                    AppleHairlineDivider(startIndent = 56.dp)
                 }
-            )
-        }
-        if (isMine) {
-            DropdownMenuItem(
-                text = { Text("Sil", color = MaterialTheme.colorScheme.error) },
-                leadingIcon = {
-                    Icon(
-                        imageVector = Icons.Default.Delete,
-                        contentDescription = null,
-                        tint = MaterialTheme.colorScheme.error,
-                        modifier = Modifier.size(18.dp)
+                AppleSettingsNavRow(
+                    icon = Icons.AutoMirrored.Filled.Reply,
+                    title = "Yanıtla",
+                    iconTint = MaterialTheme.colorScheme.primary,
+                    showChevron = false,
+                    onClick = {
+                        onDismiss()
+                        onReply()
+                    }
+                )
+                if (isMine && canEdit) {
+                    AppleHairlineDivider(startIndent = 56.dp)
+                    AppleSettingsNavRow(
+                        icon = Icons.Default.Edit,
+                        title = "Düzenle",
+                        iconTint = SharkDesignTokens.WarningAmber,
+                        showChevron = false,
+                        onClick = {
+                            onDismiss()
+                            onEdit()
+                        }
                     )
-                },
-                onClick = {
-                    onDismiss()
-                    onDelete()
                 }
-            )
+                if (isMine) {
+                    AppleHairlineDivider(startIndent = 56.dp)
+                    AppleSettingsNavRow(
+                        icon = Icons.Default.Delete,
+                        title = "Mesajı Sil",
+                        iconTint = MaterialTheme.colorScheme.error,
+                        titleColor = MaterialTheme.colorScheme.error,
+                        showChevron = false,
+                        onClick = {
+                            onDismiss()
+                            onDelete()
+                        }
+                    )
+                }
+            }
         }
     }
 }

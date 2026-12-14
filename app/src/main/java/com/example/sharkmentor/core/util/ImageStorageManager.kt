@@ -241,16 +241,35 @@ object ImageStorageManager {
             }
         ) ?: throw IllegalArgumentException("Görsel çözümlenemedi")
 
-        val maxSide = maxOf(decoded.width, decoded.height).coerceAtLeast(1)
-        val scaled = if (maxSide > maxDimension) {
-            val ratio = maxDimension.toFloat() / maxSide.toFloat()
-            val targetW = (decoded.width * ratio).toInt().coerceAtLeast(1)
-            val targetH = (decoded.height * ratio).toInt().coerceAtLeast(1)
-            Bitmap.createScaledBitmap(decoded, targetW, targetH, true).also {
+        val rotationDegrees = runCatching {
+            val exif = android.media.ExifInterface(java.io.ByteArrayInputStream(rawBytes))
+            when (exif.getAttributeInt(android.media.ExifInterface.TAG_ORIENTATION, android.media.ExifInterface.ORIENTATION_NORMAL)) {
+                android.media.ExifInterface.ORIENTATION_ROTATE_90 -> 90f
+                android.media.ExifInterface.ORIENTATION_ROTATE_180 -> 180f
+                android.media.ExifInterface.ORIENTATION_ROTATE_270 -> 270f
+                else -> 0f
+            }
+        }.getOrDefault(0f)
+
+        val upright = if (rotationDegrees != 0f) {
+            val matrix = android.graphics.Matrix().apply { postRotate(rotationDegrees) }
+            Bitmap.createBitmap(decoded, 0, 0, decoded.width, decoded.height, matrix, true).also {
                 if (it !== decoded) decoded.recycle()
             }
         } else {
             decoded
+        }
+
+        val maxSide = maxOf(upright.width, upright.height).coerceAtLeast(1)
+        val scaled = if (maxSide > maxDimension) {
+            val ratio = maxDimension.toFloat() / maxSide.toFloat()
+            val targetW = (upright.width * ratio).toInt().coerceAtLeast(1)
+            val targetH = (upright.height * ratio).toInt().coerceAtLeast(1)
+            Bitmap.createScaledBitmap(upright, targetW, targetH, true).also {
+                if (it !== upright) upright.recycle()
+            }
+        } else {
+            upright
         }
 
         val directory = File(context.applicationContext.filesDir, "note_images").apply {

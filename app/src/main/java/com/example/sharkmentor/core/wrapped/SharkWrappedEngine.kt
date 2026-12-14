@@ -108,6 +108,121 @@ data class WrappedLeagueSnapshot(
     val syncedFromCloud: Boolean = false,
 )
 
+enum class WrappedPosterTheme(
+    val title: String,
+    val bgDrawableRes: Int,
+    val bgHex: String,
+    val accentHex: String,
+    val textHex: String,
+    val mutedHex: String,
+    val isLight: Boolean,
+) {
+    OCEAN(
+        title = "Okyanus",
+        bgDrawableRes = R.drawable.wrapped_bg_6,
+        bgHex = "#06111F",
+        accentHex = "#5EEAD4",
+        textHex = "#FFFFFF",
+        mutedHex = "#CBD5E1",
+        isLight = false,
+    ),
+    GOLD(
+        title = "Altın Varak",
+        bgDrawableRes = R.drawable.bg_theme_christmas,
+        bgHex = "#0F1B15",
+        accentHex = "#FDE68A",
+        textHex = "#FFFFFF",
+        mutedHex = "#D6E2DA",
+        isLight = false,
+    ),
+    PAPER(
+        title = "Pamuk Kağıt",
+        bgDrawableRes = R.drawable.bg_theme_paper,
+        bgHex = "#F5F1E6",
+        accentHex = "#1E3A5F",
+        textHex = "#1F1C18",
+        mutedHex = "#575146",
+        isLight = true,
+    ),
+    OBSIDIAN(
+        title = "Obsidian",
+        bgDrawableRes = R.drawable.bg_theme_obsidian,
+        bgHex = "#060709",
+        accentHex = "#E2E8F0",
+        textHex = "#FFFFFF",
+        mutedHex = "#94A3B8",
+        isLight = false,
+    ),
+}
+
+@Immutable
+data class WrappedGoldenDay(
+    val dateLabel: String,
+    val minutes: Int,
+    val topSubject: String,
+)
+
+@Immutable
+data class WrappedStudyEra(
+    val periodLabel: String,
+    val title: String,
+    val dominantSubject: String,
+    val minutes: Int,
+)
+
+@Immutable
+data class WrappedQuizPrompt(
+    val question: String,
+    val options: List<String>,
+    val correctIndex: Int,
+)
+
+/**
+ * Pure-JVM deterministic story playback controller preventing cascade-skip to the final slide.
+ */
+object WrappedStoryPlaybackMachine {
+    const val TOTAL_SLIDES: Int = 10
+    const val QUIZ_SLIDE_INDEX: Int = 3
+    const val FINALE_SLIDE_INDEX: Int = TOTAL_SLIDES - 1
+
+    fun nextIndex(current: Int, total: Int = TOTAL_SLIDES): Int =
+        (current + 1).coerceIn(0, (total - 1).coerceAtLeast(0))
+
+    fun prevIndex(current: Int, total: Int = TOTAL_SLIDES): Int =
+        (current - 1).coerceIn(0, (total - 1).coerceAtLeast(0))
+
+    fun jumpTo(target: Int, total: Int = TOTAL_SLIDES): Int =
+        target.coerceIn(0, (total - 1).coerceAtLeast(0))
+
+    fun shouldAutoAdvance(
+        current: Int,
+        isPaused: Boolean,
+        isQuizWaitingForAnswer: Boolean = false,
+        total: Int = TOTAL_SLIDES,
+    ): Boolean {
+        if (isPaused) return false
+        if (isQuizWaitingForAnswer && current == QUIZ_SLIDE_INDEX) return false
+        return current in 0 until (total - 1)
+    }
+
+    /**
+     * Only allows auto-advance when the progress animation genuinely ran to completion
+     * from a freshly reset slide (guards against stale `1f` cascade bugs).
+     */
+    fun canAdvanceAfterAnimation(
+        current: Int,
+        animatedProgress: Float,
+        finishedNaturally: Boolean,
+        isPaused: Boolean,
+        isQuizWaitingForAnswer: Boolean = false,
+        total: Int = TOTAL_SLIDES,
+    ): Boolean {
+        if (!finishedNaturally) return false
+        if (animatedProgress < 0.995f) return false
+        return shouldAutoAdvance(current, isPaused, isQuizWaitingForAnswer, total)
+    }
+}
+
 @Immutable
 data class SharkWrappedSummary(
     val year: Int,
@@ -139,6 +254,17 @@ data class SharkWrappedSummary(
     val mentorPoints: Int = 0,
     val unlockedBadgesCount: Int = 0,
     val isCloudSynced: Boolean = false,
+    // ── Mark 91 Wave 4 Spotify Wrapped v3 Storytelling Fields ────────────────
+    val firstSessionDateLabel: String = "",
+    val realWorldComparison: String = "",
+    val goldenDay: WrappedGoldenDay? = null,
+    val studyEras: List<WrappedStudyEra> = emptyList(),
+    val subjectQuiz: WrappedQuizPrompt = WrappedQuizPrompt(
+        question = "Bu yıl en çok hangi derse odaklandın?",
+        options = listOf("Matematik", "Fizik", "Türkçe"),
+        correctIndex = 0,
+    ),
+    val leagueComparisonSummary: String = "",
 )
 
 object SharkWrappedEngine {
@@ -319,24 +445,43 @@ object SharkWrappedEngine {
             ((mergedSeconds / sessions.size) / 60L).toInt()
         } else 25
 
-        // Monthly 12-bar breakdown (Jan=0 .. Dec=11), active days, longest streak in year, weekly record, hour histogram
+        // Monthly 12-bar breakdown (Jan=0 .. Dec=11), active days, Golden Day, Study Eras, weekly record, hour histogram
         val monthlySec = LongArray(12)
         val hourlySec = LongArray(24)
         val dailyTotals = HashMap<LocalDate, Long>()
+        val dailySubjectTotals = HashMap<LocalDate, HashMap<String, Long>>()
+        val periodTotals = LongArray(3) // 0: Jan-Apr, 1: May-Aug, 2: Sep-Dec
+        val periodSubjects = Array(3) { HashMap<String, Long>() }
+        val periodNightCounts = IntArray(3)
+        val periodSessionCounts = IntArray(3)
         val weeklyTotals = HashMap<String, Long>()
         val weekFields = WeekFields.ISO
         var weekendSec = 0L
         var nightCount = 0
         var morningCount = 0
+        var earliestDate: LocalDate? = null
 
         sessions.forEach { s ->
             val zdt = Instant.ofEpochMilli(s.completedAtMillis).atZone(zoneId)
             val date = zdt.toLocalDate()
+            if (earliestDate == null || date.isBefore(earliestDate)) earliestDate = date
             val monthIdx = (date.monthValue - 1).coerceIn(0, 11)
+            val periodIdx = (monthIdx / 4).coerceIn(0, 2)
             val hour = zdt.hour.coerceIn(0, 23)
             monthlySec[monthIdx] += s.durationSeconds
             hourlySec[hour] += s.durationSeconds
             dailyTotals[date] = (dailyTotals[date] ?: 0L) + s.durationSeconds
+            periodTotals[periodIdx] += s.durationSeconds
+            periodSessionCounts[periodIdx]++
+            if (hour >= 21 || hour < 4) periodNightCounts[periodIdx]++
+
+            val cleanSubj = resolveCleanSubject(s.subject, s.modeName)
+            if (cleanSubj != null) {
+                val dayMap = dailySubjectTotals.getOrPut(date) { HashMap() }
+                dayMap[cleanSubj] = (dayMap[cleanSubj] ?: 0L) + s.durationSeconds
+                periodSubjects[periodIdx][cleanSubj] = (periodSubjects[periodIdx][cleanSubj] ?: 0L) + s.durationSeconds
+            }
+
             val wkKey = "${date.get(weekFields.weekBasedYear())}-W${date.get(weekFields.weekOfWeekBasedYear())}"
             weeklyTotals[wkKey] = (weeklyTotals[wkKey] ?: 0L) + s.durationSeconds
 
@@ -348,7 +493,9 @@ object SharkWrappedEngine {
         // If reconciled with a League floor when raw sessions were sparse, place delta into current month
         if (authoritativeYearSeconds > mergedSeconds) {
             val currentMonthIdx = (LocalDate.now(zoneId).monthValue - 1).coerceIn(0, 11)
-            monthlySec[currentMonthIdx] += (authoritativeYearSeconds - mergedSeconds)
+            val deltaSec = authoritativeYearSeconds - mergedSeconds
+            monthlySec[currentMonthIdx] += deltaSec
+            periodTotals[(currentMonthIdx / 4).coerceIn(0, 2)] += deltaSec
         }
 
         val monthlyMinutes = monthlySec.map { (it / 60L).toInt() }
@@ -427,6 +574,45 @@ object SharkWrappedEngine {
             totalFocusMinutes = totalMinutes,
         )
 
+        // Golden Day (Altın Gün): single day with maximum focus minutes
+        val bestDayEntry = dailyTotals.maxByOrNull { it.value }
+        val goldenDay = bestDayEntry?.takeIf { it.value >= 60L }?.let { (date, sec) ->
+            val domSubj = dailySubjectTotals[date]?.maxByOrNull { it.value }?.key ?: topSubj
+            WrappedGoldenDay(
+                dateLabel = "${date.dayOfMonth} ${MONTH_NAMES_TR[(date.monthValue - 1).coerceIn(0, 11)]}",
+                minutes = (sec / 60L).toInt(),
+                topSubject = domSubj,
+            )
+        }
+
+        // First Session Date label
+        val firstSessionDateLabel = earliestDate?.let { d ->
+            "${d.dayOfMonth} ${MONTH_NAMES_TR[(d.monthValue - 1).coerceIn(0, 11)]} ${d.year}"
+        } ?: "$year"
+
+        // Study Eras (3 seasonal chapters matching Spotify Wrapped Eras)
+        val studyEras = buildStudyEras(
+            periodTotals = periodTotals,
+            periodSubjects = periodSubjects,
+            periodNightCounts = periodNightCounts,
+            periodSessionCounts = periodSessionCounts,
+            fallbackSubject = topSubj,
+        )
+
+        val realWorldComparison = computeRealWorldComparison(totalMinutes)
+        val subjectQuiz = buildSubjectQuiz(
+            topSubject = topSubj,
+            topSubjects = topSubjects,
+            year = year,
+            seedMinutes = totalMinutes,
+        )
+        val leagueComparisonSummary = computeLeagueComparisonSummary(
+            tierTitle = resolvedTierTitle,
+            weeklyRecordMinutes = weeklyRecordMin,
+            bestStreakDays = bestStreakDays,
+            mentorPoints = leagueSnapshot.mentorPoints,
+        )
+
         return SharkWrappedSummary(
             year = year,
             totalFocusMinutes = totalMinutes,
@@ -455,7 +641,105 @@ object SharkWrappedEngine {
             mentorPoints = leagueSnapshot.mentorPoints,
             unlockedBadgesCount = leagueSnapshot.unlockedBadgesCount,
             isCloudSynced = leagueSnapshot.syncedFromCloud,
+            firstSessionDateLabel = firstSessionDateLabel,
+            realWorldComparison = realWorldComparison,
+            goldenDay = goldenDay,
+            studyEras = studyEras,
+            subjectQuiz = subjectQuiz,
+            leagueComparisonSummary = leagueComparisonSummary,
         )
+    }
+
+    internal fun computeRealWorldComparison(totalMinutes: Int): String {
+        val safe = totalMinutes.coerceAtLeast(0)
+        return when {
+            safe >= 6_000 -> {
+                val flights = (safe / 660).coerceAtLeast(1)
+                val lessons = (safe / 45).coerceAtLeast(1)
+                "Yaklaşık $flights İstanbul–Tokyo uçuşu veya $lessons tam ders saati"
+            }
+            safe >= 600 -> {
+                val films = (safe / 120).coerceAtLeast(1)
+                val lessons = (safe / 45).coerceAtLeast(1)
+                "Yaklaşık $films uzun metraj film veya $lessons tam ders saati"
+            }
+            safe >= 90 -> {
+                val lessons = (safe / 45).coerceAtLeast(1)
+                "Yaklaşık $lessons tam ders saati kesintisiz emek"
+            }
+            safe > 0 -> "İlk odak bloklarıyla ritim kuruldu"
+            else -> "İlk odak oturumunla hikâyen başlasın"
+        }
+    }
+
+    internal fun buildStudyEras(
+        periodTotals: LongArray,
+        periodSubjects: Array<HashMap<String, Long>>,
+        periodNightCounts: IntArray,
+        periodSessionCounts: IntArray,
+        fallbackSubject: String,
+    ): List<WrappedStudyEra> {
+        val periodLabels = listOf("Ocak – Nisan", "Mayıs – Ağustos", "Eylül – Aralık")
+        val defaultTitles = listOf("Temel Kurucu", "Yaz Tempo Avcısı", "Sonbahar Maratonu")
+        val maxPeriodSec = periodTotals.maxOrNull()?.coerceAtLeast(1L) ?: 1L
+        return (0..2).mapNotNull { idx ->
+            val sec = periodTotals.getOrElse(idx) { 0L }
+            if (sec < 60L) return@mapNotNull null
+            val mins = (sec / 60L).toInt()
+            val domSubj = periodSubjects[idx].maxByOrNull { it.value }?.key ?: fallbackSubject
+            val nightRatio = periodNightCounts[idx].toFloat() / periodSessionCounts[idx].coerceAtLeast(1).toFloat()
+            val eraTitle = when {
+                sec == maxPeriodSec && mins >= 600 -> "Zirve Maraton Çağı"
+                nightRatio >= 0.45f -> "Gece Derin Odak Çağı"
+                mins >= 300 -> "İstikrar ve Hız Dönemi"
+                else -> defaultTitles[idx]
+            }
+            WrappedStudyEra(
+                periodLabel = periodLabels[idx],
+                title = eraTitle,
+                dominantSubject = domSubj,
+                minutes = mins,
+            )
+        }
+    }
+
+    internal fun buildSubjectQuiz(
+        topSubject: String,
+        topSubjects: List<WrappedSubjectShare>,
+        year: Int,
+        seedMinutes: Int,
+    ): WrappedQuizPrompt {
+        val cleanTop = topSubject.trim().ifBlank { "Matematik" }
+        val pool = LinkedHashSet<String>()
+        pool.add(cleanTop)
+        topSubjects.drop(1).forEach { if (pool.size < 3) pool.add(it.subject) }
+        val defaults = listOf("Matematik", "Fizik", "Türkçe", "Kimya", "Biyoloji", "Tarih")
+        defaults.forEach { if (pool.size < 3) pool.add(it) }
+        val list = pool.take(3).toMutableList()
+        // Deterministic rotation so the correct answer isn't always option A
+        val shift = abs((year * 31 + seedMinutes + cleanTop.hashCode())) % list.size
+        val rotated = List(list.size) { i -> list[(i + shift) % list.size] }
+        val correctIdx = rotated.indexOf(cleanTop).coerceAtLeast(0)
+        return WrappedQuizPrompt(
+            question = "$year yılında en çok hangi derse odaklandın?",
+            options = rotated,
+            correctIndex = correctIdx,
+        )
+    }
+
+    private fun computeLeagueComparisonSummary(
+        tierTitle: String,
+        weeklyRecordMinutes: Int,
+        bestStreakDays: Int,
+        mentorPoints: Int,
+    ): String {
+        val weeklyHours = weeklyRecordMinutes / 60
+        return when {
+            weeklyHours >= 35 -> "$tierTitle sınıfında haftalık ${weeklyHours}s tempo ile zirve dilimdesin."
+            bestStreakDays >= 14 -> "$bestStreakDays günlük su serinle Lig'deki en düzenli ritimlerden biri."
+            mentorPoints >= 200 -> "$mentorPoints Mentor puanı ve $tierTitle rütbesiyle güçlü bir sezon."
+            else -> "$tierTitle sınıfında adım adım yükselen bir çalışma ritmi."
+        }
     }
 
     private fun computeLongestStreakDays(dailyTotals: Map<LocalDate, Long>): Int {
@@ -737,58 +1021,60 @@ object SharkWrappedEngine {
     }
 
     /**
-     * Renders a crisp, Apple Replay / Spotify Wrapped-grade 1080×1920 (9:16) editorial PNG card
-     * with overflow-safe text ellipsizing, 12-month mini rhythm chart, League tier, and top subject.
+     * Renders a crisp, Spotify Wrapped / Apple Replay-grade 1080×1920 (9:16) editorial PNG card
+     * supporting 4 poster themes (Ocean, Altın Varak, Pamuk Kağıt, Obsidian) and optional
+     * individual slide spotlight sharing.
      */
-    fun generateStoryPng(context: Context, summary: SharkWrappedSummary): File {
+    fun generateStoryPng(
+        context: Context,
+        summary: SharkWrappedSummary,
+        theme: WrappedPosterTheme = WrappedPosterTheme.OCEAN,
+        slideFocusIndex: Int? = null,
+    ): File {
         val w = 1080
         val h = 1920
         val bmp = Bitmap.createBitmap(w, h, Bitmap.Config.ARGB_8888)
         val canvas = Canvas(bmp)
 
         val artwork = runCatching {
-            BitmapFactory.decodeResource(context.resources, R.drawable.wrapped_bg_6)
+            BitmapFactory.decodeResource(context.resources, theme.bgDrawableRes)
         }.getOrNull()
 
         if (artwork != null) {
             canvas.drawBitmap(artwork, null, Rect(0, 0, w, h), Paint(Paint.FILTER_BITMAP_FLAG))
             artwork.recycle()
-            val scrimPaint = Paint().apply {
-                shader = LinearGradient(
-                    0f, 0f, 0f, h.toFloat(),
-                    intArrayOf(
-                        Color.argb(145, 5, 13, 24),
-                        Color.argb(120, 5, 13, 24),
-                        Color.argb(185, 5, 13, 24),
-                    ),
-                    null,
-                    Shader.TileMode.CLAMP,
+            val scrimColors = if (theme.isLight) {
+                intArrayOf(
+                    Color.argb(120, 245, 241, 230),
+                    Color.argb(90, 245, 241, 230),
+                    Color.argb(150, 245, 241, 230),
                 )
+            } else {
+                intArrayOf(
+                    Color.argb(150, 5, 11, 20),
+                    Color.argb(115, 5, 11, 20),
+                    Color.argb(190, 5, 11, 20),
+                )
+            }
+            val scrimPaint = Paint().apply {
+                shader = LinearGradient(0f, 0f, 0f, h.toFloat(), scrimColors, null, Shader.TileMode.CLAMP)
             }
             canvas.drawRect(0f, 0f, w.toFloat(), h.toFloat(), scrimPaint)
         } else {
-            val bgPaint = Paint().apply {
-                shader = LinearGradient(
-                    0f, 0f, w.toFloat(), h.toFloat(),
-                    intArrayOf(
-                        Color.parseColor("#06111F"),
-                        Color.parseColor("#0B253A"),
-                        Color.parseColor("#0D3B46"),
-                    ),
-                    null,
-                    Shader.TileMode.CLAMP,
-                )
-            }
-            canvas.drawRect(0f, 0f, w.toFloat(), h.toFloat(), bgPaint)
+            val baseCol = Color.parseColor(theme.bgHex)
+            canvas.drawColor(baseCol)
         }
 
-        val accentColor = Color.parseColor("#5EEAD4")
-        val mutedColor = Color.parseColor("#CBD5E1")
+        val accentColor = Color.parseColor(theme.accentHex)
+        val textColor = Color.parseColor(theme.textHex)
+        val mutedColor = Color.parseColor(theme.mutedHex)
 
         val accentPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = accentColor }
-        val cardPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = Color.argb(115, 7, 18, 34) }
+        val cardPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+            color = if (theme.isLight) Color.argb(195, 255, 253, 248) else Color.argb(135, 8, 16, 28)
+        }
         val cardBorderPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
-            color = Color.argb(65, 255, 255, 255)
+            color = if (theme.isLight) Color.argb(55, 31, 28, 24) else Color.argb(65, 255, 255, 255)
             style = Paint.Style.STROKE
             strokeWidth = 2f
         }
@@ -799,13 +1085,13 @@ object SharkWrappedEngine {
             typeface = Typeface.create(Typeface.SANS_SERIF, Typeface.BOLD)
         }
         val heroPaint = TextPaint(Paint.ANTI_ALIAS_FLAG).apply {
-            color = Color.WHITE
-            textSize = 118f
+            color = textColor
+            textSize = 116f
             typeface = Typeface.create(Typeface.SANS_SERIF, Typeface.BOLD)
         }
         val cardTitlePaint = TextPaint(Paint.ANTI_ALIAS_FLAG).apply {
-            color = Color.WHITE
-            textSize = 54f
+            color = textColor
+            textSize = 52f
             typeface = Typeface.create(Typeface.SANS_SERIF, Typeface.BOLD)
         }
         val bodyPaint = TextPaint(Paint.ANTI_ALIAS_FLAG).apply {
@@ -814,8 +1100,8 @@ object SharkWrappedEngine {
             typeface = Typeface.create(Typeface.SANS_SERIF, Typeface.NORMAL)
         }
         val smallPaint = TextPaint(Paint.ANTI_ALIAS_FLAG).apply {
-            color = Color.argb(200, 226, 232, 240)
-            textSize = 26f
+            color = mutedColor
+            textSize = 27f
             typeface = Typeface.create(Typeface.SANS_SERIF, Typeface.NORMAL)
         }
 
@@ -824,9 +1110,27 @@ object SharkWrappedEngine {
             canvas.drawText(safe, x, y, paint)
         }
 
+        fun fmtDur(mins: Int): String {
+            val hPart = mins / 60
+            val mPart = mins % 60
+            return when {
+                hPart > 0 && mPart > 0 -> "${hPart}s ${mPart}dk"
+                hPart > 0 -> "${hPart}s"
+                else -> "${mPart}dk"
+            }
+        }
+
         // Header
-        drawClipped("SHARK ÖZETİ ${summary.year}", 84f, 168f, 900f, eyebrowPaint)
-        canvas.drawRoundRect(RectF(84f, 194f, 220f, 202f), 4f, 4f, accentPaint)
+        val slideTag = when (slideFocusIndex) {
+            2 -> "ALTIN GÜNÜN · ${summary.year}"
+            4 -> "TOP 5 DERS · ${summary.year}"
+            5 -> "ÇALIŞMA EVRELERİN · ${summary.year}"
+            6 -> "ÇALIŞMA KİŞİLİĞİN · ${summary.year}"
+            8 -> "KÖPEKBALIĞI İKİZİN · ${summary.year}"
+            else -> "SHARK ÖZETİ ${summary.year}"
+        }
+        drawClipped(slideTag, 84f, 168f, 900f, eyebrowPaint)
+        canvas.drawRoundRect(RectF(84f, 194f, 224f, 202f), 4f, 4f, accentPaint)
 
         // Hero KPI
         val hours = summary.totalFocusMinutes / 60
@@ -834,26 +1138,31 @@ object SharkWrappedEngine {
         drawClipped("Yıllık Toplam Odak", 84f, 290f, 900f, bodyPaint)
         drawClipped("${hours}s ${mins}dk", 84f, 412f, 912f, heroPaint)
         drawClipped(
-            "${summary.activeStudyDays} aktif gün · ${summary.totalSessions} oturum · En uzun seri ${summary.bestStreakDays} gün",
+            summary.realWorldComparison.ifBlank {
+                "${summary.activeStudyDays} aktif gün · ${summary.totalSessions} oturum · Seri ${summary.bestStreakDays} gün"
+            },
             84f,
             476f,
             912f,
             bodyPaint,
         )
 
-        // Card 1: 12-Month Mini Rhythm Chart
-        val c1 = RectF(84f, 540f, 996f, 895f)
+        // Card 1: 12-Month Mini Rhythm Chart + Golden Day
+        val c1 = RectF(84f, 540f, 996f, 910f)
         canvas.drawRoundRect(c1, 36f, 36f, cardPaint)
         canvas.drawRoundRect(c1, 36f, 36f, cardBorderPaint)
-        drawClipped("12 Aylık Ritim  ·  Zirve: ${summary.peakMonthName}", 126f, 612f, 820f, bodyPaint)
+        val goldenSuffix = summary.goldenDay?.let { " · Altın Gün: ${it.dateLabel}" } ?: ""
+        drawClipped("12 Aylık Ritim · Zirve: ${summary.peakMonthName}$goldenSuffix", 126f, 610f, 828f, bodyPaint)
 
         val maxM = (summary.monthlyMinutes.maxOrNull() ?: 1).coerceAtLeast(1)
         val barAreaLeft = 126f
-        val barAreaBottom = 815f
+        val barAreaBottom = 820f
         val barMaxH = 148f
         val slotW = 828f / 12f
         val barW = slotW * 0.56f
-        val dimBarPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = Color.argb(95, 255, 255, 255) }
+        val dimBarPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+            color = if (theme.isLight) Color.argb(75, 31, 28, 24) else Color.argb(95, 255, 255, 255)
+        }
         val peakIdx = summary.monthlyMinutes.indices.maxByOrNull { summary.monthlyMinutes[it] } ?: -1
 
         summary.monthlyMinutes.forEachIndexed { idx, mVal ->
@@ -865,44 +1174,55 @@ object SharkWrappedEngine {
             canvas.drawText(MONTH_SHORT_TR[idx].take(1), bx + barW * 0.22f, barAreaBottom + 36f, smallPaint)
         }
 
-        // Card 2: Top Subject & Persona
-        val c2 = RectF(84f, 935f, 996f, 1245f)
+        // Card 2: Top Subjects Podium & Study Persona
+        val c2 = RectF(84f, 945f, 996f, 1275f)
         canvas.drawRoundRect(c2, 36f, 36f, cardPaint)
         canvas.drawRoundRect(c2, 36f, 36f, cardBorderPaint)
-        drawClipped("En Güçlü Ders & Kişilik", 126f, 1005f, 820f, bodyPaint)
-        drawClipped(summary.topSubject, 126f, 1090f, 820f, cardTitlePaint)
+        drawClipped("En Güçlü Dersler & Kişilik", 126f, 1015f, 828f, bodyPaint)
+        drawClipped("1. ${summary.topSubject}", 126f, 1098f, 828f, cardTitlePaint)
+        val podiumSub = summary.topSubjects.drop(1).take(2).mapIndexed { i, s ->
+            "${i + 2}. ${s.subject} (%${s.percent})"
+        }.joinToString("  ·  ")
         drawClipped(
-            "${summary.persona.title} · Zirve saat: ${summary.peakHourWindowLabel}",
+            if (podiumSub.isNotBlank()) podiumSub else "${summary.persona.title} · ${summary.peakHourWindowLabel}",
             126f,
-            1175f,
-            820f,
+            1168f,
+            828f,
             bodyPaint,
         )
+        drawClipped(
+            "${summary.persona.title} · Zirve saat ${summary.peakHourWindowLabel} · ${summary.activeStudyDays} aktif gün",
+            126f,
+            1228f,
+            828f,
+            smallPaint,
+        )
 
-        // Card 3: Shark League & Twin
-        val c3 = RectF(84f, 1285f, 996f, 1620f)
+        // Card 3: Shark League, Exams & Twin
+        val c3 = RectF(84f, 1310f, 996f, 1650f)
         canvas.drawRoundRect(c3, 36f, 36f, cardPaint)
         canvas.drawRoundRect(c3, 36f, 36f, cardBorderPaint)
-        drawClipped("Shark Ligi & İkiz", 126f, 1355f, 820f, bodyPaint)
-        drawClipped(summary.leagueTierTitle, 126f, 1438f, 820f, cardTitlePaint)
+        drawClipped("Shark Ligi & Köpekbalığı İkizin", 126f, 1380f, 828f, bodyPaint)
+        drawClipped("${summary.leagueTierTitle} · ${summary.bestStreakDays} Gün Seri", 126f, 1462f, 828f, cardTitlePaint)
         val examLine = summary.examNetDelta?.let {
             val sign = if (it >= 0) "+" else ""
-            "$sign${String.format(Locale.US, "%.1f", it)} Net · ${summary.conqueredErrorCount} çözülen hata"
-        } ?: "${summary.conqueredErrorCount} çözülen hata · İkiz: ${summary.twinMatch.codename}"
-        drawClipped(examLine, 126f, 1522f, 820f, bodyPaint)
+            "$sign${String.format(Locale.US, "%.1f", it)} Net · ${summary.conqueredErrorCount} çözülen hata · İkiz: ${summary.twinMatch.codename}"
+        } ?: "${summary.conqueredErrorCount} çözülen hata · İkiz: ${summary.twinMatch.codename} (%${summary.twinMatch.compatibilityPercent})"
+        drawClipped(examLine, 126f, 1540f, 828f, bodyPaint)
         drawClipped(
-            "Haftalık Rekor: ${summary.weeklyRecordMinutes / 60}s ${summary.weeklyRecordMinutes % 60}dk · ${summary.mentorPoints} Mentor Puanı",
+            "Haftalık Rekor: ${fmtDur(summary.weeklyRecordMinutes)} · ${summary.mentorPoints} Mentor Puanı",
             126f,
-            1578f,
-            820f,
+            1602f,
+            828f,
             smallPaint,
         )
 
         // Clean Brand Footer
-        drawClipped("SharkMentor Study", 84f, 1815f, 900f, eyebrowPaint)
+        drawClipped("SharkMentor Study · ${theme.title}", 84f, 1815f, 900f, eyebrowPaint)
 
         val dir = File(context.cacheDir, "wrapped").apply { mkdirs() }
-        val file = File(dir, "shark_ozeti_${summary.year}.png")
+        val suffix = slideFocusIndex?.let { "_s$it" } ?: ""
+        val file = File(dir, "shark_ozeti_${summary.year}_${theme.name.lowercase(Locale.US)}$suffix.png")
         FileOutputStream(file).use { out ->
             bmp.compress(Bitmap.CompressFormat.PNG, 95, out)
         }

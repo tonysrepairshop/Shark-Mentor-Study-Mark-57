@@ -57,13 +57,13 @@ fun ActionChip(
 ) {
     SuggestionChip(
         onClick = onClick,
-        label = { Text(label, color = MaterialTheme.colorScheme.onSurface) },
-        icon = { Icon(icon, contentDescription = null, modifier = Modifier.size(16.dp), tint = MaterialTheme.colorScheme.onSurface) },
+        label = { Text(label, color = MaterialTheme.colorScheme.onSurface, fontWeight = FontWeight.Medium) },
+        icon = { Icon(icon, contentDescription = null, modifier = Modifier.size(16.dp), tint = MaterialTheme.colorScheme.primary) },
         colors = SuggestionChipDefaults.suggestionChipColors(
-            containerColor = MaterialTheme.colorScheme.surface
+            containerColor = com.example.sharkmentor.ui.theme.SharkDesignTokens.groupedSurfaceColor()
         ),
-        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline.copy(alpha = 0.3f)),
-        shape = RoundedCornerShape(8.dp),
+        border = com.example.sharkmentor.ui.theme.SharkDesignTokens.cardBorder(),
+        shape = com.example.sharkmentor.ui.theme.SharkDesignTokens.PillShape,
         modifier = modifier
     )
 }
@@ -84,38 +84,38 @@ fun PersonalizedGreetingHeader(
         when (currentHour) {
             in 6..11 -> {
                 "Günaydın$namePart" to when (selectedMode) {
-                    AiPersona.STUDY_PLANNER -> "Güne zinde bir başlangıç yapalım. Bugünün ders ve etüt programını organize etmeye hazır mısın?"
-                    AiPersona.GOAL_SETTER -> "Yeni bir günde hedeflerine bir adım daha yaklaşalım. Stratejik net ve sıralama hedeflerini gözden geçirelim mi?"
-                    AiPersona.DOPAMINE_COACH -> "Sabah enerjini yüksek tut. Ertelemeyi bir kenara bırakıp bugünün ilk derin odak bloğunu başlatalım."
-                    AiPersona.ZEN_CALM -> "Sakin ve berrak bir zihinle güne başlayalım. Derin bir nefes al, sınav kaygısını birlikte yönetelim."
-                    else -> "Güne verimli başlamak ve hedeflerine ilerlemek için uygun bir zaman. Bugün hangi konuyu çalışalım?"
+                    AiPersona.STUDY_PLANNER -> "Bugünün çalışma programını kuralım."
+                    AiPersona.GOAL_SETTER -> "Net ve sıralama hedeflerine bakalım."
+                    AiPersona.DOPAMINE_COACH -> "İlk odak bloğunu şimdi başlatalım."
+                    AiPersona.ZEN_CALM -> "Sakin ve berrak bir zihinle başlayalım."
+                    else -> "Bugün hangi konuyu çalışalım?"
                 }
             }
             in 12..17 -> {
-                "Günün nasıl geçiyor$namePart?" to when (selectedMode) {
-                    AiPersona.STUDY_PLANNER -> "Günün en yoğun çalışma saatlerindesin. Akşam etütlerini ve kalan ders hedeflerini planlayalım mı?"
-                    AiPersona.GOAL_SETTER -> "Stratejik ilerlemen nasıl gidiyor? Deneme netlerini ve sıralama projeksiyonunu güncelleyelim."
-                    AiPersona.DOPAMINE_COACH -> "Öğleden sonra odağını koru. Çalışma düzenini toparlayacak güçlü bir odak serisi kuralım."
-                    AiPersona.ZEN_CALM -> "Kısa bir zihinsel nefes molası vermek ister misin? Zihnini tazeleyip çalışmana daha güçlü devam edelim."
-                    else -> "Günün en verimli odaklanma saatlerindesin. Çözemediğin bir soru varsa görselini paylaş, adım adım inceleyelim."
+                "Merhaba$namePart" to when (selectedMode) {
+                    AiPersona.STUDY_PLANNER -> "Akşam etütlerini ve hedeflerini planlayalım."
+                    AiPersona.GOAL_SETTER -> "Deneme netlerini ve sıralamanı güncelleyelim."
+                    AiPersona.DOPAMINE_COACH -> "Öğleden sonra odak serini koruyalım."
+                    AiPersona.ZEN_CALM -> "Kısa bir zihinsel mola verelim mi?"
+                    else -> "Soru paylaş veya konu sor, adım adım çözelim."
                 }
             }
             in 18..22 -> {
                 "İyi akşamlar$namePart" to when (selectedMode) {
-                    AiPersona.STUDY_PLANNER -> "Akşam çalışma bloğunu en yüksek verimle tamamlayalım. Yarının planını da şimdiden kurgulayalım mı?"
-                    AiPersona.GOAL_SETTER -> "Bugünkü çalışmalarının hedeflerine katkısını değerlendirelim. Net projeksiyonunu güncelleyelim mi?"
-                    AiPersona.DOPAMINE_COACH -> "Günü güçlü bir disiplinle tamamlama zamanı. Son odak periyodunu verimli biçimde bitirelim."
-                    AiPersona.ZEN_CALM -> "Günün yorgunluğunu geride bırak. Zihnini yatıştırıp sakin bir odaklanmaya geçelim."
-                    else -> "Günü kaliteli bir odaklanmayla tamamlayalım. Takıldığın bir soru varsa birlikte inceleyebilir veya yarını planlayabiliriz."
+                    AiPersona.STUDY_PLANNER -> "Akşam etüdünü ve yarının planını hazırlayalım."
+                    AiPersona.GOAL_SETTER -> "Bugünkü ilerlemeni değerlendirelim."
+                    AiPersona.DOPAMINE_COACH -> "Günü güçlü bir odak bloğuyla bitirelim."
+                    AiPersona.ZEN_CALM -> "Yorgunluğu bırakıp sakin odaklanalım."
+                    else -> "Takıldığın bir soru varsa birlikte bakalım."
                 }
             }
             else -> {
-                "Gece çalışması$namePart" to when (selectedMode) {
-                    AiPersona.STUDY_PLANNER -> "Gece sessizliğinde plan yapmak zihni berraklaştırır. Yarın için net bir çalışma çizelgesi çıkaralım mı?"
-                    AiPersona.GOAL_SETTER -> "Günün değerlendirmesini yapıp hedeflerini güncelleyelim mi? Sıralama simülasyonunu inceleyebiliriz."
-                    AiPersona.DOPAMINE_COACH -> "Gecenin sessizliğini derin bir odaklanmayla değerlendir. Kısa ve verimli bir etüt sonrası dinlenmeye geçebilirsin."
-                    AiPersona.ZEN_CALM -> "Uykudan önce zihnini rahatlatalım. Kaygıları kenara bırak ve sadece nefesine odaklan."
-                    else -> "Sessiz çalışma ortamını verimli değerlendiriyorsun. Zorlandığın bir soru varsa adım adım birlikte çözelim."
+                "İyi çalışmalar$namePart" to when (selectedMode) {
+                    AiPersona.STUDY_PLANNER -> "Yarın için net bir program çıkaralım."
+                    AiPersona.GOAL_SETTER -> "Sıralama simülasyonunu inceleyelim."
+                    AiPersona.DOPAMINE_COACH -> "Kısa ve derin bir odak bloğu yapalım."
+                    AiPersona.ZEN_CALM -> "Uykudan önce zihnini rahatlatalım."
+                    else -> "Sessiz çalışma vaktinde nasıl yardımcı olayım?"
                 }
             }
         }
@@ -124,7 +124,7 @@ fun PersonalizedGreetingHeader(
     Column(
         modifier = modifier
             .fillMaxWidth()
-            .padding(horizontal = 20.dp, vertical = 24.dp),
+            .padding(horizontal = 20.dp, vertical = 20.dp),
         horizontalAlignment = Alignment.CenterHorizontally
     ) {
         Text(
@@ -133,18 +133,18 @@ fun PersonalizedGreetingHeader(
             color = MaterialTheme.colorScheme.onBackground,
             textAlign = TextAlign.Center
         )
-        Spacer(modifier = Modifier.height(10.dp))
+        Spacer(modifier = Modifier.height(6.dp))
         Text(
             text = invitationText,
-            style = MaterialTheme.typography.bodyMedium.copy(lineHeight = 22.sp),
+            style = MaterialTheme.typography.bodyMedium,
             color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.85f),
             textAlign = TextAlign.Center
         )
         if (selectedMode == AiPersona.SHARK_COACH) {
-            Spacer(modifier = Modifier.height(10.dp))
+            Spacer(modifier = Modifier.height(8.dp))
             Text(
-                text = "Özel araçlar için / yaz (/detayli, /simulasyon, /plan, /soru, /benzer, /hedef, /zen)",
-                style = MaterialTheme.typography.labelSmall.copy(lineHeight = 17.sp),
+                text = "Komutlar: /plan · /soru · /benzer · /hedef · /zen",
+                style = MaterialTheme.typography.labelSmall,
                 color = MaterialTheme.colorScheme.primary.copy(alpha = 0.85f),
                 textAlign = TextAlign.Center
             )

@@ -550,16 +550,37 @@ fun NoteDetailScreen(
     var showStatsDialog by remember { mutableStateOf(false) }
     var showImagePickerSheet by remember { mutableStateOf(false) }
     var lightboxImageTarget by remember { mutableStateOf<Pair<Int, String>?>(null) }
-    var pendingCameraImageUri by remember { mutableStateOf<Uri?>(null) }
+    var pendingCameraImageUriString by rememberSaveable { mutableStateOf<String?>(null) }
     var isNavigationOverviewMode by rememberSaveable(activeNoteId) { mutableStateOf(false) }
+    var noteImageSyncTick by remember { mutableIntStateOf(0) }
+    val localNoteImagesDirPath = remember(context) {
+        com.example.sharkmentor.core.util.NoteImageCloudSync.noteImagesDir(context).absolutePath
+    }
 
     var noteImagesByPage by remember(activeNoteId, initialNote?.id, initialContent) {
-        mutableStateOf(
-            NoteImageTagCodec.extractImagesByPage(
-                rawContent = initialNote?.content ?: initialContent,
-                requireFileExists = true,
-            )
+        val rawMap = NoteImageTagCodec.extractImagesByPage(
+            rawContent = initialNote?.content ?: initialContent,
+            requireFileExists = false,
         )
+        mutableStateOf(NoteImageTagCodec.normalizePathsToLocalDir(rawMap, localNoteImagesDirPath))
+    }
+
+    // Automatically hydrate any cross-device cloud note images missing locally
+    LaunchedEffect(noteImagesByPage) {
+        val allPaths = noteImagesByPage.values.flatten().distinct()
+        if (allPaths.isEmpty()) return@LaunchedEffect
+        var downloadedAny = false
+        allPaths.forEach { path ->
+            val file = File(path)
+            if (!file.exists() || file.length() <= 0L) {
+                val downloaded = com.example.sharkmentor.core.util.NoteImageCloudSync
+                    .ensureNoteImageDownloaded(context, path)
+                if (downloaded != null) downloadedAny = true
+            }
+        }
+        if (downloadedAny) {
+            noteImageSyncTick++
+        }
     }
 
     var pdfPreviewBitmap by remember(activeNoteId, initialNote?.id, incomingFileUri, initialPdfPreview) {
@@ -616,24 +637,32 @@ fun NoteDetailScreen(
 
     fun persistAndAttachNoteImage(uri: Uri) {
         val targetPage = safeActivePageIndex
-        val snapshot = pageFieldValues.map { it.annotatedString }
-        val pathsCopy = pdfPagePaths.toList()
-        val fileTagCopy = preservedPdfFileTag
         drawingScope.launch {
             runCatching {
                 com.example.sharkmentor.core.util.ImageStorageManager.saveNoteImageFromUri(context, uri)
             }.onSuccess { savedPath ->
+                // Read LIVE text & image state on Main after IO completes so concurrent edits/images are never clobbered
                 val updatedImages = NoteImageTagCodec.addImage(noteImagesByPage, targetPage, savedPath)
                 noteImagesByPage = updatedImages
                 pageChangeTick++
+                val liveTaggedText = buildJoinedTaggedText()
                 val fullContent = composeContentWithPdfPageTags(
-                    userText = buildJoinedTaggedText(snapshot),
-                    pagePaths = pathsCopy,
-                    pdfFilePath = fileTagCopy,
+                    userText = liveTaggedText,
+                    pagePaths = pdfPagePaths,
+                    pdfFilePath = preservedPdfFileTag,
                     noteImagesByPage = updatedImages,
                 )
+                val resolvedTitle = vmTitle.ifBlank { "Görselli Not" }
+                if (vmTitle.isBlank()) {
+                    viewModel.onTitleChanged(resolvedTitle)
+                }
                 viewModel.onContentChanged(fullContent)
-                viewModel.saveImmediately(overrideContent = fullContent)
+                viewModel.saveImmediately(
+                    overrideTitle = resolvedTitle,
+                    overrideContent = fullContent,
+                    flushCloud = true,
+                )
+                com.example.sharkmentor.core.util.NoteImageCloudSync.uploadNoteImageAsync(context, savedPath)
                 Toast.makeText(context, "Görsel eklendi", Toast.LENGTH_SHORT).show()
             }.onFailure {
                 Toast.makeText(context, "Görsel eklenemedi", Toast.LENGTH_SHORT).show()
@@ -652,10 +681,11 @@ fun NoteDetailScreen(
             noteImagesByPage = updatedImages,
         )
         viewModel.onContentChanged(fullContent)
-        viewModel.saveImmediately(overrideContent = fullContent)
+        viewModel.saveImmediately(overrideContent = fullContent, flushCloud = true)
         drawingScope.launch(Dispatchers.IO) {
             com.example.sharkmentor.core.util.ImageStorageManager.deleteImageFile(path)
         }
+        com.example.sharkmentor.core.util.NoteImageCloudSync.deleteRemoteNoteImageAsync(context, path)
     }
 
     val noteGalleryPickerLauncher = rememberLauncherForActivityResult(
@@ -669,17 +699,17 @@ fun NoteDetailScreen(
     val noteCameraLauncher = rememberLauncherForActivityResult(
         contract = ActivityResultContracts.TakePicture()
     ) { success ->
-        val capturedUri = pendingCameraImageUri
-        pendingCameraImageUri = null
-        if (success && capturedUri != null) {
-            persistAndAttachNoteImage(capturedUri)
+        val capturedUriStr = pendingCameraImageUriString
+        pendingCameraImageUriString = null
+        if (success && !capturedUriStr.isNullOrBlank()) {
+            persistAndAttachNoteImage(Uri.parse(capturedUriStr))
         }
     }
 
     fun launchNoteCameraCapture() {
         runCatching {
             val tempUri = com.example.sharkmentor.core.util.ImageStorageManager.createTempCameraFileUri(context)
-            pendingCameraImageUri = tempUri
+            pendingCameraImageUriString = tempUri.toString()
             noteCameraLauncher.launch(tempUri)
         }.onFailure {
             Toast.makeText(context, "Kamera açılamadı", Toast.LENGTH_SHORT).show()
@@ -860,6 +890,7 @@ fun NoteDetailScreen(
             pdfPagePaths = emptyList()
             preservedPdfFileTag = null
             localPdfFilePath = null
+            noteImagesByPage = emptyMap()
             isNoteLoaded = false
             viewModel.loadNoteById(noteId)
         } else if (initialNote != null || initialContent.isNotBlank() || initialTitle.isNotBlank()) {
@@ -874,7 +905,10 @@ fun NoteDetailScreen(
                     ?.takeIf { it.scheme == ContentResolver.SCHEME_FILE }
                     ?.path
                     ?.takeIf { it.endsWith(".pdf", ignoreCase = true) && File(it).exists() }
-            val extractedNoteImages = NoteImageTagCodec.extractImagesByPage(rawContent, requireFileExists = true)
+            val extractedNoteImages = NoteImageTagCodec.normalizePathsToLocalDir(
+                NoteImageTagCodec.extractImagesByPage(rawContent, requireFileExists = false),
+                localNoteImagesDirPath,
+            )
             noteImagesByPage = extractedNoteImages
             val cleanDisplayRaw = stripPdfPageTags(rawContent)
             val persistedContent = composeContentWithPdfPageTags(
@@ -924,7 +958,10 @@ fun NoteDetailScreen(
             localPdfFilePath = null
         }
         if (!isNoteLoaded) {
-            noteImagesByPage = NoteImageTagCodec.extractImagesByPage(vmContent, requireFileExists = true)
+            noteImagesByPage = NoteImageTagCodec.normalizePathsToLocalDir(
+                NoteImageTagCodec.extractImagesByPage(vmContent, requireFileExists = false),
+                localNoteImagesDirPath,
+            )
             val cleanVmRaw = stripPdfPageTags(vmContent)
             populatePagesFromCleanText(cleanVmRaw)
             isNoteLoaded = true
@@ -1396,7 +1433,8 @@ fun NoteDetailScreen(
             }
             else -> {
                 saveCurrentNote()
-                onSave(vmTitle, buildJoinedTaggedText(), colorHex, isPinned)
+                val fullContent = composeContentWithPdfPageTags(buildJoinedTaggedText(), pdfPagePaths, preservedPdfFileTag, noteImagesByPage)
+                onSave(vmTitle, fullContent, colorHex, isPinned)
                 onDismiss()
             }
         }
@@ -1453,10 +1491,10 @@ fun NoteDetailScreen(
                             withStyle(
                                 androidx.compose.ui.text.SpanStyle(
                                     color = if (MaterialTheme.colorScheme.surface.luminance() > 0.5f) Color(0xFFDC2626) else Color(0xFFF87171),
-                                    fontFamily = androidx.compose.ui.text.font.FontFamily.Cursive,
+                                    fontFamily = androidx.compose.ui.text.font.FontFamily.Serif,
                                     fontStyle = androidx.compose.ui.text.font.FontStyle.Italic,
-                                    fontWeight = FontWeight.Bold,
-                                    fontSize = 19.sp
+                                    fontWeight = FontWeight.SemiBold,
+                                    fontSize = 18.sp
                                 )
                             ) {
                                 append("Studio")
@@ -1478,7 +1516,8 @@ fun NoteDetailScreen(
                 IconButton(
                     onClick = {
                         saveCurrentNote()
-                        onSave(vmTitle, buildJoinedTaggedText(), colorHex, isPinned)
+                        val fullContent = composeContentWithPdfPageTags(buildJoinedTaggedText(), pdfPagePaths, preservedPdfFileTag, noteImagesByPage)
+                        onSave(vmTitle, fullContent, colorHex, isPinned)
                         onDismiss()
                     }
                 ) {
@@ -2988,6 +3027,7 @@ fun NoteDetailScreen(
                                     NotePageImagesStrip(
                                         imagePaths = pageImagePaths,
                                         isDrawingActive = pageCtrl.isDrawingActive,
+                                        syncRefreshTick = noteImageSyncTick,
                                         onOpenImage = { clickedPath ->
                                             lightboxImageTarget = pageIndex to clickedPath
                                         },

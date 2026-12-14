@@ -42,7 +42,9 @@ import androidx.compose.material.icons.filled.Star
 import androidx.compose.material.icons.filled.WorkspacePremium
 import androidx.compose.material3.*
 import androidx.compose.material3.IconButton
-import androidx.compose.material3.TabRowDefaults.tabIndicatorOffset
+import com.example.sharkmentor.ui.theme.AppleHairlineDivider
+import com.example.sharkmentor.ui.theme.SharkDesignTokens
+import com.example.sharkmentor.ui.theme.SharkProThemeAccess
 import androidx.compose.runtime.*
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
@@ -293,8 +295,8 @@ fun SharkLeagueScreen(
                         Column {
                             Text(
                                 text = "Shark Ligi",
-                                style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Black),
-                                color = MaterialTheme.colorScheme.primary
+                                style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold),
+                                color = MaterialTheme.colorScheme.onSurface
                             )
                             Text(
                                 text = when {
@@ -356,7 +358,8 @@ fun SharkLeagueScreen(
                                                 text = uiState.pendingDmRequestCount.coerceAtMost(9).toString(),
                                                 style = MaterialTheme.typography.labelSmall.copy(
                                                     fontSize = 9.sp,
-                                                    fontWeight = FontWeight.Black
+                                                    fontWeight = FontWeight.Bold,
+                                                    fontFeatureSettings = "tnum"
                                                 ),
                                                 color = MaterialTheme.colorScheme.onError
                                             )
@@ -369,50 +372,68 @@ fun SharkLeagueScreen(
                             Icon(
                                 imageVector = Icons.Default.Refresh,
                                 contentDescription = "Yenile",
-                                tint = MaterialTheme.colorScheme.primary
+                                tint = MaterialTheme.colorScheme.onSurfaceVariant
                             )
                         }
                     },
-                    colors = com.example.sharkmentor.ui.theme.SharkDesignTokens.topBarColors(leaguePalette)
+                    colors = SharkDesignTokens.topBarColors(leaguePalette)
                 )
 
-                // Sekmeler: 1) Bireysel Genel Lig  2) Gruplarım & Arkadaşlarım
-                TabRow(
-                    selectedTabIndex = uiState.activeTab.ordinal,
-                    containerColor = com.example.sharkmentor.ui.theme.SharkDesignTokens.screenContainerColor(leaguePalette),
-                    contentColor = MaterialTheme.colorScheme.primary,
-                    indicator = { tabPositions ->
-                        if (uiState.activeTab.ordinal < tabPositions.size) {
-                            TabRowDefaults.SecondaryIndicator(
-                                modifier = Modifier.tabIndicatorOffset(tabPositions[uiState.activeTab.ordinal]),
-                                color = MaterialTheme.colorScheme.primary
-                            )
-                        }
-                    },
-                    divider = {
-                        HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.3f))
-                    }
+                // Apple HIG Segmented Control: Genel / Arkadaşlar
+                Surface(
+                    shape = RoundedCornerShape(12.dp),
+                    color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.55f),
+                    border = BorderStroke(
+                        SharkDesignTokens.HairlineWidth,
+                        MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.28f)
+                    ),
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(horizontal = 16.dp, vertical = 6.dp)
                 ) {
-                    LeagueTab.entries.forEach { tab ->
-                        val selected = uiState.activeTab == tab
-                        Tab(
-                            selected = selected,
-                            onClick = { viewModel.selectTab(tab) },
-                            text = {
-                                Text(
-                                    text = tab.title,
-                                    style = MaterialTheme.typography.labelLarge,
-                                    fontWeight = if (selected) FontWeight.Bold else FontWeight.Medium,
-                                    color = if (selected) {
-                                        MaterialTheme.colorScheme.primary
-                                    } else {
-                                        MaterialTheme.colorScheme.onSurfaceVariant
-                                    }
-                                )
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(3.dp),
+                        horizontalArrangement = Arrangement.spacedBy(3.dp),
+                    ) {
+                        LeagueTab.entries.forEach { tab ->
+                            val selected = uiState.activeTab == tab
+                            Surface(
+                                onClick = { viewModel.selectTab(tab) },
+                                shape = RoundedCornerShape(9.dp),
+                                color = if (selected) {
+                                    MaterialTheme.colorScheme.surfaceContainerLowest
+                                } else {
+                                    Color.Transparent
+                                },
+                                shadowElevation = if (selected) 1.dp else 0.dp,
+                                modifier = Modifier.weight(1f)
+                            ) {
+                                Box(
+                                    modifier = Modifier
+                                        .fillMaxWidth()
+                                        .padding(vertical = 8.dp, horizontal = 8.dp),
+                                    contentAlignment = Alignment.Center
+                                ) {
+                                    Text(
+                                        text = tab.title,
+                                        style = MaterialTheme.typography.labelMedium,
+                                        fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Medium,
+                                        color = if (selected) {
+                                            MaterialTheme.colorScheme.onSurface
+                                        } else {
+                                            MaterialTheme.colorScheme.onSurfaceVariant
+                                        },
+                                        maxLines = 1,
+                                        overflow = TextOverflow.Ellipsis
+                                    )
+                                }
                             }
-                        )
+                        }
                     }
                 }
+                AppleHairlineDivider()
             }
         }
     ) { innerPadding ->
@@ -446,9 +467,9 @@ fun SharkLeagueScreen(
             var dismissSundayBanner by rememberSaveable { mutableStateOf(false) }
             if (isSundayWrapUp && !dismissSundayBanner && !uiState.isLoading) {
                 Surface(
-                    shape = RoundedCornerShape(14.dp),
-                    color = MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.72f),
-                    border = BorderStroke(1.dp, MaterialTheme.colorScheme.primary.copy(alpha = 0.35f)),
+                    shape = SharkDesignTokens.SubCardShape,
+                    color = SharkDesignTokens.groupedSurfaceColor(leaguePalette),
+                    border = BorderStroke(SharkDesignTokens.HairlineWidth, MaterialTheme.colorScheme.primary.copy(alpha = 0.35f)),
                     modifier = Modifier
                         .fillMaxWidth()
                         .padding(horizontal = 16.dp, vertical = 6.dp)
@@ -470,13 +491,13 @@ fun SharkLeagueScreen(
                         Column(modifier = Modifier.weight(1f)) {
                             Text(
                                 text = "Haftalık Shark Kartın Hazır!",
-                                style = MaterialTheme.typography.labelLarge.copy(fontWeight = FontWeight.Black),
-                                color = MaterialTheme.colorScheme.onPrimaryContainer
+                                style = MaterialTheme.typography.labelLarge.copy(fontWeight = FontWeight.SemiBold),
+                                color = MaterialTheme.colorScheme.onSurface
                             )
                             Text(
-                                text = "Hafta kapanışı özetini Story veya WhatsApp için tek tıkla oluştur.",
+                                text = "Haftalık özetini tek dokunuşla paylaş.",
                                 style = MaterialTheme.typography.labelSmall,
-                                color = MaterialTheme.colorScheme.onPrimaryContainer.copy(alpha = 0.85f),
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
                                 maxLines = 1,
                                 overflow = TextOverflow.Ellipsis
                             )
@@ -485,7 +506,7 @@ fun SharkLeagueScreen(
                             onClick = { showWeeklyCardSheet = true },
                             contentPadding = PaddingValues(horizontal = 8.dp, vertical = 4.dp)
                         ) {
-                            Text("Aç", fontWeight = FontWeight.Bold)
+                            Text("Aç", fontWeight = FontWeight.SemiBold)
                         }
                         IconButton(
                             onClick = { dismissSundayBanner = true },
@@ -776,6 +797,7 @@ private fun InlineNameSetupCard(
     }
 }
 
+@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 private fun EditStudentNameDialog(
     currentName: String,
@@ -785,40 +807,56 @@ private fun EditStudentNameDialog(
     var nameInput by rememberSaveable(currentName) {
         mutableStateOf(if (currentName.equals("Öğrenci", ignoreCase = true)) "" else currentName)
     }
+    val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
 
-    AlertDialog(
+    ModalBottomSheet(
         onDismissRequest = onDismiss,
-        containerColor = MaterialTheme.colorScheme.surface,
-        title = {
-            Text(
-                text = "Adını Güncelle",
-                style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold),
-                color = MaterialTheme.colorScheme.onSurface
-            )
-        },
-        text = {
+        sheetState = sheetState,
+        containerColor = MaterialTheme.colorScheme.surfaceContainerLow,
+        shape = RoundedCornerShape(topStart = 24.dp, topEnd = 24.dp),
+    ) {
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .navigationBarsPadding()
+                .padding(horizontal = 20.dp)
+                .padding(bottom = 24.dp),
+            verticalArrangement = Arrangement.spacedBy(14.dp)
+        ) {
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Text(
+                    text = "Adını Güncelle",
+                    style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold),
+                    color = MaterialTheme.colorScheme.onSurface
+                )
+                TextButton(onClick = onDismiss) {
+                    Text("İptal", fontWeight = FontWeight.Medium)
+                }
+            }
             OutlinedTextField(
                 value = nameInput,
                 onValueChange = { nameInput = it.take(36) },
                 label = { Text("Görünecek Adın") },
                 singleLine = true,
+                shape = SharkDesignTokens.SubCardShape,
                 modifier = Modifier.fillMaxWidth()
             )
-        },
-        confirmButton = {
             Button(
                 onClick = { onSaveName(nameInput) },
-                enabled = nameInput.trim().length >= 2
+                enabled = nameInput.trim().length >= 2,
+                shape = SharkDesignTokens.ButtonShape,
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .height(48.dp)
             ) {
-                Text("Kaydet")
-            }
-        },
-        dismissButton = {
-            TextButton(onClick = onDismiss) {
-                Text("İptal")
+                Text("Kaydet", fontWeight = FontWeight.SemiBold)
             }
         }
-    )
+    }
 }
 
 @Composable
@@ -1351,12 +1389,12 @@ private fun SocialCodeActionCard(
 ) {
     Card(
         modifier = Modifier.fillMaxWidth(),
-        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
-        shape = RoundedCornerShape(16.dp),
-        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.45f))
+        colors = CardDefaults.cardColors(containerColor = SharkDesignTokens.groupedSurfaceColor()),
+        shape = SharkDesignTokens.CardShape,
+        border = SharkDesignTokens.cardBorder()
     ) {
         Column(
-            modifier = Modifier.padding(14.dp),
+            modifier = Modifier.padding(16.dp),
             verticalArrangement = Arrangement.spacedBy(10.dp)
         ) {
             Row(
@@ -1366,14 +1404,14 @@ private fun SocialCodeActionCard(
             ) {
                 Text(
                     text = "Gruplar & Arkadaşlar",
-                    style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.Bold),
+                    style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.SemiBold),
                     color = MaterialTheme.colorScheme.onSurface,
                     modifier = Modifier.weight(1f)
                 )
                 if (myFriendCode.isNotBlank()) {
                     Surface(
-                        color = MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.7f),
-                        shape = RoundedCornerShape(10.dp),
+                        color = MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.72f),
+                        shape = SharkDesignTokens.PillShape,
                         modifier = Modifier.clickable { onCopyFriendCode() }
                     ) {
                         Row(
@@ -1383,7 +1421,10 @@ private fun SocialCodeActionCard(
                         ) {
                             Text(
                                 text = myFriendCode,
-                                style = MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight.Black),
+                                style = MaterialTheme.typography.labelMedium.copy(
+                                    fontWeight = FontWeight.Bold,
+                                    fontFeatureSettings = "tnum"
+                                ),
                                 color = MaterialTheme.colorScheme.onPrimaryContainer
                             )
                             Icon(
@@ -1583,9 +1624,9 @@ private fun MyTierCard(
 
     Card(
         modifier = Modifier.fillMaxWidth(),
-        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
-        shape = RoundedCornerShape(20.dp),
-        border = BorderStroke(1.dp, MaterialTheme.colorScheme.primary.copy(alpha = 0.32f))
+        colors = CardDefaults.cardColors(containerColor = SharkDesignTokens.groupedSurfaceColor()),
+        shape = SharkDesignTokens.CardShape,
+        border = BorderStroke(SharkDesignTokens.HairlineWidth, MaterialTheme.colorScheme.primary.copy(alpha = 0.30f))
     ) {
         Column(modifier = Modifier.padding(18.dp)) {
             Row(
@@ -1615,7 +1656,7 @@ private fun MyTierCard(
                         ) {
                             Text(
                                 text = entry.rawName.ifBlank { "Öğrenci" },
-                                style = MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight.Bold),
+                                style = MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight.SemiBold),
                                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                                 maxLines = 1,
                                 overflow = TextOverflow.Ellipsis
@@ -1637,7 +1678,7 @@ private fun MyTierCard(
                         ) {
                             Text(
                                 text = tier.label,
-                                style = MaterialTheme.typography.titleLarge.copy(fontWeight = FontWeight.Black),
+                                style = MaterialTheme.typography.titleLarge.copy(fontWeight = FontWeight.Bold),
                                 color = accentColor,
                                 maxLines = 1,
                                 overflow = TextOverflow.Ellipsis
@@ -1649,9 +1690,9 @@ private fun MyTierCard(
                 if (myFriendCode.isNotBlank()) {
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         Surface(
-                            color = MaterialTheme.colorScheme.surfaceVariant,
-                            shape = RoundedCornerShape(12.dp),
-                            border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline.copy(alpha = 0.25f)),
+                            color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.65f),
+                            shape = SharkDesignTokens.PillShape,
+                            border = BorderStroke(SharkDesignTokens.HairlineWidth, MaterialTheme.colorScheme.outline.copy(alpha = 0.25f)),
                             modifier = Modifier.clickable { onCopyFriendCode() }
                         ) {
                             Row(
@@ -2006,10 +2047,10 @@ private fun MetricStatBox(
 ) {
     Surface(
         modifier = modifier,
-        color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.55f),
-        shape = RoundedCornerShape(12.dp),
+        color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.50f),
+        shape = SharkDesignTokens.SubCardShape,
         border = BorderStroke(
-            1.dp,
+            SharkDesignTokens.HairlineWidth,
             if (highlight) MaterialTheme.colorScheme.primary.copy(alpha = 0.35f)
             else MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.3f)
         )
@@ -2020,7 +2061,10 @@ private fun MetricStatBox(
         ) {
             Text(
                 text = value,
-                style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.Black),
+                style = MaterialTheme.typography.titleSmall.copy(
+                    fontWeight = FontWeight.Bold,
+                    fontFeatureSettings = "tnum"
+                ),
                 color = if (highlight) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurface,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis
@@ -2055,7 +2099,7 @@ private fun RelegationZoneDivider(
             text = SharkLeagueRules.relegationBannerText(tier, safeCutoffSeconds),
             style = MaterialTheme.typography.labelSmall.copy(
                 fontSize = 10.sp,
-                fontWeight = FontWeight.Bold,
+                fontWeight = FontWeight.SemiBold,
                 letterSpacing = 0.3.sp
             ),
             color = lineColor,
@@ -2063,8 +2107,8 @@ private fun RelegationZoneDivider(
         )
         HorizontalDivider(
             modifier = Modifier.fillMaxWidth(),
-            thickness = 1.5.dp,
-            color = lineColor
+            thickness = 1.dp,
+            color = lineColor.copy(alpha = 0.72f)
         )
     }
 }
@@ -2117,21 +2161,21 @@ private fun LeaderboardRow(
 
     val containerColor = when {
         entry.isCurrentUser -> MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.78f)
-        podiumAccentColor != null -> podiumAccentColor.copy(alpha = 0.08f)
+        podiumAccentColor != null -> podiumAccentColor.copy(alpha = 0.09f)
         rankZone.isRelegationZone -> MaterialTheme.colorScheme.errorContainer.copy(alpha = 0.22f)
-        else -> MaterialTheme.colorScheme.surface
+        else -> SharkDesignTokens.groupedSurfaceColor()
     }
     val borderWidth = when {
-        rankZone == LeagueRankZone.TOP_1 || entry.isCurrentUser -> 1.8.dp
-        rankZone.isTopThree -> 1.5.dp
-        rankZone.isRelegationZone -> 1.2.dp
-        else -> 1.dp
+        rankZone == LeagueRankZone.TOP_1 || entry.isCurrentUser -> 1.dp
+        rankZone.isTopThree -> 1.dp
+        rankZone.isRelegationZone -> 0.75.dp
+        else -> SharkDesignTokens.HairlineWidth
     }
     val borderColor = when {
-        podiumAccentColor != null -> podiumAccentColor.copy(alpha = if (rankZone == LeagueRankZone.TOP_1) 0.9f else 0.7f)
-        rankZone.isRelegationZone -> MaterialTheme.colorScheme.error.copy(alpha = 0.6f)
-        entry.isCurrentUser -> MaterialTheme.colorScheme.primary
-        else -> MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.35f)
+        podiumAccentColor != null -> podiumAccentColor.copy(alpha = if (rankZone == LeagueRankZone.TOP_1) 0.75f else 0.55f)
+        rankZone.isRelegationZone -> MaterialTheme.colorScheme.error.copy(alpha = 0.50f)
+        entry.isCurrentUser -> MaterialTheme.colorScheme.primary.copy(alpha = 0.70f)
+        else -> MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.32f)
     }
 
     Surface(
@@ -2431,7 +2475,8 @@ private fun SharkLeagueTiersSheet(
     ModalBottomSheet(
         onDismissRequest = onDismiss,
         sheetState = sheetState,
-        containerColor = MaterialTheme.colorScheme.surface
+        containerColor = MaterialTheme.colorScheme.surfaceContainerLow,
+        shape = RoundedCornerShape(topStart = 24.dp, topEnd = 24.dp),
     ) {
         Column(
             modifier = Modifier
@@ -2448,7 +2493,7 @@ private fun SharkLeagueTiersSheet(
                 Column(modifier = Modifier.weight(1f)) {
                     Text(
                         text = "Shark Ligleri — Çan Eğrisi (${SharkLeagueRules.TOTAL_LEAGUES} Lig)",
-                        style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Black),
+                        style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold),
                         color = MaterialTheme.colorScheme.onSurface
                     )
                     Text(
@@ -2801,48 +2846,66 @@ private fun EmptyLeagueStateCard(
     }
 }
 
+@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 private fun CreateStudyGroupDialog(
     onDismiss: () -> Unit,
     onCreateGroup: (String) -> Unit
 ) {
     var groupName by rememberSaveable { mutableStateOf("") }
+    val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
 
-    AlertDialog(
+    ModalBottomSheet(
         onDismissRequest = onDismiss,
-        containerColor = MaterialTheme.colorScheme.surface,
-        title = {
-            Text(
-                text = "Grup Oluştur",
-                style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold),
-                color = MaterialTheme.colorScheme.onSurface
-            )
-        },
-        text = {
+        sheetState = sheetState,
+        containerColor = MaterialTheme.colorScheme.surfaceContainerLow,
+        shape = RoundedCornerShape(topStart = 24.dp, topEnd = 24.dp),
+    ) {
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .navigationBarsPadding()
+                .padding(horizontal = 20.dp)
+                .padding(bottom = 24.dp),
+            verticalArrangement = Arrangement.spacedBy(14.dp)
+        ) {
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Text(
+                    text = "Grup Oluştur",
+                    style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold),
+                    color = MaterialTheme.colorScheme.onSurface
+                )
+                TextButton(onClick = onDismiss) {
+                    Text("İptal", fontWeight = FontWeight.Medium)
+                }
+            }
             OutlinedTextField(
                 value = groupName,
                 onValueChange = { groupName = it.take(40) },
                 label = { Text("Grup Adı") },
                 singleLine = true,
+                shape = SharkDesignTokens.SubCardShape,
                 modifier = Modifier.fillMaxWidth()
             )
-        },
-        confirmButton = {
             Button(
                 onClick = { onCreateGroup(groupName) },
-                enabled = groupName.trim().length >= 2
+                enabled = groupName.trim().length >= 2,
+                shape = SharkDesignTokens.ButtonShape,
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .height(48.dp)
             ) {
-                Text("Oluştur")
-            }
-        },
-        dismissButton = {
-            TextButton(onClick = onDismiss) {
-                Text("İptal")
+                Text("Oluştur", fontWeight = FontWeight.SemiBold)
             }
         }
-    )
+    }
 }
 
+@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 private fun JoinByCodeDialog(
     myFriendCode: String,
@@ -2850,49 +2913,73 @@ private fun JoinByCodeDialog(
     onJoinCode: (String) -> Unit
 ) {
     var inputCode by rememberSaveable { mutableStateOf("") }
+    val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
 
-    AlertDialog(
+    ModalBottomSheet(
         onDismissRequest = onDismiss,
-        containerColor = MaterialTheme.colorScheme.surface,
-        title = {
-            Text(
-                text = "Kod ile Katıl",
-                style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold),
-                color = MaterialTheme.colorScheme.onSurface
-            )
-        },
-        text = {
-            Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                if (myFriendCode.isNotBlank()) {
+        sheetState = sheetState,
+        containerColor = MaterialTheme.colorScheme.surfaceContainerLow,
+        shape = RoundedCornerShape(topStart = 24.dp, topEnd = 24.dp),
+    ) {
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .navigationBarsPadding()
+                .padding(horizontal = 20.dp)
+                .padding(bottom = 24.dp),
+            verticalArrangement = Arrangement.spacedBy(14.dp)
+        ) {
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Text(
+                    text = "Kod ile Katıl",
+                    style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold),
+                    color = MaterialTheme.colorScheme.onSurface
+                )
+                TextButton(onClick = onDismiss) {
+                    Text("İptal", fontWeight = FontWeight.Medium)
+                }
+            }
+            if (myFriendCode.isNotBlank()) {
+                Surface(
+                    shape = SharkDesignTokens.SubCardShape,
+                    color = MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.55f),
+                    modifier = Modifier.fillMaxWidth()
+                ) {
                     Text(
-                        text = "Kodun: $myFriendCode",
-                        style = MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight.Bold),
-                        color = MaterialTheme.colorScheme.primary
+                        text = "Senin Kodun: $myFriendCode",
+                        style = MaterialTheme.typography.labelMedium.copy(
+                            fontWeight = FontWeight.SemiBold,
+                            fontFeatureSettings = "tnum"
+                        ),
+                        color = MaterialTheme.colorScheme.onPrimaryContainer,
+                        modifier = Modifier.padding(horizontal = 12.dp, vertical = 10.dp)
                     )
                 }
-                OutlinedTextField(
-                    value = inputCode,
-                    onValueChange = { inputCode = it.uppercase().take(12) },
-                    label = { Text("Arkadaş / Grup Kodu") },
-                    singleLine = true,
-                    modifier = Modifier.fillMaxWidth()
-                )
             }
-        },
-        confirmButton = {
+            OutlinedTextField(
+                value = inputCode,
+                onValueChange = { inputCode = it.uppercase().take(12) },
+                label = { Text("Arkadaş / Grup Kodu") },
+                singleLine = true,
+                shape = SharkDesignTokens.SubCardShape,
+                modifier = Modifier.fillMaxWidth()
+            )
             Button(
                 onClick = { onJoinCode(inputCode) },
-                enabled = inputCode.trim().length >= 4
+                enabled = inputCode.trim().length >= 4,
+                shape = SharkDesignTokens.ButtonShape,
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .height(48.dp)
             ) {
-                Text("Katıl")
-            }
-        },
-        dismissButton = {
-            TextButton(onClick = onDismiss) {
-                Text("İptal")
+                Text("Katıl", fontWeight = FontWeight.SemiBold)
             }
         }
-    )
+    }
 }
 
 @Composable

@@ -98,6 +98,61 @@ object NoteImageTagCodec {
     }
 
     /**
+     * Extracts the portable filename segment (e.g. `note_img_abc.jpg`) regardless of device path prefix.
+     */
+    fun extractFileName(pathOrName: String): String {
+        val clean = pathOrName.trim().replace('\\', '/')
+        return clean.substringAfterLast('/').trim()
+    }
+
+    /**
+     * Remaps cross-device absolute paths to the current device's `note_images` directory
+     * when the original path does not exist locally (or always when [forceLocalDir] is true).
+     */
+    fun normalizePathsToLocalDir(
+        imagesByPage: Map<Int, List<String>>,
+        localNoteImagesDirPath: String,
+        forceLocalDir: Boolean = false,
+    ): Map<Int, List<String>> {
+        if (imagesByPage.isEmpty()) return emptyMap()
+        val normalizedDir = localNoteImagesDirPath.trimEnd('/', '\\')
+        return imagesByPage.mapValues { (_, paths) ->
+            paths.mapNotNull { raw ->
+                val trimmed = raw.trim()
+                if (trimmed.isBlank()) return@mapNotNull null
+                if (!forceLocalDir && File(trimmed).exists()) {
+                    trimmed
+                } else {
+                    val name = extractFileName(trimmed)
+                    if (name.isBlank()) null else "$normalizedDir/$name"
+                }
+            }.distinct()
+        }.filterValues { it.isNotEmpty() }
+    }
+
+    /**
+     * Rewrites all `[NOTE_IMG:pN:...]` header paths in [rawContent] so cross-device synced notes
+     * point to the current device's `filesDir/note_images/<fileName>` while preserving page indices.
+     */
+    fun rewriteContentPathsToLocalDir(
+        rawContent: String,
+        localNoteImagesDirPath: String,
+    ): String {
+        if (rawContent.isBlank() || !rawContent.contains("[NOTE_IMG:")) return rawContent
+        val normalizedDir = localNoteImagesDirPath.trimEnd('/', '\\')
+        return NOTE_IMG_TAG_REGEX.replace(rawContent) { match ->
+            val pageIdx = match.groupValues[1].toIntOrNull()?.coerceAtLeast(0) ?: 0
+            val fileName = extractFileName(match.groupValues[2])
+            if (fileName.isBlank()) match.value else formatTag(pageIdx, "$normalizedDir/$fileName")
+        }
+    }
+
+    fun countImages(rawContent: String): Int {
+        if (rawContent.isBlank() || !rawContent.contains("[NOTE_IMG:")) return 0
+        return NOTE_IMG_TAG_REGEX.findAll(rawContent).count()
+    }
+
+    /**
      * Keeps page-image bindings aligned when a page is deleted from a multi-page note.
      */
     fun shiftPagesAfterDelete(

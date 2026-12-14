@@ -38,40 +38,41 @@ fun ActionFlashCardsRow(
             horizontalArrangement = Arrangement.spacedBy(10.dp)
         ) {
             items(cards, key = { it.id }) { card ->
+                val colorScheme = MaterialTheme.colorScheme
                 Surface(
-                    shape = RoundedCornerShape(12.dp),
-                    color = Color(0xFF1E293B), // Slate 800
-                    border = BorderStroke(1.dp, Color(0xFF334155)), // Slate 700
+                    shape = com.example.sharkmentor.ui.theme.SharkDesignTokens.CardShape,
+                    color = com.example.sharkmentor.ui.theme.SharkDesignTokens.groupedSurfaceColor(),
+                    border = com.example.sharkmentor.ui.theme.SharkDesignTokens.cardBorder(),
                     modifier = Modifier
-                        .width(240.dp)
-                        .height(100.dp)
+                        .width(236.dp)
+                        .height(104.dp)
                         .clickable { onCardClick(card) }
                 ) {
                     Column(
                         modifier = Modifier
                             .fillMaxSize()
-                            .padding(12.dp)
+                            .padding(14.dp)
                     ) {
                         Row(verticalAlignment = Alignment.CenterVertically) {
                             Box(
                                 modifier = Modifier
-                                    .size(32.dp)
-                                    .background(Color(0xFF0F172A), CircleShape), // Slate 900
+                                    .size(30.dp)
+                                    .background(colorScheme.primary.copy(alpha = 0.14f), RoundedCornerShape(9.dp)),
                                 contentAlignment = Alignment.Center
                             ) {
                                 Icon(
                                     imageVector = card.icon,
                                     contentDescription = null,
-                                    tint = Color(0xFF38BDF8), // Sky 400
-                                    modifier = Modifier.size(18.dp)
+                                    tint = colorScheme.primary,
+                                    modifier = Modifier.size(17.dp)
                                 )
                             }
                             Spacer(modifier = Modifier.width(8.dp))
                             Text(
                                 text = card.title,
                                 style = MaterialTheme.typography.titleSmall,
-                                fontWeight = FontWeight.Bold,
-                                color = Color(0xFFF1F5F9), // Slate 100
+                                fontWeight = FontWeight.SemiBold,
+                                color = colorScheme.onSurface,
                                 maxLines = 1
                             )
                         }
@@ -79,7 +80,7 @@ fun ActionFlashCardsRow(
                         Text(
                             text = card.subtitle,
                             style = MaterialTheme.typography.bodySmall,
-                            color = Color(0xFF94A3B8), // Slate 400
+                            color = colorScheme.onSurfaceVariant,
                             maxLines = 2
                         )
                     }

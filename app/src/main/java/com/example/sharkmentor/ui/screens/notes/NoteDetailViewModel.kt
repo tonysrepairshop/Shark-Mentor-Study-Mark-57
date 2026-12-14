@@ -367,7 +367,8 @@ KESİN DAVRANIŞ KURALLARI:
 
     fun saveImmediately(
         overrideTitle: String? = null,
-        overrideContent: String? = null
+        overrideContent: String? = null,
+        flushCloud: Boolean = true,
     ) {
         if (overrideTitle != null) {
             _noteTitle.value = overrideTitle
@@ -395,7 +396,11 @@ KESİN DAVRANIŞ KURALLARI:
                         createdAt = currentCreatedAt,
                         updatedAt = System.currentTimeMillis()
                     )
-                    noteRepository.insertOrUpdateNote(entity)
+                    if (flushCloud) {
+                        noteRepository.flushNoteImmediately(entity)
+                    } else {
+                        noteRepository.insertOrUpdateNote(entity)
+                    }
                 }.onFailure { e ->
                     Log.e("NoteDetailVM", "saveImmediately failed for $currentId", e)
                 }
