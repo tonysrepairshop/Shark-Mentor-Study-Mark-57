@@ -222,17 +222,38 @@ fun PlansScreenContent(
                 .fillMaxSize()
                 .background(plansBg)
         ) {
-            // --- 2026 Seamless Borderless Module Switcher ---
+            com.example.sharkmentor.ui.theme.AppleCollapsibleLargeTitle(
+                title = currentModule.title,
+                collapseFraction = 0f,
+                trailing = {
+                    Surface(
+                        onClick = onManualSync,
+                        shape = CircleShape,
+                        color = MaterialTheme.colorScheme.surfaceContainerHigh.copy(alpha = 0.75f),
+                        modifier = Modifier.size(34.dp)
+                    ) {
+                        Box(contentAlignment = Alignment.Center) {
+                            Icon(
+                                imageVector = Icons.Default.Refresh,
+                                contentDescription = "Eşitle",
+                                tint = MaterialTheme.colorScheme.primary,
+                                modifier = Modifier.size(18.dp)
+                            )
+                        }
+                    }
+                }
+            )
+            // --- Seamless Borderless Module Switcher ---
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
                     .background(Color.Transparent)
-                    .padding(top = 6.dp, bottom = 10.dp),
+                    .padding(top = 2.dp, bottom = 8.dp),
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 androidx.compose.foundation.lazy.LazyRow(
-                    modifier = Modifier.weight(1f),
-                    contentPadding = PaddingValues(start = 16.dp, end = 8.dp),
+                    modifier = Modifier.fillMaxWidth(),
+                    contentPadding = PaddingValues(horizontal = 16.dp),
                     horizontalArrangement = Arrangement.spacedBy(8.dp),
                     verticalAlignment = Alignment.CenterVertically
                 ) {
@@ -240,48 +261,30 @@ fun PlansScreenContent(
                         val isSelected = currentModule == module
                         Surface(
                             onClick = { currentModule = module },
-                            shape = RoundedCornerShape(14.dp),
-                            color = if (isSelected) MaterialTheme.colorScheme.primary.copy(alpha = 0.14f)
+                            shape = RoundedCornerShape(999.dp),
+                            color = if (isSelected) MaterialTheme.colorScheme.primary
                                 else MaterialTheme.colorScheme.surfaceContainerHigh.copy(alpha = 0.72f)
                         ) {
                             Row(
-                                modifier = Modifier.padding(horizontal = 13.dp, vertical = 8.dp),
+                                modifier = Modifier.padding(horizontal = 13.dp, vertical = 7.dp),
                                 verticalAlignment = Alignment.CenterVertically,
                                 horizontalArrangement = Arrangement.spacedBy(6.dp)
                             ) {
                                 Icon(
                                     imageVector = module.iconVector,
                                     contentDescription = null,
-                                    tint = if (isSelected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant,
-                                    modifier = Modifier.size(16.dp)
+                                    tint = if (isSelected) MaterialTheme.colorScheme.onPrimary else MaterialTheme.colorScheme.onSurfaceVariant,
+                                    modifier = Modifier.size(15.dp)
                                 )
                                 Text(
                                     text = module.title,
                                     style = MaterialTheme.typography.labelMedium.copy(
-                                        fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Medium
+                                        fontWeight = if (isSelected) FontWeight.SemiBold else FontWeight.Medium
                                     ),
-                                    color = if (isSelected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant
+                                    color = if (isSelected) MaterialTheme.colorScheme.onPrimary else MaterialTheme.colorScheme.onSurfaceVariant
                                 )
                             }
                         }
-                    }
-                }
-
-                Surface(
-                    onClick = onManualSync,
-                    shape = CircleShape,
-                    color = MaterialTheme.colorScheme.surfaceContainerHigh.copy(alpha = 0.75f),
-                    modifier = Modifier
-                        .padding(end = 14.dp)
-                        .size(34.dp)
-                ) {
-                    Box(contentAlignment = Alignment.Center) {
-                        Icon(
-                            imageVector = Icons.Default.Refresh,
-                            contentDescription = "Eşitle",
-                            tint = MaterialTheme.colorScheme.primary,
-                            modifier = Modifier.size(18.dp)
-                        )
                     }
                 }
             }
@@ -301,7 +304,7 @@ fun PlansScreenContent(
                             modifier = Modifier
                                 .fillMaxSize()
                                 .padding(horizontal = 20.dp)
-                                .padding(top = 16.dp),
+                                .padding(top = 12.dp),
                             verticalArrangement = Arrangement.spacedBy(16.dp),
                         ) {
                             GoalsScreen(
@@ -318,9 +321,11 @@ fun PlansScreenContent(
                                         }
                                     }
                                     if (longTermTargets.isEmpty()) {
-                                        PlanListPlaceholder(
-                                            title = "Henüz Belirlenmiş Bir Rota Yok",
-                                            subtitle = "Seni motive edecek üniversite, bölüm veya net hedeflerini ekleyerek rotanı çizmeye başla."
+                                        com.example.sharkmentor.ui.theme.AppleEmptyState(
+                                            icon = Icons.Default.Add,
+                                            message = "Henüz uzun vadeli hedef eklenmedi.",
+                                            actionLabel = "Hedef Ekle",
+                                            onAction = { showAddGoalSheet = true },
                                         )
                                     } else {
                                         Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {

@@ -138,8 +138,8 @@ fun NotesScreen(
     val lifecycleOwner = LocalLifecycleOwner.current
     val coroutineScope = rememberCoroutineScope()
     val colorScheme = MaterialTheme.colorScheme
-    val bgColor = colorScheme.background
-    val cardColor = colorScheme.surfaceContainerLow
+    val bgColor = com.example.sharkmentor.ui.theme.SharkDesignTokens.screenContainerColor()
+    val cardColor = com.example.sharkmentor.ui.theme.SharkDesignTokens.groupedSurfaceColor()
     val textColor = colorScheme.onSurface
     val textMutedColor = colorScheme.onSurface.copy(alpha = 0.6f)
     val primaryColor = colorScheme.primary
@@ -267,6 +267,14 @@ fun NotesScreen(
         editorPdfPagePaths = pdfPagePaths
         editorSessionKey++
         showEditor = true
+    }
+
+    val newNoteRequested by com.example.sharkmentor.ui.navigation.PendingStudioTabBus.openNewNoteEditor.collectAsStateWithLifecycle()
+    LaunchedEffect(newNoteRequested) {
+        if (newNoteRequested && com.example.sharkmentor.ui.navigation.PendingStudioTabBus.consumeNewNoteRequest()) {
+            activeTabName = NotesLibraryTab.NOTES.name
+            openEditorSession()
+        }
     }
 
     fun closeEditorSession() {

@@ -131,7 +131,8 @@ object SharkCalendarManager {
         val today = LocalDate.now(zoneId)
         val startMs = today.atStartOfDay(zoneId).toInstant().toEpochMilli()
         val endMs = today.plusDays(1).atStartOfDay(zoneId).toInstant().toEpochMilli() - 1L
-        val raw = readEventsInRange(context, startMs, endMs)
+        // ±12h buffer ensures UTC all-day & cross-midnight local OEM events are never missed by Instances URI
+        val raw = readEventsInRange(context, startMs - 43_200_000L, endMs + 43_200_000L)
         return filterEventsForDate(raw, today, zoneId)
     }
 
@@ -144,7 +145,7 @@ object SharkCalendarManager {
         val today = LocalDate.now(zoneId)
         val startMs = today.atStartOfDay(zoneId).toInstant().toEpochMilli()
         val endMs = today.plusDays(safeDays.toLong()).atStartOfDay(zoneId).toInstant().toEpochMilli() - 1L
-        val raw = readEventsInRange(context, startMs, endMs)
+        val raw = readEventsInRange(context, startMs - 43_200_000L, endMs + 43_200_000L)
         return filterEventsForDateRange(raw, today, today.plusDays((safeDays - 1).toLong()), zoneId)
     }
 
@@ -154,7 +155,7 @@ object SharkCalendarManager {
         endMillis: Long
     ): List<DeviceCalendarEvent> {
         if (!hasReadPermission(context)) return emptyList()
-        return runCatching {
+        val fromInstances = runCatching {
             val builder = CalendarContract.Instances.CONTENT_URI.buildUpon()
             ContentUris.appendId(builder, startMillis)
             ContentUris.appendId(builder, endMillis)
@@ -196,14 +197,15 @@ object SharkCalendarManager {
                     val title = if (idxTitle >= 0) cursor.getString(idxTitle)?.trim().orEmpty() else ""
                     if (title.isBlank()) continue
                     val begin = if (idxBegin >= 0) cursor.getLong(idxBegin) else 0L
-                    val end = if (idxEnd >= 0) cursor.getLong(idxEnd) else begin
+                    val rawEnd = if (idxEnd >= 0) cursor.getLong(idxEnd) else 0L
+                    val end = if (rawEnd > begin) rawEnd else (begin + 45L * 60_000L)
                     val allDay = idxAllDay >= 0 && cursor.getInt(idxAllDay) == 1
                     result.add(
                         DeviceCalendarEvent(
                             id = if (idxId >= 0) cursor.getLong(idxId) else 0L,
                             title = title,
                             startMillis = begin,
-                            endMillis = end.coerceAtLeast(begin),
+                            endMillis = if (allDay && rawEnd >= begin) rawEnd else end,
                             isAllDay = allDay,
                             calendarName = if (idxCal >= 0) cursor.getString(idxCal)?.trim().orEmpty() else "",
                             location = if (idxLoc >= 0) cursor.getString(idxLoc)?.trim().orEmpty() else ""
@@ -213,7 +215,67 @@ object SharkCalendarManager {
             }
             result.distinctBy { "${it.id}_${it.startMillis}" }
         }.onFailure { e ->
-            Log.w(TAG, "Calendar read failed: ${e.message}")
+            Log.w(TAG, "Calendar Instances read failed: ${e.message}")
+        }.getOrDefault(emptyList())
+
+        if (fromInstances.isNotEmpty()) return fromInstances
+
+        // OEM Fallback: query CalendarContract.Events directly if Instances table hasn't expanded local unsynced calendars
+        return runCatching {
+            val projection = arrayOf(
+                CalendarContract.Events._ID,
+                CalendarContract.Events.TITLE,
+                CalendarContract.Events.DTSTART,
+                CalendarContract.Events.DTEND,
+                CalendarContract.Events.ALL_DAY,
+                CalendarContract.Events.CALENDAR_DISPLAY_NAME,
+                CalendarContract.Events.EVENT_LOCATION,
+                CalendarContract.Events.STATUS,
+                CalendarContract.Events.DELETED
+            )
+            val selection = "${CalendarContract.Events.DELETED} = 0 AND ${CalendarContract.Events.DTSTART} <= ? AND (${CalendarContract.Events.DTEND} >= ? OR ${CalendarContract.Events.DTEND} IS NULL)"
+            val args = arrayOf(endMillis.toString(), startMillis.toString())
+            val fallback = mutableListOf<DeviceCalendarEvent>()
+            context.contentResolver.query(
+                CalendarContract.Events.CONTENT_URI,
+                projection,
+                selection,
+                args,
+                "${CalendarContract.Events.DTSTART} ASC"
+            )?.use { cursor ->
+                val idxId = cursor.getColumnIndex(CalendarContract.Events._ID)
+                val idxTitle = cursor.getColumnIndex(CalendarContract.Events.TITLE)
+                val idxStart = cursor.getColumnIndex(CalendarContract.Events.DTSTART)
+                val idxEnd = cursor.getColumnIndex(CalendarContract.Events.DTEND)
+                val idxAllDay = cursor.getColumnIndex(CalendarContract.Events.ALL_DAY)
+                val idxCal = cursor.getColumnIndex(CalendarContract.Events.CALENDAR_DISPLAY_NAME)
+                val idxLoc = cursor.getColumnIndex(CalendarContract.Events.EVENT_LOCATION)
+                val idxStatus = cursor.getColumnIndex(CalendarContract.Events.STATUS)
+                while (cursor.moveToNext()) {
+                    val status = if (idxStatus >= 0) cursor.getInt(idxStatus) else CalendarContract.Events.STATUS_CONFIRMED
+                    if (status == CalendarContract.Events.STATUS_CANCELED) continue
+                    val title = if (idxTitle >= 0) cursor.getString(idxTitle)?.trim().orEmpty() else ""
+                    if (title.isBlank()) continue
+                    val begin = if (idxStart >= 0) cursor.getLong(idxStart) else 0L
+                    val rawEnd = if (idxEnd >= 0) cursor.getLong(idxEnd) else 0L
+                    val allDay = idxAllDay >= 0 && cursor.getInt(idxAllDay) == 1
+                    val end = if (rawEnd > begin) rawEnd else (begin + 45L * 60_000L)
+                    fallback.add(
+                        DeviceCalendarEvent(
+                            id = if (idxId >= 0) cursor.getLong(idxId) else 0L,
+                            title = title,
+                            startMillis = begin,
+                            endMillis = if (allDay && rawEnd >= begin) rawEnd else end,
+                            isAllDay = allDay,
+                            calendarName = if (idxCal >= 0) cursor.getString(idxCal)?.trim().orEmpty() else "",
+                            location = if (idxLoc >= 0) cursor.getString(idxLoc)?.trim().orEmpty() else ""
+                        )
+                    )
+                }
+            }
+            fallback.distinctBy { "${it.id}_${it.startMillis}" }
+        }.onFailure { e ->
+            Log.w(TAG, "Calendar Events fallback read failed: ${e.message}")
         }.getOrDefault(emptyList())
     }
 

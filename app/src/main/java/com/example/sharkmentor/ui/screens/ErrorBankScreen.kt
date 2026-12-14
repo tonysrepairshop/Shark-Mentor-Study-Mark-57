@@ -274,37 +274,53 @@ fun ErrorBankScreen(
                 }
             }
 
-            // ── SEVİYE 1: DERSLER ANA EKRANI (Konu klasörleri burada gizli, sade ve ferah) ──
+            // ── SEVİYE 1: DERSLER ANA EKRANI (Kaydırınca küçülen büyük başlık + Apple boş durum) ──
             if (selectedSubject == null) {
-                Text(
-                    text = "Dersler",
-                    style = MaterialTheme.typography.titleMedium,
-                    fontWeight = FontWeight.Bold,
-                    color = MaterialTheme.colorScheme.onSurface
-                )
-                Spacer(modifier = Modifier.height(8.dp))
-
-                // Grid of Ders Klasörleri
-                LazyVerticalGrid(
-                    columns = GridCells.Fixed(2),
-                    horizontalArrangement = Arrangement.spacedBy(8.dp),
-                    verticalArrangement = Arrangement.spacedBy(8.dp),
-                    modifier = Modifier.fillMaxSize()
+                val folderGridState = androidx.compose.foundation.lazy.grid.rememberLazyGridState()
+                val errTitleCollapse = remember(
+                    folderGridState.firstVisibleItemIndex,
+                    folderGridState.firstVisibleItemScrollOffset,
                 ) {
-                    items(
-                        items = folders,
-                        key = { it.subjectName },
-                        contentType = { "folder_card" }
-                    ) { folder ->
-                        SubjectFolderCard(
-                            folder = folder,
-                            onClick = { viewModel.selectSubject(folder.subjectName) },
-                            onStartFolderTraining = {
-                                viewModel.loadQuestions(subject = folder.subjectName)
-                                val route = "${com.example.sharkmentor.ui.navigation.Screen.ErrorTraining.route}?subject=${Uri.encode(folder.subjectName)}"
-                                onStartTraining(route)
-                            }
-                        )
+                    if (folderGridState.firstVisibleItemIndex > 0) 1f
+                    else (folderGridState.firstVisibleItemScrollOffset.toFloat() / 90f).coerceIn(0f, 1f)
+                }
+                com.example.sharkmentor.ui.theme.AppleCollapsibleLargeTitle(
+                    title = "Hata Bankası",
+                    collapseFraction = errTitleCollapse,
+                    modifier = Modifier.padding(horizontal = 0.dp),
+                )
+                Spacer(modifier = Modifier.height(6.dp))
+
+                if (uiState.allQuestions.isEmpty() && folders.isEmpty()) {
+                    com.example.sharkmentor.ui.theme.AppleEmptyState(
+                        icon = Icons.Default.Add,
+                        message = "Henüz kaydedilmiş soru bulunmuyor.",
+                        actionLabel = "Soru Ekle",
+                        onAction = { showAddDialog = true },
+                    )
+                } else {
+                    LazyVerticalGrid(
+                        state = folderGridState,
+                        columns = GridCells.Adaptive(minSize = 156.dp),
+                        horizontalArrangement = Arrangement.spacedBy(8.dp),
+                        verticalArrangement = Arrangement.spacedBy(8.dp),
+                        modifier = Modifier.fillMaxSize()
+                    ) {
+                        items(
+                            items = folders,
+                            key = { it.subjectName },
+                            contentType = { "folder_card" }
+                        ) { folder ->
+                            SubjectFolderCard(
+                                folder = folder,
+                                onClick = { viewModel.selectSubject(folder.subjectName) },
+                                onStartFolderTraining = {
+                                    viewModel.loadQuestions(subject = folder.subjectName)
+                                    val route = "${com.example.sharkmentor.ui.navigation.Screen.ErrorTraining.route}?subject=${Uri.encode(folder.subjectName)}"
+                                    onStartTraining(route)
+                                }
+                            )
+                        }
                     }
                 }
             }

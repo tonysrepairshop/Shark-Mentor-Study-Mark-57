@@ -54,7 +54,19 @@ data class WidgetSnapshot(
     val nextCalendarUrgent: Boolean = false,
     val coachingPathEnabled: Boolean = false,
     val nextCoachingTaskTitle: String = "",
-    val nextCoachingTaskSubject: String = ""
+    val nextCoachingTaskSubject: String = "",
+    val activePaletteName: String = "OCEAN",
+)
+
+data class WidgetPaletteScheme(
+    val containerBg: ColorProvider,
+    val cardBg: ColorProvider,
+    val softBg: ColorProvider,
+    val textPrimary: ColorProvider,
+    val textSecondary: ColorProvider,
+    val accent: ColorProvider,
+    val onAccent: ColorProvider,
+    val accentSoftBg: ColorProvider,
 )
 
 object WidgetThemeTokens {
@@ -81,6 +93,81 @@ object WidgetThemeTokens {
     val WaterCelebrationBg = ColorProvider(day = Color(0xFF08223A), night = Color(0xFF08223A))
     val WaterUrgentBg = ColorProvider(day = Color(0xFF28101C), night = Color(0xFF28101C))
     val WaterWarningBg = ColorProvider(day = Color(0xFF1B1933), night = Color(0xFF1B1933))
+
+    private fun cp(hex: Long) = ColorProvider(day = Color(hex), night = Color(hex))
+
+    fun paletteColors(paletteName: String): WidgetPaletteScheme = when (paletteName.uppercase()) {
+        "PAPER" -> WidgetPaletteScheme(
+            containerBg = ColorProvider(day = Color(0xFFFAF6EE), night = Color(0xFF181512)),
+            cardBg = ColorProvider(day = Color(0xFFF0E7D8), night = Color(0xFF231F1A)),
+            softBg = ColorProvider(day = Color(0xFFE7DBC7), night = Color(0xFF2C2720)),
+            textPrimary = ColorProvider(day = Color(0xFF231D17), night = Color(0xFFEDE6D8)),
+            textSecondary = ColorProvider(day = Color(0xFF6A5A4A), night = Color(0xFFB3AA9B)),
+            accent = ColorProvider(day = Color(0xFF5A3F2B), night = Color(0xFFD6C7AE)),
+            onAccent = ColorProvider(day = Color(0xFFFFFBF4), night = Color(0xFF1A1713)),
+            accentSoftBg = ColorProvider(day = Color(0x265A3F2B), night = Color(0x2ED6C7AE)),
+        )
+        "CHRISTMAS" -> WidgetPaletteScheme(
+            containerBg = cp(0xFF0E1713),
+            cardBg = cp(0xFF16251F),
+            softBg = cp(0xFF1E322A),
+            textPrimary = cp(0xFFF4F7F5),
+            textSecondary = cp(0xFFB3C5BC),
+            accent = cp(0xFFD4AF37),
+            onAccent = cp(0xFF1F1604),
+            accentSoftBg = cp(0x2ED4AF37),
+        )
+        "OBSIDIAN" -> WidgetPaletteScheme(
+            containerBg = cp(0xFF050608),
+            cardBg = cp(0xFF121419),
+            softBg = cp(0xFF1B1E25),
+            textPrimary = cp(0xFFF4F5F7),
+            textSecondary = cp(0xFF9EA4B0),
+            accent = cp(0xFFE5E7EB),
+            onAccent = cp(0xFF090A0D),
+            accentSoftBg = cp(0x26E5E7EB),
+        )
+        "FOREST" -> WidgetPaletteScheme(
+            containerBg = cp(0xFF0D1912),
+            cardBg = cp(0xFF15271D),
+            softBg = cp(0xFF1E3528),
+            textPrimary = cp(0xFFEBF5EE),
+            textSecondary = cp(0xFFA3C9A8),
+            accent = cp(0xFF52B788),
+            onAccent = cp(0xFF081C12),
+            accentSoftBg = cp(0x2E52B788),
+        )
+        "COFFEE" -> WidgetPaletteScheme(
+            containerBg = cp(0xFF1C1714),
+            cardBg = cp(0xFF28201C),
+            softBg = cp(0xFF342A25),
+            textPrimary = cp(0xFFFAEDCD),
+            textSecondary = cp(0xFFC9B0A0),
+            accent = cp(0xFFD4A373),
+            onAccent = cp(0xFF1C1410),
+            accentSoftBg = cp(0x2ED4A373),
+        )
+        "SAKURA", "DREAMS" -> WidgetPaletteScheme(
+            containerBg = cp(0xFF1D1418),
+            cardBg = cp(0xFF2A1C22),
+            softBg = cp(0xFF37252D),
+            textPrimary = cp(0xFFFFE7EC),
+            textSecondary = cp(0xFFDDB2BE),
+            accent = cp(0xFFF472B6),
+            onAccent = cp(0xFF240B19),
+            accentSoftBg = cp(0x2EF472B6),
+        )
+        else -> WidgetPaletteScheme(
+            containerBg = DeepOceanBg,
+            cardBg = ElevatedCardBg,
+            softBg = SoftCardBg,
+            textPrimary = OffWhite,
+            textSecondary = MutedBlue,
+            accent = OceanTeal,
+            onAccent = DarkOnAccent,
+            accentSoftBg = WaterDropBg,
+        )
+    }
 }
 
 object WidgetUpdateManager {
@@ -240,18 +327,39 @@ object WidgetUpdateManager {
         val resolvedStreak = dbSnapshot.syncedStreakState
         val isStreakDoneToday = resolvedStreak.lastStreakDate == todayStr || dbSnapshot.todayFocusMinutes >= 20L
 
-        // Mark 87: 100% local Today's Calendar Headline + Coaching Path Next Task (0 Firestore reads)
+        // Mark 91 Wave 5: Unified Next Task (Device Calendar primary -> In-App Plans fallback) + Active Theme Palette
         val nowMs = System.currentTimeMillis()
         val calendarHeadline = runCatching {
             val todayEvents = SharkCalendarManager.readTodayEvents(context)
-            val pick = SharkCalendarManager.pickHeadlineEvent(todayEvents, nowMs)
-            if (pick != null) {
-                val (statusLabel, urgent) = SharkCalendarManager.describeEventTimingStatus(pick, nowMs)
-                Triple(pick.title.take(36), statusLabel, urgent)
+            val completedKeys = com.example.sharkmentor.core.agenda.DailyCalendarCompletionStore.getCompletedKeysForDate(context)
+            val db = SharkMentorDatabase.getDatabase(context)
+            val plans = db.planDao().observeIncompleteTasksForDay(today.dayOfWeek.value).firstOrNull().orEmpty()
+            val studyTasks = db.studyPlanDao().observeAllTasks().firstOrNull().orEmpty()
+            val agenda = com.example.sharkmentor.core.agenda.TodayDynamicAgendaEngine.resolveTodayAgenda(
+                calendarEvents = todayEvents,
+                completedCalendarKeys = completedKeys,
+                planEntities = plans,
+                studyTasks = studyTasks,
+                nowMillis = nowMs,
+            )
+            val top = agenda.items.firstOrNull()
+            if (top != null) {
+                val urgent = top.status == com.example.sharkmentor.core.agenda.AgendaItemStatus.ACTIVE_NOW ||
+                    top.status == com.example.sharkmentor.core.agenda.AgendaItemStatus.STARTING_SOON
+                val timeLbl = when (top.status) {
+                    com.example.sharkmentor.core.agenda.AgendaItemStatus.ACTIVE_NOW -> "Şimdi"
+                    com.example.sharkmentor.core.agenda.AgendaItemStatus.STARTING_SOON -> "${top.startsInMinutes ?: 0} dk"
+                    else -> top.timeLabel
+                }
+                Triple(top.title.take(36), timeLbl, urgent)
             } else {
                 Triple("", "", false)
             }
         }.getOrDefault(Triple("", "", false))
+
+        val activePaletteName = runCatching {
+            com.example.sharkmentor.core.data.ThemePreferences.initialize(context.applicationContext).palette.value.name
+        }.getOrDefault("OCEAN")
 
         val coachingEnabled = runCatching {
             CoachingEngine.ensureInitialized(context)
@@ -297,7 +405,8 @@ object WidgetUpdateManager {
             nextCalendarUrgent = calendarHeadline.third,
             coachingPathEnabled = coachingEnabled,
             nextCoachingTaskTitle = nextCoachingPair.first,
-            nextCoachingTaskSubject = nextCoachingPair.second
+            nextCoachingTaskSubject = nextCoachingPair.second,
+            activePaletteName = activePaletteName,
         )
     }
 

@@ -66,6 +66,7 @@ class SharkMentorApplication : Application() {
         // ── Offload All Heavy Disk/IPC/Firebase Startup Tasks to Background Thread ────
         appScope.launch {
             runCatching { UserAiPreferences.initialize(applicationContext) }
+            runCatching { MainActivity.registerDynamicShortcuts(applicationContext) }
             runCatching { AppIconManager.init(applicationContext) }
             runCatching { AvatarHelper.init(applicationContext) }
             runCatching { BlockerPreferences.initialize(applicationContext) }

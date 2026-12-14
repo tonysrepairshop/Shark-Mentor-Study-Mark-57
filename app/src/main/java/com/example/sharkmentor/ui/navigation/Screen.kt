@@ -1,8 +1,12 @@
 package com.example.sharkmentor.ui.navigation
 
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.AutoAwesome
 import androidx.compose.material.icons.filled.AutoGraph
 import androidx.compose.material.icons.filled.BarChart
+import androidx.compose.material.icons.filled.CalendarMonth
+import androidx.compose.material.icons.filled.Draw
+import androidx.compose.material.icons.filled.EmojiEvents
 import androidx.compose.material.icons.filled.Explore
 import androidx.compose.material.icons.filled.FolderSpecial
 import androidx.compose.material.icons.filled.History
@@ -12,43 +16,50 @@ import androidx.compose.material.icons.filled.Assignment
 import androidx.compose.material.icons.filled.FitnessCenter
 import androidx.compose.material.icons.filled.Person
 import androidx.compose.material.icons.filled.StickyNote2
-import androidx.compose.material.icons.rounded.AutoAwesome
-import androidx.compose.material.icons.rounded.CalendarMonth
+import androidx.compose.material.icons.filled.Timer
+import androidx.compose.material.icons.outlined.AutoAwesome as OutlinedAutoAwesome
+import androidx.compose.material.icons.outlined.CalendarMonth as OutlinedCalendarMonth
+import androidx.compose.material.icons.outlined.Dashboard as OutlinedDashboard
+import androidx.compose.material.icons.outlined.Draw as OutlinedDraw
+import androidx.compose.material.icons.outlined.EmojiEvents as OutlinedEmojiEvents
+import androidx.compose.material.icons.outlined.Timer as OutlinedTimer
 import androidx.compose.material.icons.rounded.Dashboard
-import androidx.compose.material.icons.rounded.Draw
-import androidx.compose.material.icons.rounded.Timer
 import androidx.compose.ui.graphics.vector.ImageVector
 
 /**
  * Sealed class representing every top-level destination in the app.
  *
  * Each entry carries the [route] string used by [NavHost], a human-readable
- * [label] displayed in the bottom bar, and the [icon] rendered as its tab icon.
+ * [label] displayed in the bottom bar, [icon] (filled/selected) and [unselectedIcon] (outlined).
  */
 sealed class Screen(
     val route: String,
     val label: String,
     val icon: ImageVector,
+    val unselectedIcon: ImageVector = icon,
 ) {
     /** Full-page customizable Study OS Dashboard landing screen. */
     data object DashboardHome : Screen(
         route  = "dashboard_home",
         label  = "Panel",
         icon   = Icons.Rounded.Dashboard,
+        unselectedIcon = Icons.Outlined.Dashboard,
     )
 
     /** Dashboard Hub (PlansScreen) */
     data object Dashboard : Screen(
         route  = "plans",
         label  = "Plan",
-        icon   = Icons.Rounded.CalendarMonth,
+        icon   = Icons.Filled.CalendarMonth,
+        unselectedIcon = OutlinedCalendarMonth,
     )
 
     /** Timer-based home / daily focus view. */
     data object Focus : Screen(
         route  = "home",
         label  = "Masa",
-        icon   = Icons.Rounded.Timer,
+        icon   = Icons.Filled.Timer,
+        unselectedIcon = OutlinedTimer,
     )
 
     /** Resources & Topic Mastery (GoalsScreen) */
@@ -62,7 +73,8 @@ sealed class Screen(
     data object Shark : Screen(
         route  = "analytics",
         label  = "Shark",
-        icon   = Icons.Rounded.AutoAwesome,
+        icon   = Icons.Filled.AutoAwesome,
+        unselectedIcon = OutlinedAutoAwesome,
     )
 
     /** Chronological focus-session history log. */
@@ -115,7 +127,8 @@ sealed class Screen(
     data object SharkLeague : Screen(
         route = "shark_league",
         label = "Lig",
-        icon = Icons.Default.AutoGraph,
+        icon = Icons.Filled.EmojiEvents,
+        unselectedIcon = OutlinedEmojiEvents,
     )
 
     data object Login : Screen(
@@ -139,13 +152,15 @@ sealed class Screen(
     data object Notes : Screen(
         route = "notes_screen",
         label = "Stüdyo",
-        icon = Icons.Rounded.Draw,
+        icon = Icons.Filled.Draw,
+        unselectedIcon = OutlinedDraw,
     )
 
     data object PaceKeep : Screen(
         route = "pace_keep",
         label = "PACE / KEEP",
-        icon = Icons.Rounded.Timer,
+        icon = Icons.Filled.Timer,
+        unselectedIcon = OutlinedTimer,
     )
 
     /** Deneme Sınavı Analizi & Okulizyon Köprüsü */
@@ -159,7 +174,8 @@ sealed class Screen(
     data object SharkWrapped : Screen(
         route = "shark_wrapped",
         label = "Özet",
-        icon  = Icons.Rounded.AutoAwesome,
+        icon  = Icons.Filled.AutoAwesome,
+        unselectedIcon = OutlinedAutoAwesome,
     )
 
     companion object {

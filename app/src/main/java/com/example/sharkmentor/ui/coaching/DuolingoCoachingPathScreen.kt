@@ -185,16 +185,15 @@ fun StudyModeHeaderSwitcher(
 ) {
     val colorScheme = MaterialTheme.colorScheme
     Surface(
-        modifier = modifier.fillMaxWidth(),
-        shape = RoundedCornerShape(14.dp),
-        color = colorScheme.surfaceVariant.copy(alpha = 0.55f),
-        border = BorderStroke(1.dp, colorScheme.outlineVariant.copy(alpha = 0.45f))
+        modifier = modifier.widthIn(max = 268.dp),
+        shape = RoundedCornerShape(999.dp),
+        color = colorScheme.surfaceContainerHigh.copy(alpha = 0.72f),
+        border = BorderStroke(0.5.dp, colorScheme.outlineVariant.copy(alpha = 0.36f))
     ) {
         Row(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(4.dp),
-            horizontalArrangement = Arrangement.spacedBy(6.dp)
+            modifier = Modifier.padding(2.dp),
+            horizontalArrangement = Arrangement.spacedBy(3.dp),
+            verticalAlignment = Alignment.CenterVertically
         ) {
             AppStudyMode.entries.forEach { mode ->
                 val isSelected = currentMode == mode
@@ -209,11 +208,11 @@ fun StudyModeHeaderSwitcher(
                 Surface(
                     onClick = { onModeChange(mode) },
                     modifier = Modifier.weight(1f),
-                    shape = RoundedCornerShape(10.dp),
+                    shape = RoundedCornerShape(999.dp),
                     color = bgColor
                 ) {
                     Row(
-                        modifier = Modifier.padding(vertical = 8.dp, horizontal = 10.dp),
+                        modifier = Modifier.padding(vertical = 4.dp, horizontal = 10.dp),
                         verticalAlignment = Alignment.CenterVertically,
                         horizontalArrangement = Arrangement.Center
                     ) {
@@ -221,14 +220,15 @@ fun StudyModeHeaderSwitcher(
                             imageVector = if (mode == AppStudyMode.REAL_COACHING) Icons.Default.Route else Icons.Default.Timer,
                             contentDescription = null,
                             tint = contentColor,
-                            modifier = Modifier.size(16.dp)
+                            modifier = Modifier.size(13.dp)
                         )
-                        Spacer(modifier = Modifier.width(6.dp))
+                        Spacer(modifier = Modifier.width(4.dp))
                         Text(
                             text = if (mode == AppStudyMode.REAL_COACHING) "Koçluk Yolu" else "Kronometre",
-                            style = MaterialTheme.typography.labelMedium,
-                            fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Medium,
-                            color = contentColor
+                            style = MaterialTheme.typography.labelSmall,
+                            fontWeight = if (isSelected) FontWeight.SemiBold else FontWeight.Medium,
+                            color = contentColor,
+                            maxLines = 1
                         )
                     }
                 }
@@ -1908,12 +1908,13 @@ fun DuolingoCoachingPathView(
     val completedAccent = if (isMonochromeTheme) colorScheme.primary else Color(0xFF10B981)
     val allDone = todayNodes.isNotEmpty() && completedCount == todayNodes.size
 
+    val baseScreenBg = com.example.sharkmentor.ui.theme.SharkDesignTokens.screenContainerColor()
     val mapBackdropBrush = Brush.verticalGradient(
         colors = listOf(
-            colorScheme.primaryContainer.copy(alpha = 0.16f),
-            colorScheme.background,
-            colorScheme.tertiaryContainer.copy(alpha = 0.12f),
-            colorScheme.background
+            colorScheme.primaryContainer.copy(alpha = 0.14f),
+            baseScreenBg,
+            colorScheme.tertiaryContainer.copy(alpha = 0.10f),
+            baseScreenBg
         )
     )
 
@@ -1928,8 +1929,9 @@ fun DuolingoCoachingPathView(
             modifier = Modifier
                 .widthIn(max = 680.dp)
                 .fillMaxWidth()
-                .padding(horizontal = 14.dp, vertical = 8.dp),
-            verticalArrangement = Arrangement.spacedBy(8.dp)
+                .padding(horizontal = 14.dp, vertical = 6.dp),
+            verticalArrangement = Arrangement.spacedBy(6.dp),
+            horizontalAlignment = Alignment.CenterHorizontally
         ) {
             StudyModeHeaderSwitcher(
                 currentMode = AppStudyMode.REAL_COACHING,

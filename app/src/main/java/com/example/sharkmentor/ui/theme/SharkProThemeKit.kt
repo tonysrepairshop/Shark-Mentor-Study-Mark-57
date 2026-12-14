@@ -105,11 +105,11 @@ object SharkProThemeAccess {
         if (palette == ThemePalette.PAPER) FontFamily.Serif else FontFamily.Default
 
     fun cardBorder(palette: ThemePalette, fallback: Color): BorderStroke = when (palette) {
-        ThemePalette.PAPER -> BorderStroke(1.dp, PaperInk.copy(alpha = 0.22f))
-        ThemePalette.OCEAN -> BorderStroke(1.dp, OceanGlow.copy(alpha = 0.28f))
-        ThemePalette.CHRISTMAS -> BorderStroke(1.dp, ChampagneGold.copy(alpha = 0.36f))
-        ThemePalette.OBSIDIAN -> BorderStroke(1.dp, TitaniumSilver.copy(alpha = 0.24f))
-        else -> BorderStroke(1.dp, fallback.copy(alpha = 0.14f))
+        ThemePalette.PAPER -> BorderStroke(SharkDesignTokens.HairlineWidth, PaperInk.copy(alpha = 0.22f))
+        ThemePalette.OCEAN -> BorderStroke(SharkDesignTokens.HairlineWidth, OceanGlow.copy(alpha = 0.28f))
+        ThemePalette.CHRISTMAS -> BorderStroke(SharkDesignTokens.HairlineWidth, ChampagneGold.copy(alpha = 0.34f))
+        ThemePalette.OBSIDIAN -> BorderStroke(SharkDesignTokens.HairlineWidth, TitaniumSilver.copy(alpha = 0.24f))
+        else -> BorderStroke(SharkDesignTokens.HairlineWidth, fallback.copy(alpha = 0.18f))
     }
 
     fun bottomBarBorderColor(palette: ThemePalette, fallback: Color): Color = when (palette) {

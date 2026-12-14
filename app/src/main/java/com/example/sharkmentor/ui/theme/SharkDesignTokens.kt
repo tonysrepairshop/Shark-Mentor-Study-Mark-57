@@ -347,3 +347,274 @@ fun AppleSettingsNavRow(
         }
     }
 }
+
+// ── Phase 1.1 & 1.2: Unified Scale & 5-Role Apple Typography Helpers ─────────
+
+object SharkScale {
+    val SpaceXXS = 4.dp
+    val SpaceXS = 8.dp
+    val SpaceSM = 12.dp
+    val SpaceMD = 16.dp
+    val SpaceLG = 24.dp
+    val SpaceXL = 32.dp
+    val MinTouchTarget = 44.dp
+}
+
+object SharkAppleTypography {
+    val LargeTitle = androidx.compose.ui.text.TextStyle(
+        fontSize = 28.sp,
+        lineHeight = 34.sp,
+        fontWeight = FontWeight.Bold,
+        letterSpacing = (-0.5).sp,
+    )
+    val Title = androidx.compose.ui.text.TextStyle(
+        fontSize = 18.sp,
+        lineHeight = 24.sp,
+        fontWeight = FontWeight.SemiBold,
+        letterSpacing = (-0.25).sp,
+    )
+    val Body = androidx.compose.ui.text.TextStyle(
+        fontSize = 15.sp,
+        lineHeight = 21.sp,
+        fontWeight = FontWeight.Normal,
+    )
+    val Secondary = androidx.compose.ui.text.TextStyle(
+        fontSize = 13.sp,
+        lineHeight = 18.sp,
+        fontWeight = FontWeight.Normal,
+    )
+    val Footnote = androidx.compose.ui.text.TextStyle(
+        fontSize = 11.5.sp,
+        lineHeight = 15.sp,
+        fontWeight = FontWeight.Medium,
+        letterSpacing = 0.1.sp,
+    )
+
+    fun tabular(style: androidx.compose.ui.text.TextStyle): androidx.compose.ui.text.TextStyle =
+        style.copy(fontFeatureSettings = "tnum")
+}
+
+// ── Phase 3.1 & 6.1: Unified Spring Motion & Accessibility Helpers ───────────
+
+object SharkAccessibility {
+    fun isReduceMotionEnabled(context: android.content.Context): Boolean {
+        return runCatching {
+            val scale = android.provider.Settings.Global.getFloat(
+                context.contentResolver,
+                android.provider.Settings.Global.ANIMATOR_DURATION_SCALE,
+                1f,
+            )
+            scale <= 0.05f
+        }.getOrDefault(false)
+    }
+
+    @Composable
+    fun rememberReduceMotion(): Boolean {
+        val context = LocalContext.current
+        return remember(context) { isReduceMotionEnabled(context) }
+    }
+
+    /**
+     * Pure-JVM WCAG 2.1 contrast ratio calculator (`1.0 .. 21.0`).
+     * WCAG AA normal text requires `>= 4.5`, large text requires `>= 3.0`.
+     */
+    fun contrastRatio(foreground: Color, background: Color): Double {
+        val l1 = relativeLuminance(foreground)
+        val l2 = relativeLuminance(background)
+        val lighter = maxOf(l1, l2)
+        val darker = minOf(l1, l2)
+        return (lighter + 0.05) / (darker + 0.05)
+    }
+
+    private fun relativeLuminance(c: Color): Double {
+        fun chan(v: Float): Double {
+            val d = v.toDouble().coerceIn(0.0, 1.0)
+            return if (d <= 0.03928) d / 12.92 else Math.pow((d + 0.055) / 1.055, 2.4)
+        }
+        return 0.2126 * chan(c.red) + 0.7152 * chan(c.green) + 0.0722 * chan(c.blue)
+    }
+}
+
+object SharkMotion {
+    fun <T> snappySpring() = androidx.compose.animation.core.spring<T>(
+        dampingRatio = 0.82f,
+        stiffness = 520f,
+    )
+
+    fun <T> gentleSpring() = androidx.compose.animation.core.spring<T>(
+        dampingRatio = 0.86f,
+        stiffness = 340f,
+    )
+}
+
+/**
+ * Subtle Apple spring press-down scale (`0.97f`) that automatically respects system Reduce Motion.
+ */
+fun Modifier.applePressableScale(enabled: Boolean = true): Modifier = androidx.compose.ui.composed {
+    if (!enabled) return@composed this
+    val reduceMotion = SharkAccessibility.rememberReduceMotion()
+    if (reduceMotion) return@composed this
+    var pressed by androidx.compose.runtime.remember { androidx.compose.runtime.mutableStateOf(false) }
+    val scale by androidx.compose.animation.core.animateFloatAsState(
+        targetValue = if (pressed) 0.97f else 1f,
+        animationSpec = SharkMotion.snappySpring(),
+        label = "apple_press_scale",
+    )
+    this
+        .then(androidx.compose.ui.graphics.graphicsLayer(scaleX = scale, scaleY = scale))
+        .then(
+            androidx.compose.ui.input.pointer.pointerInput(Unit) {
+                androidx.compose.foundation.gestures.awaitEachGesture {
+                    androidx.compose.foundation.gestures.awaitFirstDown(
+                        requireUnconsumed = false,
+                        pass = androidx.compose.ui.input.pointer.PointerEventPass.Initial,
+                    )
+                    pressed = true
+                    androidx.compose.foundation.gestures.waitForUpOrCancellation(
+                        pass = androidx.compose.ui.input.pointer.PointerEventPass.Initial,
+                    )
+                    pressed = false
+                }
+            }
+        )
+}
+
+// ── Phase 3.2: Subtle Apple Haptic Controller (Respects Settings Toggle) ─────
+
+object SharkHaptics {
+    private fun isEnabled(context: android.content.Context): Boolean {
+        return runCatching {
+            ThemePreferences.initialize(context.applicationContext).hapticsEnabled.value
+        }.getOrDefault(true)
+    }
+
+    fun selectionTick(view: android.view.View) {
+        if (!isEnabled(view.context)) return
+        runCatching {
+            view.performHapticFeedback(android.view.HapticFeedbackConstants.CLOCK_TICK)
+        }
+    }
+
+    fun tabSwitch(view: android.view.View) {
+        if (!isEnabled(view.context)) return
+        runCatching {
+            val constant = if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.UPSIDE_DOWN_CAKE) {
+                android.view.HapticFeedbackConstants.SEGMENT_TICK
+            } else {
+                android.view.HapticFeedbackConstants.CLOCK_TICK
+            }
+            view.performHapticFeedback(constant)
+        }
+    }
+
+    fun focusAction(view: android.view.View) {
+        if (!isEnabled(view.context)) return
+        runCatching {
+            val constant = if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.R) {
+                android.view.HapticFeedbackConstants.CONFIRM
+            } else {
+                android.view.HapticFeedbackConstants.VIRTUAL_KEY
+            }
+            view.performHapticFeedback(constant)
+        }
+    }
+}
+
+// ── Phase 2.7: Apple Collapsible Large Title Header ──────────────────────────
+
+@Composable
+fun AppleCollapsibleLargeTitle(
+    title: String,
+    collapseFraction: Float,
+    modifier: Modifier = Modifier,
+    subtitle: String? = null,
+    trailing: (@Composable () -> Unit)? = null,
+) {
+    val clamped = collapseFraction.coerceIn(0f, 1f)
+    val fontSizeSp = (28f - 10f * clamped).sp
+    val verticalPad = (10f - 5f * clamped).dp
+    Column(
+        modifier = modifier
+            .fillMaxWidth()
+            .padding(horizontal = SharkDesignTokens.ScreenHorizontalPadding, vertical = verticalPad),
+    ) {
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.SpaceBetween,
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Text(
+                text = title,
+                style = SharkAppleTypography.LargeTitle.copy(fontSize = fontSizeSp),
+                color = MaterialTheme.colorScheme.onSurface,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+                modifier = Modifier.weight(1f),
+            )
+            trailing?.invoke()
+        }
+        if (!subtitle.isNullOrBlank() && clamped < 0.55f) {
+            Text(
+                text = subtitle,
+                style = SharkAppleTypography.Secondary,
+                color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = (1f - clamped * 1.6f).coerceIn(0f, 0.82f)),
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+            )
+        }
+    }
+}
+
+// ── Phase 2.9: Calm Apple Empty State (1 Sentence, 1 Action, Thin Symbol) ────
+
+@Composable
+fun AppleEmptyState(
+    icon: ImageVector,
+    message: String,
+    modifier: Modifier = Modifier,
+    actionLabel: String? = null,
+    onAction: (() -> Unit)? = null,
+) {
+    Column(
+        modifier = modifier
+            .fillMaxWidth()
+            .padding(horizontal = SharkScale.SpaceLG, vertical = SharkScale.SpaceXL),
+        horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.spacedBy(SharkScale.SpaceSM),
+    ) {
+        Icon(
+            imageVector = icon,
+            contentDescription = null,
+            tint = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.52f),
+            modifier = Modifier.size(30.dp),
+        )
+        Text(
+            text = message,
+            style = SharkAppleTypography.Secondary,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            textAlign = androidx.compose.ui.text.style.TextAlign.Center,
+        )
+        if (!actionLabel.isNullOrBlank() && onAction != null) {
+            Surface(
+                onClick = onAction,
+                shape = SharkDesignTokens.PillShape,
+                color = MaterialTheme.colorScheme.primary.copy(alpha = 0.12f),
+                modifier = Modifier.padding(top = 2.dp),
+            ) {
+                Box(
+                    modifier = Modifier
+                        .padding(horizontal = 16.dp, vertical = 10.dp),
+                    contentAlignment = Alignment.Center,
+                ) {
+                    Text(
+                        text = actionLabel,
+                        style = MaterialTheme.typography.labelLarge,
+                        fontWeight = FontWeight.SemiBold,
+                        color = MaterialTheme.colorScheme.primary,
+                    )
+                }
+            }
+        }
+    }
+}
+

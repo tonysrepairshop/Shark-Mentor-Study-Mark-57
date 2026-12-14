@@ -365,18 +365,71 @@ fun HomeScreen(
     var todayCalendarEvents by remember {
         mutableStateOf<List<com.example.sharkmentor.core.calendar.DeviceCalendarEvent>>(emptyList())
     }
+    var hasCalendarReadPermission by remember {
+        mutableStateOf(com.example.sharkmentor.core.calendar.SharkCalendarManager.hasReadPermission(context))
+    }
+    var calendarReloadNonce by remember { mutableStateOf(0) }
+    var showMasaCalendarSheet by remember { mutableStateOf(false) }
     var completedCalendarKeys by remember {
         mutableStateOf(com.example.sharkmentor.core.agenda.DailyCalendarCompletionStore.getCompletedKeysForDate(context))
     }
     var agendaNowMillis by remember { mutableStateOf(System.currentTimeMillis()) }
 
+    val calendarPermissionLauncher = androidx.activity.compose.rememberLauncherForActivityResult(
+        contract = androidx.activity.result.contract.ActivityResultContracts.RequestPermission()
+    ) { granted ->
+        val canRead = granted || com.example.sharkmentor.core.calendar.SharkCalendarManager.hasReadPermission(context)
+        hasCalendarReadPermission = canRead
+        if (canRead) {
+            calendarReloadNonce += 1
+        }
+    }
+
+    // Politely prompt READ_CALENDAR once on Masa so device calendar events show automatically
     LaunchedEffect(context) {
-        while (true) {
-            val freshEvents = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) {
-                runCatching {
-                    com.example.sharkmentor.core.calendar.SharkCalendarManager.readTodayEvents(context)
-                }.getOrDefault(emptyList())
+        if (!com.example.sharkmentor.core.calendar.SharkCalendarManager.hasReadPermission(context)) {
+            val calPromptPrefs = context.getSharedPreferences("shark_calendar_prompt_prefs", Context.MODE_PRIVATE)
+            if (!calPromptPrefs.getBoolean("masa_prompted_v1", false)) {
+                calPromptPrefs.edit().putBoolean("masa_prompted_v1", true).apply()
+                runCatching { calendarPermissionLauncher.launch(android.Manifest.permission.READ_CALENDAR) }
             }
+        }
+    }
+
+    // Live ContentObserver on CalendarContract.Events so adding/editing phone calendar events updates Masa immediately
+    DisposableEffect(context, hasCalendarReadPermission) {
+        if (!hasCalendarReadPermission) {
+            onDispose { }
+        } else {
+            val observer = object : android.database.ContentObserver(android.os.Handler(android.os.Looper.getMainLooper())) {
+                override fun onChange(selfChange: Boolean) {
+                    calendarReloadNonce += 1
+                }
+            }
+            runCatching {
+                context.contentResolver.registerContentObserver(
+                    android.provider.CalendarContract.Events.CONTENT_URI,
+                    true,
+                    observer,
+                )
+            }
+            onDispose {
+                runCatching { context.contentResolver.unregisterContentObserver(observer) }
+            }
+        }
+    }
+
+    LaunchedEffect(context, calendarReloadNonce) {
+        while (true) {
+            val canRead = com.example.sharkmentor.core.calendar.SharkCalendarManager.hasReadPermission(context)
+            hasCalendarReadPermission = canRead
+            val freshEvents = if (canRead) {
+                kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) {
+                    runCatching {
+                        com.example.sharkmentor.core.calendar.SharkCalendarManager.readTodayEvents(context)
+                    }.getOrDefault(emptyList())
+                }
+            } else emptyList()
             todayCalendarEvents = freshEvents
             completedCalendarKeys = com.example.sharkmentor.core.agenda.DailyCalendarCompletionStore
                 .getCompletedKeysForDate(context)
@@ -388,10 +441,14 @@ fun HomeScreen(
     DisposableEffect(lifecycleOwner, context) {
         val agendaResumeObserver = LifecycleEventObserver { _, event ->
             if (event == Lifecycle.Event.ON_RESUME) {
+                val canRead = com.example.sharkmentor.core.calendar.SharkCalendarManager.hasReadPermission(context)
+                hasCalendarReadPermission = canRead
                 uiScope.launch(kotlinx.coroutines.Dispatchers.IO) {
-                    val freshEvents = runCatching {
-                        com.example.sharkmentor.core.calendar.SharkCalendarManager.readTodayEvents(context)
-                    }.getOrDefault(emptyList())
+                    val freshEvents = if (canRead) {
+                        runCatching {
+                            com.example.sharkmentor.core.calendar.SharkCalendarManager.readTodayEvents(context)
+                        }.getOrDefault(emptyList())
+                    } else emptyList()
                     val freshKeys = com.example.sharkmentor.core.agenda.DailyCalendarCompletionStore
                         .getCompletedKeysForDate(context)
                     kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.Main) {
@@ -404,6 +461,60 @@ fun HomeScreen(
         }
         lifecycleOwner.lifecycle.addObserver(agendaResumeObserver)
         onDispose { lifecycleOwner.lifecycle.removeObserver(agendaResumeObserver) }
+    }
+
+    if (showMasaCalendarSheet) {
+        val todayStudyTasksForSheet = remember(allStudyPlanTasks, todayPlanDayOfWeek) {
+            allStudyPlanTasks.filter { it.dayIndex == (todayPlanDayOfWeek - 1) }
+        }
+        com.example.sharkmentor.ui.components.TodayCalendarSheet(
+            todayEvents = todayCalendarEvents,
+            hasCalendarReadPermission = hasCalendarReadPermission,
+            todayStudyTasks = todayStudyTasksForSheet,
+            allWeeklyStudyTasks = allStudyPlanTasks,
+            onRefreshCalendar = {
+                hasCalendarReadPermission = com.example.sharkmentor.core.calendar.SharkCalendarManager.hasReadPermission(context)
+                calendarReloadNonce += 1
+            },
+            onOpenPlansTab = {
+                showMasaCalendarSheet = false
+                onNavigateToPlans()
+            },
+            onDismiss = { showMasaCalendarSheet = false },
+        )
+    }
+
+    // Recent 7-day focus history & exam countdown for Phase 2.5 Smart Daily Goal
+    var recent7DayMinutes by remember { mutableStateOf<List<Int>>(emptyList()) }
+    LaunchedEffect(context, todayDbMinutes) {
+        recent7DayMinutes = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) {
+            runCatching {
+                val sevenDaysAgoMs = System.currentTimeMillis() - 7L * 24L * 3600_000L
+                val sessions = appDb.sessionDao().getSessionsSince(sevenDaysAgoMs)
+                val zone = java.time.ZoneId.systemDefault()
+                sessions
+                    .groupBy { java.time.Instant.ofEpochMilli(it.completedAt).atZone(zone).toLocalDate() }
+                    .values
+                    .map { list -> (list.sumOf { it.durationSeconds } / 60L).toInt() }
+            }.getOrDefault(emptyList())
+        }
+    }
+    val countdownDaysUntilExam = remember(context) {
+        runCatching {
+            val targetEpoch = com.example.sharkmentor.data.repository.CountdownRepository
+                .getInstance(context).targetDateMillis.value
+            if (targetEpoch != null && targetEpoch > System.currentTimeMillis()) {
+                ((targetEpoch - System.currentTimeMillis()) / 86_400_000L).toInt()
+            } else null
+        }.getOrNull()
+    }
+    val isTodayWeekend = remember(todayPlanDayOfWeek) { todayPlanDayOfWeek >= 6 }
+    val smartGoalRec = remember(countdownDaysUntilExam, recent7DayMinutes, isTodayWeekend) {
+        com.example.sharkmentor.core.coaching.SmartDailyGoalEngine.recommendDailyGoal(
+            daysUntilExam = countdownDaysUntilExam,
+            recentDailyMinutes = recent7DayMinutes,
+            isWeekend = isTodayWeekend,
+        )
     }
 
     val dynamicAgenda = remember(
@@ -634,455 +745,688 @@ fun HomeScreen(
                     }
                 }
 
-                Column(
-                    modifier = Modifier
-                        .widthIn(max = 680.dp)
-                        .fillMaxSize()
-                        .verticalScroll(rememberScrollState())
-                        .padding(horizontal = 16.dp, vertical = 6.dp),
-                    verticalArrangement = Arrangement.spacedBy(12.dp),
-                    horizontalAlignment = Alignment.CenterHorizontally,
-                ) {
-                    if (comprehensiveSupportEnabled) {
-                        AnimatedVisibility(visible = !isFocusingNow) {
-                            StudyModeHeaderSwitcher(
-                                currentMode = AppStudyMode.FREE_TRACKING,
-                                onModeChange = { CoachingEngine.setStudyMode(context, it) }
+                val localView = androidx.compose.ui.platform.LocalView.current
+                var focusEndSummaryLine by remember { mutableStateOf<String?>(null) }
+                var previousPhaseForSummary by remember { mutableStateOf(timerState.timerPhase) }
+                var lastActiveElapsedSeconds by remember { mutableStateOf(0L) }
+
+                LaunchedEffect(timerState.timerPhase, timerState.timeElapsedMillis) {
+                    val activeNonBreak = (timerState.timerPhase == TimerPhase.FOCUSING || timerState.timerPhase == TimerPhase.PAUSED) &&
+                        timerState.currentMode != TimerMode.BREAK
+                    if (activeNonBreak && timerState.timeElapsedMillis >= 60_000L) {
+                        lastActiveElapsedSeconds = timerState.timeElapsedMillis / 1000L
+                    }
+                    val wasWorking = previousPhaseForSummary == TimerPhase.FOCUSING || previousPhaseForSummary == TimerPhase.PAUSED
+                    val endedNow = timerState.timerPhase == TimerPhase.IDLE || timerState.timerPhase == TimerPhase.MANDATORY_BREAK
+                    if (wasWorking && endedNow && lastActiveElapsedSeconds >= 60L) {
+                        val sessionMins = (lastActiveElapsedSeconds / 60L).toInt().coerceAtLeast(1)
+                        val updatedToday = ((todayDbMinutes ?: 0) + sessionMins).coerceAtLeast(sessionMins)
+                        focusEndSummaryLine = com.example.sharkmentor.core.coaching.SmartDailyGoalEngine.formatFocusEndSummary(
+                            sessionMinutes = sessionMins,
+                            streakDays = streakState.streakCount.coerceAtLeast(if (updatedToday >= 20) 1 else 0),
+                            todayTotalMinutes = updatedToday,
+                            dailyGoalMinutes = dailyGoalMins,
+                        )
+                        lastActiveElapsedSeconds = 0L
+                    }
+                    previousPhaseForSummary = timerState.timerPhase
+                }
+
+                LaunchedEffect(focusEndSummaryLine) {
+                    if (focusEndSummaryLine != null) {
+                        kotlinx.coroutines.delay(16_000L)
+                        focusEndSummaryLine = null
+                    }
+                }
+
+                var showWeeklyRecapSheet by remember { mutableStateOf(false) }
+                var weeklyRecapData by remember { mutableStateOf<com.example.sharkmentor.core.wrapped.WeeklyFocusRecap?>(null) }
+                LaunchedEffect(showWeeklyRecapSheet, todayDbMinutes, streakState.streakCount) {
+                    if (showWeeklyRecapSheet || todayPlanDayOfWeek == 7) {
+                        weeklyRecapData = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) {
+                            runCatching {
+                                val fourteenDaysAgo = System.currentTimeMillis() - 15L * 86_400_000L
+                                val sessions = appDb.sessionDao().getSessionsSince(fourteenDaysAgo)
+                                com.example.sharkmentor.core.wrapped.WeeklyWrappedSummaryEngine.buildWeeklyRecap(
+                                    sessions = sessions,
+                                    streakDays = streakState.streakCount,
+                                    fallbackSubject = effectiveSubjectLabel,
+                                )
+                            }.getOrNull()
+                        }
+                    }
+                }
+
+                if (showWeeklyRecapSheet) {
+                    weeklyRecapData?.let { recap ->
+                        com.example.sharkmentor.core.wrapped.WeeklySummarySheet(
+                            recap = recap,
+                            onDismiss = { showWeeklyRecapSheet = false },
+                        )
+                    }
+                }
+
+                val onOneTapStartAgendaItem: (com.example.sharkmentor.core.agenda.DynamicAgendaItem) -> Unit = { item ->
+                    com.example.sharkmentor.ui.theme.SharkHaptics.focusAction(localView)
+                    val subj = item.focusSubject.ifBlank { item.title.take(28) }.ifBlank { "Genel Odak" }
+                    CoachingEngine.selectFocusTitle(context, subj)
+                    val recMins = com.example.sharkmentor.core.agenda.TodayDynamicAgendaEngine.recommendedFocusMinutes(item)
+                    val launchMode = when {
+                        selectedMode == TimerMode.BREAK -> {
+                            if (item.startMinutes != null && item.endMinutes != null) TimerMode.POMODORO else TimerMode.STOPWATCH
+                        }
+                        selectedMode == TimerMode.POMODORO -> TimerMode.POMODORO
+                        item.startMinutes != null && item.endMinutes != null && selectedMode == TimerMode.STOPWATCH -> TimerMode.STOPWATCH
+                        else -> selectedMode
+                    }
+                    if (launchMode == TimerMode.POMODORO && item.startMinutes != null && item.endMinutes != null) {
+                        viewModel.setCustomPomodoroDuration(recMins)
+                    }
+                    val targetIdx = TimerMode.entries.indexOf(launchMode)
+                    if (targetIdx >= 0) viewModel.onPageChanged(targetIdx)
+                    if (timerState.timerPhase != TimerPhase.IDLE && timerState.timerPhase != TimerPhase.MANDATORY_BREAK) {
+                        pendingSwitchActiveTimerMode = launchMode
+                    } else {
+                        viewModel.startTimer(launchMode, subj)
+                    }
+                }
+
+                @Composable
+                fun RenderRightAgendaAndMetricsColumn() {
+                    Column(
+                        modifier = Modifier.fillMaxWidth(),
+                        verticalArrangement = Arrangement.spacedBy(12.dp),
+                    ) {
+                        DynamicAgendaCard(
+                            agenda = dynamicAgenda,
+                            palette = homeThemePalette,
+                            hasCalendarPermission = hasCalendarReadPermission,
+                            onRequestCalendarPermission = {
+                                com.example.sharkmentor.ui.theme.SharkHaptics.selectionTick(localView)
+                                calendarPermissionLauncher.launch(android.Manifest.permission.READ_CALENDAR)
+                            },
+                            onOpenCalendarSheet = { showMasaCalendarSheet = true },
+                            onCompleteItem = { item ->
+                                com.example.sharkmentor.ui.theme.SharkHaptics.selectionTick(localView)
+                                when (item.origin) {
+                                    com.example.sharkmentor.core.agenda.AgendaTaskOrigin.DEVICE_CALENDAR -> {
+                                        item.calendarCompletionKey?.let { key ->
+                                            completedCalendarKeys = com.example.sharkmentor.core.agenda.DailyCalendarCompletionStore
+                                                .markCompleted(context, key)
+                                            agendaNowMillis = System.currentTimeMillis()
+                                        }
+                                    }
+                                    com.example.sharkmentor.core.agenda.AgendaTaskOrigin.PLAN_ENTITY -> {
+                                        item.planEntityId?.let { id ->
+                                            uiScope.launch(kotlinx.coroutines.Dispatchers.IO) {
+                                                runCatching { planDao.updateTaskCompletion(id, true) }
+                                            }
+                                        }
+                                    }
+                                    com.example.sharkmentor.core.agenda.AgendaTaskOrigin.STUDY_TASK_ENTITY -> {
+                                        item.studyTaskLocalId?.let { id ->
+                                            uiScope.launch(kotlinx.coroutines.Dispatchers.IO) {
+                                                runCatching { studyPlanDao.updateTaskStatus(id, true) }
+                                            }
+                                        }
+                                    }
+                                }
+                            },
+                            onSelectForFocus = { item ->
+                                if (timerState.timerPhase == TimerPhase.IDLE && item.focusSubject.isNotBlank()) {
+                                    CoachingEngine.selectFocusTitle(context, item.focusSubject)
+                                }
+                            },
+                            onStartFocusNow = onOneTapStartAgendaItem,
+                            onOpenPlans = onNavigateToPlans,
+                        )
+
+                        // Phase 2.2, 2.5 & 7.6: Unified Apple Grouped Daily Progress Card (replaces verbose multi-card clutter)
+                        com.example.sharkmentor.ui.theme.AppleGroupedCard(palette = homeThemePalette) {
+                            com.example.sharkmentor.ui.theme.AppleSettingsNavRow(
+                                icon = Icons.Outlined.Timer,
+                                title = "Günlük Hedef",
+                                subtitle = if (kotlin.math.abs(smartGoalRec.recommendedMinutes - dailyGoalMins) >= 30) {
+                                    "Akıllı öneri: ${formatCompactFocusDuration(smartGoalRec.recommendedMinutes)}"
+                                } else null,
+                                valueText = "${formatCompactFocusDuration(todayRealMinutes)} / ${formatCompactFocusDuration(dailyGoalMins)}",
+                                onClick = { showDailyGoalDialog = true },
+                            )
+                            if (kotlin.math.abs(smartGoalRec.recommendedMinutes - dailyGoalMins) >= 30) {
+                                Row(
+                                    modifier = Modifier
+                                        .fillMaxWidth()
+                                        .padding(start = 56.dp, end = 14.dp, bottom = 10.dp),
+                                    horizontalArrangement = Arrangement.SpaceBetween,
+                                    verticalAlignment = Alignment.CenterVertically,
+                                ) {
+                                    Text(
+                                        text = smartGoalRec.reasonText,
+                                        style = MaterialTheme.typography.labelSmall,
+                                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                        maxLines = 1,
+                                        overflow = TextOverflow.Ellipsis,
+                                        modifier = Modifier.weight(1f),
+                                    )
+                                    Surface(
+                                        onClick = {
+                                            com.example.sharkmentor.ui.theme.SharkHaptics.selectionTick(localView)
+                                            homePrefs.dailyGoalMinutes = smartGoalRec.recommendedMinutes
+                                        },
+                                        shape = com.example.sharkmentor.ui.theme.SharkDesignTokens.PillShape,
+                                        color = MaterialTheme.colorScheme.primary.copy(alpha = 0.12f),
+                                    ) {
+                                        Text(
+                                            text = "Uygula",
+                                            style = MaterialTheme.typography.labelSmall,
+                                            fontWeight = FontWeight.SemiBold,
+                                            color = MaterialTheme.colorScheme.primary,
+                                            modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp),
+                                        )
+                                    }
+                                }
+                            }
+                            com.example.sharkmentor.ui.theme.AppleHairlineDivider(startIndent = 56.dp)
+                            com.example.sharkmentor.ui.theme.AppleSettingsNavRow(
+                                icon = Icons.Rounded.WaterDrop,
+                                title = "Çalışma Serisi",
+                                subtitle = if (streakState.streakFreezeAvailable > 0) "${streakState.streakFreezeAvailable} dondurma hazır" else null,
+                                valueText = "${streakState.streakCount} gün",
+                                onClick = { showStreakGoalDialog = true },
+                            )
+                            com.example.sharkmentor.ui.theme.AppleHairlineDivider(startIndent = 56.dp)
+                            com.example.sharkmentor.ui.theme.AppleSettingsNavRow(
+                                icon = Icons.Filled.Refresh,
+                                title = "Odak Puanı",
+                                valueText = String.format(java.util.Locale.US, "%.1f / 10", dailyScore),
+                                onClick = { analyticsViewModel.refreshDailyScore() },
+                                showChevron = false,
+                            )
+                            com.example.sharkmentor.ui.theme.AppleHairlineDivider(startIndent = 56.dp)
+                            com.example.sharkmentor.ui.theme.AppleSettingsNavRow(
+                                icon = Icons.Filled.CheckCircle,
+                                title = if (todayPlanDayOfWeek == 7) "Pazar Haftalık Özeti" else "Haftalık Özet",
+                                valueText = weeklyRecapData?.let { formatCompactFocusDuration(it.thisWeekMinutes) },
+                                onClick = { showWeeklyRecapSheet = true },
                             )
                         }
                     }
+                }
 
-                    // 1. Ultra-compact Single-Line Status Strip (fades out cleanly while focusing)
-                    AnimatedVisibility(
-                        visible = !isFocusingNow,
-                        enter = fadeIn(tween(220)) + slideInVertically { -it / 2 },
-                        exit = fadeOut(tween(180)) + slideOutVertically { -it / 2 },
-                    ) {
-                        Row(
+                BoxWithConstraints(modifier = Modifier.fillMaxSize()) {
+                    val isTwoColumnDesk = maxWidth >= 700.dp && !isFocusingNow
+                    val stopwatchLaps by viewModel.stopwatchLaps.collectAsStateWithLifecycle()
+
+                    @Composable
+                    fun RenderPrimaryTimerColumn(pagerHeight: Dp) {
+                        Column(
                             modifier = Modifier.fillMaxWidth(),
-                            verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.SpaceBetween,
+                            verticalArrangement = Arrangement.spacedBy(10.dp),
+                            horizontalAlignment = Alignment.CenterHorizontally,
                         ) {
-                            Row(
-                                verticalAlignment = Alignment.CenterVertically,
-                                horizontalArrangement = Arrangement.spacedBy(8.dp),
-                                modifier = Modifier.weight(1f),
-                            ) {
-                                Surface(
-                                    onClick = { showDailyGoalDialog = true },
-                                    shape = RoundedCornerShape(999.dp),
-                                    color = MaterialTheme.colorScheme.surfaceContainerHigh.copy(alpha = 0.78f),
-                                    border = com.example.sharkmentor.ui.theme.SharkProThemeAccess.cardBorder(
-                                        homeThemePalette,
-                                        MaterialTheme.colorScheme.outlineVariant,
-                                    ),
-                                ) {
-                                    Text(
-                                        text = "Bugün ${formatCompactFocusDuration(todayRealMinutes)} / ${formatCompactFocusDuration(dailyGoalMins)}",
-                                        style = MaterialTheme.typography.labelSmall,
-                                        fontWeight = FontWeight.SemiBold,
-                                        color = MaterialTheme.colorScheme.onSurface,
-                                        maxLines = 1,
-                                        modifier = Modifier.padding(horizontal = 10.dp, vertical = 6.dp),
+                            if (comprehensiveSupportEnabled) {
+                                AnimatedVisibility(visible = !isFocusingNow) {
+                                    StudyModeHeaderSwitcher(
+                                        currentMode = AppStudyMode.FREE_TRACKING,
+                                        onModeChange = {
+                                            com.example.sharkmentor.ui.theme.SharkHaptics.tabSwitch(localView)
+                                            CoachingEngine.setStudyMode(context, it)
+                                        }
                                     )
                                 }
+                            }
 
-                                Surface(
-                                    onClick = { showStreakGoalDialog = true },
-                                    shape = RoundedCornerShape(999.dp),
-                                    color = MaterialTheme.colorScheme.primary.copy(alpha = 0.12f),
+                            // Phase 2.4: Single-line calm post-session summary (no borders/confetti)
+                            AnimatedVisibility(
+                                visible = focusEndSummaryLine != null && !isFocusingNow,
+                                enter = fadeIn(tween(220)) + slideInVertically { -it / 2 },
+                                exit = fadeOut(tween(180)),
+                            ) {
+                                focusEndSummaryLine?.let { summaryText ->
+                                    Surface(
+                                        onClick = { focusEndSummaryLine = null },
+                                        shape = com.example.sharkmentor.ui.theme.SharkDesignTokens.PillShape,
+                                        color = MaterialTheme.colorScheme.primary.copy(alpha = 0.11f),
+                                    ) {
+                                        Text(
+                                            text = summaryText,
+                                            style = MaterialTheme.typography.labelMedium.copy(fontFeatureSettings = "tnum"),
+                                            fontWeight = FontWeight.Medium,
+                                            color = MaterialTheme.colorScheme.onSurface,
+                                            maxLines = 1,
+                                            overflow = TextOverflow.Ellipsis,
+                                            modifier = Modifier.padding(horizontal = 14.dp, vertical = 7.dp),
+                                        )
+                                    }
+                                }
+                            }
+
+                            // 1. Ultra-compact Single-Line Status Strip (fades out cleanly while focusing)
+                            AnimatedVisibility(
+                                visible = !isFocusingNow,
+                                enter = fadeIn(tween(220)) + slideInVertically { -it / 2 },
+                                exit = fadeOut(tween(180)) + slideOutVertically { -it / 2 },
+                            ) {
+                                Row(
+                                    modifier = Modifier.fillMaxWidth(),
+                                    verticalAlignment = Alignment.CenterVertically,
+                                    horizontalArrangement = Arrangement.SpaceBetween,
                                 ) {
                                     Row(
                                         verticalAlignment = Alignment.CenterVertically,
-                                        horizontalArrangement = Arrangement.spacedBy(4.dp),
-                                        modifier = Modifier.padding(horizontal = 9.dp, vertical = 6.dp),
+                                        horizontalArrangement = Arrangement.spacedBy(8.dp),
+                                        modifier = Modifier.weight(1f),
+                                    ) {
+                                        Surface(
+                                            onClick = { showDailyGoalDialog = true },
+                                            shape = RoundedCornerShape(999.dp),
+                                            color = MaterialTheme.colorScheme.surfaceContainerHigh.copy(alpha = 0.78f),
+                                            border = com.example.sharkmentor.ui.theme.SharkProThemeAccess.cardBorder(
+                                                homeThemePalette,
+                                                MaterialTheme.colorScheme.outlineVariant,
+                                            ),
+                                        ) {
+                                            Text(
+                                                text = "Bugün ${formatCompactFocusDuration(todayRealMinutes)} / ${formatCompactFocusDuration(dailyGoalMins)}",
+                                                style = MaterialTheme.typography.labelSmall.copy(fontFeatureSettings = "tnum"),
+                                                fontWeight = FontWeight.SemiBold,
+                                                color = MaterialTheme.colorScheme.onSurface,
+                                                maxLines = 1,
+                                                modifier = Modifier.padding(horizontal = 10.dp, vertical = 5.dp),
+                                            )
+                                        }
+
+                                        Surface(
+                                            onClick = { showStreakGoalDialog = true },
+                                            shape = RoundedCornerShape(999.dp),
+                                            color = MaterialTheme.colorScheme.primary.copy(alpha = 0.12f),
+                                        ) {
+                                            Row(
+                                                verticalAlignment = Alignment.CenterVertically,
+                                                horizontalArrangement = Arrangement.spacedBy(4.dp),
+                                                modifier = Modifier.padding(horizontal = 9.dp, vertical = 5.dp),
+                                            ) {
+                                                Icon(
+                                                    imageVector = Icons.Rounded.WaterDrop,
+                                                    contentDescription = "Su Serisi",
+                                                    tint = MaterialTheme.colorScheme.primary,
+                                                    modifier = Modifier.size(13.dp),
+                                                )
+                                                Text(
+                                                    text = "${streakState.streakCount}g",
+                                                    style = MaterialTheme.typography.labelSmall.copy(fontFeatureSettings = "tnum"),
+                                                    fontWeight = FontWeight.SemiBold,
+                                                    color = MaterialTheme.colorScheme.primary,
+                                                    maxLines = 1,
+                                                )
+                                            }
+                                        }
+                                    }
+
+                                    Row(
+                                        verticalAlignment = Alignment.CenterVertically,
+                                        horizontalArrangement = Arrangement.spacedBy(6.dp),
+                                    ) {
+                                        if (wrappedWindow == com.example.sharkmentor.core.wrapped.WrappedVisibilityWindow.HOME_BANNER_DECEMBER) {
+                                            Surface(
+                                                onClick = onOpenSharkWrapped,
+                                                shape = RoundedCornerShape(999.dp),
+                                                color = Color(0xFF0B253A),
+                                                border = BorderStroke(0.5.dp, Color(0xFF2EC4B6).copy(alpha = 0.45f)),
+                                            ) {
+                                                Text(
+                                                    text = "Özet ${com.example.sharkmentor.core.wrapped.SharkWrappedEngine.resolveWrappedYear()}",
+                                                    color = Color(0xFF2EC4B6),
+                                                    style = MaterialTheme.typography.labelSmall,
+                                                    fontWeight = FontWeight.SemiBold,
+                                                    maxLines = 1,
+                                                    modifier = Modifier.padding(horizontal = 10.dp, vertical = 5.dp),
+                                                )
+                                            }
+                                        }
+                                        if (!isProMode) {
+                                            Surface(
+                                                onClick = {
+                                                    homePrefs.isProDashboardMode = true
+                                                    onSwitchToProMode()
+                                                },
+                                                shape = RoundedCornerShape(999.dp),
+                                                color = MaterialTheme.colorScheme.surfaceContainerHigh.copy(alpha = 0.72f),
+                                            ) {
+                                                Text(
+                                                    text = "Pro",
+                                                    style = MaterialTheme.typography.labelSmall,
+                                                    fontWeight = FontWeight.SemiBold,
+                                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                                    modifier = Modifier.padding(horizontal = 10.dp, vertical = 5.dp),
+                                                )
+                                            }
+                                        }
+                                    }
+                                }
+                            }
+
+                            // 2. Slim Apple-Style Segmented Mode Picker
+                            AnimatedVisibility(
+                                visible = !isFocusingNow,
+                                enter = fadeIn(tween(220)),
+                                exit = fadeOut(tween(180)),
+                            ) {
+                                FocusModeSegmentedBar(
+                                    currentPage = pagerState.currentPage,
+                                    activePalette = homeThemePalette,
+                                    onSelectPage = { idx ->
+                                        com.example.sharkmentor.ui.theme.SharkHaptics.selectionTick(localView)
+                                        viewModel.onPageChanged(idx)
+                                        uiScope.launch {
+                                            runCatching { pagerState.animateScrollToPage(idx) }
+                                        }
+                                    },
+                                )
+                            }
+
+                            AnimatedVisibility(
+                                visible = isBreakActive,
+                                enter = fadeIn() + slideInVertically(initialOffsetY = { -it }),
+                                exit = fadeOut() + slideOutVertically(targetOffsetY = { -it })
+                            ) {
+                                Card(
+                                    modifier = Modifier.fillMaxWidth(),
+                                    shape = RoundedCornerShape(14.dp),
+                                    colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.secondaryContainer)
+                                ) {
+                                    Row(
+                                        modifier = Modifier.padding(12.dp),
+                                        verticalAlignment = Alignment.CenterVertically,
+                                        horizontalArrangement = Arrangement.spacedBy(10.dp)
                                     ) {
                                         Icon(
-                                            imageVector = Icons.Rounded.WaterDrop,
-                                            contentDescription = "Su Serisi",
-                                            tint = MaterialTheme.colorScheme.primary,
-                                            modifier = Modifier.size(13.dp),
+                                            imageVector = Icons.Outlined.Timer,
+                                            contentDescription = null,
+                                            tint = MaterialTheme.colorScheme.onSecondaryContainer,
+                                            modifier = Modifier.size(20.dp)
                                         )
-                                        Text(
-                                            text = "${streakState.streakCount}g",
-                                            style = MaterialTheme.typography.labelSmall.copy(fontFeatureSettings = "tnum"),
-                                            fontWeight = FontWeight.SemiBold,
-                                            color = MaterialTheme.colorScheme.primary,
-                                            maxLines = 1,
-                                        )
+                                        Column {
+                                            Text(
+                                                text = "Mola Modu",
+                                                style = MaterialTheme.typography.titleSmall,
+                                                fontWeight = FontWeight.SemiBold,
+                                                color = MaterialTheme.colorScheme.onSecondaryContainer
+                                            )
+                                            Text(
+                                                text = "Dinlenme süresi devam ediyor",
+                                                style = MaterialTheme.typography.bodySmall,
+                                                color = MaterialTheme.colorScheme.onSecondaryContainer
+                                            )
+                                        }
                                     }
                                 }
                             }
 
-                            Row(
-                                verticalAlignment = Alignment.CenterVertically,
-                                horizontalArrangement = Arrangement.spacedBy(6.dp),
+                            AnimatedVisibility(
+                                visible = isMandatoryBreak,
+                                enter = slideInVertically(initialOffsetY = { -it }) + fadeIn(),
+                                exit = slideOutVertically(targetOffsetY = { -it }) + fadeOut(),
                             ) {
-                                if (wrappedWindow == com.example.sharkmentor.core.wrapped.WrappedVisibilityWindow.HOME_BANNER_DECEMBER) {
-                                    Surface(
-                                        onClick = onOpenSharkWrapped,
-                                        shape = RoundedCornerShape(999.dp),
-                                        color = Color(0xFF0B253A),
-                                        border = BorderStroke(1.dp, Color(0xFF2EC4B6).copy(alpha = 0.45f)),
-                                    ) {
-                                        Text(
-                                            text = "Özet ${com.example.sharkmentor.core.wrapped.SharkWrappedEngine.resolveWrappedYear()} →",
-                                            color = Color(0xFF2EC4B6),
-                                            style = MaterialTheme.typography.labelSmall,
-                                            fontWeight = FontWeight.Bold,
-                                            maxLines = 1,
-                                            modifier = Modifier.padding(horizontal = 10.dp, vertical = 6.dp),
-                                        )
-                                    }
-                                }
-                                if (!isProMode) {
-                                    Surface(
-                                        onClick = {
-                                            homePrefs.isProDashboardMode = true
-                                            onSwitchToProMode()
-                                        },
-                                        shape = RoundedCornerShape(999.dp),
-                                        color = MaterialTheme.colorScheme.surfaceContainerHigh.copy(alpha = 0.72f),
-                                    ) {
-                                        Text(
-                                            text = "Pro",
-                                            style = MaterialTheme.typography.labelSmall,
-                                            fontWeight = FontWeight.Bold,
-                                            color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                            modifier = Modifier.padding(horizontal = 10.dp, vertical = 6.dp),
-                                        )
-                                    }
-                                }
+                                MolaActiveBanner(remainingMillis = timerState.displayMillis, modifier = Modifier.fillMaxWidth())
                             }
-                        }
-                    }
 
-                    // 2. Apple-Style Segmented Mode Picker (replaces vague dots; syncs & persists last mode)
-                    AnimatedVisibility(
-                        visible = !isFocusingNow,
-                        enter = fadeIn(tween(220)),
-                        exit = fadeOut(tween(180)),
-                    ) {
-                        FocusModeSegmentedBar(
-                            currentPage = pagerState.currentPage,
-                            activePalette = homeThemePalette,
-                            onSelectPage = { idx ->
-                                viewModel.onPageChanged(idx)
-                                uiScope.launch {
-                                    runCatching { pagerState.animateScrollToPage(idx) }
-                                }
-                            },
-                        )
-                    }
-
-                    // Mola / Mandatory Break / Another-Mode notices (only when active)
-                    AnimatedVisibility(
-                        visible = isBreakActive,
-                        enter = fadeIn() + slideInVertically(initialOffsetY = { -it }),
-                        exit = fadeOut() + slideOutVertically(targetOffsetY = { -it })
-                    ) {
-                        Card(
-                            modifier = Modifier.fillMaxWidth(),
-                            shape = RoundedCornerShape(14.dp),
-                            colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.secondaryContainer)
-                        ) {
-                            Row(
-                                modifier = Modifier.padding(12.dp),
-                                verticalAlignment = Alignment.CenterVertically,
-                                horizontalArrangement = Arrangement.spacedBy(10.dp)
+                            AnimatedVisibility(
+                                visible = anotherModeIsRunning,
+                                enter = fadeIn() + slideInVertically(initialOffsetY = { -it }),
+                                exit = fadeOut() + slideOutVertically(targetOffsetY = { -it })
                             ) {
-                                Icon(
-                                    imageVector = Icons.Outlined.Timer,
-                                    contentDescription = null,
-                                    tint = MaterialTheme.colorScheme.onSecondaryContainer,
-                                    modifier = Modifier.size(20.dp)
-                                )
-                                Column {
-                                    Text(
-                                        text = "Mola Modu",
-                                        style = MaterialTheme.typography.titleSmall,
-                                        fontWeight = FontWeight.Bold,
-                                        color = MaterialTheme.colorScheme.onSecondaryContainer
-                                    )
-                                    Text(
-                                        text = "Dinlenme süresi devam ediyor",
-                                        style = MaterialTheme.typography.bodySmall,
-                                        color = MaterialTheme.colorScheme.onSecondaryContainer
-                                    )
+                                Surface(
+                                    shape = RoundedCornerShape(12.dp),
+                                    color = MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.6f),
+                                    border = BorderStroke(0.5.dp, MaterialTheme.colorScheme.primary.copy(alpha = 0.35f)),
+                                    modifier = Modifier.fillMaxWidth()
+                                ) {
+                                    Row(
+                                        modifier = Modifier
+                                            .fillMaxWidth()
+                                            .padding(horizontal = 12.dp, vertical = 8.dp),
+                                        verticalAlignment = Alignment.CenterVertically,
+                                        horizontalArrangement = Arrangement.SpaceBetween
+                                    ) {
+                                        Column(modifier = Modifier.weight(1f)) {
+                                            Text(
+                                                text = "Aktif: ${timerState.currentMode.displayName}",
+                                                style = MaterialTheme.typography.labelMedium,
+                                                fontWeight = FontWeight.SemiBold,
+                                                color = MaterialTheme.colorScheme.primary
+                                            )
+                                            Text(
+                                                text = "${TimeUtils.formatAdaptiveTime(timerState.displayMillis)} • ${timerState.activeSubject.ifBlank { "Odak" }}",
+                                                style = MaterialTheme.typography.labelSmall.copy(fontFeatureSettings = "tnum"),
+                                                color = MaterialTheme.colorScheme.onSurfaceVariant
+                                            )
+                                        }
+                                        TextButton(
+                                            onClick = {
+                                                val activeIdx = TimerMode.entries.indexOf(timerState.currentMode)
+                                                if (activeIdx >= 0) viewModel.onPageChanged(activeIdx)
+                                            }
+                                        ) {
+                                            Text("Sayaca Git", fontWeight = FontWeight.SemiBold, fontSize = 12.sp)
+                                        }
+                                    }
                                 }
                             }
-                        }
-                    }
 
-                    AnimatedVisibility(
-                        visible = isMandatoryBreak,
-                        enter = slideInVertically(initialOffsetY = { -it }) + fadeIn(),
-                        exit = slideOutVertically(targetOffsetY = { -it }) + fadeOut(),
-                    ) {
-                        MolaActiveBanner(remainingMillis = timerState.displayMillis, modifier = Modifier.fillMaxWidth())
-                    }
-
-                    AnimatedVisibility(
-                        visible = anotherModeIsRunning,
-                        enter = fadeIn() + slideInVertically(initialOffsetY = { -it }),
-                        exit = fadeOut() + slideOutVertically(targetOffsetY = { -it })
-                    ) {
-                        androidx.compose.material3.Surface(
-                            shape = RoundedCornerShape(12.dp),
-                            color = MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.6f),
-                            border = BorderStroke(1.dp, MaterialTheme.colorScheme.primary.copy(alpha = 0.35f)),
-                            modifier = Modifier.fillMaxWidth()
-                        ) {
-                            Row(
+                            // 3. HERO FOCUS TIMER — Larger, serene centerpiece
+                            HorizontalPager(
+                                state = pagerState,
                                 modifier = Modifier
                                     .fillMaxWidth()
-                                    .padding(horizontal = 12.dp, vertical = 8.dp),
-                                verticalAlignment = Alignment.CenterVertically,
-                                horizontalArrangement = Arrangement.SpaceBetween
-                            ) {
-                                Column(modifier = Modifier.weight(1f)) {
-                                    Text(
-                                        text = "Aktif: ${timerState.currentMode.displayName}",
-                                        style = MaterialTheme.typography.labelMedium,
-                                        fontWeight = FontWeight.Bold,
-                                        color = MaterialTheme.colorScheme.primary
+                                    .height(pagerHeight),
+                                key = { page -> TimerMode.entries[page].name },
+                            ) { page ->
+                                val mode = TimerMode.entries[page]
+                                if (mode == TimerMode.BREAK) {
+                                    BreakTimerPage(
+                                        timerState = timerState,
+                                        onSetBreakDuration = viewModel::setBreakDuration,
+                                        onExtendMinutes = { viewModel.extendActiveTimer(it) },
+                                        modifier = Modifier.fillMaxSize()
                                     )
-                                    Text(
-                                        text = "${TimeUtils.formatAdaptiveTime(timerState.displayMillis)} • ${timerState.activeSubject.ifBlank { "Odak" }}",
-                                        style = MaterialTheme.typography.labelSmall,
-                                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                                } else {
+                                    TimerPage(
+                                        mode = mode,
+                                        timerState = timerState,
+                                        stopwatchLaps = stopwatchLaps,
+                                        onConfirmPresence = viewModel::confirmPresence,
+                                        onSetPomodoroDuration = viewModel::setCustomPomodoroDuration,
+                                        onExtendMinutes = { viewModel.extendActiveTimer(it) },
+                                        onRecordLap = viewModel::recordStopwatchLap,
+                                        modifier = Modifier.fillMaxSize()
                                     )
                                 }
-                                TextButton(
+                            }
+
+                            // 4. Zero-Friction Tappable Subject Pill
+                            if (selectedMode != TimerMode.BREAK) {
+                                val canChangeTopic = timerState.timerPhase == TimerPhase.IDLE
+                                Surface(
                                     onClick = {
-                                        val activeIdx = TimerMode.entries.indexOf(timerState.currentMode)
-                                        if (activeIdx >= 0) viewModel.onPageChanged(activeIdx)
-                                    }
+                                        if (canChangeTopic) {
+                                            com.example.sharkmentor.ui.theme.SharkHaptics.selectionTick(localView)
+                                            openFreshFocusLaunchDialog(selectedMode, allowModeChoice = false)
+                                        }
+                                    },
+                                    enabled = canChangeTopic,
+                                    shape = RoundedCornerShape(999.dp),
+                                    color = MaterialTheme.colorScheme.surfaceContainerHigh.copy(alpha = 0.80f),
+                                    border = com.example.sharkmentor.ui.theme.SharkProThemeAccess.cardBorder(
+                                        homeThemePalette,
+                                        MaterialTheme.colorScheme.primary.copy(alpha = 0.30f),
+                                    ),
                                 ) {
-                                    Text("Aktif Sayaca Git", fontWeight = FontWeight.Bold, fontSize = 12.sp)
+                                    Row(
+                                        modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp),
+                                        verticalAlignment = Alignment.CenterVertically,
+                                        horizontalArrangement = Arrangement.spacedBy(6.dp),
+                                    ) {
+                                        Box(
+                                            modifier = Modifier
+                                                .size(7.dp)
+                                                .background(MaterialTheme.colorScheme.primary, CircleShape)
+                                        )
+                                        Text(
+                                            text = effectiveSubjectLabel,
+                                            style = MaterialTheme.typography.labelLarge,
+                                            fontWeight = FontWeight.SemiBold,
+                                            color = MaterialTheme.colorScheme.onSurface,
+                                            maxLines = 1,
+                                            overflow = TextOverflow.Ellipsis,
+                                        )
+                                        if (canChangeTopic) {
+                                            Text(
+                                                text = "▾",
+                                                style = MaterialTheme.typography.labelMedium,
+                                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                            )
+                                        }
+                                    }
                                 }
                             }
-                        }
-                    }
 
-                    // 3. HERO FOCUS TIMER — #1 Centerpiece Immediately Visible on Launch
-                    val stopwatchLaps by viewModel.stopwatchLaps.collectAsStateWithLifecycle()
-                    HorizontalPager(
-                        state = pagerState,
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .height(308.dp),
-                        key = { page -> TimerMode.entries[page].name },
-                    ) { page ->
-                        val mode = TimerMode.entries[page]
-                        if (mode == TimerMode.BREAK) {
-                            BreakTimerPage(
+                            // 5. Primary Focus Controls (Single clean CTA when idle; subtle haptics)
+                            TimerControls(
+                                mode = selectedMode,
                                 timerState = timerState,
-                                onSetBreakDuration = viewModel::setBreakDuration,
-                                onExtendMinutes = { viewModel.extendActiveTimer(it) },
-                                modifier = Modifier.fillMaxSize()
+                                activePalette = homeThemePalette,
+                                onStart = {
+                                    com.example.sharkmentor.ui.theme.SharkHaptics.focusAction(localView)
+                                    if (anotherModeIsRunning) {
+                                        pendingSwitchActiveTimerMode = selectedMode
+                                    } else {
+                                        viewModel.startTimer(selectedMode, effectiveSubjectLabel)
+                                    }
+                                },
+                                onPause = {
+                                    com.example.sharkmentor.ui.theme.SharkHaptics.selectionTick(localView)
+                                    viewModel::pauseTimer.invoke()
+                                },
+                                onResume = {
+                                    com.example.sharkmentor.ui.theme.SharkHaptics.focusAction(localView)
+                                    viewModel::resumeTimer.invoke()
+                                },
+                                onReset = {
+                                    com.example.sharkmentor.ui.theme.SharkHaptics.selectionTick(localView)
+                                    viewModel::resetTimer.invoke()
+                                },
+                                onStartDuringBreak = {
+                                    pendingMode = selectedMode
+                                    showBreakConfirmDialog = true
+                                },
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .padding(horizontal = 4.dp),
                             )
-                        } else {
-                            TimerPage(
-                                mode = mode,
-                                timerState = timerState,
-                                stopwatchLaps = stopwatchLaps,
-                                onConfirmPresence = viewModel::confirmPresence,
-                                onSetPomodoroDuration = viewModel::setCustomPomodoroDuration,
-                                onExtendMinutes = { viewModel.extendActiveTimer(it) },
-                                onRecordLap = viewModel::recordStopwatchLap,
-                                modifier = Modifier.fillMaxSize()
-                            )
-                        }
-                    }
 
-                    // 4. Zero-Friction Tappable Subject Pill (tap to change subject; Start launches immediately!)
-                    if (selectedMode != TimerMode.BREAK) {
-                        val canChangeTopic = timerState.timerPhase == TimerPhase.IDLE
-                        Surface(
-                            onClick = {
-                                if (canChangeTopic) {
-                                    openFreshFocusLaunchDialog(selectedMode, allowModeChoice = false)
+                            if (selectedMode == TimerMode.BLOCK_90 || selectedMode == TimerMode.POMODORO) {
+                                ConsecutiveSessionsBadge(count = timerState.completedConsecutiveSessions)
+                            } else if (selectedMode == TimerMode.BREAK && timerState.isMandatoryBreakRequired) {
+                                TextButton(
+                                    onClick = viewModel::resetConsecutiveSessions,
+                                    colors = ButtonDefaults.textButtonColors(contentColor = MaterialTheme.colorScheme.onSurfaceVariant),
+                                ) {
+                                    Text(stringResource(R.string.btn_skip_session), fontSize = 12.sp)
                                 }
-                            },
-                            enabled = canChangeTopic,
-                            shape = RoundedCornerShape(999.dp),
-                            color = MaterialTheme.colorScheme.surfaceContainerHigh.copy(alpha = 0.80f),
-                            border = com.example.sharkmentor.ui.theme.SharkProThemeAccess.cardBorder(
-                                homeThemePalette,
-                                MaterialTheme.colorScheme.primary.copy(alpha = 0.30f),
-                            ),
-                        ) {
-                            Row(
-                                modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp),
-                                verticalAlignment = Alignment.CenterVertically,
-                                horizontalArrangement = Arrangement.spacedBy(6.dp),
+                            }
+
+                            // 6. Compact 2-Pill Quick Study Actions
+                            AnimatedVisibility(
+                                visible = !isFocusingNow,
+                                enter = fadeIn(tween(240)),
+                                exit = fadeOut(tween(180)),
                             ) {
-                                Box(
+                                Row(
                                     modifier = Modifier
-                                        .size(7.dp)
-                                        .background(MaterialTheme.colorScheme.primary, CircleShape)
-                                )
-                                Text(
-                                    text = effectiveSubjectLabel,
-                                    style = MaterialTheme.typography.labelLarge,
-                                    fontWeight = FontWeight.SemiBold,
-                                    color = MaterialTheme.colorScheme.onSurface,
-                                    maxLines = 1,
-                                    overflow = TextOverflow.Ellipsis,
-                                )
-                                if (canChangeTopic) {
-                                    Text(
-                                        text = "▾",
-                                        style = MaterialTheme.typography.labelMedium,
-                                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                    )
+                                        .fillMaxWidth()
+                                        .padding(horizontal = 4.dp),
+                                    horizontalArrangement = Arrangement.spacedBy(10.dp),
+                                ) {
+                                    OutlinedButton(
+                                        onClick = { showQuickErrorCapture = true },
+                                        modifier = Modifier
+                                            .weight(1f)
+                                            .height(44.dp),
+                                        shape = com.example.sharkmentor.ui.theme.SharkDesignTokens.ButtonShape,
+                                        border = com.example.sharkmentor.ui.theme.SharkProThemeAccess.cardBorder(
+                                            homeThemePalette,
+                                            MaterialTheme.colorScheme.outlineVariant,
+                                        ),
+                                    ) {
+                                        Text("Hata Ekle", style = MaterialTheme.typography.labelLarge, fontWeight = FontWeight.SemiBold)
+                                    }
+                                    OutlinedButton(
+                                        onClick = onNavigateToExamAnalytics,
+                                        modifier = Modifier
+                                            .weight(1f)
+                                            .height(44.dp),
+                                        shape = com.example.sharkmentor.ui.theme.SharkDesignTokens.ButtonShape,
+                                        border = com.example.sharkmentor.ui.theme.SharkProThemeAccess.cardBorder(
+                                            homeThemePalette,
+                                            MaterialTheme.colorScheme.outlineVariant,
+                                        ),
+                                    ) {
+                                        Text("Deneme", style = MaterialTheme.typography.labelLarge, fontWeight = FontWeight.SemiBold)
+                                    }
                                 }
                             }
                         }
                     }
 
-                    // 5. Primary Focus Controls (1-Tap Instant Start with Bespoke Signature Theme Button!)
-                    TimerControls(
-                        mode = selectedMode,
-                        timerState = timerState,
-                        activePalette = homeThemePalette,
-                        onStart = {
-                            if (anotherModeIsRunning) {
-                                pendingSwitchActiveTimerMode = selectedMode
-                            } else if (selectedMode == TimerMode.BREAK) {
-                                viewModel.startTimer(selectedMode, effectiveSubjectLabel)
-                            } else {
-                                // Zero-friction 1-tap start using the active Subject Pill directly!
-                                viewModel.startTimer(selectedMode, effectiveSubjectLabel)
-                            }
-                        },
-                        onPause = viewModel::pauseTimer,
-                        onResume = viewModel::resumeTimer,
-                        onReset = viewModel::resetTimer,
-                        onStartDuringBreak = {
-                            pendingMode = selectedMode
-                            showBreakConfirmDialog = true
-                        },
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .padding(horizontal = 4.dp),
-                    )
-
-                    if (selectedMode == TimerMode.BLOCK_90 || selectedMode == TimerMode.POMODORO) {
-                        ConsecutiveSessionsBadge(count = timerState.completedConsecutiveSessions)
-                    } else if (selectedMode == TimerMode.BREAK && timerState.isMandatoryBreakRequired) {
-                        TextButton(
-                            onClick = viewModel::resetConsecutiveSessions,
-                            colors = ButtonDefaults.textButtonColors(contentColor = MaterialTheme.colorScheme.onSurfaceVariant),
-                        ) {
-                            Text(stringResource(R.string.btn_skip_session), fontSize = 12.sp)
-                        }
-                    }
-
-                    // 6. Compact 2-Pill Quick Study Actions (hidden during active focus for Auto-Calm)
-                    AnimatedVisibility(
-                        visible = !isFocusingNow,
-                        enter = fadeIn(tween(240)),
-                        exit = fadeOut(tween(180)),
-                    ) {
+                    if (isTwoColumnDesk) {
                         Row(
                             modifier = Modifier
-                                .fillMaxWidth()
-                                .padding(horizontal = 4.dp),
-                            horizontalArrangement = Arrangement.spacedBy(10.dp),
+                                .widthIn(max = 1120.dp)
+                                .fillMaxSize()
+                                .padding(horizontal = 20.dp, vertical = 8.dp),
+                            horizontalArrangement = Arrangement.spacedBy(20.dp),
+                            verticalAlignment = Alignment.Top,
                         ) {
-                            OutlinedButton(
-                                onClick = { showQuickErrorCapture = true },
+                            Column(
                                 modifier = Modifier
-                                    .weight(1f)
-                                    .height(44.dp),
-                                shape = com.example.sharkmentor.ui.theme.SharkDesignTokens.ButtonShape,
-                                border = com.example.sharkmentor.ui.theme.SharkProThemeAccess.cardBorder(
-                                    homeThemePalette,
-                                    MaterialTheme.colorScheme.outlineVariant,
-                                ),
+                                    .weight(1.05f)
+                                    .verticalScroll(rememberScrollState()),
+                                horizontalAlignment = Alignment.CenterHorizontally,
                             ) {
-                                Text("Hata Ekle", style = MaterialTheme.typography.labelLarge, fontWeight = FontWeight.SemiBold)
+                                RenderPrimaryTimerColumn(pagerHeight = 276.dp)
                             }
-                            OutlinedButton(
-                                onClick = onNavigateToExamAnalytics,
+                            Column(
                                 modifier = Modifier
-                                    .weight(1f)
-                                    .height(44.dp),
-                                shape = com.example.sharkmentor.ui.theme.SharkDesignTokens.ButtonShape,
-                                border = com.example.sharkmentor.ui.theme.SharkProThemeAccess.cardBorder(
-                                    homeThemePalette,
-                                    MaterialTheme.colorScheme.outlineVariant,
-                                ),
+                                    .weight(0.95f)
+                                    .verticalScroll(rememberScrollState()),
                             ) {
-                                Text("Deneme", style = MaterialTheme.typography.labelLarge, fontWeight = FontWeight.SemiBold)
+                                RenderRightAgendaAndMetricsColumn()
+                                Spacer(modifier = Modifier.height(14.dp))
                             }
                         }
-                    }
-
-                    // 7. Below-the-Fold Real Priorities, Daily Focus Score & Water Streak (Auto-Calm hidden while focusing)
-                    AnimatedVisibility(
-                        visible = !isFocusingNow,
-                        enter = fadeIn(tween(260)),
-                        exit = fadeOut(tween(180)),
-                    ) {
+                    } else {
                         Column(
-                            modifier = Modifier.fillMaxWidth(),
-                            verticalArrangement = Arrangement.spacedBy(12.dp),
+                            modifier = Modifier
+                                .widthIn(max = 680.dp)
+                                .fillMaxSize()
+                                .verticalScroll(rememberScrollState())
+                                .padding(horizontal = 16.dp, vertical = 4.dp),
+                            verticalArrangement = Arrangement.spacedBy(10.dp),
+                            horizontalAlignment = Alignment.CenterHorizontally,
                         ) {
-                            DynamicAgendaCard(
-                                agenda = dynamicAgenda,
-                                palette = homeThemePalette,
-                                onCompleteItem = { item ->
-                                    when (item.origin) {
-                                        com.example.sharkmentor.core.agenda.AgendaTaskOrigin.DEVICE_CALENDAR -> {
-                                            item.calendarCompletionKey?.let { key ->
-                                                completedCalendarKeys = com.example.sharkmentor.core.agenda.DailyCalendarCompletionStore
-                                                    .markCompleted(context, key)
-                                                agendaNowMillis = System.currentTimeMillis()
-                                            }
-                                        }
-                                        com.example.sharkmentor.core.agenda.AgendaTaskOrigin.PLAN_ENTITY -> {
-                                            item.planEntityId?.let { id ->
-                                                uiScope.launch(kotlinx.coroutines.Dispatchers.IO) {
-                                                    runCatching { planDao.updateTaskCompletion(id, true) }
-                                                }
-                                            }
-                                        }
-                                        com.example.sharkmentor.core.agenda.AgendaTaskOrigin.STUDY_TASK_ENTITY -> {
-                                            item.studyTaskLocalId?.let { id ->
-                                                uiScope.launch(kotlinx.coroutines.Dispatchers.IO) {
-                                                    runCatching { studyPlanDao.updateTaskStatus(id, true) }
-                                                }
-                                            }
-                                        }
-                                    }
-                                },
-                                onSelectForFocus = { item ->
-                                    if (timerState.timerPhase == TimerPhase.IDLE && item.focusSubject.isNotBlank()) {
-                                        CoachingEngine.selectFocusTitle(context, item.focusSubject)
-                                        android.widget.Toast.makeText(
-                                            context,
-                                            "${item.focusSubject} seçildi",
-                                            android.widget.Toast.LENGTH_SHORT,
-                                        ).show()
-                                    }
-                                },
-                                onOpenPlans = onNavigateToPlans,
-                            )
+                            RenderPrimaryTimerColumn(pagerHeight = 324.dp)
 
-                            DailyFocusScoreCard(
-                                dailyScore = dailyScore,
-                                onRefreshScore = { analyticsViewModel.refreshDailyScore() }
-                            )
-
-                            WaterStreakGoalStrip(
-                                streakState = streakState,
-                                onClick = { showStreakGoalDialog = true }
-                            )
-
-                            Spacer(modifier = Modifier.height(10.dp))
+                            AnimatedVisibility(
+                                visible = !isFocusingNow,
+                                enter = fadeIn(tween(260)),
+                                exit = fadeOut(tween(180)),
+                            ) {
+                                Column(modifier = Modifier.fillMaxWidth()) {
+                                    RenderRightAgendaAndMetricsColumn()
+                                    Spacer(modifier = Modifier.height(10.dp))
+                                }
+                            }
                         }
                     }
 
@@ -1094,7 +1438,7 @@ fun HomeScreen(
                                 showQuickErrorCapture = false
                                 android.widget.Toast.makeText(
                                     context,
-                                    "$subj · $topic Hata Kumbarası + FSRS'ye eklendi!",
+                                    "$subj · $topic kaydedildi",
                                     android.widget.Toast.LENGTH_SHORT,
                                 ).show()
                             },
@@ -1509,8 +1853,12 @@ private fun FocusModeSegmentedBar(
 private fun DynamicAgendaCard(
     agenda: com.example.sharkmentor.core.agenda.DynamicAgendaResult,
     palette: com.example.sharkmentor.core.data.ThemePalette,
+    hasCalendarPermission: Boolean = true,
+    onRequestCalendarPermission: () -> Unit = {},
+    onOpenCalendarSheet: () -> Unit = {},
     onCompleteItem: (com.example.sharkmentor.core.agenda.DynamicAgendaItem) -> Unit,
     onSelectForFocus: (com.example.sharkmentor.core.agenda.DynamicAgendaItem) -> Unit,
+    onStartFocusNow: (com.example.sharkmentor.core.agenda.DynamicAgendaItem) -> Unit = onSelectForFocus,
     onOpenPlans: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
@@ -1558,8 +1906,23 @@ private fun DynamicAgendaCard(
                         fontWeight = FontWeight.SemiBold,
                         color = colorScheme.onSurface,
                     )
-                    if (sourceBadge != null) {
+                    if (!hasCalendarPermission) {
                         Surface(
+                            onClick = onRequestCalendarPermission,
+                            shape = com.example.sharkmentor.ui.theme.SharkDesignTokens.PillShape,
+                            color = colorScheme.primary.copy(alpha = 0.14f),
+                        ) {
+                            Text(
+                                text = "Takvimi Bağla",
+                                style = MaterialTheme.typography.labelSmall,
+                                fontWeight = FontWeight.SemiBold,
+                                color = colorScheme.primary,
+                                modifier = Modifier.padding(horizontal = 9.dp, vertical = 3.dp),
+                            )
+                        }
+                    } else if (sourceBadge != null) {
+                        Surface(
+                            onClick = onOpenCalendarSheet,
                             shape = com.example.sharkmentor.ui.theme.SharkDesignTokens.PillShape,
                             color = colorScheme.primary.copy(alpha = 0.11f),
                         ) {
@@ -1573,16 +1936,34 @@ private fun DynamicAgendaCard(
                         }
                     }
                 }
-                TextButton(
-                    onClick = onOpenPlans,
-                    contentPadding = PaddingValues(horizontal = 6.dp, vertical = 2.dp),
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(4.dp),
                 ) {
-                    Text(
-                        text = "Tümü ›",
-                        style = MaterialTheme.typography.labelMedium,
-                        fontWeight = FontWeight.SemiBold,
-                        color = colorScheme.primary,
-                    )
+                    if (hasCalendarPermission) {
+                        TextButton(
+                            onClick = onOpenCalendarSheet,
+                            contentPadding = PaddingValues(horizontal = 6.dp, vertical = 2.dp),
+                        ) {
+                            Text(
+                                text = "Takvim",
+                                style = MaterialTheme.typography.labelMedium,
+                                fontWeight = FontWeight.Medium,
+                                color = colorScheme.onSurfaceVariant,
+                            )
+                        }
+                    }
+                    TextButton(
+                        onClick = onOpenPlans,
+                        contentPadding = PaddingValues(horizontal = 6.dp, vertical = 2.dp),
+                    ) {
+                        Text(
+                            text = "Planlar",
+                            style = MaterialTheme.typography.labelMedium,
+                            fontWeight = FontWeight.SemiBold,
+                            color = colorScheme.primary,
+                        )
+                    }
                 }
             }
 
@@ -1595,16 +1976,21 @@ private fun DynamicAgendaCard(
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
                     Text(
-                        text = "Sırada bekleyen görev yok",
+                        text = if (!hasCalendarPermission) {
+                            "Cihaz takvimini bağla veya yeni plan ekle"
+                        } else {
+                            "Sırada bekleyen görev yok"
+                        },
                         style = MaterialTheme.typography.bodySmall,
                         color = colorScheme.onSurfaceVariant,
+                        modifier = Modifier.weight(1f),
                     )
                     TextButton(
-                        onClick = onOpenPlans,
+                        onClick = if (!hasCalendarPermission) onRequestCalendarPermission else onOpenPlans,
                         contentPadding = PaddingValues(horizontal = 8.dp, vertical = 2.dp),
                     ) {
                         Text(
-                            text = "Plan Ekle",
+                            text = if (!hasCalendarPermission) "İzin Ver" else "Plan Ekle",
                             style = MaterialTheme.typography.labelMedium,
                             fontWeight = FontWeight.SemiBold,
                         )
@@ -1627,13 +2013,13 @@ private fun DynamicAgendaCard(
                                 haptic.performHapticFeedback(androidx.compose.ui.hapticfeedback.HapticFeedbackType.TextHandleMove)
                                 onSelectForFocus(item)
                             }
-                            .padding(horizontal = 6.dp, vertical = 10.dp),
+                            .padding(horizontal = 6.dp, vertical = 9.dp),
                         verticalAlignment = Alignment.CenterVertically,
                         horizontalArrangement = Arrangement.spacedBy(10.dp),
                     ) {
                         Box(
                             modifier = Modifier
-                                .size(30.dp)
+                                .size(34.dp)
                                 .clip(CircleShape)
                                 .clickable {
                                     haptic.performHapticFeedback(androidx.compose.ui.hapticfeedback.HapticFeedbackType.LongPress)
@@ -1690,7 +2076,7 @@ private fun DynamicAgendaCard(
                                         Text(
                                             text = "Şimdi",
                                             style = MaterialTheme.typography.labelSmall,
-                                            fontWeight = FontWeight.Bold,
+                                            fontWeight = FontWeight.SemiBold,
                                             color = colorScheme.primary,
                                         )
                                     }
@@ -1703,7 +2089,7 @@ private fun DynamicAgendaCard(
                                         Text(
                                             text = "${item.startsInMinutes} dk",
                                             style = MaterialTheme.typography.labelSmall.copy(fontFeatureSettings = "tnum"),
-                                            fontWeight = FontWeight.Bold,
+                                            fontWeight = FontWeight.SemiBold,
                                             color = com.example.sharkmentor.ui.theme.SharkDesignTokens.WarningAmber,
                                             modifier = Modifier.padding(horizontal = 7.dp, vertical = 1.dp),
                                         )
@@ -1718,10 +2104,34 @@ private fun DynamicAgendaCard(
                                 maxLines = 1,
                             )
                         }
+
+                        // Phase 2.3: 1-Tap Focus Start Button (44dp accessible hit box, crisp 30dp visual circle)
+                        Box(
+                            modifier = Modifier
+                                .size(40.dp)
+                                .clip(CircleShape)
+                                .clickable { onStartFocusNow(item) },
+                            contentAlignment = Alignment.Center,
+                        ) {
+                            Box(
+                                modifier = Modifier
+                                    .size(28.dp)
+                                    .clip(CircleShape)
+                                    .background(colorScheme.primary.copy(alpha = if (isNow) 0.20f else 0.11f)),
+                                contentAlignment = Alignment.Center,
+                            ) {
+                                Icon(
+                                    imageVector = Icons.Default.PlayArrow,
+                                    contentDescription = "Odak Başlat",
+                                    tint = colorScheme.primary,
+                                    modifier = Modifier.size(16.dp),
+                                )
+                            }
+                        }
                     }
 
                     if (index < agenda.items.lastIndex) {
-                        com.example.sharkmentor.ui.theme.AppleHairlineDivider(startIndent = 46.dp)
+                        com.example.sharkmentor.ui.theme.AppleHairlineDivider(startIndent = 50.dp)
                     }
                 }
             }
@@ -1770,7 +2180,12 @@ private fun TimerPage(
     modifier              : Modifier = Modifier,
 ) {
     val configuration = LocalConfiguration.current
-    val maxTimerSize = (configuration.screenWidthDp.dp * 0.56f).coerceAtMost(244.dp)
+    val isLandscape = configuration.orientation == android.content.res.Configuration.ORIENTATION_LANDSCAPE
+    val maxTimerSize = if (isLandscape) {
+        (configuration.screenHeightDp.dp * 0.50f).coerceIn(184.dp, 224.dp)
+    } else {
+        (configuration.screenWidthDp.dp * 0.62f).coerceIn(220.dp, 264.dp)
+    }
     val haptic = androidx.compose.ui.platform.LocalHapticFeedback.current
 
     val isThisModeActive = timerState.currentMode == mode

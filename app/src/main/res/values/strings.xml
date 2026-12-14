@@ -158,4 +158,10 @@
     <string name="twin_question_generating">Benzer soru yapay zekâ tarafından hazırlanıyor...</string>
     <string name="twin_question_locked_notice">Tam yapay zekâ çözümü incelendiği için bu soruya ait benzer soru üretimi devre dışıdır.</string>
     <string name="twin_question_error">Benzer soru oluşturulamadı. Lütfen bağlantınızı kontrol edin.</string>
+
+    <!-- App Launcher Shortcuts -->
+    <string name="shortcut_start_focus_short">Odak Başlat</string>
+    <string name="shortcut_start_focus_long">Odak Sayacını Başlat</string>
+    <string name="shortcut_new_note_short">Not Ekle</string>
+    <string name="shortcut_new_note_long">Yeni Not Oluştur</string>
 </resources>

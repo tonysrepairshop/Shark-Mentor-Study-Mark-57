@@ -222,14 +222,21 @@ class FocusTimerService : Service() {
                 val wasFocusing = previousPhase == TimerPhase.FOCUSING
                 FocusSessionState.setRunning(isFocusing || state.timerPhase == TimerPhase.MANDATORY_BREAK)
 
-                if (isFocusing && !wasFocusing && state.currentMode == TimerMode.BLOCK_90) {
-                    dndManager.enableDeepFocusDnd()
+                val autoDndEnabled = runCatching {
+                    com.example.sharkmentor.core.data.ThemePreferences.initialize(applicationContext).autoDndInFocus.value
+                }.getOrDefault(false)
+
+                if (isFocusing && !wasFocusing && state.currentMode != TimerMode.BREAK &&
+                    (state.currentMode == TimerMode.BLOCK_90 || autoDndEnabled)
+                ) {
+                    dndManager.enableFocusDnd(isDeepBlock90 = state.currentMode == TimerMode.BLOCK_90)
                 } else if (!isFocusing && wasFocusing) {
                     dndManager.disableDnd()
                 }
                 if (state.timerPhase != previousPhase || state.currentMode != previousMode) {
                     syncFocusSessionManagerWithState(state)
                     WidgetUpdateManager.updateAllWidgets(applicationContext)
+                    com.example.sharkmentor.service.tile.SharkFocusTileService.requestListeningUpdate(applicationContext)
                 }
                 previousPhase = state.timerPhase
                 previousMode = state.currentMode
@@ -1376,8 +1383,10 @@ class FocusTimerService : Service() {
         val timeText  = formatMillis(state.displayMillis)
         val isBreak   = state.timerPhase == TimerPhase.MANDATORY_BREAK || state.currentMode == TimerMode.BREAK
         val modeLabel = if (isBreak) getString(R.string.mode_break) else state.currentMode.displayName
-        val statusLabel = when { isBreak -> "Mola"; state.isPaused -> "Duraklatıldı"; else -> "Aktif" }
-        val title      = getString(if (isBreak) R.string.service_title_break else R.string.service_title_focus)
+        val statusLabel = when { isBreak -> "Mola"; state.isPaused -> "Duraklatıldı"; else -> "Odakta" }
+        val baseTitle = getString(if (isBreak) R.string.service_title_break else R.string.service_title_focus)
+        val cleanSubj = state.activeSubject.trim().takeIf { it.isNotBlank() && !it.equals("Genel", ignoreCase = true) }
+        val title = if (!isBreak && cleanSubj != null) "$baseTitle · $cleanSubj" else baseTitle
         val presenceSuffix = if (state.isPresenceCheckActive) " · Varlık Kontrolü: ${formatMillis(state.presenceCheckRemainingMillis)}" else ""
 
         val openPi = PendingIntent.getActivity(
@@ -1390,16 +1399,30 @@ class FocusTimerService : Service() {
         val largeIconBitmap = getCachedLargeIcon(activeShark.iconRes)
         val smallIconRes = if (activeShark.notificationSmallIconRes != 0) activeShark.notificationSmallIconRes else R.drawable.ic_notification_original
 
+        val isCountdown = isBreak || state.currentMode.isCountdown
+        val nowWallMs = System.currentTimeMillis()
+        val chronometerWhenMs = if (isCountdown) {
+            nowWallMs + state.displayMillis.coerceAtLeast(0L)
+        } else {
+            nowWallMs - state.displayMillis.coerceAtLeast(0L)
+        }
+        val showLiveChronometer = !state.isPaused && state.timerPhase != TimerPhase.IDLE
+
         return NotificationCompat.Builder(this, CHANNEL_ID)
             .setSmallIcon(smallIconRes)
             .setLargeIcon(largeIconBitmap)
             .setColor(getColor(R.color.shark_blue_primary))
             .setContentTitle(title)
-            .setContentText("$statusLabel • $timeText — $modeLabel$presenceSuffix")
+            .setContentText("$statusLabel · $timeText · $modeLabel$presenceSuffix")
             .setContentIntent(openPi)
             .setOngoing(true)
             .setOnlyAlertOnce(true)
             .setSilent(true)
+            .setShowWhen(showLiveChronometer)
+            .setWhen(chronometerWhenMs)
+            .setUsesChronometer(showLiveChronometer)
+            .setChronometerCountDown(isCountdown)
+            .setCategory(NotificationCompat.CATEGORY_STOPWATCH)
             .setVisibility(NotificationCompat.VISIBILITY_PUBLIC)
             .setForegroundServiceBehavior(NotificationCompat.FOREGROUND_SERVICE_IMMEDIATE)
             .apply {
@@ -1407,12 +1430,12 @@ class FocusTimerService : Service() {
                     addAction(0, getString(R.string.btn_here_iam), servicePendingIntent(ACTION_CONFIRM_PRESENCE, REQUEST_CONFIRM_PRESENCE))
                 }
                 if (state.timerPhase != TimerPhase.MANDATORY_BREAK) {
-                    val pauseLabel = getString(if (state.isPaused) R.string.btn_resume else R.string.btn_pause)
+                    val pauseLabel = if (state.isPaused) "Devam Et" else "Duraklat"
                     val pauseAction = if (state.isPaused) ACTION_RESUME else ACTION_PAUSE
                     addAction(0, pauseLabel, servicePendingIntent(pauseAction, REQUEST_PAUSE_RESUME))
                 }
             }
-            .addAction(0, getString(R.string.btn_stop), servicePendingIntent(ACTION_STOP, REQUEST_STOP))
+            .addAction(0, "Bitir", servicePendingIntent(ACTION_STOP, REQUEST_STOP))
             .build()
     }
 

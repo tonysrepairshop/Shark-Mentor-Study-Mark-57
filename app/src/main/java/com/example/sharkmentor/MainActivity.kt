@@ -300,6 +300,14 @@ class MainActivity : ComponentActivity() {
         }
 
         when (intent.action) {
+            ACTION_SHORTCUT_START_FOCUS -> {
+                targetRouteState = "home"
+                com.example.sharkmentor.core.timer.FocusLaunchNavBus.requestOpenFocusLaunchPicker()
+            }
+            ACTION_SHORTCUT_NEW_NOTE -> {
+                targetRouteState = "notes_screen"
+                com.example.sharkmentor.ui.navigation.PendingStudioTabBus.requestNewNote()
+            }
             Intent.ACTION_VIEW -> {
                 val uri = intent.data ?: return
                 processIncomingUri(uri, intent.type)
@@ -500,6 +508,43 @@ class MainActivity : ComponentActivity() {
                 }
         } catch (e: Throwable) {
             Log.w("FCM", "Exception during FCM token retrieval: ${e.message}")
+        }
+    }
+
+    companion object {
+        const val ACTION_SHORTCUT_START_FOCUS = "com.example.sharkmentor.action.SHORTCUT_START_FOCUS"
+        const val ACTION_SHORTCUT_NEW_NOTE = "com.example.sharkmentor.action.SHORTCUT_NEW_NOTE"
+
+        fun registerDynamicShortcuts(context: android.content.Context) {
+            runCatching {
+                val appCtx = context.applicationContext
+                val focusShortcut = androidx.core.content.pm.ShortcutInfoCompat.Builder(appCtx, "dyn_start_focus")
+                    .setShortLabel("Odak Başlat")
+                    .setLongLabel("Odak Sayacını Başlat")
+                    .setIcon(androidx.core.graphics.drawable.IconCompat.createWithResource(appCtx, R.drawable.ic_notification_original))
+                    .setIntent(
+                        Intent(appCtx, MainActivity::class.java).apply {
+                            action = ACTION_SHORTCUT_START_FOCUS
+                        }
+                    )
+                    .build()
+
+                val noteShortcut = androidx.core.content.pm.ShortcutInfoCompat.Builder(appCtx, "dyn_new_note")
+                    .setShortLabel("Not Ekle")
+                    .setLongLabel("Yeni Not Oluştur")
+                    .setIcon(androidx.core.graphics.drawable.IconCompat.createWithResource(appCtx, R.drawable.ic_notification_original))
+                    .setIntent(
+                        Intent(appCtx, MainActivity::class.java).apply {
+                            action = ACTION_SHORTCUT_NEW_NOTE
+                        }
+                    )
+                    .build()
+
+                androidx.core.content.pm.ShortcutManagerCompat.setDynamicShortcuts(
+                    appCtx,
+                    listOf(focusShortcut, noteShortcut),
+                )
+            }
         }
     }
 }

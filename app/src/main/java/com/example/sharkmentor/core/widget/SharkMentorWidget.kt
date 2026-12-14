@@ -105,11 +105,12 @@ class SharkMentorWidget : GlanceAppWidget() {
         val goalProgress = (snapshot.todayFocusMinutes.toFloat() / snapshot.dailyGoalMinutes.toFloat())
             .coerceIn(0f, 1f)
         val isTimerRunning = snapshot.timerState.isRunning
+        val paletteColors = WidgetThemeTokens.paletteColors(snapshot.activePaletteName)
 
         Box(
             modifier = GlanceModifier
                 .fillMaxSize()
-                .background(WidgetThemeTokens.DeepOceanBg)
+                .background(paletteColors.containerBg)
                 .cornerRadius(24.dp)
                 .padding(if (isCompact) 10.dp else 12.dp)
                 .clickable(actionStartActivity(openPanelIntent))
@@ -123,7 +124,7 @@ class SharkMentorWidget : GlanceAppWidget() {
                     Text(
                         text = "SharkMentor",
                         style = TextStyle(
-                            color = WidgetThemeTokens.OffWhite,
+                            color = paletteColors.textPrimary,
                             fontSize = 13.sp,
                             fontWeight = FontWeight.Bold
                         ),
@@ -132,18 +133,18 @@ class SharkMentorWidget : GlanceAppWidget() {
 
                     Spacer(modifier = GlanceModifier.defaultWeight())
 
-                    // Live Streak Pill
+                    // Live Streak Pill (Apple-calm, no emojis)
                     Row(
                         modifier = GlanceModifier
-                            .background(WidgetThemeTokens.WaterDropBg)
+                            .background(paletteColors.accentSoftBg)
                             .cornerRadius(10.dp)
-                            .padding(horizontal = 7.dp, vertical = 3.dp),
+                            .padding(horizontal = 8.dp, vertical = 3.dp),
                         verticalAlignment = Alignment.CenterVertically
                     ) {
                         Text(
-                            text = "🔥 ${snapshot.streakCount}g",
+                            text = "${snapshot.streakCount}g seri",
                             style = TextStyle(
-                                color = WidgetThemeTokens.WaterDropAqua,
+                                color = paletteColors.accent,
                                 fontSize = 10.sp,
                                 fontWeight = FontWeight.Bold
                             ),
@@ -152,9 +153,9 @@ class SharkMentorWidget : GlanceAppWidget() {
                         if (snapshot.streakFreezeAvailable > 0) {
                             Spacer(modifier = GlanceModifier.width(4.dp))
                             Text(
-                                text = "❄️${snapshot.streakFreezeAvailable}",
+                                text = "· ${snapshot.streakFreezeAvailable}",
                                 style = TextStyle(
-                                    color = WidgetThemeTokens.OffWhite,
+                                    color = paletteColors.textPrimary,
                                     fontSize = 10.sp,
                                     fontWeight = FontWeight.Bold
                                 ),
@@ -169,7 +170,7 @@ class SharkMentorWidget : GlanceAppWidget() {
                     Box(
                         modifier = GlanceModifier
                             .size(24.dp)
-                            .background(WidgetThemeTokens.ElevatedCardBg)
+                            .background(paletteColors.cardBg)
                             .cornerRadius(12.dp)
                             .clickable(actionRunCallback<RefreshWidgetAction>()),
                         contentAlignment = Alignment.Center
@@ -178,12 +179,12 @@ class SharkMentorWidget : GlanceAppWidget() {
                             provider = ImageProvider(R.drawable.ic_widget_refresh),
                             contentDescription = "Yenile",
                             modifier = GlanceModifier.size(13.dp),
-                            colorFilter = ColorFilter.tint(WidgetThemeTokens.IceBlue)
+                            colorFilter = ColorFilter.tint(paletteColors.accent)
                         )
                     }
                 }
 
-                // ── Middle Context Strip (Medium & Expanded): Calendar + Coaching Task ──
+                // ── Middle Context Strip (Medium & Expanded): Next Agenda Task + Coaching ──
                 if (!isCompact) {
                     Spacer(modifier = GlanceModifier.height(6.dp))
                     val hasCalendar = snapshot.nextCalendarTitle.isNotBlank()
@@ -193,31 +194,30 @@ class SharkMentorWidget : GlanceAppWidget() {
                         modifier = GlanceModifier.fillMaxWidth(),
                         verticalAlignment = Alignment.CenterVertically
                     ) {
-                        // Today's Calendar Pill
                         Box(
                             modifier = GlanceModifier
                                 .defaultWeight()
                                 .background(
                                     if (snapshot.nextCalendarUrgent) WidgetThemeTokens.AlertAmberBg
-                                    else WidgetThemeTokens.ElevatedCardBg
+                                    else paletteColors.cardBg
                                 )
                                 .cornerRadius(10.dp)
                                 .padding(horizontal = 8.dp, vertical = 5.dp)
-                                .clickable(actionStartActivity(openPanelIntent))
+                                .clickable(actionStartActivity(startFocusIntent))
                         ) {
                             val calText = if (hasCalendar) {
                                 val prefix = if (snapshot.nextCalendarTimeLabel.isNotBlank()) {
-                                    "${snapshot.nextCalendarTimeLabel} • "
+                                    "${snapshot.nextCalendarTimeLabel} · "
                                 } else ""
-                                "📅 $prefix${snapshot.nextCalendarTitle}"
+                                "$prefix${snapshot.nextCalendarTitle}"
                             } else {
-                                "📅 Bugün takvim sakin"
+                                "Sırada bekleyen görev yok"
                             }
                             Text(
                                 text = calText,
                                 style = TextStyle(
                                     color = if (snapshot.nextCalendarUrgent) WidgetThemeTokens.AlertAmber
-                                    else WidgetThemeTokens.OffWhite,
+                                    else paletteColors.textPrimary,
                                     fontSize = 10.sp,
                                     fontWeight = FontWeight.Bold
                                 ),
@@ -230,15 +230,15 @@ class SharkMentorWidget : GlanceAppWidget() {
                             Box(
                                 modifier = GlanceModifier
                                     .defaultWeight()
-                                    .background(WidgetThemeTokens.SoftCardBg)
+                                    .background(paletteColors.softBg)
                                     .cornerRadius(10.dp)
                                     .padding(horizontal = 8.dp, vertical = 5.dp)
                                     .clickable(actionStartActivity(openCoachingPathIntent))
                             ) {
                                 Text(
-                                    text = "🎯 ${snapshot.nextCoachingTaskSubject}: ${snapshot.nextCoachingTaskTitle}",
+                                    text = "${snapshot.nextCoachingTaskSubject}: ${snapshot.nextCoachingTaskTitle}",
                                     style = TextStyle(
-                                        color = WidgetThemeTokens.IceBlue,
+                                        color = paletteColors.accent,
                                         fontSize = 10.sp,
                                         fontWeight = FontWeight.Bold
                                     ),
@@ -263,7 +263,7 @@ class SharkMentorWidget : GlanceAppWidget() {
                         modifier = GlanceModifier
                             .defaultWeight()
                             .fillMaxHeight()
-                            .background(WidgetThemeTokens.ElevatedCardBg)
+                            .background(paletteColors.cardBg)
                             .cornerRadius(14.dp)
                             .padding(6.dp)
                             .clickable(actionStartActivity(openPanelIntent)),
@@ -273,7 +273,7 @@ class SharkMentorWidget : GlanceAppWidget() {
                             Text(
                                 text = WidgetUpdateManager.formatMinutesCompact(snapshot.todayFocusMinutes),
                                 style = TextStyle(
-                                    color = WidgetThemeTokens.OffWhite,
+                                    color = paletteColors.textPrimary,
                                     fontSize = 14.sp,
                                     fontWeight = FontWeight.Bold
                                 ),
@@ -282,7 +282,7 @@ class SharkMentorWidget : GlanceAppWidget() {
                             Text(
                                 text = "Bugün Odak",
                                 style = TextStyle(
-                                    color = WidgetThemeTokens.MutedBlue,
+                                    color = paletteColors.textSecondary,
                                     fontSize = 10.sp
                                 ),
                                 maxLines = 1
@@ -297,9 +297,7 @@ class SharkMentorWidget : GlanceAppWidget() {
                         modifier = GlanceModifier
                             .defaultWeight()
                             .fillMaxHeight()
-                            .background(
-                                if (isTimerRunning) WidgetThemeTokens.OceanTeal else WidgetThemeTokens.SignaturePurple
-                            )
+                            .background(paletteColors.accent)
                             .cornerRadius(14.dp)
                             .padding(6.dp)
                             .clickable(actionStartActivity(startFocusIntent)),

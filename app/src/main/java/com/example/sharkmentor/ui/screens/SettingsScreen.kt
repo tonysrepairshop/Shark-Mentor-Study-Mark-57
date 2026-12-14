@@ -353,6 +353,11 @@ fun SettingsScreen(
 
     var isSyncingNow by remember { mutableStateOf(false) }
     var showAppIconPicker by remember { mutableStateOf(false) }
+    val isPureBlackOled by themePrefs.isPureBlackOled.collectAsStateWithLifecycle()
+    val hapticsEnabled by themePrefs.hapticsEnabled.collectAsStateWithLifecycle()
+    val autoDndInFocus by themePrefs.autoDndInFocus.collectAsStateWithLifecycle()
+    val settingsScrollState = rememberScrollState()
+    val largeTitleCollapse = (settingsScrollState.value.toFloat() / 120f).coerceIn(0f, 1f)
 
     Scaffold(
         containerColor = com.example.sharkmentor.ui.theme.SharkDesignTokens.screenContainerColor(currentPalette),
@@ -362,17 +367,17 @@ fun SettingsScreen(
                 expandedHeight = 50.dp,
                 colors = com.example.sharkmentor.ui.theme.SharkDesignTokens.topBarColors(currentPalette),
                 title = {
-                    Text(
-                        when (activeSubPage) {
-                            "coaching_support" -> "Koçluk"
-                            "focus_wellness" -> "Hatırlatmalar"
-                            "topbar_hub" -> "Üst Çubuk"
-                            "topbar_weather" -> "Hava Durumu"
-                            "topbar_texts" -> "Üst Çubuk Yazıları"
-                            else -> "Ayarlar"
-                        },
-                        fontWeight = FontWeight.SemiBold
-                    )
+                    val topTitle = when (activeSubPage) {
+                        "coaching_support" -> "Koçluk"
+                        "focus_wellness" -> "Hatırlatmalar"
+                        "topbar_hub" -> "Üst Çubuk"
+                        "topbar_weather" -> "Hava Durumu"
+                        "topbar_texts" -> "Üst Çubuk Yazıları"
+                        else -> if (largeTitleCollapse > 0.65f) "Ayarlar" else ""
+                    }
+                    if (topTitle.isNotEmpty()) {
+                        Text(topTitle, fontWeight = FontWeight.SemiBold)
+                    }
                 },
                 navigationIcon = {
                     IconButton(
@@ -396,10 +401,15 @@ fun SettingsScreen(
                     modifier = Modifier
                         .fillMaxSize()
                         .padding(padding)
-                        .verticalScroll(rememberScrollState())
-                        .padding(horizontal = 16.dp, vertical = 12.dp),
+                        .verticalScroll(settingsScrollState)
+                        .padding(horizontal = 16.dp, vertical = 6.dp),
                     verticalArrangement = Arrangement.spacedBy(16.dp)
                 ) {
+                    com.example.sharkmentor.ui.theme.AppleCollapsibleLargeTitle(
+                        title = "Ayarlar",
+                        collapseFraction = largeTitleCollapse,
+                        modifier = Modifier.padding(horizontal = 0.dp),
+                    )
                     // 1. Çalışma & Yapay Zeka
                     SettingsGroupCard(title = "Çalışma & SharkAI") {
                         SettingRow(
@@ -654,6 +664,38 @@ fun SettingsScreen(
                                 onCheckedChange = { themePrefs.setAutoHideBottomBar(it) }
                             )
                         }
+                        SettingsCardDivider()
+                        com.example.sharkmentor.ui.theme.AppleSettingsSwitchRow(
+                            icon = Icons.Default.NightlightRound,
+                            title = "Saf Siyah (OLED)",
+                            subtitle = "Koyu modda tam siyah arka plan ve kademeli yüzeyler",
+                            checked = isPureBlackOled,
+                            onCheckedChange = { themePrefs.setPureBlackOled(it) }
+                        )
+                        SettingsCardDivider()
+                        com.example.sharkmentor.ui.theme.AppleSettingsSwitchRow(
+                            icon = Icons.Default.AutoAwesome,
+                            title = "Dokunsal Geri Bildirim",
+                            subtitle = "Sayaç ve sekme geçişlerinde hafif titreşim",
+                            checked = hapticsEnabled,
+                            onCheckedChange = { themePrefs.setHapticsEnabled(it) }
+                        )
+                        SettingsCardDivider()
+                        com.example.sharkmentor.ui.theme.AppleSettingsSwitchRow(
+                            icon = Icons.Default.Timer,
+                            title = "Odakta Rahatsız Etme",
+                            subtitle = "Sayaç çalışırken bildirimleri sessize alır",
+                            checked = autoDndInFocus,
+                            onCheckedChange = { enabled ->
+                                if (enabled) {
+                                    val dnd = com.example.sharkmentor.core.timer.DndManager(context)
+                                    if (!dnd.isDndPermissionGranted()) {
+                                        dnd.requestDndPermission()
+                                    }
+                                }
+                                themePrefs.setAutoDndInFocus(enabled)
+                            }
+                        )
 
                     }
 

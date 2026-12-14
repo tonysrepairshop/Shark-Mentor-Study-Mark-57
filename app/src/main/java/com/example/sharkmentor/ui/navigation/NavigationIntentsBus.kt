@@ -41,9 +41,21 @@ object PendingStudioTabBus {
     val pendingTabName = MutableStateFlow<String?>(null)
     val pendingFlashcardDeckId = MutableStateFlow<String?>(null)
     val openPodcastOnCardsTab = MutableStateFlow(false)
+    val openNewNoteEditor = MutableStateFlow(false)
 
     fun request(tabName: String) {
         pendingTabName.value = tabName
+    }
+
+    fun requestNewNote() {
+        pendingTabName.value = "NOTES"
+        openNewNoteEditor.value = true
+    }
+
+    fun consumeNewNoteRequest(): Boolean {
+        val flag = openNewNoteEditor.value
+        openNewNoteEditor.value = false
+        return flag
     }
 
     fun requestFlashcardDeck(deckId: String) {

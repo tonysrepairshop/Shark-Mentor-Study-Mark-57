@@ -183,40 +183,62 @@ object TodayDynamicAgendaEngine {
         val todayPlanDayOfWeek = today.dayOfWeek.value // 1 = Monday .. 7 = Sunday
         val todayStudyDayIndex = todayPlanDayOfWeek - 1 // 0 = Monday .. 6 = Sunday
 
-        // 1. Primary Source: Today's Device Calendar (incomplete & not yet ended)
+        // 1. Primary Source: Today's Device Calendar (active/upcoming/all-day incomplete events)
         val calendarCandidates = buildCalendarCandidates(
             events = calendarEvents,
             completedKeys = completedCalendarKeys,
             today = today,
-            nowMin = nowMin,
             zoneId = zoneId,
         )
         if (calendarCandidates.isNotEmpty()) {
-            val selected = selectWindowItems(calendarCandidates, nowMin, allowPastFallback = false)
-            if (selected.isNotEmpty()) {
+            val selectedLive = selectWindowItems(calendarCandidates, nowMin, allowPastFallback = false)
+            if (selectedLive.isNotEmpty()) {
+                val liveRemaining = calendarCandidates.count { it.endMin == null || it.endMin > nowMin }
                 return DynamicAgendaResult(
                     source = AgendaSource.CALENDAR,
-                    items = selected,
-                    totalRemainingCount = calendarCandidates.size,
+                    items = selectedLive,
+                    totalRemainingCount = if (liveRemaining > 0) liveRemaining else calendarCandidates.size,
                 )
             }
         }
 
-        // 2. Fallback Source: In-App Plans (PlanEntity + StudyTaskEntity for today, incomplete only)
+        // 2. Fallback Source: In-App Plans (active/upcoming first)
         val planCandidates = buildPlanCandidates(
             planEntities = planEntities,
             studyTasks = studyTasks,
             todayPlanDayOfWeek = todayPlanDayOfWeek,
             todayStudyDayIndex = todayStudyDayIndex,
         )
+        val livePlans = selectWindowItems(planCandidates, nowMin, allowPastFallback = false)
+        if (livePlans.isNotEmpty()) {
+            val activeOrUpcomingCount = planCandidates.count { it.endMin == null || it.endMin > nowMin }
+            return DynamicAgendaResult(
+                source = AgendaSource.PLANS,
+                items = livePlans,
+                totalRemainingCount = activeOrUpcomingCount.coerceAtLeast(livePlans.size),
+            )
+        }
+
+        // 3. Earlier-today STILL INCOMPLETE Device Calendar events (so evening study sessions still see undone calendar tasks!)
+        if (calendarCandidates.isNotEmpty()) {
+            val pendingCal = selectWindowItems(calendarCandidates, nowMin, allowPastFallback = true)
+            if (pendingCal.isNotEmpty()) {
+                return DynamicAgendaResult(
+                    source = AgendaSource.CALENDAR,
+                    items = pendingCal,
+                    totalRemainingCount = calendarCandidates.size,
+                )
+            }
+        }
+
+        // 4. Earlier-today STILL INCOMPLETE In-App Plans
         if (planCandidates.isNotEmpty()) {
-            val selected = selectWindowItems(planCandidates, nowMin, allowPastFallback = true)
-            if (selected.isNotEmpty()) {
-                val activeOrUpcomingCount = planCandidates.count { it.endMin == null || it.endMin > nowMin }
+            val pendingPlans = selectWindowItems(planCandidates, nowMin, allowPastFallback = true)
+            if (pendingPlans.isNotEmpty()) {
                 return DynamicAgendaResult(
                     source = AgendaSource.PLANS,
-                    items = selected,
-                    totalRemainingCount = if (activeOrUpcomingCount > 0) activeOrUpcomingCount else planCandidates.size,
+                    items = pendingPlans,
+                    totalRemainingCount = planCandidates.size,
                 )
             }
         }
@@ -228,11 +250,22 @@ object TodayDynamicAgendaEngine {
         )
     }
 
+    /**
+     * Resolves recommended focus session minutes for 1-tap timer launch from an agenda item.
+     */
+    fun recommendedFocusMinutes(item: DynamicAgendaItem, defaultMinutes: Int = 45): Int {
+        val start = item.startMinutes
+        val end = item.endMinutes
+        if (start != null && end != null && end > start) {
+            return (end - start).coerceIn(15, 180)
+        }
+        return defaultMinutes.coerceIn(15, 180)
+    }
+
     private fun buildCalendarCandidates(
         events: List<DeviceCalendarEvent>,
         completedKeys: Set<String>,
         today: LocalDate,
-        nowMin: Int,
         zoneId: ZoneId,
     ): List<CandidateTask> {
         val dayStartMs = today.atStartOfDay(zoneId).toInstant().toEpochMilli()
@@ -267,9 +300,6 @@ object TodayDynamicAgendaEngine {
                     val eZoned = Instant.ofEpochMilli(clampedEnd).atZone(zoneId)
                     val sMin = sZoned.hour * 60 + sZoned.minute
                     val eMin = if (clampedEnd >= dayEndMs) 1440 else (eZoned.hour * 60 + eZoned.minute).coerceAtLeast(sMin + 1)
-
-                    // Already-finished timed calendar events are never shown
-                    if (eMin <= nowMin) return@mapNotNull null
 
                     val label = "${formatMinuteOfDay(sMin)} – ${if (eMin >= 1440) "24:00" else formatMinuteOfDay(eMin)}"
                     CandidateTask(

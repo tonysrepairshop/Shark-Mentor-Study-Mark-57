@@ -6,6 +6,7 @@ import com.example.sharkmentor.core.theme.SolarScheduleCalculator
 import com.example.sharkmentor.core.theme.SolarTimes
 import com.example.sharkmentor.core.theme.isMinuteInNightWindow
 import com.example.sharkmentor.data.weather.WeatherRepository
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -105,6 +106,11 @@ class ThemePreferences private constructor(context: Context) {
     fun setPalette(p: ThemePalette) {
         prefs.edit().putString(KEY_PALETTE, p.name).apply()
         _palette.value = p
+        kotlinx.coroutines.CoroutineScope(kotlinx.coroutines.Dispatchers.Default).launch {
+            runCatching {
+                com.example.sharkmentor.core.widget.WidgetUpdateManager.updateAllWidgets(appContext)
+            }
+        }
     }
 
     // ── Pure Focus Zen Mode ───────────────────────────────────────────────────
@@ -198,6 +204,39 @@ class ThemePreferences private constructor(context: Context) {
         _videoPipEnabled.value = enabled
     }
 
+    // ── Pure Black OLED Dark Mode ("Saf Siyah (OLED)") ───────────────────────
+    private val _isPureBlackOled = MutableStateFlow(
+        prefs.getBoolean(KEY_PURE_BLACK_OLED, false)
+    )
+    val isPureBlackOled: StateFlow<Boolean> = _isPureBlackOled.asStateFlow()
+
+    fun setPureBlackOled(enabled: Boolean) {
+        prefs.edit().putBoolean(KEY_PURE_BLACK_OLED, enabled).apply()
+        _isPureBlackOled.value = enabled
+    }
+
+    // ── Subtle Apple Haptic Feedback ("Dokunsal Geri Bildirim") ──────────────
+    private val _hapticsEnabled = MutableStateFlow(
+        prefs.getBoolean(KEY_HAPTICS_ENABLED, true)
+    )
+    val hapticsEnabled: StateFlow<Boolean> = _hapticsEnabled.asStateFlow()
+
+    fun setHapticsEnabled(enabled: Boolean) {
+        prefs.edit().putBoolean(KEY_HAPTICS_ENABLED, enabled).apply()
+        _hapticsEnabled.value = enabled
+    }
+
+    // ── Auto Do-Not-Disturb Link During Focus ("Odakta Rahatsız Etme") ───────
+    private val _autoDndInFocus = MutableStateFlow(
+        prefs.getBoolean(KEY_AUTO_DND_IN_FOCUS, false)
+    )
+    val autoDndInFocus: StateFlow<Boolean> = _autoDndInFocus.asStateFlow()
+
+    fun setAutoDndInFocus(enabled: Boolean) {
+        prefs.edit().putBoolean(KEY_AUTO_DND_IN_FOCUS, enabled).apply()
+        _autoDndInFocus.value = enabled
+    }
+
     // ── Live Solar & Window Evaluators ────────────────────────────────────────
 
     fun resolveTodaySolarTimes(): SolarTimes {
@@ -253,6 +292,9 @@ class ThemePreferences private constructor(context: Context) {
         private const val KEY_KEEP_SCREEN_ON_STOPWATCH = "keep_screen_on_stopwatch"
         private const val KEY_AUTO_HIDE_BOTTOM_BAR = "auto_hide_bottom_bar"
         private const val KEY_VIDEO_PIP_ENABLED = "video_pip_enabled"
+        private const val KEY_PURE_BLACK_OLED = "pure_black_oled"
+        private const val KEY_HAPTICS_ENABLED = "haptics_enabled"
+        private const val KEY_AUTO_DND_IN_FOCUS = "auto_dnd_in_focus"
 
         @Volatile
         private var INSTANCE: ThemePreferences? = null

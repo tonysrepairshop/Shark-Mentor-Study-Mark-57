@@ -1044,6 +1044,18 @@ internal fun paletteSchemeFor(palette: ThemePalette, isDark: Boolean): ColorSche
 private val LocalBlueLightApplied = compositionLocalOf { false }
 private val EyeComfortAmberTint = Color(0xFFFF8C1A)
 
+internal fun applyPureBlackOled(scheme: ColorScheme): ColorScheme = scheme.copy(
+    background = Color.Black,
+    surfaceDim = Color.Black,
+    surfaceContainerLowest = Color.Black,
+    surface = Color(0xFF0A0B0E),
+    surfaceContainerLow = Color(0xFF0F1116),
+    surfaceContainer = Color(0xFF15181F),
+    surfaceContainerHigh = Color(0xFF1C2029),
+    surfaceContainerHighest = Color(0xFF242934),
+    surfaceVariant = Color(0xFF1A1E26),
+)
+
 @Composable
 fun SharkMentorTheme(
     themeMode: AppThemeMode = AppThemeMode.SYSTEM,
@@ -1057,6 +1069,10 @@ fun SharkMentorTheme(
         if (view.isInEditMode) null
         else runCatching { ThemePreferences.initialize(context.applicationContext) }.getOrNull()
     }
+
+    val isPureBlackOled by remember(themePrefs) {
+        themePrefs?.isPureBlackOled ?: MutableStateFlow(false)
+    }.collectAsState()
 
     val circadianScheduleMode by remember(themePrefs) {
         themePrefs?.circadianScheduleMode ?: MutableStateFlow(CircadianScheduleMode.LOCATION_SUNSET)
@@ -1129,10 +1145,15 @@ fun SharkMentorTheme(
     val basePalette = if (palette == ThemePalette.GALATASARAY && !SpecialMemberConfig.isEmreBey()) ThemePalette.OCEAN else palette
     val effectivePalette = basePalette
     val effectiveIsDark = isDark || isZenMode
-    val finalColors = if (isZenMode) {
+    val rawColors = if (isZenMode) {
         ZenMonochromeScheme
     } else {
         paletteSchemeFor(palette = effectivePalette, isDark = isDark)
+    }
+    val finalColors = if (!isZenMode && isDark && isPureBlackOled) {
+        applyPureBlackOled(rawColors)
+    } else {
+        rawColors
     }
 
     val statusBarBg = finalColors.background
