@@ -120,4 +120,20 @@ class Mark91Wave5ComprehensiveTest {
         assertTrue(src("ui/coaching/DuolingoCoachingPathScreen.kt").contains("SharkAiCoachAvatar"))
         assertTrue(src("ui/zen/AiZenCoachScreen.kt").contains("SharkAiCoachAvatar"))
     }
+
+    @Test
+    fun crashlyticsPlugin_appliedWhenSdkPresent() {
+        val rootGradle = File("../build.gradle.kts").readText()
+        val appGradle = File("build.gradle.kts").readText()
+        if (appGradle.contains("firebase-crashlytics")) {
+            assertTrue(
+                "Root build.gradle.kts must declare com.google.firebase.crashlytics plugin",
+                rootGradle.contains("com.google.firebase.crashlytics")
+            )
+            assertTrue(
+                "app/build.gradle.kts must apply com.google.firebase.crashlytics plugin to generate Build ID",
+                appGradle.contains("id(\"com.google.firebase.crashlytics\")")
+            )
+        }
+    }
 }
