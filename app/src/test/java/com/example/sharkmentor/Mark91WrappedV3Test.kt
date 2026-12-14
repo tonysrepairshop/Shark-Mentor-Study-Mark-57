@@ -26,69 +26,34 @@ class Mark91WrappedV3Test {
             .toEpochMilli()
 
     @Test
-    fun playbackMachinePreventsCascadeSkipAndRespectsQuizAndBounds() {
+    fun playbackMachineDisablesAutoAdvanceAndRespectsManualBounds() {
         assertEquals(10, WrappedStoryPlaybackMachine.TOTAL_SLIDES)
+        assertFalse(WrappedStoryPlaybackMachine.AUTO_ADVANCE_ENABLED)
         assertEquals(0, WrappedStoryPlaybackMachine.prevIndex(0))
         assertEquals(1, WrappedStoryPlaybackMachine.nextIndex(0))
         assertEquals(9, WrappedStoryPlaybackMachine.nextIndex(9))
         assertEquals(9, WrappedStoryPlaybackMachine.jumpTo(42))
         assertEquals(0, WrappedStoryPlaybackMachine.jumpTo(-5))
 
-        // Must NEVER advance if animation was cancelled or only partially completed
-        assertFalse(
-            WrappedStoryPlaybackMachine.canAdvanceAfterAnimation(
-                current = 0,
-                animatedProgress = 1.0f,
-                finishedNaturally = false,
-                isPaused = false,
+        // Auto-advance is completely disabled across all slides (manual tap/swipe only)
+        for (idx in 0 until WrappedStoryPlaybackMachine.TOTAL_SLIDES) {
+            assertFalse(
+                WrappedStoryPlaybackMachine.shouldAutoAdvance(
+                    current = idx,
+                    isPaused = false,
+                    isQuizWaitingForAnswer = false,
+                )
             )
-        )
-        assertFalse(
-            WrappedStoryPlaybackMachine.canAdvanceAfterAnimation(
-                current = 0,
-                animatedProgress = 0.72f,
-                finishedNaturally = true,
-                isPaused = false,
+            assertFalse(
+                WrappedStoryPlaybackMachine.canAdvanceAfterAnimation(
+                    current = idx,
+                    animatedProgress = 1.0f,
+                    finishedNaturally = true,
+                    isPaused = false,
+                    isQuizWaitingForAnswer = false,
+                )
             )
-        )
-
-        // Must NOT advance while paused or waiting for interactive Mini-Quiz on slide 3
-        assertFalse(
-            WrappedStoryPlaybackMachine.canAdvanceAfterAnimation(
-                current = 2,
-                animatedProgress = 1.0f,
-                finishedNaturally = true,
-                isPaused = true,
-            )
-        )
-        assertFalse(
-            WrappedStoryPlaybackMachine.canAdvanceAfterAnimation(
-                current = WrappedStoryPlaybackMachine.QUIZ_SLIDE_INDEX,
-                animatedProgress = 1.0f,
-                finishedNaturally = true,
-                isPaused = false,
-                isQuizWaitingForAnswer = true,
-            )
-        )
-        // Once quiz is answered, slide 3 may advance naturally
-        assertTrue(
-            WrappedStoryPlaybackMachine.canAdvanceAfterAnimation(
-                current = WrappedStoryPlaybackMachine.QUIZ_SLIDE_INDEX,
-                animatedProgress = 1.0f,
-                finishedNaturally = true,
-                isPaused = false,
-                isQuizWaitingForAnswer = false,
-            )
-        )
-        // Finale slide (index 9) never auto-advances past end
-        assertFalse(
-            WrappedStoryPlaybackMachine.canAdvanceAfterAnimation(
-                current = WrappedStoryPlaybackMachine.FINALE_SLIDE_INDEX,
-                animatedProgress = 1.0f,
-                finishedNaturally = true,
-                isPaused = false,
-            )
-        )
+        }
     }
 
     @Test
@@ -142,12 +107,12 @@ class Mark91WrappedV3Test {
     fun wrappedScreenGuardsHoldAndContainsNoTtsAudioSummary() {
         val screenSrc = File("src/main/java/com/example/sharkmentor/ui/screens/wrapped/SharkWrappedScreen.kt").readText()
         assertTrue(
-            "SharkWrappedScreen must snap progress to 0f before starting each slide animation",
+            "SharkWrappedScreen must snap progress to 0f on slide entry",
             screenSrc.contains("slideProgress.snapTo(0f)")
         )
-        assertTrue(
-            "SharkWrappedScreen must delegate auto-advance gating to WrappedStoryPlaybackMachine",
-            screenSrc.contains("WrappedStoryPlaybackMachine.canAdvanceAfterAnimation")
+        assertFalse(
+            "SharkWrappedScreen must not contain automatic slide advancement loop",
+            screenSrc.contains("canAdvanceAfterAnimation") || screenSrc.contains("isManualPaused")
         )
         assertTrue(
             "SharkWrappedScreen must support selectable poster themes",

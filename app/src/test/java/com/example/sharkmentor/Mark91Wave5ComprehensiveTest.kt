@@ -85,4 +85,22 @@ class Mark91Wave5ComprehensiveTest {
         assertFalse(pdf.contains("DropdownMenu("))
         assertFalse(pdf.contains("AlertDialog("))
     }
+
+    @Test
+    fun spotifyOfflineStrip_centeredFocusDial_andTopicPromptGuardrails() {
+        val offlineSrc = src("ui/components/OfflineSyncPill.kt")
+        assertTrue(offlineSrc.contains("inverseSurface"))
+        assertTrue(offlineSrc.contains("inverseOnSurface"))
+
+        val mainSrc = src("ui/MainScreen.kt")
+        assertTrue(mainSrc.contains("OfflineSyncPill("))
+
+        val homeSrc = src("ui/screens/HomeScreen.kt")
+        assertTrue(homeSrc.contains("showBottomSubjectSheet"))
+        assertTrue(homeSrc.contains("openFocusLaunchPrompt("))
+        assertTrue(homeSrc.contains("handleCenterDialTap"))
+        assertTrue(homeSrc.contains("handleCenterDialLongPress"))
+        assertTrue(homeSrc.contains("combinedClickable("))
+        assertTrue(homeSrc.contains("contentAlignment = Alignment.Center"))
+    }
 }

@@ -439,6 +439,13 @@ object CoachingEngine {
         prefs(context).edit().putString(KEY_SELECTED_FOCUS_TITLE, next).apply()
     }
 
+    fun setFocusTitle(context: Context, title: String) {
+        ensureInitialized(context)
+        val clean = title.trim()
+        _selectedFocusTitle.value = clean
+        prefs(context).edit().putString(KEY_SELECTED_FOCUS_TITLE, clean).apply()
+    }
+
     fun setFocusSubNote(context: Context, subNote: String) {
         ensureInitialized(context)
         val clean = subNote.replace("\n", " ").replace("\r", "").take(60)

@@ -122,19 +122,12 @@ fun SharkWrappedScreen(
     var summary by remember { mutableStateOf<SharkWrappedSummary?>(null) }
     var slideIndex by remember { mutableIntStateOf(0) }
     var slideGeneration by remember { mutableIntStateOf(0) }
-    var isManualPaused by remember { mutableStateOf(false) }
-    var isHoldPaused by remember { mutableStateOf(false) }
     var selectedQuizAnswer by remember { mutableStateOf<Int?>(null) }
     var selectedPosterTheme by remember { mutableStateOf(WrappedPosterTheme.OCEAN) }
     var isSharing by remember { mutableStateOf(false) }
 
     val totalSlides = WrappedStoryPlaybackMachine.TOTAL_SLIDES
     val slideProgress = remember { Animatable(0f) }
-
-    val isQuizBlocking = slideIndex == WrappedStoryPlaybackMachine.QUIZ_SLIDE_INDEX && selectedQuizAnswer == null
-    val effectivePaused = isManualPaused || isHoldPaused || isQuizBlocking
-    val latestEffectivePaused by rememberUpdatedState(effectivePaused)
-    val latestQuizBlocking by rememberUpdatedState(isQuizBlocking)
 
     LaunchedEffect(Unit) {
         summary = SharkWrappedEngine.buildSummary(context)
@@ -186,52 +179,14 @@ fun SharkWrappedScreen(
 
     val isSummaryLoaded = summary != null
 
-    // Deterministic per-slide timer: ALWAYS snaps progress to 0f FIRST on every slide entry,
-    // suspends cleanly while paused/holding/quiz-unanswered, and ONLY advances on natural completion.
+    // Manual-only story mode: highlight active slide segment cleanly without ever auto-advancing.
     LaunchedEffect(slideIndex, slideGeneration, isSummaryLoaded) {
         if (!isSummaryLoaded) return@LaunchedEffect
-        if (slideIndex >= totalSlides - 1) {
-            slideProgress.snapTo(1f)
-            return@LaunchedEffect
-        }
         slideProgress.snapTo(0f)
-
-        while (slideProgress.value < 0.999f) {
-            if (latestEffectivePaused) {
-                snapshotFlow { latestEffectivePaused }.first { !it }
-            }
-            val remaining = (1f - slideProgress.value).coerceIn(0f, 1f)
-            if (remaining <= 0.001f) break
-            val durationMs = (remaining * SLIDE_DURATION_MS).toInt().coerceAtLeast(180)
-            val result = slideProgress.animateTo(
-                targetValue = 1f,
-                animationSpec = tween(durationMillis = durationMs, easing = LinearEasing),
-            )
-            if (result.endReason != AnimationEndReason.Finished) {
-                // Interrupted by pause/snap; loop re-checks pause state
-                continue
-            }
-            if (WrappedStoryPlaybackMachine.canAdvanceAfterAnimation(
-                    current = slideIndex,
-                    animatedProgress = slideProgress.value,
-                    finishedNaturally = true,
-                    isPaused = latestEffectivePaused,
-                    isQuizWaitingForAnswer = latestQuizBlocking,
-                    total = totalSlides,
-                )
-            ) {
-                slideIndex = WrappedStoryPlaybackMachine.nextIndex(slideIndex, totalSlides)
-                slideGeneration++
-                break
-            }
-        }
-    }
-
-    // Pause active animation immediately when user holds screen or taps Pause
-    LaunchedEffect(effectivePaused) {
-        if (effectivePaused && slideProgress.isRunning) {
-            slideProgress.stop()
-        }
+        slideProgress.animateTo(
+            targetValue = 1f,
+            animationSpec = tween(durationMillis = 220, easing = FastOutSlowInEasing),
+        )
     }
 
     val slideArtworks = remember {
@@ -315,18 +270,17 @@ fun SharkWrappedScreen(
                 ),
         )
 
-        // 3. Dedicated Background Tap / Swipe / Press-and-Hold Gesture Layer
+        // 3. Dedicated Background Tap / Swipe Gesture Layer (Manual progression only — zero auto-advance)
         // Placed BELOW interactive controls so buttons, quiz options, and theme pills never collide!
         Box(
             modifier = Modifier
                 .fillMaxSize()
                 .pointerInput(totalSlides) {
-                    val swipeThresholdPx = 72.dp.toPx()
+                    val swipeThresholdPx = 64.dp.toPx()
                     awaitEachGesture {
                         val down = awaitFirstDown(requireUnconsumed = true)
                         val downPos = down.position
                         val downTime = System.currentTimeMillis()
-                        isHoldPaused = true
                         var lastPos = downPos
                         var endedCleanly = false
 
@@ -342,7 +296,6 @@ fun SharkWrappedScreen(
                             }
                             lastPos = change.position
                         }
-                        isHoldPaused = false
 
                         if (endedCleanly) {
                             val dx = lastPos.x - downPos.x
@@ -352,7 +305,7 @@ fun SharkWrappedScreen(
                                 abs(dx) >= swipeThresholdPx && abs(dx) > abs(dy) * 1.2f -> {
                                     if (dx < 0f) goNext() else goPrev()
                                 }
-                                elapsed < 270L && abs(dx) < swipeThresholdPx && abs(dy) < swipeThresholdPx -> {
+                                elapsed < 700L && abs(dx) < swipeThresholdPx && abs(dy) < swipeThresholdPx -> {
                                     val width = size.width.toFloat().coerceAtLeast(1f)
                                     if (lastPos.x < width * 0.30f) {
                                         goPrev()
@@ -375,7 +328,7 @@ fun SharkWrappedScreen(
                 .padding(horizontal = 20.dp, vertical = 14.dp),
             verticalArrangement = Arrangement.SpaceBetween,
         ) {
-            // Top Animated Story Progress Bars (tappable to jump!) + Clean Header Controls
+            // Top Story Segment Bars (tappable to jump!) + Clean Header Controls
             Column(modifier = Modifier.fillMaxWidth()) {
                 Row(
                     modifier = Modifier.fillMaxWidth(),
@@ -454,19 +407,6 @@ fun SharkWrappedScreen(
                         verticalAlignment = Alignment.CenterVertically,
                         horizontalArrangement = Arrangement.spacedBy(2.dp),
                     ) {
-                        if (summary != null && slideIndex < totalSlides - 1) {
-                            IconButton(
-                                onClick = { isManualPaused = !isManualPaused },
-                                modifier = Modifier.size(36.dp),
-                            ) {
-                                Icon(
-                                    imageVector = if (isManualPaused) Icons.Rounded.PlayArrow else Icons.Rounded.Pause,
-                                    contentDescription = if (isManualPaused) "Devam Et" else "Duraklat",
-                                    tint = Color.White,
-                                    modifier = Modifier.size(20.dp),
-                                )
-                            }
-                        }
                         if (summary != null) {
                             IconButton(
                                 onClick = { shareCard(selectedPosterTheme, slideIndex) },
@@ -559,7 +499,6 @@ fun SharkWrappedScreen(
                                 onShare = { shareCard(selectedPosterTheme, null) },
                                 onReplay = {
                                     selectedQuizAnswer = null
-                                    isManualPaused = false
                                     navigateToSlide(0)
                                 },
                             )

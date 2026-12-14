@@ -515,29 +515,35 @@ fun MainScreen(
                                 }
                             },
                             bottomBar = {
-                                AnimatedVisibility(
-                                    visible = shouldShowBottomBar,
-                                    enter = slideInVertically(initialOffsetY = { it }),
-                                    exit = slideOutVertically(targetOffsetY = { it })
-                                ) {
-                                    SharkMentorBottomBar(
-                                        currentDestination = currentDestination,
-                                        onTabSelected = { screen ->
-                                            val targetRoute = if (screen == Screen.Focus && isProDashboardMode) {
-                                                Screen.DashboardHome.route
-                                            } else {
-                                                screen.route
-                                            }
-                                            navigateSmart(targetRoute)
-                                        },
-                                        dueQuestionsCount = dueQuestionsCount,
-                                        activePalette = activeThemePalette
+                                Column(modifier = Modifier.fillMaxWidth()) {
+                                    com.example.sharkmentor.ui.components.OfflineSyncPill(
+                                        applyNavBarInset = !shouldShowBottomBar && !isImeOpen,
                                     )
+                                    AnimatedVisibility(
+                                        visible = shouldShowBottomBar,
+                                        enter = slideInVertically(initialOffsetY = { it }),
+                                        exit = slideOutVertically(targetOffsetY = { it })
+                                    ) {
+                                        SharkMentorBottomBar(
+                                            currentDestination = currentDestination,
+                                            onTabSelected = { screen ->
+                                                val targetRoute = if (screen == Screen.Focus && isProDashboardMode) {
+                                                    Screen.DashboardHome.route
+                                                } else {
+                                                    screen.route
+                                                }
+                                                navigateSmart(targetRoute)
+                                            },
+                                            dueQuestionsCount = dueQuestionsCount,
+                                            activePalette = activeThemePalette
+                                        )
+                                    }
                                 }
                             },
                         ) { innerPadding ->
+                            val isDeviceOnlineForPad by com.example.sharkmentor.core.network.NetworkConnectivityMonitor.isOnline.collectAsStateWithLifecycle()
                             val effectiveTopPadding = if (shouldShowTopBar) innerPadding.calculateTopPadding() else 0.dp
-                            val effectiveBottomPadding = if (shouldShowBottomBar) innerPadding.calculateBottomPadding() else 0.dp
+                            val effectiveBottomPadding = if (shouldShowBottomBar || !isDeviceOnlineForPad) innerPadding.calculateBottomPadding() else 0.dp
                             val appliedInsetPadding = PaddingValues(
                                 top = effectiveTopPadding,
                                 bottom = effectiveBottomPadding

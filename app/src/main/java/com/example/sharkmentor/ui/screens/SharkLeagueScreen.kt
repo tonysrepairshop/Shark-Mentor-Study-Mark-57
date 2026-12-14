@@ -379,8 +379,6 @@ fun SharkLeagueScreen(
                     colors = SharkDesignTokens.topBarColors(leaguePalette)
                 )
 
-                com.example.sharkmentor.ui.components.OfflineSyncPill()
-
                 // Apple HIG Segmented Control: Genel / Arkadaşlar
                 Surface(
                     shape = RoundedCornerShape(12.dp),

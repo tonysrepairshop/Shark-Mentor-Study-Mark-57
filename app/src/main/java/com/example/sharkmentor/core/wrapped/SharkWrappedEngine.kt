@@ -184,6 +184,7 @@ object WrappedStoryPlaybackMachine {
     const val TOTAL_SLIDES: Int = 10
     const val QUIZ_SLIDE_INDEX: Int = 3
     const val FINALE_SLIDE_INDEX: Int = TOTAL_SLIDES - 1
+    const val AUTO_ADVANCE_ENABLED: Boolean = false
 
     fun nextIndex(current: Int, total: Int = TOTAL_SLIDES): Int =
         (current + 1).coerceIn(0, (total - 1).coerceAtLeast(0))
@@ -194,21 +195,18 @@ object WrappedStoryPlaybackMachine {
     fun jumpTo(target: Int, total: Int = TOTAL_SLIDES): Int =
         target.coerceIn(0, (total - 1).coerceAtLeast(0))
 
+    @Suppress("UNUSED_PARAMETER")
     fun shouldAutoAdvance(
         current: Int,
         isPaused: Boolean,
         isQuizWaitingForAnswer: Boolean = false,
         total: Int = TOTAL_SLIDES,
-    ): Boolean {
-        if (isPaused) return false
-        if (isQuizWaitingForAnswer && current == QUIZ_SLIDE_INDEX) return false
-        return current in 0 until (total - 1)
-    }
+    ): Boolean = false
 
     /**
-     * Only allows auto-advance when the progress animation genuinely ran to completion
-     * from a freshly reset slide (guards against stale `1f` cascade bugs).
+     * Auto-advance is completely disabled; slides advance strictly on explicit user tap/swipe.
      */
+    @Suppress("UNUSED_PARAMETER")
     fun canAdvanceAfterAnimation(
         current: Int,
         animatedProgress: Float,
@@ -216,11 +214,7 @@ object WrappedStoryPlaybackMachine {
         isPaused: Boolean,
         isQuizWaitingForAnswer: Boolean = false,
         total: Int = TOTAL_SLIDES,
-    ): Boolean {
-        if (!finishedNaturally) return false
-        if (animatedProgress < 0.995f) return false
-        return shouldAutoAdvance(current, isPaused, isQuizWaitingForAnswer, total)
-    }
+    ): Boolean = false
 }
 
 @Immutable

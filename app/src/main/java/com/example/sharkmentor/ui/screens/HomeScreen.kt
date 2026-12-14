@@ -24,8 +24,11 @@ import androidx.compose.animation.fadeOut
 import androidx.compose.animation.slideInVertically
 import androidx.compose.animation.slideOutVertically
 import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.combinedClickable
+import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -37,6 +40,7 @@ import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -46,6 +50,11 @@ import androidx.compose.foundation.pager.rememberPagerState
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.ModalBottomSheet
+import androidx.compose.material3.rememberModalBottomSheetState
+import com.example.sharkmentor.ui.coaching.FocusTopicSelectorCard
+import com.example.sharkmentor.ui.theme.applePressableScale
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
@@ -185,6 +194,7 @@ fun SharkMentorBrandTitle(modifier: Modifier = Modifier) {
 // Root screen
 // ─────────────────────────────────────────────────────────────────────────────
 
+@OptIn(ExperimentalMaterial3Api::class, ExperimentalFoundationApi::class)
 @Composable
 fun HomeScreen(
     modifier           : Modifier           = Modifier,
@@ -547,17 +557,41 @@ fun HomeScreen(
 
     val isMandatoryBreak = timerState.timerPhase == TimerPhase.MANDATORY_BREAK
 
-    // ── Pre-launch Focus Topic Selection popup, Widget Launch Picker & Switch Guard ─────
+    // ── Pre-launch Focus Topic Selection popup, Bottom Picker, Widget Launch Picker & Switch Guard ─────
     var showBreakConfirmDialog by remember { mutableStateOf(false) }
     var pendingMode by remember { mutableStateOf<TimerMode?>(null) }
     var pendingFocusLaunchMode by remember { mutableStateOf<TimerMode?>(null) }
     var pendingLaunchAllowsModeChoice by remember { mutableStateOf(false) }
     var pendingSwitchActiveTimerMode by remember { mutableStateOf<TimerMode?>(null) }
+    var showBottomSubjectSheet by remember { mutableStateOf(false) }
 
-    fun openFreshFocusLaunchDialog(targetMode: TimerMode, allowModeChoice: Boolean) {
-        CoachingEngine.resetFocusLaunchDraft(context)
+    fun openFocusLaunchPrompt(
+        targetMode: TimerMode,
+        allowModeChoice: Boolean = false,
+        preselectedSubject: String? = null,
+        resetDraft: Boolean = false,
+    ) {
+        if (targetMode == TimerMode.BREAK) {
+            val activeSubj = CoachingEngine.buildFormattedFocusSubject(selectedFocusTitle, focusSubNote)
+            viewModel.startTimer(targetMode, activeSubj)
+            return
+        }
+        if (resetDraft) {
+            CoachingEngine.resetFocusLaunchDraft(context)
+        }
+        if (!preselectedSubject.isNullOrBlank()) {
+            CoachingEngine.setFocusTitle(context, preselectedSubject)
+        }
         pendingLaunchAllowsModeChoice = allowModeChoice
         pendingFocusLaunchMode = targetMode
+    }
+
+    fun openFreshFocusLaunchDialog(targetMode: TimerMode, allowModeChoice: Boolean) {
+        openFocusLaunchPrompt(
+            targetMode = targetMode,
+            allowModeChoice = allowModeChoice,
+            resetDraft = selectedFocusTitle.isBlank(),
+        )
     }
 
     // Listen for Dashboard "Koçluk Yol Haritası" shortcut
@@ -592,13 +626,105 @@ fun HomeScreen(
                 val defaultMode = TimerMode.entries.getOrNull(pagerState.currentPage)
                     ?.takeIf { it != TimerMode.BREAK }
                     ?: TimerMode.STOPWATCH
-                openFreshFocusLaunchDialog(defaultMode, allowModeChoice = true)
+                openFocusLaunchPrompt(defaultMode, allowModeChoice = true)
             }
         }
     }
 
     val formattedActiveSubject = remember(selectedFocusTitle, focusSubNote) {
         CoachingEngine.buildFormattedFocusSubject(selectedFocusTitle, focusSubNote)
+    }
+
+    if (showBottomSubjectSheet) {
+        val bottomTopicSheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
+        val currentChosenMode = TimerMode.entries.getOrNull(pagerState.currentPage)
+            ?.takeIf { it != TimerMode.BREAK }
+            ?: TimerMode.STOPWATCH
+        ModalBottomSheet(
+            onDismissRequest = { showBottomSubjectSheet = false },
+            sheetState = bottomTopicSheetState,
+            containerColor = MaterialTheme.colorScheme.surfaceContainerLow,
+            shape = RoundedCornerShape(topStart = 24.dp, topEnd = 24.dp),
+        ) {
+            Column(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .navigationBarsPadding()
+                    .padding(horizontal = 16.dp)
+                    .padding(bottom = 24.dp),
+                verticalArrangement = Arrangement.spacedBy(14.dp),
+            ) {
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                        Text(
+                            text = "Çalışma Dersi Seç",
+                            style = MaterialTheme.typography.titleMedium,
+                            fontWeight = FontWeight.Bold,
+                            color = MaterialTheme.colorScheme.onSurface,
+                        )
+                        Text(
+                            text = "Alttan dersini şimdiden seçebilir veya hemen başlatabilirsin",
+                            style = MaterialTheme.typography.labelSmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        )
+                    }
+                    TextButton(onClick = { showBottomSubjectSheet = false }) {
+                        Text(
+                            text = "Seç",
+                            fontWeight = FontWeight.SemiBold,
+                            color = MaterialTheme.colorScheme.primary,
+                        )
+                    }
+                }
+
+                FocusTopicSelectorCard(
+                    availableTitles = availableFocusTitles,
+                    customTitles = customFocusTitles,
+                    selectedTitle = selectedFocusTitle,
+                    subNote = focusSubNote,
+                    onSelectTitle = { CoachingEngine.selectFocusTitle(context, it) },
+                    onSubNoteChange = { CoachingEngine.setFocusSubNote(context, it) },
+                    onAddCustomTitle = { CoachingEngine.addCustomFocusTitle(context, it) },
+                    onRemoveCustomTitle = { CoachingEngine.removeCustomFocusTitle(context, it) },
+                )
+
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(10.dp),
+                ) {
+                    OutlinedButton(
+                        onClick = { showBottomSubjectSheet = false },
+                        modifier = Modifier
+                            .weight(1f)
+                            .height(46.dp),
+                        shape = RoundedCornerShape(12.dp),
+                    ) {
+                        Text("Dersi Seç", fontWeight = FontWeight.SemiBold)
+                    }
+                    Button(
+                        onClick = {
+                            val activeSubj = CoachingEngine.buildFormattedFocusSubject(selectedFocusTitle, focusSubNote)
+                            val targetIdx = TimerMode.entries.indexOf(currentChosenMode)
+                            if (targetIdx >= 0) viewModel.onPageChanged(targetIdx)
+                            showBottomSubjectSheet = false
+                            viewModel.startTimer(currentChosenMode, activeSubj)
+                        },
+                        modifier = Modifier
+                            .weight(1f)
+                            .height(46.dp),
+                        shape = RoundedCornerShape(12.dp),
+                    ) {
+                        Icon(Icons.Default.PlayArrow, contentDescription = null, modifier = Modifier.size(16.dp))
+                        Spacer(modifier = Modifier.width(6.dp))
+                        Text("Başlat", fontWeight = FontWeight.Bold)
+                    }
+                }
+            }
+        }
     }
 
     pendingFocusLaunchMode?.let { modeToStart ->
@@ -729,6 +855,7 @@ fun HomeScreen(
 
                 val todayRealMinutes = ((todayDbMinutes ?: 0) + (activeRunningSeconds / 60L).toInt()).coerceAtLeast(0)
                 val isFocusingNow = timerState.timerPhase == TimerPhase.FOCUSING ||
+                    timerState.timerPhase == TimerPhase.PAUSED ||
                     timerState.timerPhase == TimerPhase.MANDATORY_BREAK
                 val isBreakActive by SessionManager.isBreakActive.collectAsStateWithLifecycle()
                 val selectedMode = TimerMode.entries[pagerState.currentPage]
@@ -740,8 +867,19 @@ fun HomeScreen(
                     if (timerState.timerPhase != TimerPhase.IDLE && timerState.activeSubject.isNotBlank()) {
                         timerState.activeSubject
                     } else {
-                        formattedActiveSubject.takeIf { it.isNotBlank() && !it.equals("Genel", ignoreCase = true) }
+                        formattedActiveSubject.takeIf { it.isNotBlank() && !it.equals("Genel", ignoreCase = true) && !it.equals("Odak", ignoreCase = true) }
                             ?: homePrefs.primaryFocusSubject.ifBlank { "Genel Odak" }
+                    }
+                }
+
+                // Ensure pager stays locked onto the active timer mode whenever a focus session is active
+                LaunchedEffect(isFocusingNow, timerState.currentMode) {
+                    if (isFocusingNow) {
+                        val activeIdx = TimerMode.entries.indexOf(timerState.currentMode)
+                        if (activeIdx >= 0 && pagerState.currentPage != activeIdx) {
+                            viewModel.onPageChanged(activeIdx)
+                            runCatching { pagerState.scrollToPage(activeIdx) }
+                        }
                     }
                 }
 
@@ -809,7 +947,6 @@ fun HomeScreen(
                 val onOneTapStartAgendaItem: (com.example.sharkmentor.core.agenda.DynamicAgendaItem) -> Unit = { item ->
                     com.example.sharkmentor.ui.theme.SharkHaptics.focusAction(localView)
                     val subj = item.focusSubject.ifBlank { item.title.take(28) }.ifBlank { "Genel Odak" }
-                    CoachingEngine.selectFocusTitle(context, subj)
                     val recMins = com.example.sharkmentor.core.agenda.TodayDynamicAgendaEngine.recommendedFocusMinutes(item)
                     val launchMode = when {
                         selectedMode == TimerMode.BREAK -> {
@@ -825,9 +962,14 @@ fun HomeScreen(
                     val targetIdx = TimerMode.entries.indexOf(launchMode)
                     if (targetIdx >= 0) viewModel.onPageChanged(targetIdx)
                     if (timerState.timerPhase != TimerPhase.IDLE && timerState.timerPhase != TimerPhase.MANDATORY_BREAK) {
+                        CoachingEngine.setFocusTitle(context, subj)
                         pendingSwitchActiveTimerMode = launchMode
                     } else {
-                        viewModel.startTimer(launchMode, subj)
+                        openFocusLaunchPrompt(
+                            targetMode = launchMode,
+                            allowModeChoice = false,
+                            preselectedSubject = subj,
+                        )
                     }
                 }
 
@@ -874,7 +1016,7 @@ fun HomeScreen(
                             },
                             onSelectForFocus = { item ->
                                 if (timerState.timerPhase == TimerPhase.IDLE && item.focusSubject.isNotBlank()) {
-                                    CoachingEngine.selectFocusTitle(context, item.focusSubject)
+                                    CoachingEngine.setFocusTitle(context, item.focusSubject)
                                 }
                             },
                             onStartFocusNow = onOneTapStartAgendaItem,
@@ -1214,9 +1356,45 @@ fun HomeScreen(
                                 }
                             }
 
+                            val handleCenterDialTap: (TimerMode) -> Unit = { mode ->
+                                val phase = timerState.timerPhase
+                                val isThisActive = timerState.currentMode == mode
+                                when {
+                                    phase == TimerPhase.MANDATORY_BREAK && mode != TimerMode.BREAK -> {
+                                        com.example.sharkmentor.ui.theme.SharkHaptics.selectionTick(localView)
+                                        pendingMode = mode
+                                        showBreakConfirmDialog = true
+                                    }
+                                    isThisActive && phase == TimerPhase.FOCUSING -> {
+                                        com.example.sharkmentor.ui.theme.SharkHaptics.selectionTick(localView)
+                                        viewModel.pauseTimer()
+                                    }
+                                    isThisActive && phase == TimerPhase.PAUSED -> {
+                                        com.example.sharkmentor.ui.theme.SharkHaptics.focusAction(localView)
+                                        viewModel.resumeTimer()
+                                    }
+                                    phase != TimerPhase.IDLE && phase != TimerPhase.MANDATORY_BREAK && !isThisActive -> {
+                                        com.example.sharkmentor.ui.theme.SharkHaptics.selectionTick(localView)
+                                        pendingSwitchActiveTimerMode = mode
+                                    }
+                                    else -> {
+                                        com.example.sharkmentor.ui.theme.SharkHaptics.focusAction(localView)
+                                        openFocusLaunchPrompt(mode, allowModeChoice = false)
+                                    }
+                                }
+                            }
+
+                            val handleCenterDialLongPress: () -> Unit = {
+                                if (timerState.timerPhase != TimerPhase.IDLE) {
+                                    com.example.sharkmentor.ui.theme.SharkHaptics.focusAction(localView)
+                                    viewModel.resetTimer()
+                                }
+                            }
+
                             // 3. HERO FOCUS TIMER — Larger, serene centerpiece
                             HorizontalPager(
                                 state = pagerState,
+                                userScrollEnabled = !isFocusingNow,
                                 modifier = Modifier
                                     .fillMaxWidth()
                                     .height(pagerHeight),
@@ -1226,6 +1404,9 @@ fun HomeScreen(
                                 if (mode == TimerMode.BREAK) {
                                     BreakTimerPage(
                                         timerState = timerState,
+                                        isFocusCentered = isFocusingNow,
+                                        onCenterTap = { handleCenterDialTap(mode) },
+                                        onCenterLongPress = handleCenterDialLongPress,
                                         onSetBreakDuration = viewModel::setBreakDuration,
                                         onExtendMinutes = { viewModel.extendActiveTimer(it) },
                                         modifier = Modifier.fillMaxSize()
@@ -1235,6 +1416,9 @@ fun HomeScreen(
                                         mode = mode,
                                         timerState = timerState,
                                         stopwatchLaps = stopwatchLaps,
+                                        isFocusCentered = isFocusingNow,
+                                        onCenterTap = { handleCenterDialTap(mode) },
+                                        onCenterLongPress = handleCenterDialLongPress,
                                         onConfirmPresence = viewModel::confirmPresence,
                                         onSetPomodoroDuration = viewModel::setCustomPomodoroDuration,
                                         onExtendMinutes = { viewModel.extendActiveTimer(it) },
@@ -1244,22 +1428,22 @@ fun HomeScreen(
                                 }
                             }
 
-                            // 4. Zero-Friction Tappable Subject Pill
+                            // 4. Bottom Subject Pill (tappable when IDLE to pick subject from bottom sheet; calm badge during focus)
                             if (selectedMode != TimerMode.BREAK) {
                                 val canChangeTopic = timerState.timerPhase == TimerPhase.IDLE
                                 Surface(
                                     onClick = {
                                         if (canChangeTopic) {
                                             com.example.sharkmentor.ui.theme.SharkHaptics.selectionTick(localView)
-                                            openFreshFocusLaunchDialog(selectedMode, allowModeChoice = false)
+                                            showBottomSubjectSheet = true
                                         }
                                     },
                                     enabled = canChangeTopic,
                                     shape = RoundedCornerShape(999.dp),
-                                    color = MaterialTheme.colorScheme.surfaceContainerHigh.copy(alpha = 0.80f),
+                                    color = MaterialTheme.colorScheme.surfaceContainerHigh.copy(alpha = if (isFocusingNow) 0.58f else 0.80f),
                                     border = com.example.sharkmentor.ui.theme.SharkProThemeAccess.cardBorder(
                                         homeThemePalette,
-                                        MaterialTheme.colorScheme.primary.copy(alpha = 0.30f),
+                                        MaterialTheme.colorScheme.primary.copy(alpha = if (isFocusingNow) 0.22f else 0.30f),
                                     ),
                                 ) {
                                     Row(
@@ -1291,48 +1475,82 @@ fun HomeScreen(
                                 }
                             }
 
-                            // 5. Primary Focus Controls (Single clean CTA when idle; subtle haptics)
-                            TimerControls(
-                                mode = selectedMode,
-                                timerState = timerState,
-                                activePalette = homeThemePalette,
-                                onStart = {
-                                    com.example.sharkmentor.ui.theme.SharkHaptics.focusAction(localView)
-                                    if (anotherModeIsRunning) {
-                                        pendingSwitchActiveTimerMode = selectedMode
-                                    } else {
-                                        viewModel.startTimer(selectedMode, effectiveSubjectLabel)
-                                    }
-                                },
-                                onPause = {
-                                    com.example.sharkmentor.ui.theme.SharkHaptics.selectionTick(localView)
-                                    viewModel::pauseTimer.invoke()
-                                },
-                                onResume = {
-                                    com.example.sharkmentor.ui.theme.SharkHaptics.focusAction(localView)
-                                    viewModel::resumeTimer.invoke()
-                                },
-                                onReset = {
-                                    com.example.sharkmentor.ui.theme.SharkHaptics.selectionTick(localView)
-                                    viewModel::resetTimer.invoke()
-                                },
-                                onStartDuringBreak = {
-                                    pendingMode = selectedMode
-                                    showBreakConfirmDialog = true
-                                },
-                                modifier = Modifier
-                                    .fillMaxWidth()
-                                    .padding(horizontal = 4.dp),
-                            )
+                            // Whisper-quiet gesture hint in centered Focus Mode
+                            AnimatedVisibility(
+                                visible = isFocusingNow,
+                                enter = fadeIn(tween(240)),
+                                exit = fadeOut(tween(160)),
+                            ) {
+                                val hintText = when (timerState.timerPhase) {
+                                    TimerPhase.PAUSED -> "Ortasına dokun: Başlat · Uzun bas: Sıfırla ve bitir"
+                                    TimerPhase.MANDATORY_BREAK -> "Uzun bas: Molayı bitir"
+                                    else -> "Ortasına dokun: Duraklat · Uzun bas: Sıfırla ve bitir"
+                                }
+                                Text(
+                                    text = hintText,
+                                    style = MaterialTheme.typography.labelSmall,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.62f),
+                                    textAlign = TextAlign.Center,
+                                    modifier = Modifier.padding(top = 2.dp),
+                                )
+                            }
 
-                            if (selectedMode == TimerMode.BLOCK_90 || selectedMode == TimerMode.POMODORO) {
-                                ConsecutiveSessionsBadge(count = timerState.completedConsecutiveSessions)
-                            } else if (selectedMode == TimerMode.BREAK && timerState.isMandatoryBreakRequired) {
-                                TextButton(
-                                    onClick = viewModel::resetConsecutiveSessions,
-                                    colors = ButtonDefaults.textButtonColors(contentColor = MaterialTheme.colorScheme.onSurfaceVariant),
+                            // 5. Primary Focus Controls (Visible when IDLE; hidden in active Focus Mode so only centered timer stays on screen)
+                            AnimatedVisibility(
+                                visible = !isFocusingNow,
+                                enter = fadeIn(tween(220)),
+                                exit = fadeOut(tween(160)),
+                            ) {
+                                Column(
+                                    modifier = Modifier.fillMaxWidth(),
+                                    horizontalAlignment = Alignment.CenterHorizontally,
+                                    verticalArrangement = Arrangement.spacedBy(8.dp),
                                 ) {
-                                    Text(stringResource(R.string.btn_skip_session), fontSize = 12.sp)
+                                    TimerControls(
+                                        mode = selectedMode,
+                                        timerState = timerState,
+                                        activePalette = homeThemePalette,
+                                        onStart = {
+                                            com.example.sharkmentor.ui.theme.SharkHaptics.focusAction(localView)
+                                            if (anotherModeIsRunning) {
+                                                pendingSwitchActiveTimerMode = selectedMode
+                                            } else if (selectedMode == TimerMode.BREAK) {
+                                                viewModel.startTimer(selectedMode, formattedActiveSubject)
+                                            } else {
+                                                openFocusLaunchPrompt(selectedMode, allowModeChoice = false)
+                                            }
+                                        },
+                                        onPause = {
+                                            com.example.sharkmentor.ui.theme.SharkHaptics.selectionTick(localView)
+                                            viewModel::pauseTimer.invoke()
+                                        },
+                                        onResume = {
+                                            com.example.sharkmentor.ui.theme.SharkHaptics.focusAction(localView)
+                                            viewModel::resumeTimer.invoke()
+                                        },
+                                        onReset = {
+                                            com.example.sharkmentor.ui.theme.SharkHaptics.selectionTick(localView)
+                                            viewModel::resetTimer.invoke()
+                                        },
+                                        onStartDuringBreak = {
+                                            pendingMode = selectedMode
+                                            showBreakConfirmDialog = true
+                                        },
+                                        modifier = Modifier
+                                            .fillMaxWidth()
+                                            .padding(horizontal = 4.dp),
+                                    )
+
+                                    if (selectedMode == TimerMode.BLOCK_90 || selectedMode == TimerMode.POMODORO) {
+                                        ConsecutiveSessionsBadge(count = timerState.completedConsecutiveSessions)
+                                    } else if (selectedMode == TimerMode.BREAK && timerState.isMandatoryBreakRequired) {
+                                        TextButton(
+                                            onClick = viewModel::resetConsecutiveSessions,
+                                            colors = ButtonDefaults.textButtonColors(contentColor = MaterialTheme.colorScheme.onSurfaceVariant),
+                                        ) {
+                                            Text(stringResource(R.string.btn_skip_session), fontSize = 12.sp)
+                                        }
+                                    }
                                 }
                             }
 
@@ -1379,7 +1597,22 @@ fun HomeScreen(
                         }
                     }
 
-                    if (isTwoColumnDesk) {
+                    if (isFocusingNow) {
+                        val focusPagerHeight = if (maxHeight < 480.dp) 252.dp else 348.dp
+                        Box(
+                            modifier = Modifier
+                                .fillMaxSize()
+                                .padding(horizontal = 16.dp, vertical = 8.dp),
+                            contentAlignment = Alignment.Center,
+                        ) {
+                            Box(
+                                modifier = Modifier.widthIn(max = 520.dp),
+                                contentAlignment = Alignment.Center,
+                            ) {
+                                RenderPrimaryTimerColumn(pagerHeight = focusPagerHeight)
+                            }
+                        }
+                    } else if (isTwoColumnDesk) {
                         Row(
                             modifier = Modifier
                                 .widthIn(max = 1120.dp)
@@ -1417,15 +1650,9 @@ fun HomeScreen(
                         ) {
                             RenderPrimaryTimerColumn(pagerHeight = 324.dp)
 
-                            AnimatedVisibility(
-                                visible = !isFocusingNow,
-                                enter = fadeIn(tween(260)),
-                                exit = fadeOut(tween(180)),
-                            ) {
-                                Column(modifier = Modifier.fillMaxWidth()) {
-                                    RenderRightAgendaAndMetricsColumn()
-                                    Spacer(modifier = Modifier.height(10.dp))
-                                }
+                            Column(modifier = Modifier.fillMaxWidth()) {
+                                RenderRightAgendaAndMetricsColumn()
+                                Spacer(modifier = Modifier.height(10.dp))
                             }
                         }
                     }
@@ -2168,11 +2395,15 @@ private fun ModeIndicatorDots(count: Int, currentPage: Int, modifier: Modifier =
 // Standard timer page — STOPWATCH uses StopwatchChronometer; others use ring
 // ─────────────────────────────────────────────────────────────────────────────
 
+@OptIn(ExperimentalFoundationApi::class)
 @Composable
 private fun TimerPage(
     mode                  : TimerMode,
     timerState            : TimerState,
     stopwatchLaps         : List<Long> = emptyList(),
+    isFocusCentered       : Boolean = false,
+    onCenterTap           : () -> Unit = {},
+    onCenterLongPress     : () -> Unit = {},
     onConfirmPresence     : () -> Unit,
     onSetPomodoroDuration : (Int) -> Unit,
     onExtendMinutes       : (Int) -> Unit = {},
@@ -2181,10 +2412,11 @@ private fun TimerPage(
 ) {
     val configuration = LocalConfiguration.current
     val isLandscape = configuration.orientation == android.content.res.Configuration.ORIENTATION_LANDSCAPE
-    val maxTimerSize = if (isLandscape) {
-        (configuration.screenHeightDp.dp * 0.50f).coerceIn(184.dp, 224.dp)
-    } else {
-        (configuration.screenWidthDp.dp * 0.62f).coerceIn(220.dp, 264.dp)
+    val maxTimerSize = when {
+        isLandscape && isFocusCentered -> (configuration.screenHeightDp.dp * 0.58f).coerceIn(196.dp, 252.dp)
+        isLandscape -> (configuration.screenHeightDp.dp * 0.50f).coerceIn(184.dp, 224.dp)
+        isFocusCentered -> (configuration.screenWidthDp.dp * 0.68f).coerceIn(236.dp, 288.dp)
+        else -> (configuration.screenWidthDp.dp * 0.62f).coerceIn(220.dp, 264.dp)
     }
     val haptic = androidx.compose.ui.platform.LocalHapticFeedback.current
 
@@ -2193,6 +2425,17 @@ private fun TimerPage(
     val isThisModePaused = isThisModeActive && timerState.timerPhase == TimerPhase.PAUSED
 
     var showDurationPicker by rememberSaveable { mutableStateOf(false) }
+
+    val dialInteractionModifier = Modifier
+        .size(maxTimerSize)
+        .applePressableScale()
+        .clip(CircleShape)
+        .combinedClickable(
+            interactionSource = remember { MutableInteractionSource() },
+            indication = null,
+            onClick = onCenterTap,
+            onLongClick = onCenterLongPress,
+        )
 
     Column(
         modifier = modifier.padding(horizontal = 8.dp),
@@ -2204,7 +2447,7 @@ private fun TimerPage(
             StopwatchChronometer(
                 displayMillis = displayMillis,
                 isRunning = isThisModeTicking,
-                modifier = Modifier.size(maxTimerSize),
+                modifier = dialInteractionModifier,
             )
         } else {
             val displayMillis = if (isThisModeActive) timerState.displayMillis
@@ -2218,7 +2461,7 @@ private fun TimerPage(
                 else -> MaterialTheme.colorScheme.primary.copy(alpha = 0.28f)
             }
 
-            Box(contentAlignment = Alignment.Center, modifier = Modifier.size(maxTimerSize)) {
+            Box(contentAlignment = Alignment.Center, modifier = dialInteractionModifier) {
                 CircularTimerRing(
                     progress = animatedProgress,
                     ringColor = ringColor,
@@ -2586,15 +2829,25 @@ private fun TimerText(
 // Break timer page
 // ─────────────────────────────────────────────────────────────────────────────
 
+@OptIn(ExperimentalFoundationApi::class)
 @Composable
 private fun BreakTimerPage(
     timerState         : TimerState,
+    isFocusCentered    : Boolean = false,
+    onCenterTap        : () -> Unit = {},
+    onCenterLongPress  : () -> Unit = {},
     onSetBreakDuration : (Int) -> Unit,
     onExtendMinutes    : (Int) -> Unit = {},
     modifier           : Modifier = Modifier,
 ) {
     val configuration = LocalConfiguration.current
-    val maxTimerSize = (configuration.screenWidthDp.dp * 0.56f).coerceAtMost(244.dp)
+    val isLandscape = configuration.orientation == android.content.res.Configuration.ORIENTATION_LANDSCAPE
+    val maxTimerSize = when {
+        isLandscape && isFocusCentered -> (configuration.screenHeightDp.dp * 0.56f).coerceIn(188.dp, 244.dp)
+        isLandscape -> (configuration.screenHeightDp.dp * 0.48f).coerceIn(176.dp, 216.dp)
+        isFocusCentered -> (configuration.screenWidthDp.dp * 0.64f).coerceIn(228.dp, 272.dp)
+        else -> (configuration.screenWidthDp.dp * 0.56f).coerceAtMost(244.dp)
+    }
     val haptic = androidx.compose.ui.platform.LocalHapticFeedback.current
 
     val isBreakPhase = timerState.timerPhase == TimerPhase.MANDATORY_BREAK || timerState.currentMode == TimerMode.BREAK
@@ -2629,7 +2882,19 @@ private fun BreakTimerPage(
                 )
             }
         }
-        Box(contentAlignment = Alignment.Center, modifier = Modifier.size(maxTimerSize)) {
+        Box(
+            contentAlignment = Alignment.Center,
+            modifier = Modifier
+                .size(maxTimerSize)
+                .applePressableScale()
+                .clip(CircleShape)
+                .combinedClickable(
+                    interactionSource = remember { MutableInteractionSource() },
+                    indication = null,
+                    onClick = onCenterTap,
+                    onLongClick = onCenterLongPress,
+                ),
+        ) {
             CircularTimerRing(
                 progress = animatedProgress,
                 ringColor = ringColor,
