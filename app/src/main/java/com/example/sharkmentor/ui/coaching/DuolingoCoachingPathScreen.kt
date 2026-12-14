@@ -1538,20 +1538,9 @@ fun DuolingoCoachingPathView(
                     verticalArrangement = Arrangement.spacedBy(12.dp),
                     horizontalAlignment = Alignment.CenterHorizontally
                 ) {
-                    Surface(
-                        shape = CircleShape,
-                        color = colorScheme.primary.copy(alpha = 0.14f),
-                        modifier = Modifier.size(56.dp)
-                    ) {
-                        Box(contentAlignment = Alignment.Center) {
-                            Icon(
-                                imageVector = Icons.Default.AutoAwesome,
-                                contentDescription = null,
-                                tint = colorScheme.primary,
-                                modifier = Modifier.size(28.dp)
-                            )
-                        }
-                    }
+                    com.example.sharkmentor.ui.components.SharkAiCoachAvatar(
+                        size = 68.dp,
+                    )
 
                     Text(
                         text = "Gerçek Koçluk İçin Önce Seni Tanıyalım",

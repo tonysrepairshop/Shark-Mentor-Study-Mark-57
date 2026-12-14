@@ -55,7 +55,8 @@ class DailyReviewWorker(
         )
 
         val activeShark = AppIconManager.getActiveIcon(context)
-        val largeIconBitmap = BitmapFactory.decodeResource(context.resources, activeShark.iconRes)
+        val largeIconBitmap = com.example.sharkmentor.core.notification.SharkAiCoachIconProvider.getLargeIcon(context)
+            ?: BitmapFactory.decodeResource(context.resources, activeShark.iconRes)
         val smallIconRes = if (activeShark.notificationSmallIconRes != 0) activeShark.notificationSmallIconRes else R.drawable.ic_notification_original
 
         val notification = NotificationCompat.Builder(context, channelId)

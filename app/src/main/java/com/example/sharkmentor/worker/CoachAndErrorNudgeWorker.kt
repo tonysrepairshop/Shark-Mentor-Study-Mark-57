@@ -116,7 +116,7 @@ object CoachAndErrorNudgePolicy {
                 }
                 NudgeNotificationSpec(
                     slotKey = "coach_morning",
-                    title = "🦈 AI Koç: Güne Güçlü Başla!",
+                    title = "AI Koç: Güne Güçlü Başla",
                     body = body,
                     targetRoute = SmartNavigationResolver.ROUTE_COACHING_ROADMAP,
                     channelId = SharkNotificationEngine.CHANNEL_AI_COACH_NUDGE,
@@ -136,7 +136,7 @@ object CoachAndErrorNudgePolicy {
                 }
                 NudgeNotificationSpec(
                     slotKey = "coach_midday",
-                    title = "🦈 AI Koç: Tempoyu Bırakmıyoruz!",
+                    title = "AI Koç: Tempoyu Bırakmıyoruz",
                     body = body,
                     targetRoute = SmartNavigationResolver.ROUTE_COACHING_ROADMAP,
                     channelId = SharkNotificationEngine.CHANNEL_AI_COACH_NUDGE,
@@ -155,7 +155,7 @@ object CoachAndErrorNudgePolicy {
                 }
                 NudgeNotificationSpec(
                     slotKey = "coach_evening",
-                    title = "🦈 AI Koç: Hedefi Tamamlamadan Kapatma!",
+                    title = "AI Koç: Hedefi Tamamlamadan Kapatma",
                     body = body,
                     targetRoute = SmartNavigationResolver.ROUTE_COACHING_ROADMAP,
                     channelId = SharkNotificationEngine.CHANNEL_AI_COACH_NUDGE,
@@ -280,8 +280,13 @@ class CoachAndErrorNudgeWorker(
             AppIconManager.getActiveIcon(appCtx).notificationSmallIconRes
         }.getOrDefault(com.example.sharkmentor.R.drawable.ic_notification_original)
 
+        val aiCoachIcon = if (spec.channelId == SharkNotificationEngine.CHANNEL_AI_COACH_NUDGE) {
+            com.example.sharkmentor.core.notification.SharkAiCoachIconProvider.getLargeIcon(appCtx)
+        } else null
+
         val notification = NotificationCompat.Builder(appCtx, spec.channelId)
             .setSmallIcon(smallIconRes)
+            .apply { if (aiCoachIcon != null) setLargeIcon(aiCoachIcon) }
             .setContentTitle(spec.title)
             .setContentText(spec.body)
             .setStyle(NotificationCompat.BigTextStyle().bigText(spec.body))

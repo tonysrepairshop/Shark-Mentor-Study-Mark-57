@@ -66,8 +66,10 @@ object SharkStudioBackgroundHelper {
                 R.drawable.ic_notification_shark
             }
 
+            val aiCoachIcon = com.example.sharkmentor.core.notification.SharkAiCoachIconProvider.getLargeIcon(appCtx)
             val notif = NotificationCompat.Builder(appCtx, CHANNEL_ID)
                 .setSmallIcon(smallIconRes)
+                .apply { if (aiCoachIcon != null) setLargeIcon(aiCoachIcon) }
                 .setColor(ContextCompat.getColor(appCtx, R.color.shark_blue_primary))
                 .setContentTitle(title)
                 .setContentText(body)

@@ -53,18 +53,24 @@ fun AiZenCoachScreen(
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.SpaceBetween
             ) {
-                Column {
-                    Text(
-                        text = "AI Zen Koçu",
-                        fontWeight = FontWeight.Bold,
-                        color = Color(0xFF2EC4B6),
-                        fontSize = 18.sp
-                    )
-                    Text(
-                        text = "Saatte 1 iç dökme & destek hakkı",
-                        color = Color(0xFFAAAAAA),
-                        fontSize = 12.sp
-                    )
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(12.dp),
+                ) {
+                    com.example.sharkmentor.ui.components.SharkAiCoachAvatar(size = 40.dp)
+                    Column {
+                        Text(
+                            text = "AI Zen Koçu",
+                            fontWeight = FontWeight.Bold,
+                            color = Color(0xFF2EC4B6),
+                            fontSize = 18.sp
+                        )
+                        Text(
+                            text = "Saatte 1 iç dökme & destek hakkı",
+                            color = Color(0xFFAAAAAA),
+                            fontSize = 12.sp
+                        )
+                    }
                 }
 
                 if (remainingSeconds > 0) {

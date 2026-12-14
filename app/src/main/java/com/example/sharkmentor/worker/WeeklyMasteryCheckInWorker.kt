@@ -193,11 +193,13 @@ class WeeklyMasteryCheckInWorker(
                 AppIconManager.getActiveIcon(context).notificationSmallIconRes
             }.getOrDefault(com.example.sharkmentor.R.drawable.ic_notification_original)
 
+            val aiCoachIcon = com.example.sharkmentor.core.notification.SharkAiCoachIconProvider.getLargeIcon(context)
             val notification = NotificationCompat.Builder(
                 context,
                 SharkNotificationEngine.CHANNEL_WEEKLY_COACHING_CHECKIN
             )
                 .setSmallIcon(smallIconRes)
+                .apply { if (aiCoachIcon != null) setLargeIcon(aiCoachIcon) }
                 .setContentTitle(title)
                 .setContentText(body)
                 .setStyle(NotificationCompat.BigTextStyle().bigText(body))

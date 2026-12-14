@@ -127,6 +127,10 @@ fun PersonalizedGreetingHeader(
             .padding(horizontal = 20.dp, vertical = 20.dp),
         horizontalAlignment = Alignment.CenterHorizontally
     ) {
+        com.example.sharkmentor.ui.components.SharkAiCoachAvatar(
+            size = 76.dp,
+        )
+        Spacer(modifier = Modifier.height(14.dp))
         Text(
             text = timeGreeting,
             style = MaterialTheme.typography.headlineSmall.copy(fontWeight = FontWeight.Bold),

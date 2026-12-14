@@ -402,11 +402,9 @@ fun SharkAiScreen(
                                         verticalAlignment = Alignment.CenterVertically,
                                         horizontalArrangement = Arrangement.spacedBy(5.dp)
                                     ) {
-                                        Icon(
-                                            imageVector = Icons.Default.AutoAwesome,
+                                        com.example.sharkmentor.ui.components.SharkAiCoachAvatar(
+                                            size = 18.dp,
                                             contentDescription = null,
-                                            tint = MaterialTheme.colorScheme.primary,
-                                            modifier = Modifier.size(13.dp)
                                         )
                                         Text(
                                             text = "Asistan",
@@ -784,28 +782,10 @@ fun SharkAiScreen(
                                         horizontalArrangement = Arrangement.spacedBy(10.dp),
                                         modifier = Modifier.fillMaxWidth()
                                     ) {
-                                        Box(
-                                            modifier = Modifier
-                                                .size(32.dp)
-                                                .background(
-                                                    Brush.linearGradient(
-                                                        listOf(
-                                                            MaterialTheme.colorScheme.primary.copy(alpha = 0.25f),
-                                                            MaterialTheme.colorScheme.secondary.copy(alpha = 0.15f)
-                                                        )
-                                                    ),
-                                                    CircleShape
-                                                )
-                                                .border(1.dp, MaterialTheme.colorScheme.primary.copy(alpha = 0.5f), CircleShape),
-                                            contentAlignment = Alignment.Center
-                                        ) {
-                                            Icon(
-                                                imageVector = Icons.Default.AutoAwesome,
-                                                contentDescription = "AI",
-                                                tint = MaterialTheme.colorScheme.primary,
-                                                modifier = Modifier.size(17.dp)
-                                            )
-                                        }
+                                        com.example.sharkmentor.ui.components.SharkAiCoachAvatar(
+                                            size = 32.dp,
+                                            contentDescription = "Shark AI Koç",
+                                        )
                                         Surface(
                                             modifier = Modifier
                                                 .weight(1f)
@@ -1063,28 +1043,10 @@ fun SharkAiScreen(
                             verticalAlignment = Alignment.Top,
                             horizontalArrangement = Arrangement.spacedBy(10.dp)
                         ) {
-                            Box(
-                                modifier = Modifier
-                                    .size(32.dp)
-                                    .background(
-                                        Brush.linearGradient(
-                                            listOf(
-                                                MaterialTheme.colorScheme.primary.copy(alpha = 0.25f),
-                                                MaterialTheme.colorScheme.secondary.copy(alpha = 0.15f)
-                                            )
-                                        ),
-                                        CircleShape
-                                    )
-                                    .border(1.dp, MaterialTheme.colorScheme.primary.copy(alpha = 0.5f), CircleShape),
-                                contentAlignment = Alignment.Center
-                            ) {
-                                Icon(
-                                    imageVector = Icons.Default.AutoAwesome,
-                                    contentDescription = "AI",
-                                    tint = MaterialTheme.colorScheme.primary,
-                                    modifier = Modifier.size(17.dp)
-                                )
-                            }
+                            com.example.sharkmentor.ui.components.SharkAiCoachAvatar(
+                                size = 32.dp,
+                                contentDescription = "Shark AI Koç",
+                            )
                             Surface(
                                 modifier = Modifier
                                     .weight(1f)

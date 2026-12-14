@@ -103,4 +103,21 @@ class Mark91Wave5ComprehensiveTest {
         assertTrue(homeSrc.contains("combinedClickable("))
         assertTrue(homeSrc.contains("contentAlignment = Alignment.Center"))
     }
+
+    @Test
+    fun sharkAiCoachEmblem_wiredAcrossNotificationsAndUi() {
+        assertTrue(File("src/main/res/drawable-nodpi/ic_shark_ai_coach.webp").exists())
+        assertTrue(src("core/notification/SharkAiCoachIconProvider.kt").contains("ic_shark_ai_coach"))
+        assertTrue(src("ui/components/SharkAiCoachAvatar.kt").contains("ic_shark_ai_coach"))
+        assertTrue(src("worker/CoachAndErrorNudgeWorker.kt").contains("SharkAiCoachIconProvider"))
+        assertTrue(src("worker/WeeklyMasteryCheckInWorker.kt").contains("SharkAiCoachIconProvider"))
+        assertTrue(src("core/util/SharkStudioBackgroundHelper.kt").contains("SharkAiCoachIconProvider"))
+        assertTrue(src("services/SharkMessagingService.kt").contains("SharkAiCoachIconProvider"))
+        assertTrue(src("service/sync/DailyReviewWorker.kt").contains("SharkAiCoachIconProvider"))
+        assertTrue(src("core/notification/ReflectionAlarmReceiver.kt").contains("SharkAiCoachIconProvider"))
+        assertTrue(src("ui/screens/SharkAiScreen.kt").contains("SharkAiCoachAvatar"))
+        assertTrue(src("ui/aichat/AiChatHubScreen.kt").contains("SharkAiCoachAvatar"))
+        assertTrue(src("ui/coaching/DuolingoCoachingPathScreen.kt").contains("SharkAiCoachAvatar"))
+        assertTrue(src("ui/zen/AiZenCoachScreen.kt").contains("SharkAiCoachAvatar"))
+    }
 }

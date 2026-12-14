@@ -180,7 +180,8 @@ class SharkMessagingService : FirebaseMessagingService() {
         )
 
         val activeShark = AppIconManager.getActiveIcon(this)
-        val largeIconBitmap = runCatching { BitmapFactory.decodeResource(resources, activeShark.iconRes) }.getOrNull()
+        val largeIconBitmap = com.example.sharkmentor.core.notification.SharkAiCoachIconProvider.getLargeIcon(this)
+            ?: runCatching { BitmapFactory.decodeResource(resources, activeShark.iconRes) }.getOrNull()
         val smallIconRes = if (activeShark.notificationSmallIconRes != 0) activeShark.notificationSmallIconRes else R.drawable.ic_notification_original
 
         val builder = NotificationCompat.Builder(this, channelId)
