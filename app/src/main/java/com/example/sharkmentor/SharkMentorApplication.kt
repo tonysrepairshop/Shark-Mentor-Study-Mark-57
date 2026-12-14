@@ -75,6 +75,7 @@ class SharkMentorApplication : Application() {
             runCatching { com.example.sharkmentor.core.network.NetworkConnectivityMonitor.start(applicationContext) }
             runCatching { com.example.sharkmentor.core.time.ServerTimeAuthority.syncFromHttpsDateHeader() }
             runCatching { AppIconManager.init(applicationContext) }
+            runCatching { com.example.sharkmentor.core.util.NoteImageOcrIndexer.indexPending(applicationContext) }
             runCatching { AvatarHelper.init(applicationContext) }
             runCatching { BlockerPreferences.initialize(applicationContext) }
             runCatching { NotificationChannels.registerAll(applicationContext) }

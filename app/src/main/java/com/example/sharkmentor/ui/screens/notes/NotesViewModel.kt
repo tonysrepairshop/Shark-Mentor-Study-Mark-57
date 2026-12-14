@@ -21,14 +21,16 @@ class NotesViewModel(
 
     val notes: StateFlow<List<NoteEntity>> = combine(
         repository.getAllNotesFlow(),
-        _searchQuery
-    ) { allNotes, query ->
+        _searchQuery,
+        com.example.sharkmentor.core.util.NoteImageOcrIndexer.version
+    ) { allNotes, query, _ ->
         if (query.isBlank()) {
             allNotes
         } else {
             allNotes.filter {
                 it.title.contains(query, ignoreCase = true) ||
-                it.content.contains(query, ignoreCase = true)
+                it.content.contains(query, ignoreCase = true) ||
+                com.example.sharkmentor.core.util.NoteImageOcrIndexer.contentImagesMatch(it.content, query)
             }
         }
     }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), emptyList())

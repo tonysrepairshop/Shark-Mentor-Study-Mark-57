@@ -277,6 +277,10 @@ fun NotesScreen(
         }
     }
 
+    LaunchedEffect(Unit) {
+        runCatching { com.example.sharkmentor.core.util.NoteImageOcrIndexer.indexPending(context) }
+    }
+
     fun closeEditorSession() {
         showEditor = false
         selectedNoteId = null
@@ -393,20 +397,29 @@ fun NotesScreen(
                 key = "note_detail_$editorSessionKey",
                 factory = NoteDetailViewModel.Factory(context)
             )
-            NoteDetailScreen(
-                noteId = selectedNoteId,
-                initialTitle = editorInitialTitle,
-                initialContent = editorInitialContent,
-                incomingFileUri = editorIncomingUri,
-                initialPdfPreview = editorPdfPreview,
-                initialPdfPagePaths = editorPdfPagePaths,
-                viewModel = detailViewModel,
-                onOpenDrawer = onOpenDrawer,
-                onDismiss = { closeEditorSession() },
-                onSave = { _, _, _, _ ->
-                    closeEditorSession()
+            androidx.compose.foundation.layout.Box(
+                modifier = Modifier.fillMaxSize().background(com.example.sharkmentor.ui.theme.SharkDesignTokens.screenContainerColor()),
+                contentAlignment = Alignment.TopCenter
+            ) {
+                androidx.compose.foundation.layout.Box(
+                    modifier = Modifier.widthIn(max = 840.dp).fillMaxSize()
+                ) {
+                NoteDetailScreen(
+                    noteId = selectedNoteId,
+                    initialTitle = editorInitialTitle,
+                    initialContent = editorInitialContent,
+                    incomingFileUri = editorIncomingUri,
+                    initialPdfPreview = editorPdfPreview,
+                    initialPdfPagePaths = editorPdfPagePaths,
+                    viewModel = detailViewModel,
+                    onOpenDrawer = onOpenDrawer,
+                    onDismiss = { closeEditorSession() },
+                    onSave = { _, _, _, _ ->
+                        closeEditorSession()
+                    }
+                )
                 }
-            )
+            }
         }
     } else {
         val openNoteOrPdf: (NoteEntity) -> Unit = { note ->
