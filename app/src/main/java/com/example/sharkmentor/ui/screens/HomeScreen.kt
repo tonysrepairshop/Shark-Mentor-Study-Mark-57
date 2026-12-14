@@ -502,7 +502,7 @@ fun HomeScreen(
     val countdownDaysUntilExam = remember(context) {
         runCatching {
             val targetEpoch = com.example.sharkmentor.data.repository.CountdownRepository
-                .getInstance(context).targetDateMillis.value
+                .getInstance(context).stateFlow.value.targetDateMillis.takeIf { it > 0L }
             if (targetEpoch != null && targetEpoch > System.currentTimeMillis()) {
                 ((targetEpoch - System.currentTimeMillis()) / 86_400_000L).toInt()
             } else null

@@ -2,6 +2,7 @@ package com.example.sharkmentor.ui.theme
 
 import androidx.annotation.DrawableRes
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.runtime.collectAsState
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.composed
 import androidx.compose.ui.draw.drawBehind
@@ -324,7 +325,7 @@ fun Modifier.tactileThemeBackground(palette: ThemePalette): Modifier = composed 
     val isPureBlackOled = androidx.compose.runtime.remember(context) {
         runCatching { ThemePreferences.initialize(context.applicationContext) }.getOrNull()
     }?.isPureBlackOled?.let { flow ->
-        androidx.compose.runtime.collectAsState(flow).value
+        flow.collectAsState().value
     } ?: false
 
     val isDarkSurface = MaterialTheme.colorScheme.background.luminance() <= 0.5f

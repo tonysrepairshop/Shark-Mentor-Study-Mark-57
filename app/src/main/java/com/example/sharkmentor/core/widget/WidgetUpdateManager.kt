@@ -1,5 +1,6 @@
 package com.example.sharkmentor.core.widget
 
+import androidx.glance.unit.ColorProvider
 import android.content.Context
 import androidx.compose.ui.graphics.Color
 import androidx.glance.appwidget.updateAll

@@ -43,7 +43,7 @@ sealed class Screen(
         route  = "dashboard_home",
         label  = "Panel",
         icon   = Icons.Rounded.Dashboard,
-        unselectedIcon = Icons.Outlined.Dashboard,
+        unselectedIcon = Icons.Outlined.OutlinedDashboard,
     )
 
     /** Dashboard Hub (PlansScreen) */
@@ -51,7 +51,7 @@ sealed class Screen(
         route  = "plans",
         label  = "Plan",
         icon   = Icons.Filled.CalendarMonth,
-        unselectedIcon = OutlinedCalendarMonth,
+        unselectedIcon = Icons.Outlined.OutlinedCalendarMonth,
     )
 
     /** Timer-based home / daily focus view. */
@@ -59,7 +59,7 @@ sealed class Screen(
         route  = "home",
         label  = "Masa",
         icon   = Icons.Filled.Timer,
-        unselectedIcon = OutlinedTimer,
+        unselectedIcon = Icons.Outlined.OutlinedTimer,
     )
 
     /** Resources & Topic Mastery (GoalsScreen) */
@@ -74,7 +74,7 @@ sealed class Screen(
         route  = "analytics",
         label  = "Shark",
         icon   = Icons.Filled.AutoAwesome,
-        unselectedIcon = OutlinedAutoAwesome,
+        unselectedIcon = Icons.Outlined.OutlinedAutoAwesome,
     )
 
     /** Chronological focus-session history log. */
@@ -128,7 +128,7 @@ sealed class Screen(
         route = "shark_league",
         label = "Lig",
         icon = Icons.Filled.EmojiEvents,
-        unselectedIcon = OutlinedEmojiEvents,
+        unselectedIcon = Icons.Outlined.OutlinedEmojiEvents,
     )
 
     data object Login : Screen(
@@ -153,14 +153,14 @@ sealed class Screen(
         route = "notes_screen",
         label = "Stüdyo",
         icon = Icons.Filled.Draw,
-        unselectedIcon = OutlinedDraw,
+        unselectedIcon = Icons.Outlined.OutlinedDraw,
     )
 
     data object PaceKeep : Screen(
         route = "pace_keep",
         label = "PACE / KEEP",
         icon = Icons.Filled.Timer,
-        unselectedIcon = OutlinedTimer,
+        unselectedIcon = Icons.Outlined.OutlinedTimer,
     )
 
     /** Deneme Sınavı Analizi & Okulizyon Köprüsü */
@@ -175,7 +175,7 @@ sealed class Screen(
         route = "shark_wrapped",
         label = "Özet",
         icon  = Icons.Filled.AutoAwesome,
-        unselectedIcon = OutlinedAutoAwesome,
+        unselectedIcon = Icons.Outlined.OutlinedAutoAwesome,
     )
 
     companion object {

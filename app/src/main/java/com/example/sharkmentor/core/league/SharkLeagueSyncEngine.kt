@@ -109,7 +109,7 @@ object SharkLeagueSyncEngine {
         get() = lastMutationMillisAtomic.get()
 
     fun markLocalFocusMutation() {
-        val now = System.currentTimeMillis()
+        val now = com.example.sharkmentor.core.time.ServerTimeAuthority.nowMillis()
         lastMutationMillisAtomic.set(now)
         _localMutationFlow.value = now
     }
@@ -121,7 +121,7 @@ object SharkLeagueSyncEngine {
      */
     internal fun computeDailySummedStreakDays(
         sessionTimestampsAndDurations: List<Pair<Long, Long>>,
-        nowMillis: Long = System.currentTimeMillis()
+        nowMillis: Long = com.example.sharkmentor.core.time.ServerTimeAuthority.nowMillis()
     ): Int {
         if (sessionTimestampsAndDurations.isEmpty()) return 0
         val dateFmt = SimpleDateFormat("yyyy-MM-dd", Locale.US)
@@ -155,7 +155,7 @@ object SharkLeagueSyncEngine {
      * Replaces the 168-hour rolling window so accumulated weekly hours never drop mid-week.
      */
     fun currentIsoWeekStartMillis(
-        nowMillis: Long = System.currentTimeMillis(),
+        nowMillis: Long = com.example.sharkmentor.core.time.ServerTimeAuthority.nowMillis(),
         zoneId: java.time.ZoneId = java.time.ZoneId.systemDefault()
     ): Long {
         val mondayDate = java.time.Instant.ofEpochMilli(nowMillis)
@@ -190,7 +190,7 @@ object SharkLeagueSyncEngine {
         return try {
             val appCtx = context.applicationContext
             val roomDb = SharkMentorDatabase.getDatabase(appCtx)
-            val now = System.currentTimeMillis()
+            val now = com.example.sharkmentor.core.time.ServerTimeAuthority.nowMillis()
             val weekStart = currentIsoWeekStartMillis(now)
             val sessions = roomDb.sessionDao().getSessionsSince(weekStart)
             val weeklySeconds = sessions
@@ -253,7 +253,7 @@ object SharkLeagueSyncEngine {
         minDeltaSeconds: Long = 0L
     ): Boolean = withContext(Dispatchers.IO) {
         val appCtx = context.applicationContext
-        val nowMs = System.currentTimeMillis()
+        val nowMs = com.example.sharkmentor.core.time.ServerTimeAuthority.nowMillis()
         if (!force && (nowMs - lastPushCompletedAtAtomic.get()) < PUSH_DEBOUNCE_MS) {
             return@withContext true
         }
@@ -326,7 +326,7 @@ object SharkLeagueSyncEngine {
                 RemoteLeaguePeekCache(
                     uid = uid,
                     weekKey = currentWeekKey,
-                    fetchedAtMs = System.currentTimeMillis(),
+                    fetchedAtMs = com.example.sharkmentor.core.time.ServerTimeAuthority.nowMillis(),
                     weeklyFocusSeconds = remoteWeekly,
                     completedWeeklyFocusSeconds = remoteCompleted,
                     streakDays = (snap?.getLong("streakDays")?.toInt() ?: 0).coerceAtLeast(0),
@@ -414,7 +414,7 @@ object SharkLeagueSyncEngine {
                 "showcaseBadges" to showcaseBadges,
                 "badgeProgress" to badgeProgress,
                 "lastSessionAt" to FieldValue.serverTimestamp(),
-                "updatedAtMillis" to System.currentTimeMillis()
+                "updatedAtMillis" to com.example.sharkmentor.core.time.ServerTimeAuthority.nowMillis()
             )
 
             val studentSummaryPayload = hashMapOf<String, Any>(
@@ -429,7 +429,7 @@ object SharkLeagueSyncEngine {
                 "streakDays" to authoritativeStreak,
                 "streakCount" to authoritativeStreak,
                 "mentorPoints" to mentorPoints,
-                "updatedAtMillis" to System.currentTimeMillis(),
+                "updatedAtMillis" to com.example.sharkmentor.core.time.ServerTimeAuthority.nowMillis(),
                 "lastActiveAt" to FieldValue.serverTimestamp()
             )
 
@@ -484,11 +484,11 @@ object SharkLeagueSyncEngine {
             }
 
             if (globalSuccess) {
-                lastPushCompletedAtAtomic.set(System.currentTimeMillis())
+                lastPushCompletedAtAtomic.set(com.example.sharkmentor.core.time.ServerTimeAuthority.nowMillis())
                 lastPushedWeeklySecondsAtomic.set(authoritativeWeeklySecs)
                 lastPushedIsStudyingAtomic.set(isStudyingNow)
                 remotePeekCache = resolvedPeek.copy(
-                    fetchedAtMs = System.currentTimeMillis(),
+                    fetchedAtMs = com.example.sharkmentor.core.time.ServerTimeAuthority.nowMillis(),
                     weeklyFocusSeconds = authoritativeWeeklySecs,
                     completedWeeklyFocusSeconds = authoritativeCompletedSecs,
                     streakDays = authoritativeStreak,
@@ -585,7 +585,7 @@ object SharkLeagueSyncEngine {
                 "lastWeekRank" to outcome.rank,
                 "lastWeekBonusPoints" to outcome.bonusMentorPoints,
                 "mentorPoints" to SharkBadgeCatalog.getMentorPoints(appCtx),
-                "updatedAtMillis" to System.currentTimeMillis()
+                "updatedAtMillis" to com.example.sharkmentor.core.time.ServerTimeAuthority.nowMillis()
             )
             runCatching {
                 database.collection("students").document(uid)

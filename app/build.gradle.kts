@@ -215,6 +215,7 @@ dependencies {
     implementation("com.google.firebase:firebase-storage-ktx")
     implementation("com.google.firebase:firebase-auth-ktx")
     implementation("com.google.firebase:firebase-messaging-ktx")
+    implementation("com.google.firebase:firebase-crashlytics-ktx")
 
     // ── WorkManager (Background Sync Scheduling) ──────────────────────────
     implementation("androidx.work:work-runtime-ktx:2.10.0")

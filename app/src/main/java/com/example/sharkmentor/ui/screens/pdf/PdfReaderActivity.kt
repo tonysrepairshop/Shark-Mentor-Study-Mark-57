@@ -972,6 +972,76 @@ fun PdfReaderScreen(
 
     // Per-document fast text caches (PDFBox text layer ONLY; never runs slow ML Kit OCR)
     val pageTextCache = remember(pdfIdentifier) { mutableMapOf<Int, String>() }
+
+    // ── Çalışma araçları: sayfa işaretleri, not kartı, bölge → Hata Bankası ──
+    var studyBookmarks by remember(pdfIdentifier) {
+        mutableStateOf(PdfStudyStore.bookmarks(context, pdfIdentifier).toList())
+    }
+    var regionPageBitmap by remember { mutableStateOf<Bitmap?>(null) }
+    var regionCropped by remember { mutableStateOf<Bitmap?>(null) }
+
+    fun startRegionCrop() {
+        val pageIdx = currentPageIndex
+        val strokes = pageControllers[pageIdx]?.strokes?.toList().orEmpty()
+        coroutineScope.launch {
+            val bmp = withContext(Dispatchers.IO) {
+                PdfLibraryManager.renderAnnotatedPageToBitmap(
+                    pdfFile = pdfFile.localFile,
+                    pageIndex = pageIdx,
+                    strokes = emptyList(),
+                    maxWidthPx = 1600
+                )
+            }
+            if (bmp != null) regionPageBitmap = bmp
+            else Toast.makeText(context, "Sayfa görüntülenemedi", Toast.LENGTH_SHORT).show()
+        }
+    }
+
+    fun createNoteCardFromBookmarks() {
+        val pages = studyBookmarks.sorted()
+        if (pages.isEmpty()) return
+        val appCtx = context.applicationContext
+        val baseTitle = pdfFile.title.ifBlank { pdfFile.displayName.substringBeforeLast('.', "PDF Belgesi") }
+        pdfNotesPersistenceScope.launch {
+            val ok = runCatching {
+                val body = buildString {
+                    pages.forEach { idx ->
+                        val txt = pageTextCache[idx] ?: PdfBitmapConverter.extractPdfPageRangeTextFast(
+                            context = appCtx,
+                            pdfFile = pdfFile.localFile,
+                            startPageZeroBased = idx,
+                            endPageZeroBased = idx,
+                            maxChars = 1_500
+                        ).also { if (it.isNotBlank()) pageTextCache[idx] = it }
+                        append("Sayfa ${idx + 1}\n")
+                        append(txt.trim().ifBlank { "(Metin bulunamadı)" })
+                        append("\n\n")
+                    }
+                }.trim()
+                val now = System.currentTimeMillis()
+                val db = SharkMentorDatabase.getDatabase(appCtx)
+                NoteRepositoryImpl(db.noteDao(), appCtx).insertOrUpdateNote(
+                    NoteEntity(
+                        id = UUID.randomUUID().toString(),
+                        title = "$baseTitle — Önemli Sayfalar",
+                        content = body,
+                        colorHex = "#F8FAFC",
+                        isPinned = false,
+                        createdAt = now,
+                        updatedAt = now
+                    )
+                )
+                true
+            }.getOrDefault(false)
+            withContext(Dispatchers.Main) {
+                Toast.makeText(
+                    context,
+                    if (ok) "Not kartı Notlarım'a eklendi" else "Not kartı oluşturulamadı",
+                    Toast.LENGTH_SHORT
+                ).show()
+            }
+        }
+    }
     var fullTextCache by remember(pdfIdentifier) { mutableStateOf<String?>(null) }
 
     // Inline Lasso -> "AI'ya Sor" state (keeps PDF open & drawings intact)
@@ -2285,7 +2355,58 @@ fun PdfReaderScreen(
                 showMoreMenu = false
                 showPdfSearchDialog = true
             },
+            isCurrentPageBookmarked = currentPageIndex in studyBookmarks,
+            bookmarkedPages = studyBookmarks,
+            onToggleBookmark = {
+                studyBookmarks = PdfStudyStore.toggle(context, pdfIdentifier, currentPageIndex).toList()
+            },
+            onJumpToPage = { page ->
+                showMoreMenu = false
+                coroutineScope.launch { listState.animateScrollToItem(page.coerceIn(0, totalPages - 1)) }
+            },
+            onCreateNoteCard = {
+                showMoreMenu = false
+                createNoteCardFromBookmarks()
+            },
+            onStartRegionCrop = {
+                showMoreMenu = false
+                startRegionCrop()
+            },
             onDismiss = { showMoreMenu = false }
+        )
+    }
+
+    regionPageBitmap?.let { pageBmp ->
+        PdfRegionCropOverlay(
+            pageBitmap = pageBmp,
+            onCancel = { regionPageBitmap = null },
+            onConfirm = { cropped ->
+                regionCropped = cropped
+                regionPageBitmap = null
+            }
+        )
+    }
+
+    regionCropped?.let { cropped ->
+        PdfErrorBankSaveSheet(
+            cropped = cropped,
+            onSave = { subject ->
+                regionCropped = null
+                coroutineScope.launch {
+                    val ok = PdfStudyStore.saveRegionToErrorBank(
+                        context = context,
+                        bitmap = cropped,
+                        subject = subject,
+                        topic = pdfFile.title
+                    )
+                    Toast.makeText(
+                        context,
+                        if (ok) "Hata Bankası'na eklendi" else "Kaydedilemedi",
+                        Toast.LENGTH_SHORT
+                    ).show()
+                }
+            },
+            onDismiss = { regionCropped = null }
         )
     }
 
@@ -2853,6 +2974,12 @@ private fun PdfOptionsBottomSheet(
     onToggleFloatingTimer: (Boolean) -> Unit,
     onTogglePageScrubber: (Boolean) -> Unit,
     onOpenSearch: () -> Unit,
+    isCurrentPageBookmarked: Boolean,
+    bookmarkedPages: List<Int>,
+    onToggleBookmark: () -> Unit,
+    onJumpToPage: (Int) -> Unit,
+    onCreateNoteCard: () -> Unit,
+    onStartRegionCrop: () -> Unit,
     onDismiss: () -> Unit,
 ) {
     val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
@@ -2939,6 +3066,15 @@ private fun PdfOptionsBottomSheet(
                     modifier = Modifier.weight(1f),
                 )
             }
+
+            PdfStudySection(
+                isCurrentPageBookmarked = isCurrentPageBookmarked,
+                bookmarkedPages = bookmarkedPages,
+                onToggleBookmark = onToggleBookmark,
+                onJumpToPage = onJumpToPage,
+                onCreateNoteCard = onCreateNoteCard,
+                onStartRegionCrop = onStartRegionCrop,
+            )
 
             // Zoom Stepper + Preset Strip
             Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {

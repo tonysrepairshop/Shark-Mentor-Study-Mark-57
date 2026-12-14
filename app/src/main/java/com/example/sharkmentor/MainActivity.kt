@@ -89,6 +89,10 @@ class MainActivity : ComponentActivity() {
         handleIncomingIntent(intent)
 
         setContent {
+            androidx.compose.runtime.LaunchedEffect(Unit) {
+                androidx.compose.runtime.withFrameNanos { }
+                com.example.sharkmentor.core.perf.StartupPerformanceTracker.markFirstFrame()
+            }
             val themePrefs = remember { ThemePreferences.initialize(this) }
             val themeMode by themePrefs.themeMode.collectAsStateWithLifecycle()
             val currentPalette by themePrefs.palette.collectAsStateWithLifecycle()

@@ -27,7 +27,17 @@ import androidx.compose.material3.SwitchDefaults
 import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.foundation.gestures.awaitEachGesture
+import androidx.compose.foundation.gestures.awaitFirstDown
+import androidx.compose.foundation.gestures.waitForUpOrCancellation
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.composed
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.input.pointer.PointerEventPass
+import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -450,33 +460,28 @@ object SharkMotion {
 /**
  * Subtle Apple spring press-down scale (`0.97f`) that automatically respects system Reduce Motion.
  */
-fun Modifier.applePressableScale(enabled: Boolean = true): Modifier = androidx.compose.ui.composed {
-    if (!enabled) return@composed this
+fun Modifier.applePressableScale(enabled: Boolean = true): Modifier = composed {
     val reduceMotion = SharkAccessibility.rememberReduceMotion()
-    if (reduceMotion) return@composed this
-    var pressed by androidx.compose.runtime.remember { androidx.compose.runtime.mutableStateOf(false) }
-    val scale by androidx.compose.animation.core.animateFloatAsState(
-        targetValue = if (pressed) 0.97f else 1f,
-        animationSpec = SharkMotion.snappySpring(),
-        label = "apple_press_scale",
-    )
-    this
-        .then(androidx.compose.ui.graphics.graphicsLayer(scaleX = scale, scaleY = scale))
-        .then(
-            androidx.compose.ui.input.pointer.pointerInput(Unit) {
-                androidx.compose.foundation.gestures.awaitEachGesture {
-                    androidx.compose.foundation.gestures.awaitFirstDown(
-                        requireUnconsumed = false,
-                        pass = androidx.compose.ui.input.pointer.PointerEventPass.Initial,
-                    )
+    if (!enabled || reduceMotion) {
+        this
+    } else {
+        var pressed by remember { mutableStateOf(false) }
+        val scale by animateFloatAsState(
+            targetValue = if (pressed) 0.97f else 1f,
+            animationSpec = SharkMotion.snappySpring(),
+            label = "apple_press_scale",
+        )
+        this
+            .graphicsLayer(scaleX = scale, scaleY = scale)
+            .pointerInput(Unit) {
+                awaitEachGesture {
+                    awaitFirstDown(requireUnconsumed = false, pass = PointerEventPass.Initial)
                     pressed = true
-                    androidx.compose.foundation.gestures.waitForUpOrCancellation(
-                        pass = androidx.compose.ui.input.pointer.PointerEventPass.Initial,
-                    )
+                    waitForUpOrCancellation(pass = PointerEventPass.Initial)
                     pressed = false
                 }
             }
-        )
+    }
 }
 
 // ── Phase 3.2: Subtle Apple Haptic Controller (Respects Settings Toggle) ─────

@@ -67,6 +67,13 @@ class SharkMentorApplication : Application() {
         appScope.launch {
             runCatching { UserAiPreferences.initialize(applicationContext) }
             runCatching { MainActivity.registerDynamicShortcuts(applicationContext) }
+            runCatching {
+                com.example.sharkmentor.core.crash.SharkCrashReporter.install(applicationContext) {
+                    com.example.sharkmentor.core.data.ThemePreferences.initialize(applicationContext).palette.value.name
+                }
+            }
+            runCatching { com.example.sharkmentor.core.network.NetworkConnectivityMonitor.start(applicationContext) }
+            runCatching { com.example.sharkmentor.core.time.ServerTimeAuthority.syncFromHttpsDateHeader() }
             runCatching { AppIconManager.init(applicationContext) }
             runCatching { AvatarHelper.init(applicationContext) }
             runCatching { BlockerPreferences.initialize(applicationContext) }
