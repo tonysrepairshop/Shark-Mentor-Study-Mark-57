@@ -329,7 +329,7 @@ object Mark92FocusExperienceEngine {
             "genel zihinsel dinlenme, kısa hareket, göz dinlendirme"
         }
         val avoidLine = if (recentTitles.isNotEmpty()) {
-            "Şu başlıkları TEKRAR ETME: ${recentTitles.takeLast(5).joinToString(" | ")}."
+            "Şu başlıkları TEKRAR ETME: ${recentTitles.toList().takeLast(5).joinToString(" | ")}."
         } else ""
 
         val prompt = """
@@ -344,11 +344,15 @@ object Mark92FocusExperienceEngine {
 
         val aiText = withTimeoutOrNull(6_500L) {
             runCatching {
-                val sb = StringBuilder()
                 GeminiCoreService(context.applicationContext)
-                    .streamTextChatWithGemini(prompt)
-                    .collect { chunk -> sb.append(chunk) }
-                sb.toString().trim()
+                    .streamTextChatWithGemini(
+                        systemInstruction = "Sen Shark Mentor'un kısa, sıcak ve yaratıcı mola koçusun.",
+                        userPrompt = prompt,
+                        temperature = 0.7f,
+                        maxTokens = 256,
+                    )
+                    .getOrNull()
+                    ?.trim()
             }.getOrNull()
         } ?: return@withContext fallback
 

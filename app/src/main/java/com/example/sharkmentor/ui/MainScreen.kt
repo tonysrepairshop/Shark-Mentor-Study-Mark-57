@@ -468,7 +468,7 @@ fun MainScreen(
                         ) {
                             val agendaResult = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) {
                                 runCatching {
-                                    val db = com.example.sharkmentor.data.local.database.SharkMentorDatabase.getDatabase(context.applicationContext)
+                                    val db = com.example.sharkmentor.data.local.SharkMentorDatabase.getDatabase(context.applicationContext)
                                     val todayDow = java.time.LocalDate.now().dayOfWeek.value
                                     val planEntities = db.planDao().observeIncompleteTasksForDay(todayDow).first()
                                     val studyTasks = db.studyPlanDao().observeAllTasks().first()
@@ -977,7 +977,7 @@ fun MainScreen(
                 }
                 if (showDailyBulletinDialog) {
                     com.example.sharkmentor.ui.components.DailyBulletinDialog(
-                        studentName = mainUserPrefs.studentName.takeIf { it.isNotBlank() },
+                        studentName = mainUserPrefs.studentName?.takeIf { it.isNotBlank() },
                         todayTasks = dailyBulletinTasks,
                         totalTaskCount = dailyBulletinTotalCount,
                         weatherState = weatherState,
