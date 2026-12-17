@@ -13,7 +13,9 @@ import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.foundation.gestures.awaitEachGesture
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.filled.MusicNote
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableLongStateOf
+import kotlinx.coroutines.flow.first
 import androidx.compose.ui.input.pointer.PointerEventPass
 import androidx.compose.ui.input.pointer.pointerInput
 import com.example.sharkmentor.core.audio.MusicPlayerHub
@@ -385,7 +387,6 @@ fun MainScreen(
                         )
                     }
                     val currentRoute = currentDestination?.route
-                    val shouldShowTopBar = (currentRoute in topBarRoutes) && !isPaceKeep && !activeNoteEditor
                     val isImeOpen = WindowInsets.isImeVisible
 
                     // Auto-hide bottom bar after inactivity when enabled in Settings
@@ -394,6 +395,105 @@ fun MainScreen(
                     val activeThemePalette by mainThemePrefs.palette.collectAsStateWithLifecycle()
                     val mainUserPrefs = remember(context) { com.example.sharkmentor.data.local.preferences.UserPreferences.getInstance(context) }
                     val isProDashboardMode by mainUserPrefs.isProDashboardModeFlow.collectAsStateWithLifecycle()
+                    val autoFullscreenOnFocus by mainUserPrefs.autoFullscreenOnFocusFlow.collectAsStateWithLifecycle()
+                    val showDailyBulletinPref by mainUserPrefs.showDailyBulletinFlow.collectAsStateWithLifecycle()
+
+                    // Mark 92: Focus Fullscreen Mode — hides system bars + Dynamic Island bottom bar & top bar;
+                    // first tap on screen reveals Dynamic Island cleanly and auto-rehides after 4.5s.
+                    val isFocusFullscreenActive = autoFullscreenOnFocus &&
+                        liveTimerState.timerPhase == com.example.sharkmentor.core.timer.TimerPhase.FOCUSING &&
+                        liveTimerState.currentMode != com.example.sharkmentor.core.timer.TimerMode.BREAK &&
+                        currentRoute == Screen.Focus.route
+                    var focusChromeRevealed by remember { mutableStateOf(false) }
+                    var focusRevealNonce by remember { mutableIntStateOf(0) }
+
+                    LaunchedEffect(isFocusFullscreenActive) {
+                        if (!isFocusFullscreenActive) {
+                            focusChromeRevealed = false
+                        }
+                    }
+                    LaunchedEffect(isFocusFullscreenActive, focusChromeRevealed, focusRevealNonce) {
+                        if (isFocusFullscreenActive && focusChromeRevealed) {
+                            delay(4500L)
+                            focusChromeRevealed = false
+                        }
+                    }
+
+                    val hideChromeForFocus = isFocusFullscreenActive && !focusChromeRevealed
+
+                    androidx.compose.runtime.DisposableEffect(context, hideChromeForFocus) {
+                        var ctx: android.content.Context? = context
+                        var activity: android.app.Activity? = null
+                        while (ctx is android.content.ContextWrapper) {
+                            if (ctx is android.app.Activity) {
+                                activity = ctx
+                                break
+                            }
+                            ctx = ctx.baseContext
+                        }
+                        val window = activity?.window
+                        if (window != null) {
+                            val controller = androidx.core.view.WindowCompat.getInsetsController(window, window.decorView)
+                            controller.systemBarsBehavior =
+                                androidx.core.view.WindowInsetsControllerCompat.BEHAVIOR_SHOW_TRANSIENT_BARS_BY_SWIPE
+                            if (hideChromeForFocus) {
+                                controller.hide(androidx.core.view.WindowInsetsCompat.Type.systemBars())
+                            } else {
+                                controller.show(androidx.core.view.WindowInsetsCompat.Type.systemBars())
+                            }
+                        }
+                        onDispose {
+                            val w = activity?.window
+                            if (w != null) {
+                                androidx.core.view.WindowCompat.getInsetsController(w, w.decorView)
+                                    .show(androidx.core.view.WindowInsetsCompat.Type.systemBars())
+                            }
+                        }
+                    }
+
+                    // Mark 92: Once-per-day Daily Bulletin Card state
+                    var showDailyBulletinDialog by remember { mutableStateOf(false) }
+                    var dailyBulletinTasks by remember {
+                        mutableStateOf<List<com.example.sharkmentor.core.agenda.DynamicAgendaItem>>(emptyList())
+                    }
+                    var dailyBulletinTotalCount by remember { mutableIntStateOf(0) }
+                    LaunchedEffect(showSplash, currentRoute, showDailyBulletinPref, showFirstTimeTutorial) {
+                        if (!showSplash &&
+                            !showFirstTimeTutorial &&
+                            currentRoute in primaryTabRoutes &&
+                            com.example.sharkmentor.core.focus.Mark92FocusExperienceEngine.shouldShowDailyBulletinToday(
+                                enabled = showDailyBulletinPref,
+                                lastShownDate = mainUserPrefs.lastDailyBulletinDate,
+                            )
+                        ) {
+                            val agendaResult = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) {
+                                runCatching {
+                                    val db = com.example.sharkmentor.data.local.database.SharkMentorDatabase.getDatabase(context.applicationContext)
+                                    val todayDow = java.time.LocalDate.now().dayOfWeek.value
+                                    val planEntities = db.planDao().observeIncompleteTasksForDay(todayDow).first()
+                                    val studyTasks = db.studyPlanDao().observeAllTasks().first()
+                                    val calEvents = if (com.example.sharkmentor.core.calendar.SharkCalendarManager.hasReadPermission(context)) {
+                                        runCatching {
+                                            com.example.sharkmentor.core.calendar.SharkCalendarManager.readTodayEvents(context)
+                                        }.getOrDefault(emptyList())
+                                    } else emptyList()
+                                    val completedKeys = com.example.sharkmentor.core.agenda.DailyCalendarCompletionStore
+                                        .getCompletedKeysForDate(context)
+                                    com.example.sharkmentor.core.agenda.TodayDynamicAgendaEngine.resolveTodayAgenda(
+                                        calendarEvents = calEvents,
+                                        completedCalendarKeys = completedKeys,
+                                        planEntities = planEntities,
+                                        studyTasks = studyTasks,
+                                    )
+                                }.getOrNull()
+                            }
+                            dailyBulletinTasks = agendaResult?.items ?: emptyList()
+                            dailyBulletinTotalCount = agendaResult?.totalRemainingCount ?: dailyBulletinTasks.size
+                            showDailyBulletinDialog = true
+                        }
+                    }
+
+                    val shouldShowTopBar = (currentRoute in topBarRoutes) && !isPaceKeep && !activeNoteEditor && !hideChromeForFocus
                     var lastInteractionMs by remember { mutableLongStateOf(System.currentTimeMillis()) }
                     var isBottomBarAutoHidden by remember { mutableStateOf(false) }
 
@@ -448,18 +548,25 @@ fun MainScreen(
                     val shouldShowBottomBar = (currentRoute in primaryTabRoutes) &&
                         !isImeOpen &&
                         !activeNoteEditor &&
-                        !isBottomBarAutoHidden
+                        !isBottomBarAutoHidden &&
+                        !hideChromeForFocus
 
                     Box(
                         modifier = Modifier
                             .fillMaxSize()
-                            .pointerInput(autoHideBottomBar) {
-                                if (!autoHideBottomBar) return@pointerInput
+                            .pointerInput(autoHideBottomBar, isFocusFullscreenActive) {
+                                if (!autoHideBottomBar && !isFocusFullscreenActive) return@pointerInput
                                 awaitEachGesture {
                                     awaitPointerEvent(pass = PointerEventPass.Initial)
-                                    lastInteractionMs = System.currentTimeMillis()
-                                    if (isBottomBarAutoHidden) {
-                                        isBottomBarAutoHidden = false
+                                    if (autoHideBottomBar) {
+                                        lastInteractionMs = System.currentTimeMillis()
+                                        if (isBottomBarAutoHidden) {
+                                            isBottomBarAutoHidden = false
+                                        }
+                                    }
+                                    if (isFocusFullscreenActive) {
+                                        focusChromeRevealed = true
+                                        focusRevealNonce += 1
                                     }
                                 }
                             }
@@ -868,6 +975,23 @@ fun MainScreen(
                         }
                     )
                 }
+                if (showDailyBulletinDialog) {
+                    com.example.sharkmentor.ui.components.DailyBulletinDialog(
+                        studentName = mainUserPrefs.studentName.takeIf { it.isNotBlank() },
+                        todayTasks = dailyBulletinTasks,
+                        totalTaskCount = dailyBulletinTotalCount,
+                        weatherState = weatherState,
+                        motivationLine = remember {
+                            com.example.sharkmentor.core.focus.Mark92FocusExperienceEngine.pickDailyBulletinMotivation()
+                        },
+                        onDismiss = {
+                            mainUserPrefs.lastDailyBulletinDate =
+                                com.example.sharkmentor.core.focus.Mark92FocusExperienceEngine.todayDateKey()
+                            showDailyBulletinDialog = false
+                        },
+                    )
+                }
+
                 if (showWeatherDialog) {
                     WeatherHourlyDialog(
                         weatherState = weatherState,

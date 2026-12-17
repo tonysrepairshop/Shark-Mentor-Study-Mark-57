@@ -24,6 +24,25 @@ class UserPreferences private constructor(context: Context) {
     private val _dailyGoalMinutesFlow = MutableStateFlow(prefs.getInt(KEY_DAILY_GOAL_MINUTES, 180))
     val dailyGoalMinutesFlow: StateFlow<Int> = _dailyGoalMinutesFlow.asStateFlow()
 
+    // ── Mark 92 Experience Toggles (all toggleable in Settings except timer sync animations) ──
+    private val _showHourlyNextActivityFlow = MutableStateFlow(prefs.getBoolean(KEY_SHOW_HOURLY_NEXT_ACTIVITY, true))
+    val showHourlyNextActivityFlow: StateFlow<Boolean> = _showHourlyNextActivityFlow.asStateFlow()
+
+    private val _showLiveClockFlow = MutableStateFlow(prefs.getBoolean(KEY_SHOW_LIVE_CLOCK, true))
+    val showLiveClockFlow: StateFlow<Boolean> = _showLiveClockFlow.asStateFlow()
+
+    private val _showFocusQuarterNudgesFlow = MutableStateFlow(prefs.getBoolean(KEY_SHOW_FOCUS_QUARTER_NUDGES, true))
+    val showFocusQuarterNudgesFlow: StateFlow<Boolean> = _showFocusQuarterNudgesFlow.asStateFlow()
+
+    private val _showBreakInterestSuggestionsFlow = MutableStateFlow(prefs.getBoolean(KEY_SHOW_BREAK_INTEREST_SUGGESTIONS, true))
+    val showBreakInterestSuggestionsFlow: StateFlow<Boolean> = _showBreakInterestSuggestionsFlow.asStateFlow()
+
+    private val _showDailyBulletinFlow = MutableStateFlow(prefs.getBoolean(KEY_SHOW_DAILY_BULLETIN, true))
+    val showDailyBulletinFlow: StateFlow<Boolean> = _showDailyBulletinFlow.asStateFlow()
+
+    private val _autoFullscreenOnFocusFlow = MutableStateFlow(prefs.getBoolean(KEY_AUTO_FULLSCREEN_ON_FOCUS, true))
+    val autoFullscreenOnFocusFlow: StateFlow<Boolean> = _autoFullscreenOnFocusFlow.asStateFlow()
+
     private val prefsChangeListener = SharedPreferences.OnSharedPreferenceChangeListener { shared, key ->
         when (key) {
             KEY_STUDENT_NAME -> _studentNameFlow.value = shared.getString(KEY_STUDENT_NAME, null)
@@ -31,6 +50,12 @@ class UserPreferences private constructor(context: Context) {
             KEY_STUDENT_TARGET_EXAM -> _studentTargetExamFlow.value = shared.getString(KEY_STUDENT_TARGET_EXAM, null)
             KEY_PRO_DASHBOARD_MODE -> _isProDashboardModeFlow.value = shared.getBoolean(KEY_PRO_DASHBOARD_MODE, false)
             KEY_DAILY_GOAL_MINUTES -> _dailyGoalMinutesFlow.value = shared.getInt(KEY_DAILY_GOAL_MINUTES, 180)
+            KEY_SHOW_HOURLY_NEXT_ACTIVITY -> _showHourlyNextActivityFlow.value = shared.getBoolean(KEY_SHOW_HOURLY_NEXT_ACTIVITY, true)
+            KEY_SHOW_LIVE_CLOCK -> _showLiveClockFlow.value = shared.getBoolean(KEY_SHOW_LIVE_CLOCK, true)
+            KEY_SHOW_FOCUS_QUARTER_NUDGES -> _showFocusQuarterNudgesFlow.value = shared.getBoolean(KEY_SHOW_FOCUS_QUARTER_NUDGES, true)
+            KEY_SHOW_BREAK_INTEREST_SUGGESTIONS -> _showBreakInterestSuggestionsFlow.value = shared.getBoolean(KEY_SHOW_BREAK_INTEREST_SUGGESTIONS, true)
+            KEY_SHOW_DAILY_BULLETIN -> _showDailyBulletinFlow.value = shared.getBoolean(KEY_SHOW_DAILY_BULLETIN, true)
+            KEY_AUTO_FULLSCREEN_ON_FOCUS -> _autoFullscreenOnFocusFlow.value = shared.getBoolean(KEY_AUTO_FULLSCREEN_ON_FOCUS, true)
         }
     }
 
@@ -123,6 +148,59 @@ class UserPreferences private constructor(context: Context) {
                 prefs.edit().putString(KEY_LAST_FOCUS_TIMER_MODE, clean).apply()
             }
         }
+
+    /** Mark 92: Show single upcoming hourly task text at top-left during active focus. */
+    var showHourlyNextActivity: Boolean
+        get() = prefs.getBoolean(KEY_SHOW_HOURLY_NEXT_ACTIVITY, true)
+        set(value) {
+            prefs.edit().putBoolean(KEY_SHOW_HOURLY_NEXT_ACTIVITY, value).apply()
+            _showHourlyNextActivityFlow.value = value
+        }
+
+    /** Mark 92: Show subtle borderless HH:mm live clock on the left during active focus. */
+    var showLiveClock: Boolean
+        get() = prefs.getBoolean(KEY_SHOW_LIVE_CLOCK, true)
+        set(value) {
+            prefs.edit().putBoolean(KEY_SHOW_LIVE_CLOCK, value).apply()
+            _showLiveClockFlow.value = value
+        }
+
+    /** Mark 92: Show 4-quarter progress dots & remaining-time motivational phrases in Pomodoro/Deep Focus. */
+    var showFocusQuarterNudges: Boolean
+        get() = prefs.getBoolean(KEY_SHOW_FOCUS_QUARTER_NUDGES, true)
+        set(value) {
+            prefs.edit().putBoolean(KEY_SHOW_FOCUS_QUARTER_NUDGES, value).apply()
+            _showFocusQuarterNudgesFlow.value = value
+        }
+
+    /** Mark 92: Show AI-powered interest-based suggestion card when tapping Break. */
+    var showBreakInterestSuggestions: Boolean
+        get() = prefs.getBoolean(KEY_SHOW_BREAK_INTEREST_SUGGESTIONS, true)
+        set(value) {
+            prefs.edit().putBoolean(KEY_SHOW_BREAK_INTEREST_SUGGESTIONS, value).apply()
+            _showBreakInterestSuggestionsFlow.value = value
+        }
+
+    /** Mark 92: Show once-daily Daily Bulletin card on first app open each day. */
+    var showDailyBulletin: Boolean
+        get() = prefs.getBoolean(KEY_SHOW_DAILY_BULLETIN, true)
+        set(value) {
+            prefs.edit().putBoolean(KEY_SHOW_DAILY_BULLETIN, value).apply()
+            _showDailyBulletinFlow.value = value
+        }
+
+    /** Mark 92: Enter immersive fullscreen mode (hiding system bars + Dynamic Island) when focus starts. */
+    var autoFullscreenOnFocus: Boolean
+        get() = prefs.getBoolean(KEY_AUTO_FULLSCREEN_ON_FOCUS, true)
+        set(value) {
+            prefs.edit().putBoolean(KEY_AUTO_FULLSCREEN_ON_FOCUS, value).apply()
+            _autoFullscreenOnFocusFlow.value = value
+        }
+
+    /** Mark 92: yyyy-MM-dd date string of the last Daily Bulletin shown. */
+    var lastDailyBulletinDate: String
+        get() = prefs.getString(KEY_LAST_DAILY_BULLETIN_DATE, "") ?: ""
+        set(value) = prefs.edit().putString(KEY_LAST_DAILY_BULLETIN_DATE, value.trim()).apply()
 
     fun updateStudentName(name: String?) {
         val clean = name?.trim()?.takeIf { it.isNotBlank() }
@@ -262,6 +340,13 @@ class UserPreferences private constructor(context: Context) {
         private const val KEY_DAILY_GOAL_MINUTES = "mark89_daily_goal_minutes"
         private const val KEY_PRIMARY_FOCUS_SUBJECT = "mark89_primary_focus_subject"
         private const val KEY_LAST_FOCUS_TIMER_MODE = "mark91_last_focus_timer_mode"
+        private const val KEY_SHOW_HOURLY_NEXT_ACTIVITY = "mark92_show_hourly_next_activity"
+        private const val KEY_SHOW_LIVE_CLOCK = "mark92_show_live_clock"
+        private const val KEY_SHOW_FOCUS_QUARTER_NUDGES = "mark92_show_focus_quarter_nudges"
+        private const val KEY_SHOW_BREAK_INTEREST_SUGGESTIONS = "mark92_show_break_interest_suggestions"
+        private const val KEY_SHOW_DAILY_BULLETIN = "mark92_show_daily_bulletin"
+        private const val KEY_AUTO_FULLSCREEN_ON_FOCUS = "mark92_auto_fullscreen_on_focus"
+        private const val KEY_LAST_DAILY_BULLETIN_DATE = "mark92_last_daily_bulletin_date"
         private const val KEY_COUNTDOWN_UPDATED_AT = "countdown_updated_at"
         private const val KEY_FRIEND_CODE = "shark_friend_code"
         private const val KEY_JOINED_GROUP_CODES = "shark_joined_group_codes"

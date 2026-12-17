@@ -130,6 +130,7 @@ data class StudentDossier(
     val incompletePlanTasks: List<DossierPlanTaskSnapshot> = emptyList(),
     val interviewAnswers: Map<String, String> = emptyMap(),
     val coachingInsights: List<String> = emptyList(),
+    val interests: List<String> = emptyList(),
     val conversationMemories: List<DossierConversationMemory> = emptyList(),
     val errorTopicDistribution: List<DossierErrorTopicStat> = emptyList(),
     val latestMockNetSummary: String = "",
@@ -545,6 +546,20 @@ object StudentDossierManager {
         if (index !in cur.coachingInsights.indices) return
         val next = cur.coachingInsights.toMutableList().apply { removeAt(index) }
         persistDossier(context, cur.copy(coachingInsights = next, updatedAtMillis = System.currentTimeMillis()))
+    }
+
+    /** Mark 92: Saves student interests/hobbies into the encrypted anonymous dossier for AI break suggestions. */
+    fun addInterests(context: Context, newInterests: List<String>): StudentDossier {
+        ensureLoaded(context)
+        val cleaned = newInterests.map { it.trim() }.filter { it.length in 2..36 }
+        if (cleaned.isEmpty()) return _dossier.value
+        val cur = _dossier.value
+        val merged = (cur.interests + cleaned)
+            .distinctBy { it.lowercase(Locale("tr", "TR")) }
+            .takeLast(12)
+        val updated = cur.copy(interests = merged, updatedAtMillis = System.currentTimeMillis())
+        persistDossier(context, updated)
+        return updated
     }
 
     fun recordEfficiencyDecision(context: Context, acceptedLowerHours: Boolean, newWeekdayMins: Int = 480, newWeekendMins: Int = 540) {
@@ -1087,6 +1102,9 @@ object StudentDossierManager {
             }
         }
 
+        if (d.interests.isNotEmpty()) {
+            sb.appendLine("• İlgi Alanları & Hobiler (Mola önerileri için): ${d.interests.joinToString(", ")}")
+        }
         if (d.coachingInsights.isNotEmpty()) {
             sb.appendLine("• Koçluk Gözlemleri:")
             d.coachingInsights.takeLast(8).forEach { note ->
@@ -1217,6 +1235,10 @@ object StudentDossierManager {
         val insightsArr = JSONArray()
         d.coachingInsights.forEach { insightsArr.put(it) }
         root.put("insights", insightsArr)
+
+        val interestsArr = JSONArray()
+        d.interests.forEach { interestsArr.put(it) }
+        root.put("interests", interestsArr)
 
         val memArr = JSONArray()
         d.conversationMemories.forEach { m ->
@@ -1377,6 +1399,15 @@ object StudentDossierManager {
                 incompletePlanTasks = incPlan,
                 interviewAnswers = answers,
                 coachingInsights = insights,
+                interests = buildList {
+                    val arr = root.optJSONArray("interests")
+                    if (arr != null) {
+                        for (i in 0 until arr.length()) {
+                            val item = arr.optString(i, "").trim()
+                            if (item.isNotBlank()) add(item)
+                        }
+                    }
+                },
                 conversationMemories = convMemories,
                 errorTopicDistribution = errTopics,
                 latestMockNetSummary = root.optString("latestMockNetSummary", ""),

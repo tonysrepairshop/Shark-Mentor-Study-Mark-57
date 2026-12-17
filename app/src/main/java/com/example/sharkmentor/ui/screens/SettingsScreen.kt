@@ -71,6 +71,9 @@ import com.example.sharkmentor.data.topbar.TopBarModule
 import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.filled.NightlightRound
 import androidx.compose.material.icons.filled.Timer
+import androidx.compose.material.icons.filled.Schedule
+import androidx.compose.material.icons.filled.Fullscreen
+import androidx.compose.material.icons.filled.Event
 import androidx.compose.material.icons.filled.VisibilityOff
 import androidx.compose.material.icons.filled.PictureInPictureAlt
 import androidx.compose.ui.platform.LocalLifecycleOwner
@@ -356,6 +359,13 @@ fun SettingsScreen(
     val isPureBlackOled by themePrefs.isPureBlackOled.collectAsStateWithLifecycle()
     val hapticsEnabled by themePrefs.hapticsEnabled.collectAsStateWithLifecycle()
     val autoDndInFocus by themePrefs.autoDndInFocus.collectAsStateWithLifecycle()
+    val mark92UserPrefs = remember(context) { com.example.sharkmentor.data.local.preferences.UserPreferences.getInstance(context) }
+    val showHourlyNextActivity by mark92UserPrefs.showHourlyNextActivityFlow.collectAsStateWithLifecycle()
+    val showLiveClock by mark92UserPrefs.showLiveClockFlow.collectAsStateWithLifecycle()
+    val showFocusQuarterNudges by mark92UserPrefs.showFocusQuarterNudgesFlow.collectAsStateWithLifecycle()
+    val showBreakInterestSuggestions by mark92UserPrefs.showBreakInterestSuggestionsFlow.collectAsStateWithLifecycle()
+    val showDailyBulletin by mark92UserPrefs.showDailyBulletinFlow.collectAsStateWithLifecycle()
+    val autoFullscreenOnFocus by mark92UserPrefs.autoFullscreenOnFocusFlow.collectAsStateWithLifecycle()
     val settingsScrollState = rememberScrollState()
     val largeTitleCollapse = (settingsScrollState.value.toFloat() / 120f).coerceIn(0f, 1f)
 
@@ -431,6 +441,30 @@ fun SettingsScreen(
                             label = "SharkStudio Ayarları",
                             subtitle = "Kalem davranışı ve not içi AI",
                             onClick = onOpenNoteSettings
+                        )
+                        SettingsCardDivider()
+                        com.example.sharkmentor.ui.theme.AppleSettingsSwitchRow(
+                            icon = Icons.Default.Event,
+                            title = "Odakta Sıradaki Görev",
+                            subtitle = "Sayaç açıkken sol üstte sıradaki tek görevi sade metinle gösterir",
+                            checked = showHourlyNextActivity,
+                            onCheckedChange = { mark92UserPrefs.showHourlyNextActivity = it }
+                        )
+                        SettingsCardDivider()
+                        com.example.sharkmentor.ui.theme.AppleSettingsSwitchRow(
+                            icon = Icons.Default.AutoAwesome,
+                            title = "Odak Çeyrek Teşvikleri",
+                            subtitle = "Pomodoro ve Derin Odakta 4 nokta ile kalan süreye göre kısa sözler",
+                            checked = showFocusQuarterNudges,
+                            onCheckedChange = { mark92UserPrefs.showFocusQuarterNudges = it }
+                        )
+                        SettingsCardDivider()
+                        com.example.sharkmentor.ui.theme.AppleSettingsSwitchRow(
+                            icon = Icons.Default.WbSunny,
+                            title = "Günlük Bülten Kartı",
+                            subtitle = "Günün ilk açılışında yapılacaklar, hava durumu ve kısa gün notu",
+                            checked = showDailyBulletin,
+                            onCheckedChange = { mark92UserPrefs.showDailyBulletin = it }
                         )
                         SettingsCardDivider()
                         SettingRow(
@@ -696,6 +730,22 @@ fun SettingsScreen(
                                 themePrefs.setAutoDndInFocus(enabled)
                             }
                         )
+                        SettingsCardDivider()
+                        com.example.sharkmentor.ui.theme.AppleSettingsSwitchRow(
+                            icon = Icons.Default.Fullscreen,
+                            title = "Odakta Tam Ekran Modu",
+                            subtitle = "Odak başlayınca sistem çubuklarını ve alt barı gizler, dokununca gösterir",
+                            checked = autoFullscreenOnFocus,
+                            onCheckedChange = { mark92UserPrefs.autoFullscreenOnFocus = it }
+                        )
+                        SettingsCardDivider()
+                        com.example.sharkmentor.ui.theme.AppleSettingsSwitchRow(
+                            icon = Icons.Default.Schedule,
+                            title = "Odakta Canlı Saat",
+                            subtitle = "Odak sayaçları açıkken sol üstte sade saat:dakika gösterir",
+                            checked = showLiveClock,
+                            onCheckedChange = { mark92UserPrefs.showLiveClock = it }
+                        )
 
                     }
 
@@ -810,6 +860,14 @@ fun SettingsScreen(
                             label = "Su & Duruş Hatırlatıcıları",
                             subtitle = "Su içme, oturma duruşu ve gün değerlendirmesi",
                             onClick = { activeSubPage = "focus_wellness" }
+                        )
+                        SettingsCardDivider()
+                        com.example.sharkmentor.ui.theme.AppleSettingsSwitchRow(
+                            icon = Icons.Default.SelfImprovement,
+                            title = "Mola İlgi Alanı Önerileri",
+                            subtitle = "Molaya dokunulduğunda ilgi alanlarına göre AI mola önerisi açar",
+                            checked = showBreakInterestSuggestions,
+                            onCheckedChange = { mark92UserPrefs.showBreakInterestSuggestions = it }
                         )
                     }
 

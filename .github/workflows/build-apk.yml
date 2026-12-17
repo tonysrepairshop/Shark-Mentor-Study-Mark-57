@@ -1,4 +1,4 @@
-name: Build SharkMentor Mark 91 APK
+name: Build SharkMentor Mark 92 APK
 
 on:
   push:
@@ -34,6 +34,7 @@ on:
       - mark-88
       - mark-90
       - mark-91
+      - mark-92
   workflow_dispatch:
 
 permissions:
@@ -288,7 +289,7 @@ jobs:
         uses: actions/upload-artifact@v4
         continue-on-error: true
         with:
-          name: SharkMentor-Mark91-debug-apk
+          name: SharkMentor-Mark92-debug-apk
           path: app/build/outputs/apk/debug/app-debug.apk
           if-no-files-found: error
           retention-days: 30
@@ -297,13 +298,13 @@ jobs:
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
-          cp app/build/outputs/apk/debug/app-debug.apk SharkMentor-Mark91-debug.apk
-          gh release delete mark91-apk --yes --cleanup-tag 2>/dev/null || true
+          cp app/build/outputs/apk/debug/app-debug.apk SharkMentor-Mark92-debug.apk
+          gh release delete mark92-apk --yes --cleanup-tag 2>/dev/null || true
           set +e
-          gh release create mark91-apk SharkMentor-Mark91-debug.apk \
+          gh release create mark92-apk SharkMentor-Mark92-debug.apk \
             --target "${{ github.sha }}" \
-            --title "Shark Mentor Study Mark 91 (Debug APK)" \
-            --notes "Mark 91: (1) 4 Stüdyo Pro Tema (Paper, Ocean, Yılbaşı, Obsidian Titanium — özel WebP arkaplan/logo/buton/kart dokuları); (2) Odak-Öncelikli ana ekran (son odak modunu hatırlar, 25/45/50/60/Özel Pomodoro, +5 dk uzatma, Kronometre tur kaydı, tabular rakamlar); (3) PDF okuyucu %45-%400 ve Not detay %50-%300 iki parmakla yakınlaştırma/uzaklaştırma + Not içine görsel ekleme ve Apple kağıt seçici; (4) Dinamik Takvim -> Planlar ajandası (yalnızca tamamlanmamış aktif/sonraki 2 görev); (5) Shark Wrapped v2 (Room+Firestore tekilleştirme, Lig uyumu, yıl boyu erişim); (6) Shark Ligi & Sohbet Odak Kilidi kesin zaman senkronizasyonu (hafta devri, mola bölünmesi çift sayım ve stale kilit düzeltmesi); (7) Uygulama geneli Apple HIG tasarım birliği." > release_out.txt 2>&1
+            --title "Shark Mentor Study Mark 92 (Debug APK)" \
+            --notes "Mark 92: (1) Odak sırasında kutusuz sol üst anlık saat (HH:mm) ve sıradaki 1 görev; (2) Pomodoro ve Derin Odak sayaç içi 4 çeyrek dolan noktalar + kalan süreye bağlı teşvik cümlesi; (3) Kronometre ve halka animasyon senkronizasyonu (59->0 atlamasız, duraklatmada sıfırlanmayan akıcı 60fps); (4) Molalarda Shark AI & Öğrenci Dosyası (StudentDossier) ilgi alanına göre her seferinde taze açılır kart önerileri; (5) Günde 1 kez ilk açılışta Günlük Bülten kartı (günün görevleri, hava durumu, motivasyon); (6) Odak başladığında Tam Ekran Modu (Dinamik Ada alt bar + sistem çubukları gizlenir, ilk dokunuşta geri gelir); (7) Animasyon senkronizasyonu hariç tüm özellikler Ayarlar sekmesinden açılıp kapatılabilir." > release_out.txt 2>&1
           REL_EXIT=$?
           set -e
           cat release_out.txt

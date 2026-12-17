@@ -42,6 +42,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
@@ -850,6 +851,11 @@ fun HomeScreen(
                 val homePrefs = remember(context) { com.example.sharkmentor.data.local.preferences.UserPreferences.getInstance(context) }
                 val isProMode by homePrefs.isProDashboardModeFlow.collectAsStateWithLifecycle()
                 val dailyGoalMins by homePrefs.dailyGoalMinutesFlow.collectAsStateWithLifecycle()
+                val showHourlyNextActivity by homePrefs.showHourlyNextActivityFlow.collectAsStateWithLifecycle()
+                val showLiveClock by homePrefs.showLiveClockFlow.collectAsStateWithLifecycle()
+                val showFocusQuarterNudges by homePrefs.showFocusQuarterNudgesFlow.collectAsStateWithLifecycle()
+                val showBreakInterestSuggestions by homePrefs.showBreakInterestSuggestionsFlow.collectAsStateWithLifecycle()
+                var showBreakSuggestionSheet by remember { mutableStateOf(false) }
                 var showQuickErrorCapture by remember { mutableStateOf(false) }
                 var showQuickSetup by remember { mutableStateOf(!homePrefs.hasCompletedQuickSetup) }
 
@@ -1263,6 +1269,9 @@ fun HomeScreen(
                                         uiScope.launch {
                                             runCatching { pagerState.animateScrollToPage(idx) }
                                         }
+                                        if (TimerMode.entries.getOrNull(idx) == TimerMode.BREAK && showBreakInterestSuggestions) {
+                                            showBreakSuggestionSheet = true
+                                        }
                                     },
                                 )
                             }
@@ -1273,6 +1282,11 @@ fun HomeScreen(
                                 exit = fadeOut() + slideOutVertically(targetOffsetY = { -it })
                             ) {
                                 Card(
+                                    onClick = {
+                                        if (showBreakInterestSuggestions) {
+                                            showBreakSuggestionSheet = true
+                                        }
+                                    },
                                     modifier = Modifier.fillMaxWidth(),
                                     shape = RoundedCornerShape(14.dp),
                                     colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.secondaryContainer)
@@ -1405,6 +1419,8 @@ fun HomeScreen(
                                     BreakTimerPage(
                                         timerState = timerState,
                                         isFocusCentered = isFocusingNow,
+                                        showBreakInterestSuggestions = showBreakInterestSuggestions,
+                                        onOpenBreakSuggestion = { showBreakSuggestionSheet = true },
                                         onCenterTap = { handleCenterDialTap(mode) },
                                         onCenterLongPress = handleCenterDialLongPress,
                                         onSetBreakDuration = viewModel::setBreakDuration,
@@ -1417,6 +1433,7 @@ fun HomeScreen(
                                         timerState = timerState,
                                         stopwatchLaps = stopwatchLaps,
                                         isFocusCentered = isFocusingNow,
+                                        showFocusQuarterNudges = showFocusQuarterNudges,
                                         onCenterTap = { handleCenterDialTap(mode) },
                                         onCenterLongPress = handleCenterDialLongPress,
                                         onConfirmPresence = viewModel::confirmPresence,
@@ -1599,12 +1616,66 @@ fun HomeScreen(
 
                     if (isFocusingNow) {
                         val focusPagerHeight = if (maxHeight < 480.dp) 252.dp else 348.dp
+                        val isNonBreakFocus = timerState.currentMode != TimerMode.BREAK &&
+                            timerState.timerPhase != TimerPhase.MANDATORY_BREAK
+                        val nextActivityItem = if (showHourlyNextActivity) dynamicAgenda.items.firstOrNull() else null
+                        var liveClockText by remember {
+                            mutableStateOf(
+                                java.time.LocalTime.now().format(java.time.format.DateTimeFormatter.ofPattern("HH:mm"))
+                            )
+                        }
+                        LaunchedEffect(isNonBreakFocus, showLiveClock) {
+                            if (isNonBreakFocus && showLiveClock) {
+                                val fmt = java.time.format.DateTimeFormatter.ofPattern("HH:mm")
+                                while (true) {
+                                    liveClockText = java.time.LocalTime.now().format(fmt)
+                                    kotlinx.coroutines.delay(15_000L)
+                                }
+                            }
+                        }
                         Box(
                             modifier = Modifier
                                 .fillMaxSize()
                                 .padding(horizontal = 16.dp, vertical = 8.dp),
                             contentAlignment = Alignment.Center,
                         ) {
+                            // Mark 92: Sade, kutusuz sol üst bilgi (Anlık saat + Sıradaki 1 görev)
+                            if (isNonBreakFocus && (showLiveClock || nextActivityItem != null)) {
+                                Column(
+                                    modifier = Modifier
+                                        .align(Alignment.TopStart)
+                                        .statusBarsPadding()
+                                        .padding(start = 6.dp, top = 8.dp, end = 64.dp),
+                                    verticalArrangement = Arrangement.spacedBy(2.dp),
+                                ) {
+                                    if (showLiveClock) {
+                                        Text(
+                                            text = liveClockText,
+                                            style = MaterialTheme.typography.titleSmall.copy(
+                                                fontSize = 15.sp,
+                                                fontWeight = FontWeight.Medium,
+                                                fontFeatureSettings = "tnum",
+                                                letterSpacing = 0.4.sp,
+                                            ),
+                                            color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.62f),
+                                            maxLines = 1,
+                                        )
+                                    }
+                                    if (nextActivityItem != null) {
+                                        val timePrefix = nextActivityItem.timeLabel.takeIf { it.isNotBlank() }?.let { "$it · " } ?: ""
+                                        Text(
+                                            text = "$timePrefix${nextActivityItem.title}",
+                                            style = MaterialTheme.typography.bodySmall.copy(
+                                                fontSize = 13.sp,
+                                                fontWeight = FontWeight.Normal,
+                                            ),
+                                            color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.66f),
+                                            maxLines = 1,
+                                            overflow = TextOverflow.Ellipsis,
+                                        )
+                                    }
+                                }
+                            }
                             Box(
                                 modifier = Modifier.widthIn(max = 520.dp),
                                 contentAlignment = Alignment.Center,
@@ -1655,6 +1726,18 @@ fun HomeScreen(
                                 Spacer(modifier = Modifier.height(10.dp))
                             }
                         }
+                    }
+
+                    if (showBreakSuggestionSheet && showBreakInterestSuggestions) {
+                        com.example.sharkmentor.ui.components.BreakInterestSuggestionSheet(
+                            breakMinutes = timerState.breakDurationMinutes,
+                            lastSubject = effectiveSubjectLabel,
+                            onDismiss = { showBreakSuggestionSheet = false },
+                            onOpenSharkAiForInterests = {
+                                showBreakSuggestionSheet = false
+                                onNavigateToSharkAi()
+                            },
+                        )
                     }
 
                     if (showQuickErrorCapture) {
@@ -2402,6 +2485,7 @@ private fun TimerPage(
     timerState            : TimerState,
     stopwatchLaps         : List<Long> = emptyList(),
     isFocusCentered       : Boolean = false,
+    showFocusQuarterNudges: Boolean = true,
     onCenterTap           : () -> Unit = {},
     onCenterLongPress     : () -> Unit = {},
     onConfirmPresence     : () -> Unit,
@@ -2453,8 +2537,13 @@ private fun TimerPage(
             val displayMillis = if (isThisModeActive) timerState.displayMillis
             else if (mode == TimerMode.POMODORO) timerState.customPomodoroDurationMinutes * 60_000L
             else mode.initialMillis
-            val displayProgress = if (isThisModeActive && isThisModeTicking) timerState.progress else 0f
-            val animatedProgress by animateFloatAsState(displayProgress, tween(600), label = "ring_${mode.name}")
+            // Mark 92: Hold ring progress cleanly on pause + tight linear sync with digits
+            val displayProgress = if (isThisModeActive) timerState.progress else 0f
+            val animatedProgress by animateFloatAsState(
+                targetValue = displayProgress,
+                animationSpec = tween(durationMillis = 220, easing = LinearEasing),
+                label = "ring_${mode.name}",
+            )
             val ringColor = when {
                 isThisModeTicking -> MaterialTheme.colorScheme.primary
                 isThisModePaused -> MaterialTheme.colorScheme.secondary
@@ -2500,28 +2589,74 @@ private fun TimerPage(
                         }
                     )
 
-                    if (mode == TimerMode.POMODORO) {
-                        Spacer(Modifier.height(6.dp))
-                        Row(
-                            horizontalArrangement = Arrangement.spacedBy(5.dp),
-                            verticalAlignment = Alignment.CenterVertically
-                        ) {
-                            val completedSessions = timerState.completedConsecutiveSessions % 4
-                            for (i in 0 until 4) {
-                                val isCompleted = i < completedSessions
-                                val isCurrent = i == completedSessions && isThisModeTicking
-                                Box(
-                                    modifier = Modifier
-                                        .size(if (isCurrent) 6.dp else 5.dp)
-                                        .background(
-                                            color = when {
-                                                isCompleted -> MaterialTheme.colorScheme.primary
-                                                isCurrent -> MaterialTheme.colorScheme.primary.copy(alpha = 0.85f)
-                                                else -> MaterialTheme.colorScheme.surfaceContainerHighest
-                                            },
-                                            shape = CircleShape
-                                        )
+                    if (mode == TimerMode.POMODORO || mode == TimerMode.BLOCK_90) {
+                        val quarterState = if (showFocusQuarterNudges) {
+                            com.example.sharkmentor.core.focus.Mark92FocusExperienceEngine.computeQuarterState(
+                                mode = mode,
+                                progress = if (isThisModeActive) animatedProgress else 0f,
+                                sessionSeed = timerState.completedConsecutiveSessions,
+                            )
+                        } else null
+
+                        if (quarterState != null) {
+                            Spacer(Modifier.height(6.dp))
+                            Row(
+                                horizontalArrangement = Arrangement.spacedBy(6.dp),
+                                verticalAlignment = Alignment.CenterVertically,
+                            ) {
+                                quarterState.dotFillFractions.forEachIndexed { idx, fill ->
+                                    val isCurrentQuarter = idx == quarterState.quarterIndex && (isThisModeTicking || isThisModePaused)
+                                    val dotColor = if (fill > 0.01f) {
+                                        ringColor.copy(alpha = (0.26f + 0.74f * fill).coerceIn(0.26f, 1f))
+                                    } else {
+                                        MaterialTheme.colorScheme.surfaceContainerHighest.copy(alpha = 0.85f)
+                                    }
+                                    Box(
+                                        modifier = Modifier
+                                            .size(if (isCurrentQuarter) 6.5.dp else 5.dp)
+                                            .background(color = dotColor, shape = CircleShape)
+                                    )
+                                }
+                            }
+                            if (isThisModeTicking || isThisModePaused) {
+                                Spacer(Modifier.height(5.dp))
+                                Text(
+                                    text = quarterState.phrase,
+                                    style = MaterialTheme.typography.labelSmall.copy(
+                                        fontSize = 10.sp,
+                                        fontWeight = FontWeight.Normal,
+                                        letterSpacing = 0.2.sp,
+                                    ),
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.56f),
+                                    maxLines = 1,
+                                    overflow = TextOverflow.Ellipsis,
+                                    textAlign = TextAlign.Center,
+                                    modifier = Modifier.padding(horizontal = 20.dp),
                                 )
+                            }
+                        } else if (mode == TimerMode.POMODORO) {
+                            Spacer(Modifier.height(6.dp))
+                            Row(
+                                horizontalArrangement = Arrangement.spacedBy(5.dp),
+                                verticalAlignment = Alignment.CenterVertically
+                            ) {
+                                val completedSessions = timerState.completedConsecutiveSessions % 4
+                                for (i in 0 until 4) {
+                                    val isCompleted = i < completedSessions
+                                    val isCurrent = i == completedSessions && isThisModeTicking
+                                    Box(
+                                        modifier = Modifier
+                                            .size(if (isCurrent) 6.dp else 5.dp)
+                                            .background(
+                                                color = when {
+                                                    isCompleted -> MaterialTheme.colorScheme.primary
+                                                    isCurrent -> MaterialTheme.colorScheme.primary.copy(alpha = 0.85f)
+                                                    else -> MaterialTheme.colorScheme.surfaceContainerHighest
+                                                },
+                                                shape = CircleShape
+                                            )
+                                    )
+                                }
                             }
                         }
                     }
@@ -2669,24 +2804,50 @@ private fun StopwatchChronometer(
     isRunning    : Boolean,
     modifier     : Modifier = Modifier,
 ) {
-    // Smooth 60fps continuous second sweep (360 degrees per 60 seconds = 0.006 deg/ms)
-    val sweepAngleState = remember { mutableFloatStateOf(0f) }
+    // Mark 92: Continuous 60fps elapsedRealtime-anchored sweep with shortest-arc phase lock (zero 59->0 jump)
+    val sweepAngleState = remember {
+        mutableFloatStateOf(
+            com.example.sharkmentor.core.focus.Mark92FocusExperienceEngine.computeStopwatchSweepDegrees(displayMillis)
+        )
+    }
+    val latestDisplayMillis by androidx.compose.runtime.rememberUpdatedState(displayMillis)
 
-    LaunchedEffect(isRunning, displayMillis) {
-        val baseAngle = ((displayMillis % 60_000L).toFloat() / 60_000f) * 360f
+    LaunchedEffect(displayMillis, isRunning) {
         if (!isRunning) {
-            sweepAngleState.floatValue = baseAngle
-        } else {
-            if (kotlin.math.abs(sweepAngleState.floatValue - baseAngle) > 12f) {
-                sweepAngleState.floatValue = baseAngle
+            sweepAngleState.floatValue =
+                com.example.sharkmentor.core.focus.Mark92FocusExperienceEngine.computeStopwatchSweepDegrees(displayMillis)
+        }
+    }
+
+    LaunchedEffect(isRunning) {
+        if (!isRunning) return@LaunchedEffect
+        var anchorDisplayMs = latestDisplayMillis
+        var anchorWallMs = android.os.SystemClock.elapsedRealtime()
+        sweepAngleState.floatValue =
+            com.example.sharkmentor.core.focus.Mark92FocusExperienceEngine.computeStopwatchSweepDegrees(anchorDisplayMs)
+
+        var lastFrameMs = withFrameMillis { it }
+        while (true) {
+            val frameMs = withFrameMillis { it }
+            val dtMs = (frameMs - lastFrameMs).coerceIn(0L, 120L)
+            lastFrameMs = frameMs
+
+            val currentReportedMs = latestDisplayMillis
+            if (currentReportedMs != anchorDisplayMs) {
+                anchorDisplayMs = currentReportedMs
+                anchorWallMs = android.os.SystemClock.elapsedRealtime()
             }
-            var lastFrameMillis = withFrameMillis { it }
-            while (isRunning) {
-                val currentFrameMillis = withFrameMillis { it }
-                val deltaMillis = (currentFrameMillis - lastFrameMillis).coerceAtLeast(0L)
-                lastFrameMillis = currentFrameMillis
-                sweepAngleState.floatValue = (sweepAngleState.floatValue + deltaMillis * 0.006f) % 360f
+            val estimatedMs = anchorDisplayMs + (android.os.SystemClock.elapsedRealtime() - anchorWallMs).coerceIn(0L, 1250L)
+            val targetAngle = com.example.sharkmentor.core.focus.Mark92FocusExperienceEngine.computeStopwatchSweepDegrees(estimatedMs)
+
+            val advanced = (sweepAngleState.floatValue + dtMs * 0.006f) % 360f
+            val shortestDelta = com.example.sharkmentor.core.focus.Mark92FocusExperienceEngine.shortestAngleDeltaDegrees(advanced, targetAngle)
+            val corrected = if (kotlin.math.abs(shortestDelta) > 18f) {
+                targetAngle
+            } else {
+                (advanced + shortestDelta * 0.18f + 360f) % 360f
             }
+            sweepAngleState.floatValue = corrected
         }
     }
 
@@ -2832,9 +2993,11 @@ private fun TimerText(
 @OptIn(ExperimentalFoundationApi::class)
 @Composable
 private fun BreakTimerPage(
-    timerState         : TimerState,
-    isFocusCentered    : Boolean = false,
-    onCenterTap        : () -> Unit = {},
+    timerState                  : TimerState,
+    isFocusCentered             : Boolean = false,
+    showBreakInterestSuggestions: Boolean = true,
+    onOpenBreakSuggestion       : () -> Unit = {},
+    onCenterTap                 : () -> Unit = {},
     onCenterLongPress  : () -> Unit = {},
     onSetBreakDuration : (Int) -> Unit,
     onExtendMinutes    : (Int) -> Unit = {},
@@ -2856,7 +3019,7 @@ private fun BreakTimerPage(
 
     val displayMillis = if (isBreakPhase) timerState.displayMillis else timerState.breakDurationMinutes * 60_000L
     val displayProgress = if (isBreakPhase) timerState.progress else 0f
-    val animatedProgress by animateFloatAsState(displayProgress, tween(600), label = "break_ring")
+    val animatedProgress by animateFloatAsState(displayProgress, tween(220, easing = LinearEasing), label = "break_ring")
     val ringColor = when {
         isBreakActive -> MaterialTheme.colorScheme.secondary
         isBreakPaused -> MaterialTheme.colorScheme.secondary.copy(alpha = 0.6f)
@@ -2928,15 +3091,31 @@ private fun BreakTimerPage(
             }
         }
         if (isBreakActive || isBreakPaused) {
-            TimerPresetChip(
-                label = "+5 dk",
-                selected = false,
-                accentColor = MaterialTheme.colorScheme.secondary,
-                onClick = {
-                    haptic.performHapticFeedback(androidx.compose.ui.hapticfeedback.HapticFeedbackType.TextHandleMove)
-                    onExtendMinutes(5)
-                },
-            )
+            Row(
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                TimerPresetChip(
+                    label = "+5 dk",
+                    selected = false,
+                    accentColor = MaterialTheme.colorScheme.secondary,
+                    onClick = {
+                        haptic.performHapticFeedback(androidx.compose.ui.hapticfeedback.HapticFeedbackType.TextHandleMove)
+                        onExtendMinutes(5)
+                    },
+                )
+                if (showBreakInterestSuggestions) {
+                    TimerPresetChip(
+                        label = "Mola Önerisi",
+                        selected = true,
+                        accentColor = MaterialTheme.colorScheme.secondary,
+                        onClick = {
+                            haptic.performHapticFeedback(androidx.compose.ui.hapticfeedback.HapticFeedbackType.TextHandleMove)
+                            onOpenBreakSuggestion()
+                        },
+                    )
+                }
+            }
         } else {
             val breakPresets = listOf(5, 10, 15, 20)
             Row(

@@ -1116,6 +1116,10 @@ open class SharkAiViewModel(application: Application) : AndroidViewModel(applica
         // 2. Explicit confirmation gate for Student Dossier sync ("öğrenci dosyamı güncelle") or edit commands
         //    (Full In-App Agent capability — works directly without requiring a `/` command!)
         if (attachmentUri == null && text.isNotBlank()) {
+            val detectedInterests = com.example.sharkmentor.core.focus.Mark92FocusExperienceEngine.extractInterestsFromChatMessage(text)
+            if (detectedInterests.isNotEmpty()) {
+                com.example.sharkmentor.core.coaching.StudentDossierManager.addInterests(getApplication(), detectedInterests)
+            }
             val isSyncCmd = com.example.sharkmentor.core.coaching.StudentDossierManager.isDossierSyncCommand(text)
             val isEditCmd = !isSyncCmd && com.example.sharkmentor.core.coaching.StudentDossierManager.isDossierEditCommand(text)
             if (isSyncCmd || isEditCmd) {
