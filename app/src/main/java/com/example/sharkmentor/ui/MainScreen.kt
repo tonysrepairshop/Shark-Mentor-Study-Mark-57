@@ -451,7 +451,7 @@ fun MainScreen(
                         }
                     }
 
-                    // Mark 92: Once-per-day Daily Bulletin Card state
+                    // Mark 92: Cold-start Daily Bulletin Card state (shows once on every fresh app launch)
                     var showDailyBulletinDialog by remember { mutableStateOf(false) }
                     var dailyBulletinTasks by remember {
                         mutableStateOf<List<com.example.sharkmentor.core.agenda.DynamicAgendaItem>>(emptyList())
@@ -461,11 +461,11 @@ fun MainScreen(
                         if (!showSplash &&
                             !showFirstTimeTutorial &&
                             currentRoute in primaryTabRoutes &&
-                            com.example.sharkmentor.core.focus.Mark92FocusExperienceEngine.shouldShowDailyBulletinToday(
+                            com.example.sharkmentor.core.focus.Mark92FocusExperienceEngine.shouldShowDailyBulletinOnLaunch(
                                 enabled = showDailyBulletinPref,
-                                lastShownDate = mainUserPrefs.lastDailyBulletinDate,
                             )
                         ) {
+                            com.example.sharkmentor.core.focus.Mark92FocusExperienceEngine.hasShownBulletinThisLaunch = true
                             val agendaResult = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) {
                                 runCatching {
                                     val db = com.example.sharkmentor.data.local.SharkMentorDatabase.getDatabase(context.applicationContext)
@@ -649,8 +649,9 @@ fun MainScreen(
                             },
                         ) { innerPadding ->
                             val isDeviceOnlineForPad by com.example.sharkmentor.core.network.NetworkConnectivityMonitor.isOnline.collectAsStateWithLifecycle()
-                            val effectiveTopPadding = if (shouldShowTopBar) innerPadding.calculateTopPadding() else 0.dp
-                            val effectiveBottomPadding = if (shouldShowBottomBar || !isDeviceOnlineForPad) innerPadding.calculateBottomPadding() else 0.dp
+                            // Mark 92: During active fullscreen focus, overlay revealed TopBar/Dynamic Island without shifting timer position
+                            val effectiveTopPadding = if (shouldShowTopBar && !isFocusFullscreenActive) innerPadding.calculateTopPadding() else 0.dp
+                            val effectiveBottomPadding = if ((shouldShowBottomBar || !isDeviceOnlineForPad) && !isFocusFullscreenActive) innerPadding.calculateBottomPadding() else 0.dp
                             val appliedInsetPadding = PaddingValues(
                                 top = effectiveTopPadding,
                                 bottom = effectiveBottomPadding

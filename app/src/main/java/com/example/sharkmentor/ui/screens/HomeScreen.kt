@@ -310,6 +310,8 @@ fun HomeScreen(
             targetContext = targetContext,
             onSave = { wd, we, ai ->
                 CoachingEngine.setDailyGoals(context, wd, we, ai)
+                com.example.sharkmentor.data.local.preferences.UserPreferences.getInstance(context).dailyGoalMinutes =
+                    CoachingEngine.getTodayTargetMinutes(targetContext)
                 showDailyGoalDialog = false
             },
             onDismiss = { showDailyGoalDialog = false }
@@ -549,11 +551,18 @@ fun HomeScreen(
         pageCount = { TimerMode.entries.size },
     )
 
+    // Mark 92: Observe settledPage only so intermediate swipe/animation frames never ping-pong back to ViewModel
     LaunchedEffect(pagerState) {
-        snapshotFlow { pagerState.currentPage }.collect { viewModel.onPageChanged(it) }
+        snapshotFlow { pagerState.settledPage }.collect { settled ->
+            if (settled != currentPage) {
+                viewModel.onPageChanged(settled)
+            }
+        }
     }
     LaunchedEffect(currentPage) {
-        if (pagerState.currentPage != currentPage) pagerState.animateScrollToPage(currentPage)
+        if (!pagerState.isScrollInProgress && pagerState.settledPage != currentPage) {
+            runCatching { pagerState.animateScrollToPage(currentPage) }
+        }
     }
 
     val isMandatoryBreak = timerState.timerPhase == TimerPhase.MANDATORY_BREAK
@@ -850,7 +859,10 @@ fun HomeScreen(
             } else {
                 val homePrefs = remember(context) { com.example.sharkmentor.data.local.preferences.UserPreferences.getInstance(context) }
                 val isProMode by homePrefs.isProDashboardModeFlow.collectAsStateWithLifecycle()
-                val dailyGoalMins by homePrefs.dailyGoalMinutesFlow.collectAsStateWithLifecycle()
+                val prefsDailyGoalMins by homePrefs.dailyGoalMinutesFlow.collectAsStateWithLifecycle()
+                val dailyGoalMins = remember(todayTargetMinutes, prefsDailyGoalMins) {
+                    todayTargetMinutes.takeIf { it > 0 } ?: prefsDailyGoalMins
+                }
                 val showHourlyNextActivity by homePrefs.showHourlyNextActivityFlow.collectAsStateWithLifecycle()
                 val showLiveClock by homePrefs.showLiveClockFlow.collectAsStateWithLifecycle()
                 val showFocusQuarterNudges by homePrefs.showFocusQuarterNudgesFlow.collectAsStateWithLifecycle()
@@ -1059,6 +1071,12 @@ fun HomeScreen(
                                     Surface(
                                         onClick = {
                                             com.example.sharkmentor.ui.theme.SharkHaptics.selectionTick(localView)
+                                            CoachingEngine.setDailyGoals(
+                                                context = context,
+                                                weekdayMinutes = smartGoalRec.recommendedMinutes,
+                                                weekendMinutes = smartGoalRec.recommendedMinutes,
+                                                useAiRecommendation = false,
+                                            )
                                             homePrefs.dailyGoalMinutes = smartGoalRec.recommendedMinutes
                                         },
                                         shape = com.example.sharkmentor.ui.theme.SharkDesignTokens.PillShape,
@@ -1098,11 +1116,23 @@ fun HomeScreen(
                                 onClick = { showWeeklyRecapSheet = true },
                             )
                         }
+
+                        // Mark 92: Koçluk Yolu geçişi sayaçların üstünden alınıp sağ/alt panelin en altına taşındı
+                        if (comprehensiveSupportEnabled) {
+                            StudyModeHeaderSwitcher(
+                                currentMode = AppStudyMode.FREE_TRACKING,
+                                onModeChange = {
+                                    com.example.sharkmentor.ui.theme.SharkHaptics.tabSwitch(localView)
+                                    CoachingEngine.setStudyMode(context, it)
+                                }
+                            )
+                        }
                     }
                 }
 
                 BoxWithConstraints(modifier = Modifier.fillMaxSize()) {
-                    val isTwoColumnDesk = maxWidth >= 700.dp && !isFocusingNow
+                    val deskOrientation = LocalConfiguration.current.orientation
+                    val isTwoColumnDesk = (deskOrientation == android.content.res.Configuration.ORIENTATION_LANDSCAPE || maxWidth >= 600.dp) && !isFocusingNow
                     val stopwatchLaps by viewModel.stopwatchLaps.collectAsStateWithLifecycle()
 
                     @Composable
@@ -1112,17 +1142,6 @@ fun HomeScreen(
                             verticalArrangement = Arrangement.spacedBy(10.dp),
                             horizontalAlignment = Alignment.CenterHorizontally,
                         ) {
-                            if (comprehensiveSupportEnabled) {
-                                AnimatedVisibility(visible = !isFocusingNow) {
-                                    StudyModeHeaderSwitcher(
-                                        currentMode = AppStudyMode.FREE_TRACKING,
-                                        onModeChange = {
-                                            com.example.sharkmentor.ui.theme.SharkHaptics.tabSwitch(localView)
-                                            CoachingEngine.setStudyMode(context, it)
-                                        }
-                                    )
-                                }
-                            }
 
                             // Phase 2.4: Single-line calm post-session summary (no borders/confetti)
                             AnimatedVisibility(
@@ -1265,7 +1284,6 @@ fun HomeScreen(
                                     activePalette = homeThemePalette,
                                     onSelectPage = { idx ->
                                         com.example.sharkmentor.ui.theme.SharkHaptics.selectionTick(localView)
-                                        viewModel.onPageChanged(idx)
                                         uiScope.launch {
                                             runCatching { pagerState.animateScrollToPage(idx) }
                                         }
@@ -2565,12 +2583,17 @@ private fun TimerPage(
                     horizontalAlignment = Alignment.CenterHorizontally,
                     verticalArrangement = Arrangement.Center
                 ) {
-                    TimerText(
-                        displayMillis = displayMillis,
-                        color = MaterialTheme.colorScheme.onBackground,
-                        style = MaterialTheme.typography.displaySmall,
-                        fontSize = if (TimeUtils.formatAdaptiveTime(displayMillis).length > 5) 32.sp else 42.sp
-                    )
+                    Box(
+                        modifier = Modifier.height(52.dp),
+                        contentAlignment = Alignment.Center,
+                    ) {
+                        TimerText(
+                            displayMillis = displayMillis,
+                            color = MaterialTheme.colorScheme.onBackground,
+                            style = MaterialTheme.typography.displaySmall,
+                            fontSize = if (TimeUtils.formatAdaptiveTime(displayMillis).length > 5) 32.sp else 42.sp
+                        )
+                    }
                     Spacer(Modifier.height(3.dp))
                     Text(
                         text = when {
@@ -2603,6 +2626,7 @@ private fun TimerPage(
                             Row(
                                 horizontalArrangement = Arrangement.spacedBy(6.dp),
                                 verticalAlignment = Alignment.CenterVertically,
+                                modifier = Modifier.height(8.dp),
                             ) {
                                 quarterState.dotFillFractions.forEachIndexed { idx, fill ->
                                     val isCurrentQuarter = idx == quarterState.quarterIndex && (isThisModeTicking || isThisModePaused)
@@ -2618,21 +2642,26 @@ private fun TimerPage(
                                     )
                                 }
                             }
-                            if (isThisModeTicking || isThisModePaused) {
-                                Spacer(Modifier.height(5.dp))
-                                Text(
-                                    text = quarterState.phrase,
-                                    style = MaterialTheme.typography.labelSmall.copy(
-                                        fontSize = 10.sp,
-                                        fontWeight = FontWeight.Normal,
-                                        letterSpacing = 0.2.sp,
-                                    ),
-                                    color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.56f),
-                                    maxLines = 1,
-                                    overflow = TextOverflow.Ellipsis,
-                                    textAlign = TextAlign.Center,
-                                    modifier = Modifier.padding(horizontal = 20.dp),
-                                )
+                            Spacer(Modifier.height(4.dp))
+                            Box(
+                                modifier = Modifier.height(16.dp),
+                                contentAlignment = Alignment.Center,
+                            ) {
+                                if (isThisModeTicking || isThisModePaused) {
+                                    Text(
+                                        text = quarterState.phrase,
+                                        style = MaterialTheme.typography.labelSmall.copy(
+                                            fontSize = 10.sp,
+                                            fontWeight = FontWeight.Normal,
+                                            letterSpacing = 0.2.sp,
+                                        ),
+                                        color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.56f),
+                                        maxLines = 1,
+                                        overflow = TextOverflow.Ellipsis,
+                                        textAlign = TextAlign.Center,
+                                        modifier = Modifier.padding(horizontal = 20.dp),
+                                    )
+                                }
                             }
                         } else if (mode == TimerMode.POMODORO) {
                             Spacer(Modifier.height(6.dp))
@@ -3522,20 +3551,24 @@ private fun CircularTimerRing(
             val topLeft = Offset(centerPt.x - radius, centerPt.y - radius)
             val arcSize = Size(radius * 2f, radius * 2f)
 
-            // Sweep Gradient for fluid, modern color flow
-            drawArc(
-                brush = Brush.sweepGradient(
-                    0.0f to secondaryColor,
-                    clampedProgress to ringColor,
-                    center = centerPt
-                ),
-                startAngle = -90f,
-                sweepAngle = sweepAngle,
-                useCenter = false,
-                topLeft = topLeft,
-                size = arcSize,
-                style = Stroke(width = strokePx, cap = StrokeCap.Round)
-            )
+            // Mark 92: Rotate sweepGradient canvas by -90° around centerPt so gradient 0.0 starts at 12 o'clock (fixes 3 o'clock seam in Pro themes)
+            androidx.compose.ui.graphics.drawscope.withTransform({
+                rotate(degrees = -90f, pivot = centerPt)
+            }) {
+                drawArc(
+                    brush = Brush.sweepGradient(
+                        0.0f to secondaryColor,
+                        clampedProgress.coerceAtLeast(0.01f) to ringColor,
+                        center = centerPt,
+                    ),
+                    startAngle = 0f,
+                    sweepAngle = sweepAngle,
+                    useCenter = false,
+                    topLeft = topLeft,
+                    size = arcSize,
+                    style = Stroke(width = strokePx, cap = StrokeCap.Round),
+                )
+            }
 
             // 6. Glowing Precision Indicator Bead at the Tip
             val headAngleRad = Math.toRadians((sweepAngle - 90f).toDouble())

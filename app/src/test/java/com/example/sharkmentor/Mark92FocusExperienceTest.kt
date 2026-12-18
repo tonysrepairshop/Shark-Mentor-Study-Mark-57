@@ -83,4 +83,16 @@ class Mark92FocusExperienceTest {
         assertNotEquals(first.title, second.title)
         assertEquals("10 dk", first.durationBadge)
     }
+
+    @Test
+    fun timeAwareGreeting_andColdStartBulletinGate_workCorrectly() {
+        assertEquals("Günaydın, Ali", Mark92FocusExperienceEngine.resolveTimeAwareGreeting(8, "Ali Eren"))
+        assertEquals("İyi günler, Ali", Mark92FocusExperienceEngine.resolveTimeAwareGreeting(14, "Ali Eren"))
+        assertEquals("İyi akşamlar, Ali", Mark92FocusExperienceEngine.resolveTimeAwareGreeting(19, "Ali Eren"))
+        assertEquals("İyi geceler", Mark92FocusExperienceEngine.resolveTimeAwareGreeting(2, null))
+
+        assertTrue(Mark92FocusExperienceEngine.shouldShowDailyBulletinOnLaunch(enabled = true, alreadyShownThisLaunch = false))
+        assertFalse(Mark92FocusExperienceEngine.shouldShowDailyBulletinOnLaunch(enabled = true, alreadyShownThisLaunch = true))
+        assertFalse(Mark92FocusExperienceEngine.shouldShowDailyBulletinOnLaunch(enabled = false, alreadyShownThisLaunch = false))
+    }
 }

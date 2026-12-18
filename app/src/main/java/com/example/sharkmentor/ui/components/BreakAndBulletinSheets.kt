@@ -260,14 +260,6 @@ fun BreakInterestSuggestionSheet(
                         }
                     }
                 }
-            } else {
-                Text(
-                    text = "Kayıtlı ilgi alanların: ${dossier.interests.take(4).joinToString(" · ")}",
-                    style = MaterialTheme.typography.labelSmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.8f),
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis,
-                )
             }
 
             Row(
@@ -314,8 +306,10 @@ fun DailyBulletinDialog(
             .replaceFirstChar { it.titlecase(Locale("tr", "TR")) }
     }
     val greeting = remember(studentName) {
-        val first = studentName?.trim()?.substringBefore(" ")?.takeIf { it.isNotBlank() }
-        if (first != null) "Günaydın, $first" else "Günün Bülteni"
+        Mark92FocusExperienceEngine.resolveTimeAwareGreeting(
+            hourOfDay = java.time.LocalTime.now().hour,
+            studentName = studentName,
+        )
     }
 
     Dialog(

@@ -90,67 +90,77 @@ object Mark92FocusExperienceEngine {
             keywords = listOf("müzik", "muzik", "şarkı", "sarki", "gitar", "piyano", "spotify", "dinle"),
             tag = "Müzik",
             suggestions = listOf(
-                "Tek Parçalık Mini Konser" to "Gözlerini kapatıp sevdiğin tek bir enstrümantal veya akustik parçayı başından sonuna dinle.",
-                "Ritimle Omuz Gevşetme" to "Sevdiğin bir şarkı açıp masadan kalk; parça bitene kadar odada hafifçe dolaş.",
-                "Yeni Bir Melodi Keşfet" to "Daha önce dinlemediğin sakin bir lo-fi veya film müziği parçasını mola fonuna al.",
+                "Hans Zimmer — Time (Canlı)" to "Kulaklığını takıp Hans Zimmer'ın 'Time' veya Ludovico Einaudi'nin 'Nuvole Bianche' performansını gözlerin kapalı dinle.",
+                "Tiny Desk Mini Konser" to "YouTube'da NPR Tiny Desk serisinden sevdiğin bir sanatçının 5 dakikalık tek bir parçasını izle.",
+                "Akustik Keşif Molası" to "Daha önce dinlemediğin sakin bir akustik veya film müziği albümünden tek bir parça açıp zihnini dinlendir.",
             ),
         ),
         LocalInterestBucket(
             keywords = listOf("kitap", "okuma", "roman", "şiir", "siir", "felsefe", "tarih", "dergi"),
-            tag = "Okuma",
+            tag = "Kitap & Kültür",
             suggestions = listOf(
-                "3 Sayfa Kafa Dağıtma" to "Ders dışı sevdiğin kitaptan sadece 3 sayfa oku; zihnini bambaşka bir dünyaya taşı.",
-                "Tek Sayfa Alıntı" to "Okuduğun kitaptan hoşuna giden bir cümleyi not alıp bir yudum su iç.",
+                "Stefan Zweig — Satranç'tan 4 Sayfa" to "Ders dışı akıcı bir öyküden veya Stefan Zweig'ın kısa bir novellasından sadece 4-5 sayfa okuyup dünyanı değiştir.",
+                "Kısa Felsefe Videosu" to "YouTube'da 'Stoacılık' veya 'Marcus Aurelius — Kendime Düşünceler' üzerine 5 dakikalık bir özet video izle.",
+                "Bilim & Tarih Kısa Yazı" to "İlginç bir tarihsel kırılma noktası ya da popüler bilim makalesinden tek bir başlık okuyup kahveni yudumla.",
+            ),
+        ),
+        LocalInterestBucket(
+            keywords = listOf("film", "dizi", "sinema", "anime", "belgesel", "youtube"),
+            tag = "Film & Video",
+            suggestions = listOf(
+                "Interstellar / Inception Sahne Analizi" to "YouTube'da sevdiğin bir Christopher Nolan filminin 5 dakikalık sinematografi veya müzik analizini izle.",
+                "Kurzgesagt Kısa Bilim Videosu" to "Kurzgesagt veya Barış Özcan'ın 6-8 dakikalık tek bir belgesel tadında videosuyla kafanı dağıt.",
+                "Sevdiğin Diziden İkonik Sahne" to "Bölüm içine gömülmeden sadece en sevdiğin dizi veya animeden 4 dakikalık tek bir efsane sahneyi açıp keyif al.",
             ),
         ),
         LocalInterestBucket(
             keywords = listOf("spor", "yürüyüş", "yuruyus", "basket", "futbol", "fitness", "koşu", "kosu", "egzersiz", "yüzme"),
-            tag = "Hareket",
+            tag = "Spor & Hareket",
             suggestions = listOf(
-                "2 Dakikalık Esneme Turu" to "Ayağa kalk, 10 omuz dairesi ve hafif sırt esnetmesiyle kan dolaşımını tazele.",
-                "Pencere Önü Nefes & Adım" to "Oda içinde 150 adım atıp pencereden uzağa bakarak gözlerini dinlendir.",
+                "Efsane Maç Özeti (5 dk)" to "Sevdiğin takımın veya unutulmaz bir NBA / Şampiyonlar Ligi maçının 5 dakikalık özetini ayakta esneyerek izle.",
+                "Hızlı Mobilite & Esneme" to "Masadan kalkıp omuz ve sırtını açan 3 dakikalık kısa bir esneme serisi yap, ardından bir bardak su iç.",
             ),
         ),
         LocalInterestBucket(
             keywords = listOf("satranç", "satranc", "bulmaca", "oyun", "zeka", "sudoku", "strateji"),
-            tag = "Strateji",
+            tag = "Strateji & Oyun",
             suggestions = listOf(
-                "Tek Hamlelik Satranç Bulmacası" to "Ekrana gömülmeden zihninde ya da tek bir hızlı bulmacada 2 dakikalık taktik çöz.",
-                "Kısa Zihin Sıfırlama" to "Bir sonraki bloğu küçük bir strateji turu gibi planla, sonra 2 dakika sadece dinlen.",
+                "Magnus Carlsen 1 Dakikalık Analiz" to "YouTube'da ünlü bir büyükustanın tek bir parlak fedasını anlatan 4 dakikalık satranç videosu izle.",
+                "2 Taktik Bulmaca Turu" to "Süreye takılmadan sadece 2 tane hızlı satranç veya mantık bulmacası çözüp zihnini keskinleştir.",
             ),
         ),
         LocalInterestBucket(
             keywords = listOf("çizim", "cizim", "resim", "tasarım", "tasarim", "sanat", "fotoğraf", "fotograf"),
-            tag = "Tasarım",
+            tag = "Sanat & Tasarım",
             suggestions = listOf(
-                "60 Saniyelik Hızlı Eskiz" to "Bir kâğıt köşesine aklındaki tek bir objeyi hiç silmeden serbestçe çiz.",
-                "Işık & Gölgelere Bak" to "Ekrandan başını kaldırıp penceredeki ışık ve gölgeleri 2 dakika izle; görsel yorgunluğu at.",
+                "60 Saniyelik Serbest Eskiz" to "Bir kâğıt köşesine hiç silmeden tek bir obje ya da mimari detay çiz; elini ve gözünü dinlendir.",
+                "Tasarım Hikâyesi Videosu" to "Sevdiğin bir ürünün veya ikonik bir afişin 5 dakikalık tasarım hikâyesini YouTube'da izle.",
             ),
         ),
         LocalInterestBucket(
             keywords = listOf("kod", "yazılım", "yazilim", "teknoloji", "bilim", "uzay", "astronomi", "yapay zeka"),
-            tag = "Teknoloji",
+            tag = "Bilim & Teknoloji",
             suggestions = listOf(
-                "Mikro Fikir Notu" to "Aklına gelen küçük bir proje veya uygulama fikrini tek satırda not et, sonra uzaklaş.",
-                "Göz 20-20-20 Reset" to "Ekran yorgunluğunu sıfırlamak için 20 saniye uzağa odaklanıp bileklerini esnet.",
+                "Veritasium / Barış Özcan Kısa Video" to "Uzay, fizik veya yapay zekâ üzerine 5-7 dakikalık ilham verici tek bir bilim videosu izle.",
+                "Mikro Proje Fikri Karala" to "Aklına gelen küçük bir yazılım veya ürün fikrini 2 satır not al, sonra 2 dakika pencereden uzağa bak.",
             ),
         ),
         LocalInterestBucket(
-            keywords = listOf("kahve", "çay", "cay", "yemek", "mutfak", "doğa", "doga", "film", "dizi", "anime"),
+            keywords = listOf("kahve", "çay", "cay", "yemek", "mutfak", "doğa", "doga"),
             tag = "Keyif Molası",
             suggestions = listOf(
-                "Sıcak İçecek Ritüeli" to "Telefonu masada bırakıp kendine taze bir su, çay veya kahve hazırla.",
-                "Sessiz 3 Dakika" to "Hiçbir ekrana bakmadan pencereyi arala, temiz havada 5 derin nefes al.",
+                "Sıcak İçecek & Mini Belgesel" to "Kendine taze çay veya kahve hazırlayıp doğa ya da gastronomi temalı 5 dakikalık sakin bir video izle.",
+                "Pencere Önü Sessiz Mola" to "İçeceğini alıp birkaç dakika temiz havada gökyüzüne bakarak zihnini tazele.",
             ),
         ),
     )
 
     private val GENERAL_FALLBACK_SUGGESTIONS: List<Pair<String, String>> = listOf(
-        "Pencereden Uzağa Bak" to "20-20-20 kuralıyla gözlerini dinlendirip bir bardak su iç.",
-        "Masadan Kalk & Esne" to "Omuzlarını geriye aç, boynunu yavaşça esnet ve odada kısa bir tur at.",
-        "Derin 4-4-4 Nefesi" to "4 saniye nefes al, 4 saniye tut, 4 saniye ver — 4 turda zihnini tazele.",
-        "Ekransız 3 Dakika" to "Telefonu ters çevirip sadece birkaç dakika sessizlikte zihninin demlenmesine izin ver.",
-        "Su & Hızlı Toparlanma" to "Bir bardak su iç, çalışma masanı 30 saniyede sadeleştir ve sonraki bloğa hazır ol.",
+        "Kurzgesagt / Barış Özcan (6 dk)" to "Ders stresinden uzaklaşmak için uzay, tarih veya tasarım üzerine 5-6 dakikalık tek bir kısa video izle.",
+        "Tek Şarkılık Kulaklık Molası" to "Sevdiğin bir enstrümantal ya da film müziğini aç, gözlerini kapatıp parça bitene kadar sadece dinlen.",
+        "Stefan Zweig Kısa Öykü (3 Sayfa)" to "Ekrandan biraz uzaklaşıp sevdiğin bir romandan ya da kısa öyküden sadece 3-4 sayfa oku.",
+        "Sevdiğin Filmden İkonik Sahne" to "Favori filminden 4 dakikalık tek bir unutulmaz sahneyi veya kamera arkası videosunu izle.",
+        "Kahve & Kısa Podcast Kesiti" to "Bir bardak su veya sıcak içecek hazırlarken sevdiğin bir podcast'ten 5 dakikalık bir bölüm dinle.",
     )
 
     /**
@@ -198,7 +208,36 @@ object Mark92FocusExperienceEngine {
     }
 
     /**
-     * Once-per-day Daily Bulletin gate.
+     * In-memory cold-start gate: shows Daily Bulletin once per fresh app launch
+     * (never repeats while switching tabs; shows again when the app is closed & reopened).
+     */
+    @Volatile
+    var hasShownBulletinThisLaunch: Boolean = false
+
+    fun shouldShowDailyBulletinOnLaunch(
+        enabled: Boolean,
+        alreadyShownThisLaunch: Boolean = hasShownBulletinThisLaunch,
+    ): Boolean = enabled && !alreadyShownThisLaunch
+
+    /**
+     * Time-of-day aware Turkish greeting for the Daily Bulletin Card.
+     */
+    fun resolveTimeAwareGreeting(
+        hourOfDay: Int,
+        studentName: String?,
+    ): String {
+        val base = when (hourOfDay) {
+            in 5..11 -> "Günaydın"
+            in 12..17 -> "İyi günler"
+            in 18..21 -> "İyi akşamlar"
+            else -> "İyi geceler"
+        }
+        val first = studentName?.trim()?.substringBefore(" ")?.takeIf { it.isNotBlank() }
+        return if (first != null) "$base, $first" else base
+    }
+
+    /**
+     * Once-per-day Daily Bulletin gate (retained for compatibility/tests).
      */
     fun shouldShowDailyBulletinToday(
         enabled: Boolean,
@@ -334,12 +373,14 @@ object Mark92FocusExperienceEngine {
 
         val prompt = """
             Öğrenci az önce "$lastSubject" dersinden çıktı ve şimdi ${breakMinutes.coerceIn(3, 30)} dakikalık molada.
-            Öğrencinin ilgi alanları: $interestLine.
+            Öğrenci belgesindeki ilgi alanları: $interestLine.
             $avoidLine
-            Bu mola süresine tam uyan, ekran bağımlılığı yaratmayan, zihni tazeleyen TEK bir yaratıcı mola önerisi ver.
+            Öğrencinin ilgi alanına ve mola süresine cuk oturan, gerçekten keyifli ve SOMUT TEK bir mola önerisi ver.
+            Önerin şu kategorilerden biri olabilir (her seferinde çeşitlendir): kısa YouTube videosu/kanalı konusu, kitap veya öykü adı, film/dizi ikonik sahnesi veya bölümü, podcast kesiti, belirli bir şarkı/besteci ya da keyifli mini hobi aktivitesi.
+            Klişe "su iç / nefes al" önerisi yerine somut eser, kanal, konu veya aktivite ismi ver.
             Sadece şu 2 satır formatında yanıt ver, başka hiçbir şey yazma:
-            BASLIK: <en fazla 5 kelimelik kısa başlık>
-            ACIKLAMA: <en fazla 20 kelimelik sıcak, uygulanabilir tek cümle>
+            BASLIK: <en fazla 6 kelimelik çarpıcı somut başlık>
+            ACIKLAMA: <en fazla 24 kelimelik sıcak, doğrudan uygulanabilir tek cümle>
         """.trimIndent()
 
         val aiText = withTimeoutOrNull(6_500L) {
