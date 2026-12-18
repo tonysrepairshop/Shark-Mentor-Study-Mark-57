@@ -451,44 +451,47 @@ fun MainScreen(
                         }
                     }
 
-                    // Mark 92: Cold-start Daily Bulletin Card state (shows once on every fresh app launch)
+                    // Mark 92: Cold-start Daily Bulletin Card (guaranteed once per fresh launch; immune to route recomposition)
                     var showDailyBulletinDialog by remember { mutableStateOf(false) }
                     var dailyBulletinTasks by remember {
                         mutableStateOf<List<com.example.sharkmentor.core.agenda.DynamicAgendaItem>>(emptyList())
                     }
                     var dailyBulletinTotalCount by remember { mutableIntStateOf(0) }
-                    LaunchedEffect(showSplash, currentRoute, showDailyBulletinPref, showFirstTimeTutorial) {
+                    val isLoginScreen = currentRoute == Screen.Login.route
+                    LaunchedEffect(showSplash, showDailyBulletinPref, showFirstTimeTutorial, isLoginScreen) {
                         if (!showSplash &&
                             !showFirstTimeTutorial &&
-                            currentRoute in primaryTabRoutes &&
+                            !isLoginScreen &&
                             com.example.sharkmentor.core.focus.Mark92FocusExperienceEngine.shouldShowDailyBulletinOnLaunch(
                                 enabled = showDailyBulletinPref,
                             )
                         ) {
-                            com.example.sharkmentor.core.focus.Mark92FocusExperienceEngine.hasShownBulletinThisLaunch = true
-                            val agendaResult = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) {
-                                runCatching {
-                                    val db = com.example.sharkmentor.data.local.SharkMentorDatabase.getDatabase(context.applicationContext)
-                                    val todayDow = java.time.LocalDate.now().dayOfWeek.value
-                                    val planEntities = db.planDao().observeIncompleteTasksForDay(todayDow).first()
-                                    val studyTasks = db.studyPlanDao().observeAllTasks().first()
-                                    val calEvents = if (com.example.sharkmentor.core.calendar.SharkCalendarManager.hasReadPermission(context)) {
-                                        runCatching {
-                                            com.example.sharkmentor.core.calendar.SharkCalendarManager.readTodayEvents(context)
-                                        }.getOrDefault(emptyList())
-                                    } else emptyList()
-                                    val completedKeys = com.example.sharkmentor.core.agenda.DailyCalendarCompletionStore
-                                        .getCompletedKeysForDate(context)
-                                    com.example.sharkmentor.core.agenda.TodayDynamicAgendaEngine.resolveTodayAgenda(
-                                        calendarEvents = calEvents,
-                                        completedCalendarKeys = completedKeys,
-                                        planEntities = planEntities,
-                                        studyTasks = studyTasks,
-                                    )
-                                }.getOrNull()
+                            val agendaResult = kotlinx.coroutines.withTimeoutOrNull(1800L) {
+                                kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) {
+                                    runCatching {
+                                        val db = com.example.sharkmentor.data.local.SharkMentorDatabase.getDatabase(context.applicationContext)
+                                        val todayDow = java.time.LocalDate.now().dayOfWeek.value
+                                        val planEntities = db.planDao().observeIncompleteTasksForDay(todayDow).first()
+                                        val studyTasks = db.studyPlanDao().observeAllTasks().first()
+                                        val calEvents = if (com.example.sharkmentor.core.calendar.SharkCalendarManager.hasReadPermission(context)) {
+                                            runCatching {
+                                                com.example.sharkmentor.core.calendar.SharkCalendarManager.readTodayEvents(context)
+                                            }.getOrDefault(emptyList())
+                                        } else emptyList()
+                                        val completedKeys = com.example.sharkmentor.core.agenda.DailyCalendarCompletionStore
+                                            .getCompletedKeysForDate(context)
+                                        com.example.sharkmentor.core.agenda.TodayDynamicAgendaEngine.resolveTodayAgenda(
+                                            calendarEvents = calEvents,
+                                            completedCalendarKeys = completedKeys,
+                                            planEntities = planEntities,
+                                            studyTasks = studyTasks,
+                                        )
+                                    }.getOrNull()
+                                }
                             }
                             dailyBulletinTasks = agendaResult?.items ?: emptyList()
                             dailyBulletinTotalCount = agendaResult?.totalRemainingCount ?: dailyBulletinTasks.size
+                            com.example.sharkmentor.core.focus.Mark92FocusExperienceEngine.hasShownBulletinThisLaunch = true
                             showDailyBulletinDialog = true
                         }
                     }
@@ -687,6 +690,7 @@ fun MainScreen(
                         }
                         composable(Screen.Focus.route) {
                             HomeScreen(
+                                isFocusTopBarVisible = shouldShowTopBar,
                                 onNavigateToSharkAi = { navigateSmart(Screen.Shark.route) },
                                 onNavigateToPlans = { navigateSmart(Screen.Dashboard.route) },
                                 onNavigateToExamAnalytics = { navigateSmart(Screen.ExamAnalytics.route) },

@@ -60,6 +60,7 @@ import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.CheckCircle
+import androidx.compose.material.icons.filled.Route
 import androidx.compose.material.icons.filled.Pause
 import androidx.compose.material.icons.filled.PlayArrow
 import androidx.compose.material.icons.filled.Refresh
@@ -94,6 +95,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
@@ -202,6 +204,7 @@ fun HomeScreen(
     modifier           : Modifier           = Modifier,
     viewModel          : TimerViewModel     = viewModel(),
     analyticsViewModel : AnalyticsViewModel = viewModel(),
+    isFocusTopBarVisible     : Boolean    = true,
     onNavigateToSharkAi      : () -> Unit = {},
     onNavigateToPlans        : () -> Unit = {},
     onNavigateToExamAnalytics: () -> Unit = {},
@@ -1116,24 +1119,28 @@ fun HomeScreen(
                                 valueText = weeklyRecapData?.let { formatCompactFocusDuration(it.thisWeekMinutes) },
                                 onClick = { showWeeklyRecapSheet = true },
                             )
-                        }
-
-                        // Mark 92: Koçluk Yolu geçişi sayaçların üstünden alınıp sağ/alt panelin en altına taşındı
-                        if (comprehensiveSupportEnabled) {
-                            StudyModeHeaderSwitcher(
-                                currentMode = AppStudyMode.FREE_TRACKING,
-                                onModeChange = {
-                                    com.example.sharkmentor.ui.theme.SharkHaptics.tabSwitch(localView)
-                                    CoachingEngine.setStudyMode(context, it)
-                                }
-                            )
+                            if (comprehensiveSupportEnabled) {
+                                com.example.sharkmentor.ui.theme.AppleHairlineDivider(startIndent = 56.dp)
+                                com.example.sharkmentor.ui.theme.AppleSettingsNavRow(
+                                    icon = Icons.Filled.Route,
+                                    title = "Koçluk Yolu",
+                                    onClick = {
+                                        com.example.sharkmentor.ui.theme.SharkHaptics.tabSwitch(localView)
+                                        CoachingEngine.setStudyMode(context, AppStudyMode.REAL_COACHING)
+                                    },
+                                )
+                            }
                         }
                     }
                 }
 
-                BoxWithConstraints(modifier = Modifier.fillMaxSize()) {
+                BoxWithConstraints(
+                    modifier = Modifier.fillMaxSize(),
+                    contentAlignment = Alignment.TopCenter,
+                ) {
                     val deskOrientation = LocalConfiguration.current.orientation
-                    val isTwoColumnDesk = (deskOrientation == android.content.res.Configuration.ORIENTATION_LANDSCAPE || maxWidth >= 600.dp) && !isFocusingNow
+                    // Strict orientation split: Portrait (even on tablets) -> bottom; Landscape -> right side
+                    val isTwoColumnDesk = (deskOrientation == android.content.res.Configuration.ORIENTATION_LANDSCAPE && maxWidth > maxHeight) && !isFocusingNow
                     val stopwatchLaps by viewModel.stopwatchLaps.collectAsStateWithLifecycle()
 
                     @Composable
@@ -1590,9 +1597,9 @@ fun HomeScreen(
                                 }
                             }
 
-                            // 6. Compact 2-Pill Quick Study Actions
+                            // 6. Compact 2-Pill Quick Study Actions (hidden on Break tab)
                             AnimatedVisibility(
-                                visible = !isFocusingNow,
+                                visible = !isFocusingNow && selectedMode != TimerMode.BREAK,
                                 enter = fadeIn(tween(240)),
                                 exit = fadeOut(tween(180)),
                             ) {
@@ -1634,7 +1641,7 @@ fun HomeScreen(
                     }
 
                     if (isFocusingNow) {
-                        val focusPagerHeight = if (maxHeight < 480.dp) 252.dp else 348.dp
+                        val focusPagerHeight = if (maxHeight < 480.dp) 280.dp else 388.dp
                         val isNonBreakFocus = timerState.currentMode != TimerMode.BREAK &&
                             timerState.timerPhase != TimerPhase.MANDATORY_BREAK
                         val nextActivityItem = if (showHourlyNextActivity) dynamicAgenda.items.firstOrNull() else null
@@ -1643,11 +1650,20 @@ fun HomeScreen(
                                 java.time.LocalTime.now().format(java.time.format.DateTimeFormatter.ofPattern("HH:mm"))
                             )
                         }
+                        var liveDateText by remember {
+                            mutableStateOf(
+                                java.time.LocalDate.now().format(
+                                    java.time.format.DateTimeFormatter.ofPattern("d MMM", java.util.Locale("tr", "TR"))
+                                )
+                            )
+                        }
                         LaunchedEffect(isNonBreakFocus, showLiveClock) {
                             if (isNonBreakFocus && showLiveClock) {
-                                val fmt = java.time.format.DateTimeFormatter.ofPattern("HH:mm")
+                                val timeFmt = java.time.format.DateTimeFormatter.ofPattern("HH:mm")
+                                val dateFmt = java.time.format.DateTimeFormatter.ofPattern("d MMM", java.util.Locale("tr", "TR"))
                                 while (true) {
-                                    liveClockText = java.time.LocalTime.now().format(fmt)
+                                    liveClockText = java.time.LocalTime.now().format(timeFmt)
+                                    liveDateText = java.time.LocalDate.now().format(dateFmt)
                                     kotlinx.coroutines.delay(15_000L)
                                 }
                             }
@@ -1658,27 +1674,50 @@ fun HomeScreen(
                                 .padding(horizontal = 16.dp, vertical = 8.dp),
                             contentAlignment = Alignment.Center,
                         ) {
-                            // Mark 92: Sade, kutusuz sol üst bilgi (Anlık saat + Sıradaki 1 görev)
-                            if (isNonBreakFocus && (showLiveClock || nextActivityItem != null)) {
+                            // Mark 92: Sade, kutusuz üst bilgi (TopBar açılınca anında gizlenir, sıfır çakışma)
+                            AnimatedVisibility(
+                                visible = isNonBreakFocus && !isFocusTopBarVisible && (showLiveClock || nextActivityItem != null),
+                                enter = fadeIn(tween(110)),
+                                exit = fadeOut(tween(80)),
+                                modifier = Modifier
+                                    .align(Alignment.TopCenter)
+                                    .fillMaxWidth()
+                                    .statusBarsPadding()
+                                    .padding(horizontal = 6.dp, vertical = 8.dp),
+                            ) {
                                 Column(
-                                    modifier = Modifier
-                                        .align(Alignment.TopStart)
-                                        .statusBarsPadding()
-                                        .padding(start = 6.dp, top = 8.dp, end = 64.dp),
-                                    verticalArrangement = Arrangement.spacedBy(2.dp),
+                                    modifier = Modifier.fillMaxWidth(),
+                                    verticalArrangement = Arrangement.spacedBy(3.dp),
                                 ) {
                                     if (showLiveClock) {
-                                        Text(
-                                            text = liveClockText,
-                                            style = MaterialTheme.typography.titleSmall.copy(
-                                                fontSize = 15.sp,
-                                                fontWeight = FontWeight.Medium,
-                                                fontFeatureSettings = "tnum",
-                                                letterSpacing = 0.4.sp,
-                                            ),
-                                            color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.62f),
-                                            maxLines = 1,
-                                        )
+                                        Row(
+                                            modifier = Modifier.fillMaxWidth(),
+                                            horizontalArrangement = Arrangement.SpaceBetween,
+                                            verticalAlignment = Alignment.CenterVertically,
+                                        ) {
+                                            Text(
+                                                text = liveClockText,
+                                                style = MaterialTheme.typography.titleMedium.copy(
+                                                    fontSize = 18.sp,
+                                                    fontWeight = FontWeight.Medium,
+                                                    fontFeatureSettings = "tnum",
+                                                    letterSpacing = 0.4.sp,
+                                                ),
+                                                color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.64f),
+                                                maxLines = 1,
+                                            )
+                                            Text(
+                                                text = liveDateText,
+                                                style = MaterialTheme.typography.titleMedium.copy(
+                                                    fontSize = 18.sp,
+                                                    fontWeight = FontWeight.Medium,
+                                                    fontFeatureSettings = "tnum",
+                                                    letterSpacing = 0.2.sp,
+                                                ),
+                                                color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.64f),
+                                                maxLines = 1,
+                                            )
+                                        }
                                     }
                                     if (nextActivityItem != null) {
                                         val timePrefix = nextActivityItem.timeLabel.takeIf { it.isNotBlank() }?.let { "$it · " } ?: ""
@@ -1696,7 +1735,7 @@ fun HomeScreen(
                                 }
                             }
                             Box(
-                                modifier = Modifier.widthIn(max = 520.dp),
+                                modifier = Modifier.widthIn(max = 560.dp),
                                 contentAlignment = Alignment.Center,
                             ) {
                                 RenderPrimaryTimerColumn(pagerHeight = focusPagerHeight)
@@ -1705,23 +1744,22 @@ fun HomeScreen(
                     } else if (isTwoColumnDesk) {
                         Row(
                             modifier = Modifier
-                                .widthIn(max = 1120.dp)
                                 .fillMaxSize()
-                                .padding(horizontal = 20.dp, vertical = 8.dp),
-                            horizontalArrangement = Arrangement.spacedBy(20.dp),
+                                .padding(horizontal = 24.dp, vertical = 8.dp),
+                            horizontalArrangement = Arrangement.spacedBy(24.dp),
                             verticalAlignment = Alignment.Top,
                         ) {
                             Column(
                                 modifier = Modifier
-                                    .weight(1.05f)
+                                    .weight(1f)
                                     .verticalScroll(rememberScrollState()),
                                 horizontalAlignment = Alignment.CenterHorizontally,
                             ) {
-                                RenderPrimaryTimerColumn(pagerHeight = 276.dp)
+                                RenderPrimaryTimerColumn(pagerHeight = 292.dp)
                             }
                             Column(
                                 modifier = Modifier
-                                    .weight(0.95f)
+                                    .weight(1f)
                                     .verticalScroll(rememberScrollState()),
                             ) {
                                 RenderRightAgendaAndMetricsColumn()
@@ -1731,7 +1769,7 @@ fun HomeScreen(
                     } else {
                         Column(
                             modifier = Modifier
-                                .widthIn(max = 680.dp)
+                                .widthIn(max = 760.dp)
                                 .fillMaxSize()
                                 .verticalScroll(rememberScrollState())
                                 .padding(horizontal = 16.dp, vertical = 4.dp),
@@ -2516,9 +2554,9 @@ private fun TimerPage(
     val configuration = LocalConfiguration.current
     val isLandscape = configuration.orientation == android.content.res.Configuration.ORIENTATION_LANDSCAPE
     val maxTimerSize = when {
-        isLandscape && isFocusCentered -> (configuration.screenHeightDp.dp * 0.58f).coerceIn(196.dp, 252.dp)
-        isLandscape -> (configuration.screenHeightDp.dp * 0.50f).coerceIn(184.dp, 224.dp)
-        isFocusCentered -> (configuration.screenWidthDp.dp * 0.68f).coerceIn(236.dp, 288.dp)
+        isLandscape && isFocusCentered -> (configuration.screenHeightDp.dp * 0.64f).coerceIn(220.dp, 276.dp)
+        isLandscape -> (configuration.screenHeightDp.dp * 0.52f).coerceIn(192.dp, 236.dp)
+        isFocusCentered -> (configuration.screenWidthDp.dp * 0.74f).coerceIn(264.dp, 318.dp)
         else -> (configuration.screenWidthDp.dp * 0.62f).coerceIn(220.dp, 264.dp)
     }
     val haptic = androidx.compose.ui.platform.LocalHapticFeedback.current
@@ -3036,14 +3074,18 @@ private fun BreakTimerPage(
     val configuration = LocalConfiguration.current
     val isLandscape = configuration.orientation == android.content.res.Configuration.ORIENTATION_LANDSCAPE
     val maxTimerSize = when {
-        isLandscape && isFocusCentered -> (configuration.screenHeightDp.dp * 0.56f).coerceIn(188.dp, 244.dp)
-        isLandscape -> (configuration.screenHeightDp.dp * 0.48f).coerceIn(176.dp, 216.dp)
-        isFocusCentered -> (configuration.screenWidthDp.dp * 0.64f).coerceIn(228.dp, 272.dp)
-        else -> (configuration.screenWidthDp.dp * 0.56f).coerceAtMost(244.dp)
+        isLandscape && isFocusCentered -> (configuration.screenHeightDp.dp * 0.62f).coerceIn(212.dp, 268.dp)
+        isLandscape -> (configuration.screenHeightDp.dp * 0.50f).coerceIn(184.dp, 224.dp)
+        isFocusCentered -> (configuration.screenWidthDp.dp * 0.70f).coerceIn(252.dp, 304.dp)
+        else -> (configuration.screenWidthDp.dp * 0.58f).coerceAtMost(248.dp)
     }
     val haptic = androidx.compose.ui.platform.LocalHapticFeedback.current
 
     val isBreakPhase = timerState.timerPhase == TimerPhase.MANDATORY_BREAK || timerState.currentMode == TimerMode.BREAK
+    var breakExtendCount by remember { mutableIntStateOf(0) }
+    LaunchedEffect(isBreakPhase) {
+        if (!isBreakPhase) breakExtendCount = 0
+    }
     val isBreakActive = isBreakPhase && timerState.isTicking
     val isBreakPaused = timerState.currentMode == TimerMode.BREAK && timerState.timerPhase == TimerPhase.PAUSED
 
@@ -3125,15 +3167,18 @@ private fun BreakTimerPage(
                 horizontalArrangement = Arrangement.spacedBy(8.dp),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
-                TimerPresetChip(
-                    label = "+5 dk",
-                    selected = false,
-                    accentColor = MaterialTheme.colorScheme.secondary,
-                    onClick = {
-                        haptic.performHapticFeedback(androidx.compose.ui.hapticfeedback.HapticFeedbackType.TextHandleMove)
-                        onExtendMinutes(5)
-                    },
-                )
+                if (breakExtendCount < 2) {
+                    TimerPresetChip(
+                        label = "+5 dk",
+                        selected = false,
+                        accentColor = MaterialTheme.colorScheme.secondary,
+                        onClick = {
+                            haptic.performHapticFeedback(androidx.compose.ui.hapticfeedback.HapticFeedbackType.TextHandleMove)
+                            breakExtendCount += 1
+                            onExtendMinutes(5)
+                        },
+                    )
+                }
                 if (showBreakInterestSuggestions) {
                     TimerPresetChip(
                         label = "Mola Önerisi",
@@ -3147,14 +3192,14 @@ private fun BreakTimerPage(
                 }
             }
         } else {
-            val breakPresets = listOf(5, 10, 15, 20)
+            val breakPresets = listOf(5, 10, 15, 20, 60)
             Row(
-                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                horizontalArrangement = Arrangement.spacedBy(6.dp),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
                 breakPresets.forEach { mins ->
                     TimerPresetChip(
-                        label = "${mins}dk",
+                        label = if (mins == 60) "1 sa" else "${mins}dk",
                         selected = timerState.breakDurationMinutes == mins,
                         accentColor = MaterialTheme.colorScheme.secondary,
                         onClick = {

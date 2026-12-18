@@ -71,7 +71,9 @@ import com.example.sharkmentor.data.topbar.TopBarModule
 import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.filled.NightlightRound
 import androidx.compose.material.icons.filled.Timer
+import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.Schedule
+import androidx.compose.material.icons.filled.Search
 import androidx.compose.material.icons.filled.Fullscreen
 import androidx.compose.material.icons.filled.Event
 import androidx.compose.material.icons.filled.VisibilityOff
@@ -420,6 +422,212 @@ fun SettingsScreen(
                         collapseFraction = largeTitleCollapse,
                         modifier = Modifier.padding(horizontal = 0.dp),
                     )
+                    var settingsSearchQuery by rememberSaveable { mutableStateOf("") }
+                    val normalizedQuery = remember(settingsSearchQuery) {
+                        settingsSearchQuery.trim().lowercase(java.util.Locale("tr", "TR"))
+                    }
+                    Surface(
+                        modifier = Modifier.fillMaxWidth(),
+                        shape = RoundedCornerShape(14.dp),
+                        color = MaterialTheme.colorScheme.surfaceContainerHigh.copy(alpha = 0.78f),
+                        border = com.example.sharkmentor.ui.theme.SharkProThemeAccess.cardBorder(
+                            currentPalette,
+                            MaterialTheme.colorScheme.outlineVariant,
+                        ),
+                    ) {
+                        Row(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .padding(horizontal = 12.dp, vertical = 10.dp),
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(8.dp),
+                        ) {
+                            Icon(
+                                imageVector = Icons.Default.Search,
+                                contentDescription = null,
+                                tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                                modifier = Modifier.size(19.dp),
+                            )
+                            androidx.compose.foundation.text.BasicTextField(
+                                value = settingsSearchQuery,
+                                onValueChange = { settingsSearchQuery = it },
+                                singleLine = true,
+                                textStyle = MaterialTheme.typography.bodyMedium.copy(
+                                    color = MaterialTheme.colorScheme.onSurface,
+                                ),
+                                cursorBrush = androidx.compose.ui.graphics.SolidColor(MaterialTheme.colorScheme.primary),
+                                modifier = Modifier.weight(1f),
+                                decorationBox = { inner ->
+                                    Box(contentAlignment = Alignment.CenterStart) {
+                                        if (settingsSearchQuery.isEmpty()) {
+                                            Text(
+                                                text = "Ayarlarda ara",
+                                                style = MaterialTheme.typography.bodyMedium,
+                                                color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.65f),
+                                            )
+                                        }
+                                        inner()
+                                    }
+                                },
+                            )
+                            if (settingsSearchQuery.isNotEmpty()) {
+                                Icon(
+                                    imageVector = Icons.Default.Close,
+                                    contentDescription = "Temizle",
+                                    tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                                    modifier = Modifier
+                                        .size(18.dp)
+                                        .clickable { settingsSearchQuery = "" },
+                                )
+                            }
+                        }
+                    }
+
+                    if (normalizedQuery.isNotEmpty()) {
+                        data class SearchableSettingEntry(
+                            val keywords: String,
+                            val content: @Composable () -> Unit,
+                        )
+                        val allSearchEntries = listOf(
+                            SearchableSettingEntry("koçluk çalışma saatleri günlük hedef başlık") {
+                                SettingRow(icon = Icons.Default.Route, label = "Koçluk & Çalışma Saatleri", onClick = { activeSubPage = "coaching_support" })
+                            },
+                            SearchableSettingEntry("sharkai sharkplayer yapay zeka ai model reklam") {
+                                SettingRow(icon = Icons.Default.AutoAwesome, label = "SharkAI & SharkPlayer", onClick = onOpenAiSettings)
+                            },
+                            SearchableSettingEntry("sharkstudio not kalem pdf") {
+                                SettingRow(icon = Icons.Default.EditNote, label = "SharkStudio Ayarları", onClick = onOpenNoteSettings)
+                            },
+                            SearchableSettingEntry("odakta sıradaki görev takvim ajanda") {
+                                com.example.sharkmentor.ui.theme.AppleSettingsSwitchRow(
+                                    icon = Icons.Default.Event,
+                                    title = "Odakta Sıradaki Görev",
+                                    checked = showHourlyNextActivity,
+                                    onCheckedChange = { mark92UserPrefs.showHourlyNextActivity = it },
+                                )
+                            },
+                            SearchableSettingEntry("odak çeyrek teşvik nokta motivasyon pomodoro derin") {
+                                com.example.sharkmentor.ui.theme.AppleSettingsSwitchRow(
+                                    icon = Icons.Default.AutoAwesome,
+                                    title = "Odak Çeyrek Teşvikleri",
+                                    checked = showFocusQuarterNudges,
+                                    onCheckedChange = { mark92UserPrefs.showFocusQuarterNudges = it },
+                                )
+                            },
+                            SearchableSettingEntry("günlük bülten kart hava durumu açılış") {
+                                com.example.sharkmentor.ui.theme.AppleSettingsSwitchRow(
+                                    icon = Icons.Default.WbSunny,
+                                    title = "Günlük Bülten",
+                                    checked = showDailyBulletin,
+                                    onCheckedChange = { mark92UserPrefs.showDailyBulletin = it },
+                                )
+                            },
+                            SearchableSettingEntry("odakta tam ekran dinamik ada alt bar") {
+                                com.example.sharkmentor.ui.theme.AppleSettingsSwitchRow(
+                                    icon = Icons.Default.Fullscreen,
+                                    title = "Odakta Tam Ekran",
+                                    checked = autoFullscreenOnFocus,
+                                    onCheckedChange = { mark92UserPrefs.autoFullscreenOnFocus = it },
+                                )
+                            },
+                            SearchableSettingEntry("odakta canlı saat tarih anlık") {
+                                com.example.sharkmentor.ui.theme.AppleSettingsSwitchRow(
+                                    icon = Icons.Default.Schedule,
+                                    title = "Odakta Canlı Saat",
+                                    checked = showLiveClock,
+                                    onCheckedChange = { mark92UserPrefs.showLiveClock = it },
+                                )
+                            },
+                            SearchableSettingEntry("mola ilgi alanı öneri ai video kitap") {
+                                com.example.sharkmentor.ui.theme.AppleSettingsSwitchRow(
+                                    icon = Icons.Default.SelfImprovement,
+                                    title = "Mola Önerileri",
+                                    checked = showBreakInterestSuggestions,
+                                    onCheckedChange = { mark92UserPrefs.showBreakInterestSuggestions = it },
+                                )
+                            },
+                            SearchableSettingEntry("saf siyah oled koyu tema görünüm") {
+                                com.example.sharkmentor.ui.theme.AppleSettingsSwitchRow(
+                                    icon = Icons.Default.NightlightRound,
+                                    title = "Saf Siyah (OLED)",
+                                    checked = isPureBlackOled,
+                                    onCheckedChange = { themePrefs.setPureBlackOled(it) },
+                                )
+                            },
+                            SearchableSettingEntry("dokunsal geri bildirim titreşim haptic") {
+                                com.example.sharkmentor.ui.theme.AppleSettingsSwitchRow(
+                                    icon = Icons.Default.AutoAwesome,
+                                    title = "Dokunsal Geri Bildirim",
+                                    checked = hapticsEnabled,
+                                    onCheckedChange = { themePrefs.setHapticsEnabled(it) },
+                                )
+                            },
+                            SearchableSettingEntry("odakta rahatsız etme dnd bildirim sessiz") {
+                                com.example.sharkmentor.ui.theme.AppleSettingsSwitchRow(
+                                    icon = Icons.Default.Timer,
+                                    title = "Odakta Rahatsız Etme",
+                                    checked = autoDndInFocus,
+                                    onCheckedChange = { enabled ->
+                                        if (enabled) {
+                                            val dnd = com.example.sharkmentor.core.timer.DndManager(context)
+                                            if (!dnd.isDndPermissionGranted()) dnd.requestDndPermission()
+                                        }
+                                        themePrefs.setAutoDndInFocus(enabled)
+                                    },
+                                )
+                            },
+                            SearchableSettingEntry("alt bar otomatik gizle") {
+                                com.example.sharkmentor.ui.theme.AppleSettingsSwitchRow(
+                                    icon = Icons.Default.Fullscreen,
+                                    title = "Alt Barı Otomatik Gizle",
+                                    checked = autoHideBottomBar,
+                                    onCheckedChange = { themePrefs.setAutoHideBottomBar(it) },
+                                )
+                            },
+                            SearchableSettingEntry("kronometre ekran açık kalsın uyanık") {
+                                com.example.sharkmentor.ui.theme.AppleSettingsSwitchRow(
+                                    icon = Icons.Default.Timer,
+                                    title = "Kronometrede Ekran Açık Kalsın",
+                                    checked = keepScreenOnStopwatch,
+                                    onCheckedChange = { themePrefs.setKeepScreenOnInStopwatch(it) },
+                                )
+                            },
+                            SearchableSettingEntry("su duruş hatırlatıcı sağlık ergonomi mavi ışık") {
+                                SettingRow(icon = Icons.Default.WaterDrop, label = "Su & Duruş Hatırlatıcıları", onClick = { activeSubPage = "focus_wellness" })
+                            },
+                            SearchableSettingEntry("üst bar hava durumu sınav sayacı yazı müzik") {
+                                SettingRow(icon = Icons.Default.Tune, label = "Üst Bar & Hava Durumu", onClick = { activeSubPage = "topbar_hub" })
+                            },
+                            SearchableSettingEntry("uygulama turu tanıtım") {
+                                SettingRow(icon = Icons.Default.PlayCircleOutline, label = "Uygulama Turunu Tekrar İzle", onClick = {
+                                    com.example.sharkmentor.ui.components.FirstTimeTutorialPrefs.resetForReplay(context)
+                                    onBackClick()
+                                })
+                            },
+                            SearchableSettingEntry("engellenen kullanıcılar hesap bulut") {
+                                SettingRow(icon = Icons.Default.PersonOff, label = "Engellenen Kullanıcılar", onClick = { showBlockedUsersDialog = true })
+                            },
+                            SearchableSettingEntry("hesabı kalıcı sil") {
+                                SettingRow(icon = Icons.Default.DeleteForever, label = "Hesabı Kalıcı Sil", onClick = { executePermanentAccountDeletion(context, onAccountDeleted) })
+                            },
+                        )
+                        val matched = allSearchEntries.filter { it.keywords.contains(normalizedQuery) }
+                        if (matched.isEmpty()) {
+                            Text(
+                                text = "Sonuç bulunamadı",
+                                style = MaterialTheme.typography.bodyMedium,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                modifier = Modifier.padding(horizontal = 8.dp, vertical = 12.dp),
+                            )
+                        } else {
+                            com.example.sharkmentor.ui.theme.AppleGroupedCard(palette = currentPalette) {
+                                matched.forEachIndexed { i, entry ->
+                                    if (i > 0) SettingsCardDivider()
+                                    entry.content()
+                                }
+                            }
+                        }
+                    } else {
                     // 1. Çalışma & Yapay Zeka
                     SettingsGroupCard(title = "Çalışma & SharkAI") {
                         SettingRow(
@@ -446,7 +654,6 @@ fun SettingsScreen(
                         com.example.sharkmentor.ui.theme.AppleSettingsSwitchRow(
                             icon = Icons.Default.Event,
                             title = "Odakta Sıradaki Görev",
-                            subtitle = "Sayaç açıkken sol üstte sıradaki tek görevi sade metinle gösterir",
                             checked = showHourlyNextActivity,
                             onCheckedChange = { mark92UserPrefs.showHourlyNextActivity = it }
                         )
@@ -454,15 +661,13 @@ fun SettingsScreen(
                         com.example.sharkmentor.ui.theme.AppleSettingsSwitchRow(
                             icon = Icons.Default.AutoAwesome,
                             title = "Odak Çeyrek Teşvikleri",
-                            subtitle = "Pomodoro ve Derin Odakta 4 nokta ile kalan süreye göre kısa sözler",
                             checked = showFocusQuarterNudges,
                             onCheckedChange = { mark92UserPrefs.showFocusQuarterNudges = it }
                         )
                         SettingsCardDivider()
                         com.example.sharkmentor.ui.theme.AppleSettingsSwitchRow(
                             icon = Icons.Default.WbSunny,
-                            title = "Günlük Bülten Kartı",
-                            subtitle = "Günün ilk açılışında yapılacaklar, hava durumu ve kısa gün notu",
+                            title = "Günlük Bülten",
                             checked = showDailyBulletin,
                             onCheckedChange = { mark92UserPrefs.showDailyBulletin = it }
                         )
@@ -733,8 +938,7 @@ fun SettingsScreen(
                         SettingsCardDivider()
                         com.example.sharkmentor.ui.theme.AppleSettingsSwitchRow(
                             icon = Icons.Default.Fullscreen,
-                            title = "Odakta Tam Ekran Modu",
-                            subtitle = "Odak başlayınca sistem çubuklarını ve alt barı gizler, dokununca gösterir",
+                            title = "Odakta Tam Ekran",
                             checked = autoFullscreenOnFocus,
                             onCheckedChange = { mark92UserPrefs.autoFullscreenOnFocus = it }
                         )
@@ -742,7 +946,6 @@ fun SettingsScreen(
                         com.example.sharkmentor.ui.theme.AppleSettingsSwitchRow(
                             icon = Icons.Default.Schedule,
                             title = "Odakta Canlı Saat",
-                            subtitle = "Odak sayaçları açıkken sol üstte sade saat:dakika gösterir",
                             checked = showLiveClock,
                             onCheckedChange = { mark92UserPrefs.showLiveClock = it }
                         )
@@ -864,8 +1067,7 @@ fun SettingsScreen(
                         SettingsCardDivider()
                         com.example.sharkmentor.ui.theme.AppleSettingsSwitchRow(
                             icon = Icons.Default.SelfImprovement,
-                            title = "Mola İlgi Alanı Önerileri",
-                            subtitle = "Molaya dokunulduğunda ilgi alanlarına göre AI mola önerisi açar",
+                            title = "Mola Önerileri",
                             checked = showBreakInterestSuggestions,
                             onCheckedChange = { mark92UserPrefs.showBreakInterestSuggestions = it }
                         )
@@ -1255,6 +1457,7 @@ fun SettingsScreen(
                                 color = MaterialTheme.colorScheme.error
                             )
                         }
+                    }
                     }
 
                     Spacer(modifier = Modifier.height(12.dp))

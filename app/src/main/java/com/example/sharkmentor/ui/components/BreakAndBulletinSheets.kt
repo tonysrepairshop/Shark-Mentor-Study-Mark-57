@@ -234,31 +234,14 @@ fun BreakInterestSuggestionSheet(
             }
 
             if (dossier.interests.isEmpty()) {
-                Surface(
-                    modifier = Modifier.fillMaxWidth(),
-                    shape = RoundedCornerShape(14.dp),
-                    color = MaterialTheme.colorScheme.primary.copy(alpha = 0.08f),
+                TextButton(
+                    onClick = {
+                        onDismiss()
+                        onOpenSharkAiForInterests()
+                    },
+                    modifier = Modifier.align(Alignment.Start),
                 ) {
-                    Row(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .padding(horizontal = 14.dp, vertical = 10.dp),
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.SpaceBetween,
-                    ) {
-                        Text(
-                            text = "İlgi alanlarını kaydet, sana özel öneriler gelsin.",
-                            style = MaterialTheme.typography.bodySmall,
-                            color = MaterialTheme.colorScheme.onSurface,
-                            modifier = Modifier.weight(1f),
-                        )
-                        TextButton(onClick = {
-                            onDismiss()
-                            onOpenSharkAiForInterests()
-                        }) {
-                            Text("Shark AI'a Söyle", fontWeight = FontWeight.SemiBold, fontSize = 12.sp)
-                        }
-                    }
+                    Text("Shark AI ile kişiselleştir", fontWeight = FontWeight.SemiBold, fontSize = 13.sp)
                 }
             }
 
