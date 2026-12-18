@@ -397,6 +397,15 @@ fun MainScreen(
                     val isProDashboardMode by mainUserPrefs.isProDashboardModeFlow.collectAsStateWithLifecycle()
                     val autoFullscreenOnFocus by mainUserPrefs.autoFullscreenOnFocusFlow.collectAsStateWithLifecycle()
                     val showDailyBulletinPref by mainUserPrefs.showDailyBulletinFlow.collectAsStateWithLifecycle()
+                    val showBreakSuggestionsPref by mainUserPrefs.showBreakInterestSuggestionsFlow.collectAsStateWithLifecycle()
+                    val isOnlineForBreakQueue by com.example.sharkmentor.core.network.NetworkConnectivityMonitor.isOnline.collectAsStateWithLifecycle()
+
+                    // Mark 92: Silently keep the 30-item AI break suggestion queue topped up when online
+                    LaunchedEffect(isOnlineForBreakQueue, showBreakSuggestionsPref) {
+                        if (isOnlineForBreakQueue && showBreakSuggestionsPref) {
+                            com.example.sharkmentor.core.focus.BreakSuggestionQueueManager.ensureBackgroundRefill(context)
+                        }
+                    }
 
                     // Mark 92: Focus Fullscreen Mode — hides system bars + Dynamic Island bottom bar & top bar;
                     // first tap on screen reveals Dynamic Island cleanly and auto-rehides after 4.5s.

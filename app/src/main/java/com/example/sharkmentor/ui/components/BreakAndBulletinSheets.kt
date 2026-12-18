@@ -86,29 +86,31 @@ fun BreakInterestSuggestionSheet(
 
     var refreshNonce by remember { mutableIntStateOf(0) }
     var recentTitles by remember { mutableStateOf(emptySet<String>()) }
-    var isLoading by remember { mutableStateOf(true) }
+    val isLoading = false
     var suggestion by remember {
         mutableStateOf(
-            Mark92FocusExperienceEngine.pickLocalBreakSuggestion(
-                interests = dossier.interests,
+            com.example.sharkmentor.core.focus.BreakSuggestionQueueManager.consumeNextSuggestion(
+                context = context,
                 breakMinutes = breakMinutes,
+                fallbackRecentTitles = emptySet(),
                 seed = (System.currentTimeMillis() / 1000L).toInt(),
             )
         )
     }
 
     LaunchedEffect(refreshNonce) {
-        isLoading = true
-        val generated = Mark92FocusExperienceEngine.generateAiBreakSuggestion(
-            context = context,
-            breakMinutes = breakMinutes,
-            lastSubject = lastSubject,
-            recentTitles = recentTitles,
-            seed = refreshNonce + (System.currentTimeMillis() % 97L).toInt(),
-        )
-        suggestion = generated
-        recentTitles = (recentTitles + generated.title).take(8).toSet()
-        isLoading = false
+        if (refreshNonce > 0) {
+            val next = com.example.sharkmentor.core.focus.BreakSuggestionQueueManager.consumeNextSuggestion(
+                context = context,
+                breakMinutes = breakMinutes,
+                fallbackRecentTitles = recentTitles,
+                seed = refreshNonce + (System.currentTimeMillis() % 97L).toInt(),
+            )
+            suggestion = next
+            recentTitles = (recentTitles + next.title).take(12).toSet()
+        } else {
+            recentTitles = setOf(suggestion.title)
+        }
     }
 
     ModalBottomSheet(
@@ -460,7 +462,7 @@ fun DailyBulletinDialog(
                         .fillMaxWidth()
                         .height(46.dp),
                 ) {
-                    Text("Güne Başla", fontWeight = FontWeight.SemiBold)
+                    Text("Masaya Geç", fontWeight = FontWeight.SemiBold)
                 }
             }
         }

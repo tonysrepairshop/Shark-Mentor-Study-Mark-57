@@ -1119,6 +1119,7 @@ open class SharkAiViewModel(application: Application) : AndroidViewModel(applica
             val detectedInterests = com.example.sharkmentor.core.focus.Mark92FocusExperienceEngine.extractInterestsFromChatMessage(text)
             if (detectedInterests.isNotEmpty()) {
                 com.example.sharkmentor.core.coaching.StudentDossierManager.addInterests(getApplication(), detectedInterests)
+                com.example.sharkmentor.core.focus.BreakSuggestionQueueManager.refreshForNewInterests(getApplication())
             }
             val isSyncCmd = com.example.sharkmentor.core.coaching.StudentDossierManager.isDossierSyncCommand(text)
             val isEditCmd = !isSyncCmd && com.example.sharkmentor.core.coaching.StudentDossierManager.isDossierEditCommand(text)

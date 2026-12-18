@@ -95,4 +95,24 @@ class Mark92FocusExperienceTest {
         assertFalse(Mark92FocusExperienceEngine.shouldShowDailyBulletinOnLaunch(enabled = true, alreadyShownThisLaunch = true))
         assertFalse(Mark92FocusExperienceEngine.shouldShowDailyBulletinOnLaunch(enabled = false, alreadyShownThisLaunch = false))
     }
+
+    @Test
+    fun breakSuggestionQueue_redAlarmThreshold_andBatchParser_workCorrectly() {
+        assertTrue(com.example.sharkmentor.core.focus.BreakSuggestionQueueManager.needsRefill(9))
+        assertTrue(com.example.sharkmentor.core.focus.BreakSuggestionQueueManager.needsRefill(0))
+        assertFalse(com.example.sharkmentor.core.focus.BreakSuggestionQueueManager.needsRefill(10))
+        assertEquals(21, com.example.sharkmentor.core.focus.BreakSuggestionQueueManager.missingCountToTarget(9))
+        assertEquals(30, com.example.sharkmentor.core.focus.BreakSuggestionQueueManager.missingCountToTarget(0))
+
+        val raw = """
+            1. Kurzgesagt — Kara Delikler | Uzay üzerine 6 dakikalık keyifli bir video izle. | Bilim
+            2. Stefan Zweig — Satranç | Kısa öyküden sadece 4 sayfa oku. | Edebiyat
+            3. Kurzgesagt — Kara Delikler | Tekrar eden başlık atlanmalı. | Bilim
+        """.trimIndent()
+        val parsed = com.example.sharkmentor.core.focus.BreakSuggestionQueueManager.parseBatchLines(raw)
+        assertEquals(2, parsed.size)
+        assertEquals("Bilim", parsed[0].interestTag)
+        assertEquals("Edebiyat", parsed[1].interestTag)
+        assertTrue(parsed[0].isAiGenerated)
+    }
 }
