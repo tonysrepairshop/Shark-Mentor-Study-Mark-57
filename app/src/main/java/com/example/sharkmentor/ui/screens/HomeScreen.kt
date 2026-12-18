@@ -111,6 +111,7 @@ import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.graphics.drawscope.rotate
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
@@ -3552,9 +3553,7 @@ private fun CircularTimerRing(
             val arcSize = Size(radius * 2f, radius * 2f)
 
             // Mark 92: Rotate sweepGradient canvas by -90° around centerPt so gradient 0.0 starts at 12 o'clock (fixes 3 o'clock seam in Pro themes)
-            androidx.compose.ui.graphics.drawscope.withTransform({
-                rotate(degrees = -90f, pivot = centerPt)
-            }) {
+            rotate(degrees = -90f, pivot = centerPt) {
                 drawArc(
                     brush = Brush.sweepGradient(
                         0.0f to secondaryColor,
