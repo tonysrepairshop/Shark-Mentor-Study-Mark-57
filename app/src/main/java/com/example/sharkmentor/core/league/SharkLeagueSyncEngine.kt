@@ -556,34 +556,91 @@ object SharkLeagueSyncEngine {
         val prevTier = SharkLeagueRules.parseTierOrNull(prefs.getString(KEY_LAST_WEEK_TIER, null))
             ?: SharkLeagueRules.parseTierOrNull(prefs.getString(KEY_LAST_SETTLED_TIER, null))
             ?: return@withContext null
-        var prevRank = prefs.getInt(KEY_LAST_WEEK_RANK, 0)
-        var prevTotal = prefs.getInt(KEY_LAST_WEEK_TOTAL, 0)
+        val prevRank = prefs.getInt(KEY_LAST_WEEK_RANK, 0)
+        val prevTotal = prefs.getInt(KEY_LAST_WEEK_TOTAL, 0)
 
-        // Authoritative own focus time of the week that just ended (Room is offline-first). The saved
-        // snapshot seconds are only valid if the snapshot was taken during that exact previous week.
-        val previousWeekKey = SharkBadgeCatalog.currentIsoWeekKey(
-            currentIsoWeekStartMillis() - 1L
-        )
-        val roomSecs = computeLastWeekFocusSeconds(appCtx)
-        val snapshotSecs = if (lastSeenWeek == previousWeekKey) {
-            prefs.getLong(KEY_LAST_WEEK_SECONDS, 0L)
-        } else 0L
-        val lastWeekFocusSecs = maxOf(roomSecs, snapshotSecs)
+        // Week starts from the last-seen (snapshot) week up to the week that just ended (ascending).
+        val zone = java.time.ZoneId.systemDefault()
+        var cursor = java.time.Instant.ofEpochMilli(currentIsoWeekStartMillis()).atZone(zone).toLocalDate()
+        val weekStarts = ArrayList<Long>()
+        var foundLastSeen = false
+        for (i in 1..52) {
+            cursor = cursor.minusWeeks(1)
+            val st = cursor.atStartOfDay(zone).toInstant().toEpochMilli()
+            weekStarts.add(0, st)
+            if (SharkBadgeCatalog.currentIsoWeekKey(st + 12L * 3600_000L) == lastSeenWeek) {
+                foundLastSeen = true
+                break
+            }
+        }
+        if (!foundLastSeen) {
+            val keep = weekStarts.takeLast(1)
+            weekStarts.clear(); weekStarts.addAll(keep)
+        }
+        val boundaries = weekStarts + currentIsoWeekStartMillis()
 
-        if (prevRank <= 0 || prevTotal <= 0) {
-            // No usable standing snapshot (e.g. app not opened that week): only an inactive student
-            // can still be settled deterministically (drop); otherwise keep legacy no-op behaviour.
-            if (lastWeekFocusSecs > 0L) return@withContext null
-            prevRank = 1
-            prevTotal = 1
+        // Authoritative own focus seconds per week from Room (offline-first)
+        val roomSessions = runCatching {
+            SharkMentorDatabase.getDatabase(appCtx).sessionDao().getSessionsSince(weekStarts.first())
+        }.getOrDefault(emptyList())
+        val weekSecs = weekStarts.indices.map { idx ->
+            roomSessions.filter { it.completedAt >= boundaries[idx] && it.completedAt < boundaries[idx + 1] }
+                .sumOf { it.durationSeconds.coerceAtLeast(0L) }
+        }.toMutableList()
+
+        // Snapshot seconds are only valid for the snapshot week; cloud doc (other devices) only for
+        // the week that just ended.
+        val previousWeekKey = SharkBadgeCatalog.currentIsoWeekKey(currentIsoWeekStartMillis() - 1L)
+        if (foundLastSeen) {
+            weekSecs[0] = maxOf(weekSecs[0], prefs.getLong(KEY_LAST_WEEK_SECONDS, 0L))
+        }
+        val lastIdx = weekSecs.lastIndex
+        if (weekSecs[lastIdx] <= 0L) {
+            val cloudSecs = withTimeoutOrNull(6_000L) {
+                runCatching {
+                    GoogleServicesHelper.getFirebaseFirestore(appCtx)
+                        ?.collection("students")?.document(uid)?.get()?.await()
+                }.getOrNull()
+            }?.let { doc ->
+                if (doc.getString("weeklyBonusWeekKey") == previousWeekKey) {
+                    (doc.getLong("weeklyFocusSeconds") ?: 0L).coerceAtLeast(0L)
+                } else 0L
+            } ?: 0L
+            weekSecs[lastIdx] = maxOf(weekSecs[lastIdx], cloudSecs)
         }
 
-        val outcome = SharkLeagueRules.evaluateWeeklySettlement(
-            currentTier = prevTier,
-            rank = prevRank,
-            totalInTier = prevTotal,
-            focusSecondsThatWeek = lastWeekFocusSecs
+        // Settle the snapshot week by rank (+ inactivity rule); later fully-missed weeks by inactivity only.
+        val hasRank = prevRank > 0 && prevTotal > 0
+        val firstWeekSecs = weekSecs[0]
+        val baseOutcome: WeeklyLeagueSettlementOutcome? = when {
+            hasRank || firstWeekSecs <= 0L -> SharkLeagueRules.evaluateWeeklySettlement(
+                currentTier = prevTier,
+                rank = if (hasRank) prevRank else 1,
+                totalInTier = if (hasRank) prevTotal else 1,
+                focusSecondsThatWeek = firstWeekSecs
+            )
+            else -> null
+        }
+        val tierAfterFirst = baseOutcome?.nextTier ?: prevTier
+        val (finalTier, extraDrops) = SharkLeagueRules.applyMissedWeeks(
+            tierAfterFirst,
+            weekSecs.drop(1)
         )
+        if (baseOutcome == null && extraDrops == 0) return@withContext null
+        val outcome = (baseOutcome ?: WeeklyLeagueSettlementOutcome(
+            previousTier = prevTier, nextTier = prevTier, rank = 0, totalInTier = 0,
+            zone = LeagueRankZone.SAFE, outcomeCode = "SAFE", bonusMentorPoints = 0
+        )).let { base ->
+            if (extraDrops > 0) {
+                base.copy(
+                    nextTier = finalTier,
+                    outcomeCode = if (finalTier == prevTier && SharkLeagueRules.lowerTier(prevTier) == null) {
+                        "REPEATED_CAMGOZ"
+                    } else "RELEGATED",
+                    bonusMentorPoints = if (base.zone.isTopThree) base.bonusMentorPoints else 0
+                )
+            } else base
+        }
 
         // Idempotently award Top-3 podium Mentor Points once per settled ISO week
         if (outcome.bonusMentorPoints > 0) {

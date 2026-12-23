@@ -157,6 +157,24 @@ object SharkLeagueRules {
     }
 
     /**
+     * Mark 92: weeks the student never opened the app (no standing snapshot) are settled
+     * deterministically: every fully missed week with ZERO focus drops one tier (Camgöz stays).
+     * Weeks with focus but no rank info keep the tier unchanged. Returns final tier and drop count.
+     */
+    fun applyMissedWeeks(startTier: SharkTier, missedWeekSeconds: List<Long>): Pair<SharkTier, Int> {
+        var tier = startTier
+        var drops = 0
+        for (secs in missedWeekSeconds) {
+            if (secs <= 0L) {
+                val lower = lowerTier(tier)
+                if (lower != null) tier = lower
+                drops++
+            }
+        }
+        return tier to drops
+    }
+
+    /**
      * Evaluates end-of-week Bell-Curve settlement for a student at 1-based [rank] out of [totalInTier]
      * in [currentTier]:
      * - Top 1..3: promote 1 tier + earn +150 / +100 / +60 Mentor Points.

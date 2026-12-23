@@ -137,6 +137,11 @@ class SharkMentorApplication : Application() {
                 Log.w("SharkMentorApp", "Student dossier worker schedule bypassed: ${e.message}")
             }
             try {
+                com.example.sharkmentor.worker.LeagueSettlementWorker.schedule(applicationContext)
+            } catch (e: Throwable) {
+                Log.w("SharkMentorApp", "League settlement worker schedule bypassed: ${e.message}")
+            }
+            try {
                 com.example.sharkmentor.worker.WeeklyMasteryCheckInWorker.schedule(applicationContext)
             } catch (e: Throwable) {
                 Log.w("SharkMentorApp", "Sunday weekly check-in worker schedule bypassed: ${e.message}")

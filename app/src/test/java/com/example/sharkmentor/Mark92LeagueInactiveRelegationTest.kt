@@ -25,3 +25,16 @@ class Mark92LeagueInactiveRelegationTest {
         assertEquals("PROMOTED", active.outcomeCode)
     }
 }
+
+class Mark92MissedWeeksTest {
+    @Test
+    fun missedEmptyWeeksDropOneTierEachAndCamgozStays() {
+        val (t, d) = SharkLeagueRules.applyMissedWeeks(SharkTier.MAKO, listOf(0L, 0L, 3600L))
+        assertEquals(2, d)
+        var expected = SharkTier.MAKO
+        repeat(2) { expected = SharkLeagueRules.lowerTier(expected) ?: expected }
+        assertEquals(expected, t)
+        val (c, _) = SharkLeagueRules.applyMissedWeeks(SharkTier.CAMGOZ, listOf(0L))
+        assertEquals(SharkTier.CAMGOZ, c)
+    }
+}
