@@ -1,5 +1,6 @@
 package com.example.sharkmentor.ui.screens
 
+import com.example.sharkmentor.ui.theme.sharkHapticClick
 import com.example.sharkmentor.R
 import androidx.compose.ui.res.stringResource
 import com.example.sharkmentor.ui.theme.SharkScale
@@ -243,10 +244,10 @@ fun TopBarTextSettingsContent(prefs: TopBarPreferences) {
                     verticalArrangement = Arrangement.spacedBy(10.dp)
                 ) {
                     Button(
-                        onClick = {
+                        onClick = sharkHapticClick({
                             quoteError = null
                             showQuoteDialog = true
-                        },
+                        }),
                         modifier = Modifier.fillMaxWidth()
                     ) {
                         Icon(
@@ -279,10 +280,10 @@ fun TopBarTextSettingsContent(prefs: TopBarPreferences) {
                                 },
                                 modifier = Modifier.weight(1f),
                                 singleLine = true,
-                                label = { Text("Metin ${index + 1}") }
+                                label = { Text(stringResource(R.string.hig_f_metin_ce71, index + 1)) }
                             )
                             IconButton(
-                                onClick = {
+                                onClick = sharkHapticClick({
                                     if (texts.size > 1) {
                                         val mutable = texts.toMutableList()
                                         mutable.removeAt(index)
@@ -290,7 +291,7 @@ fun TopBarTextSettingsContent(prefs: TopBarPreferences) {
                                     } else {
                                         prefs.setCustomTexts(listOf(""))
                                     }
-                                }
+                                })
                             ) {
                                 Icon(
                                     imageVector = Icons.Rounded.Delete,
@@ -303,9 +304,9 @@ fun TopBarTextSettingsContent(prefs: TopBarPreferences) {
 
                     if (texts.size < TopBarPreferences.MAX_CUSTOM_TEXTS) {
                         OutlinedButton(
-                            onClick = {
+                            onClick = sharkHapticClick({
                                 prefs.setCustomTexts(texts + "")
-                            },
+                            }),
                             modifier = Modifier.fillMaxWidth()
                         ) {
                             Icon(
@@ -397,7 +398,7 @@ fun TopBarTextSettingsContent(prefs: TopBarPreferences) {
                     }
 
                     TextButton(
-                        onClick = { prefs.setCustomTextColorArgb(null) },
+                        onClick = sharkHapticClick({ prefs.setCustomTextColorArgb(null) }),
                         enabled = settings.customTextColorArgb != null
                     ) {
                         Text(stringResource(R.string.hig_tema_varsayilani_1d31))
@@ -773,7 +774,7 @@ fun FocusWellnessSettingsContent(
                     verticalArrangement = Arrangement.spacedBy(8.dp)
                 ) {
                     Text(
-                        text = "Aralık: Her ${settings.hydrationIntervalMinutes} dk",
+                        text = stringResource(R.string.hig_f_aralik_her_dk_d18d, settings.hydrationIntervalMinutes),
                         style = MaterialTheme.typography.labelMedium,
                         fontWeight = FontWeight.SemiBold,
                         color = MaterialTheme.colorScheme.primary
@@ -794,7 +795,7 @@ fun FocusWellnessSettingsContent(
                                 )
                             ) {
                                 Text(
-                                    text = "$mins dk",
+                                    text = stringResource(R.string.hig_f_dk_9e80, mins),
                                     style = MaterialTheme.typography.labelMedium,
                                     fontWeight = if (selected) FontWeight.Bold else FontWeight.Medium,
                                     color = if (selected) MaterialTheme.colorScheme.onPrimary else MaterialTheme.colorScheme.onSurface,
@@ -823,7 +824,7 @@ fun FocusWellnessSettingsContent(
                     verticalArrangement = Arrangement.spacedBy(8.dp)
                 ) {
                     Text(
-                        text = "Aralık: Her ${settings.postureIntervalMinutes} dk",
+                        text = stringResource(R.string.hig_f_aralik_her_dk_d18d, settings.postureIntervalMinutes),
                         style = MaterialTheme.typography.labelMedium,
                         fontWeight = FontWeight.SemiBold,
                         color = MaterialTheme.colorScheme.primary
@@ -844,7 +845,7 @@ fun FocusWellnessSettingsContent(
                                 )
                             ) {
                                 Text(
-                                    text = "$mins dk",
+                                    text = stringResource(R.string.hig_f_dk_9e80, mins),
                                     style = MaterialTheme.typography.labelMedium,
                                     fontWeight = if (selected) FontWeight.Bold else FontWeight.Medium,
                                     color = if (selected) MaterialTheme.colorScheme.onPrimary else MaterialTheme.colorScheme.onSurface,

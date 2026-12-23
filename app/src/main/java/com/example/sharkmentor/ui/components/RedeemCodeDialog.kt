@@ -1,5 +1,6 @@
 package com.example.sharkmentor.ui.components
 
+import com.example.sharkmentor.ui.theme.sharkHapticClick
 import com.example.sharkmentor.R
 import androidx.compose.ui.res.stringResource
 import com.example.sharkmentor.ui.theme.SharkScale
@@ -52,11 +53,11 @@ fun RedeemCodeDialog(
         },
         confirmButton = {
             Button(
-                onClick = {
+                onClick = sharkHapticClick({
                     if (studentName.isNotBlank() && branchCode.isNotBlank()) {
                         onSubmit(studentName, branchCode)
                     }
-                },
+                }),
                 enabled = studentName.isNotBlank() && branchCode.isNotBlank()
             ) {
                 Text(stringResource(R.string.hig_baglan_ve_kaydet_0c0d))

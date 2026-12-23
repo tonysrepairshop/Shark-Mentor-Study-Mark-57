@@ -1,5 +1,6 @@
 package com.example.sharkmentor.ui.zen.dopamine
 
+import com.example.sharkmentor.ui.theme.sharkHapticClick
 import com.example.sharkmentor.R
 import androidx.compose.ui.res.stringResource
 import com.example.sharkmentor.ui.theme.SharkScale
@@ -147,13 +148,13 @@ fun DopamineProtocolSection(
                             verticalAlignment = Alignment.CenterVertically
                         ) {
                             Text(
-                                text = "Soğuma Sayacı: ${state.coolingOffHoursLeft} saat sonra açılacak.",
+                                text = stringResource(R.string.hig_f_soguma_sayaci_saat_sonra_f9f9, state.coolingOffHoursLeft),
                                 color = onErrorContainerColor,
                                 fontSize = 12.sp,
                                 fontWeight = FontWeight.Medium,
                                 modifier = Modifier.weight(1f)
                             )
-                            TextButton(onClick = { viewModel.cancelUnlockRequest() }) {
+                            TextButton(onClick = sharkHapticClick({ viewModel.cancelUnlockRequest() })) {
                                 Text(stringResource(R.string.hig_i_ptal_et_0215), color = primaryColor, fontSize = 12.sp)
                             }
                         }
@@ -211,10 +212,10 @@ fun DopamineProtocolSection(
             },
             confirmButton = {
                 Button(
-                    onClick = {
+                    onClick = sharkHapticClick({
                         showTermsDialog = false
                         showPinSetupDialog = true
-                    },
+                    }),
                     enabled = kvkkAccepted,
                     colors = ButtonDefaults.buttonColors(
                         containerColor = primaryColor,
@@ -225,7 +226,7 @@ fun DopamineProtocolSection(
                 }
             },
             dismissButton = {
-                TextButton(onClick = { showTermsDialog = false }) {
+                TextButton(onClick = sharkHapticClick({ showTermsDialog = false })) {
                     Text(stringResource(R.string.hig_vazgec_bf81), color = onSurfaceVariantColor)
                 }
             }
@@ -286,7 +287,7 @@ fun DopamineProtocolSection(
             confirmButton = {
                 val context = LocalContext.current
                 Button(
-                    onClick = {
+                    onClick = sharkHapticClick({
                         when {
                             pin.length != 6   -> errorText = "PIN 6 haneli olmalıdır."
                             pin != confirmPin -> errorText = "PIN kodları eşleşmiyor."
@@ -301,7 +302,7 @@ fun DopamineProtocolSection(
                                 }
                             }
                         }
-                    },
+                    }),
                     colors = ButtonDefaults.buttonColors(
                         containerColor = primaryColor,
                         contentColor = onPrimaryColor
@@ -311,7 +312,7 @@ fun DopamineProtocolSection(
                 }
             },
             dismissButton = {
-                TextButton(onClick = { showPinSetupDialog = false }) {
+                TextButton(onClick = sharkHapticClick({ showPinSetupDialog = false })) {
                     Text(stringResource(R.string.hig_vazgec_bf81), color = onSurfaceVariantColor)
                 }
             }
@@ -357,11 +358,11 @@ fun DopamineProtocolSection(
             },
             confirmButton = {
                 Button(
-                    onClick = {
+                    onClick = sharkHapticClick({
                         viewModel.requestUnlockWithPin(inputPin) { success, msg ->
                             if (success) showUnlockDialog = false else errorMessage = msg
                         }
-                    },
+                    }),
                     colors = ButtonDefaults.buttonColors(
                         containerColor = errorColor,
                         contentColor = MaterialTheme.colorScheme.onError
@@ -371,7 +372,7 @@ fun DopamineProtocolSection(
                 }
             },
             dismissButton = {
-                TextButton(onClick = { showUnlockDialog = false }) {
+                TextButton(onClick = sharkHapticClick({ showUnlockDialog = false })) {
                     Text(stringResource(R.string.hig_vazgec_bf81), color = onSurfaceVariantColor)
                 }
             }
@@ -385,15 +386,15 @@ fun DopamineProtocolSection(
             title = { Text(stringResource(R.string.hig_i_zin_gerekli_58ca), color = onSurfaceColor) },
             text = { Text(stringResource(R.string.hig_dopamin_kalkaninin_calisabilme_c32c), color = onSurfaceVariantColor) },
             confirmButton = {
-                Button(onClick = {
+                Button(onClick = sharkHapticClick({
                     DopaminePermissionHelper.openUsageAccessSettings(context)
                     showUsagePermissionDialog = false
-                }) {
+                })) {
                     Text(stringResource(R.string.hig_ayarlara_git_77f3))
                 }
             },
             dismissButton = {
-                TextButton(onClick = { showUsagePermissionDialog = false }) {
+                TextButton(onClick = sharkHapticClick({ showUsagePermissionDialog = false })) {
                     Text(stringResource(R.string.hig_vazgec_bf81), color = onSurfaceVariantColor)
                 }
             },
@@ -408,15 +409,15 @@ fun DopamineProtocolSection(
             title = { Text(stringResource(R.string.hig_i_zin_gerekli_58ca), color = onSurfaceColor) },
             text = { Text(stringResource(R.string.hig_kilit_ekraninin_devreye_girebi_fe69), color = onSurfaceVariantColor) },
             confirmButton = {
-                Button(onClick = {
+                Button(onClick = sharkHapticClick({
                     DopaminePermissionHelper.openOverlaySettings(context)
                     showOverlayPermissionDialog = false
-                }) {
+                })) {
                     Text(stringResource(R.string.hig_ayarlara_git_77f3))
                 }
             },
             dismissButton = {
-                TextButton(onClick = { showOverlayPermissionDialog = false }) {
+                TextButton(onClick = sharkHapticClick({ showOverlayPermissionDialog = false })) {
                     Text(stringResource(R.string.hig_vazgec_bf81), color = onSurfaceVariantColor)
                 }
             },

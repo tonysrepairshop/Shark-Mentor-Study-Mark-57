@@ -1,5 +1,6 @@
 package com.example.sharkmentor.ui.auth
 
+import com.example.sharkmentor.ui.theme.sharkHapticClick
 import com.example.sharkmentor.R
 import androidx.compose.ui.res.stringResource
 import com.example.sharkmentor.ui.theme.SharkScale
@@ -192,7 +193,7 @@ fun AuthScreen(
                 Icon(Icons.Outlined.Lock, contentDescription = null, modifier = Modifier.size(20.dp))
             },
             trailingIcon = {
-                IconButton(onClick = { isPasswordVisible = !isPasswordVisible }) {
+                IconButton(onClick = sharkHapticClick({ isPasswordVisible = !isPasswordVisible })) {
                     Icon(
                         imageVector = if (isPasswordVisible) Icons.Outlined.VisibilityOff else Icons.Outlined.Visibility,
                         contentDescription = if (isPasswordVisible) "Şifreyi gizle" else "Şifreyi göster",
@@ -424,11 +425,11 @@ fun AuthScreen(
         Spacer(modifier = Modifier.height(12.dp))
 
         // ── Mode Switch ──────────────────────────────────────────────
-        TextButton(onClick = {
+        TextButton(onClick = sharkHapticClick({
             isRegisterMode = !isRegisterMode
             errorMessage = null
             submitted = false
-        }) {
+        })) {
             Text(
                 if (isRegisterMode) "Zaten bir hesabın var mı? Giriş Yap"
                 else "Hesabın yok mu? Yeni Hesap Oluştur",

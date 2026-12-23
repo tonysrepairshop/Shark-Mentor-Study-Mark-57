@@ -1,5 +1,6 @@
 package com.example.sharkmentor.ui.components
 
+import com.example.sharkmentor.ui.theme.SharkSemantic
 import androidx.compose.runtime.Immutable
 import androidx.compose.ui.graphics.Color
 import com.example.sharkmentor.core.data.ThemePalette
@@ -41,8 +42,8 @@ fun resolvePlayerSyncPalette(
             PlayerSyncPalette(
                 packIndex = 1, packLabel = "Dengeli",
                 cardGradient = listOf(Color(0xFF0F4C5C), Color(0xFF0A3242), Color(0xFF071F2C)),
-                shellColor = Color(0xFF133E4F), shellBorder = Color(0xFF2EC4B6).copy(alpha = 0.45f),
-                accent = Color(0xFF2EC4B6), vinylDark = Color(0xFF082836), vinylLight = Color(0xFF258EA6)
+                shellColor = Color(0xFF133E4F), shellBorder = SharkSemantic.accentTeal.copy(alpha = 0.45f),
+                accent = SharkSemantic.accentTeal, vinylDark = Color(0xFF082836), vinylLight = Color(0xFF258EA6)
             ),
             PlayerSyncPalette(
                 packIndex = 2, packLabel = "Canlı",
@@ -173,8 +174,8 @@ fun resolvePlayerSyncPalette(
             PlayerSyncPalette(
                 packIndex = 2, packLabel = "Canlı",
                 cardGradient = listOf(Color(0xFFD6788E), Color(0xFFB5566E), Color(0xFF85374B)),
-                shellColor = Color(0xFFC2637B), shellBorder = Color(0xFFFFE4E6).copy(alpha = 0.6f),
-                accent = Color(0xFFFFE4E6), vinylDark = Color(0xFF8C394E), vinylLight = Color(0xFFEB98AC)
+                shellColor = Color(0xFFC2637B), shellBorder = SharkSemantic.dangerWash.copy(alpha = 0.6f),
+                accent = SharkSemantic.dangerWash, vinylDark = Color(0xFF8C394E), vinylLight = Color(0xFFEB98AC)
             ),
             PlayerSyncPalette(
                 packIndex = 3, packLabel = "Derin",
@@ -209,8 +210,8 @@ fun resolvePlayerSyncPalette(
             PlayerSyncPalette(
                 packIndex = 1, packLabel = "Dengeli",
                 cardGradient = listOf(Color(0xFF7D0924), Color(0xFF520618), Color(0xFF2B040D)),
-                shellColor = Color(0xFF66071D), shellBorder = Color(0xFFFDB912).copy(alpha = 0.55f),
-                accent = Color(0xFFFDB912), vinylDark = Color(0xFF330410), vinylLight = Color(0xFFA90432)
+                shellColor = Color(0xFF66071D), shellBorder = SharkSemantic.accentGold.copy(alpha = 0.55f),
+                accent = SharkSemantic.accentGold, vinylDark = Color(0xFF330410), vinylLight = Color(0xFFA90432)
             ),
             PlayerSyncPalette(
                 packIndex = 2, packLabel = "Canlı",
@@ -221,8 +222,8 @@ fun resolvePlayerSyncPalette(
             PlayerSyncPalette(
                 packIndex = 3, packLabel = "Derin",
                 cardGradient = listOf(Color(0xFF260910), Color(0xFF1A060B), Color(0xFF0E0306)),
-                shellColor = Color(0xFF300C15), shellBorder = Color(0xFFFDB912).copy(alpha = 0.45f),
-                accent = Color(0xFFFDB912), vinylDark = Color(0xFF140408), vinylLight = Color(0xFF591022)
+                shellColor = Color(0xFF300C15), shellBorder = SharkSemantic.accentGold.copy(alpha = 0.45f),
+                accent = SharkSemantic.accentGold, vinylDark = Color(0xFF140408), vinylLight = Color(0xFF591022)
             )
         )[idx]
 
@@ -257,8 +258,8 @@ fun resolvePlayerSyncPalette(
             PlayerSyncPalette(
                 packIndex = 2, packLabel = "Canlı",
                 cardGradient = listOf(Color(0xFF2B6E50), Color(0xFF1E4D38), Color(0xFF5C1A22)),
-                shellColor = Color(0xFF245C43), shellBorder = Color(0xFFFDE68A).copy(alpha = 0.6f),
-                accent = Color(0xFFFDE68A), vinylDark = Color(0xFF163D2B), vinylLight = Color(0xFF3D966E)
+                shellColor = Color(0xFF245C43), shellBorder = SharkSemantic.warningSoft.copy(alpha = 0.6f),
+                accent = SharkSemantic.warningSoft, vinylDark = Color(0xFF163D2B), vinylLight = Color(0xFF3D966E)
             ),
             PlayerSyncPalette(
                 packIndex = 3, packLabel = "Derin",
@@ -302,13 +303,13 @@ fun resolvePlayerSyncPalette(
             PlayerSyncPalette(
                 packIndex = 2, packLabel = "Canlı",
                 cardGradient = listOf(Color(0xFF272B36), Color(0xFF171A21), Color(0xFF0A0B0F)),
-                shellColor = Color(0xFF21252F), shellBorder = Color(0xFF94A3B8).copy(alpha = 0.5f),
-                accent = Color(0xFFFFFFFF), vinylDark = Color(0xFF111319), vinylLight = Color(0xFF475569)
+                shellColor = Color(0xFF21252F), shellBorder = SharkSemantic.slate400.copy(alpha = 0.5f),
+                accent = Color(0xFFFFFFFF), vinylDark = Color(0xFF111319), vinylLight = SharkSemantic.slate600
             ),
             PlayerSyncPalette(
                 packIndex = 3, packLabel = "Derin",
                 cardGradient = listOf(Color(0xFF0B0B0D), Color(0xFF050507), Color(0xFF000000)),
-                shellColor = Color(0xFF0F0F12), shellBorder = Color(0xFF475569).copy(alpha = 0.45f),
+                shellColor = Color(0xFF0F0F12), shellBorder = SharkSemantic.slate600.copy(alpha = 0.45f),
                 accent = Color(0xFFCBD5E1), vinylDark = Color(0xFF030304), vinylLight = Color(0xFF1E2028)
             )
         )[idx]

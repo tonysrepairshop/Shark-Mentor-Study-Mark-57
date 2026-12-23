@@ -1,5 +1,6 @@
 package com.example.sharkmentor.ui.screens.notes.drawing
 
+import com.example.sharkmentor.ui.theme.sharkHapticClick
 import com.example.sharkmentor.R
 import androidx.compose.ui.res.stringResource
 import com.example.sharkmentor.ui.theme.SharkSemantic
@@ -142,13 +143,13 @@ import kotlin.math.roundToInt
 import kotlin.math.sin
 
 private val QUICK_LASSO_COLORS = listOf(
-    Color(0xFF0F172A),
-    Color(0xFFE53935),
-    Color(0xFF1E88E5),
+    SharkSemantic.slate900,
+    SharkSemantic.dangerMaterial,
+    SharkSemantic.accentBlue,
     Color(0xFF43A047),
     Color(0xFFFB8C00),
     Color(0xFF8E24AA),
-    Color(0xFFFFEB3B),
+    SharkSemantic.highlightYellow,
     Color(0xFF00ACC1)
 )
 
@@ -169,7 +170,7 @@ fun DrawingCanvasOverlay(
     onTwoFingerTransform: ((zoomFactor: Float, deltaX: Float, deltaY: Float) -> Unit)? = null,
     onLassoAskAi: ((Bitmap) -> Unit)? = null,
     directContentBitmapProvider: (() -> Bitmap?)? = null,
-    defaultTextBoxColor: Color = Color(0xFF0F172A)
+    defaultTextBoxColor: Color = SharkSemantic.slate900
 ) {
     val context = LocalContext.current
     val density = LocalDensity.current
@@ -1172,13 +1173,13 @@ fun DrawingCanvasOverlay(
 
                     if (controller.hasSelection || controller.lassoPolygon.size < 3) {
                         drawRect(
-                            color = Color(0xFF0288D1).copy(alpha = 0.08f),
+                            color = SharkSemantic.accentBlueDeep.copy(alpha = 0.08f),
                             topLeft = topLeft,
                             size = rectSize
                         )
                     }
                     drawRect(
-                        color = Color(0xFF0288D1),
+                        color = SharkSemantic.accentBlueDeep,
                         topLeft = topLeft,
                         size = rectSize,
                         style = Stroke(width = 2.dp.toPx(), pathEffect = dashEffect)
@@ -1193,7 +1194,7 @@ fun DrawingCanvasOverlay(
                     )
                     for (corner in corners) {
                         drawCircle(color = Color.White, radius = handleRadius + 1.5f, center = corner)
-                        drawCircle(color = Color(0xFF0288D1), radius = handleRadius, center = corner)
+                        drawCircle(color = SharkSemantic.accentBlueDeep, radius = handleRadius, center = corner)
                     }
                 }
             }
@@ -1419,7 +1420,7 @@ fun DrawingCanvasOverlay(
                                 horizontalArrangement = Arrangement.SpaceBetween
                             ) {
                                 Text(
-                                    text = "${box.baseFontSizeSp.roundToInt()} pt",
+                                    text = stringResource(R.string.hig_f_pt_8a73, box.baseFontSizeSp.roundToInt()),
                                     fontSize = 12.sp,
                                     color = colorScheme.onSurfaceVariant.copy(alpha = 0.7f)
                                 )
@@ -1596,7 +1597,7 @@ fun DrawingCanvasOverlay(
                         }
                         if (controller.hasSelection) {
                             IconButton(
-                                onClick = { showLassoColorRow = !showLassoColorRow },
+                                onClick = sharkHapticClick({ showLassoColorRow = !showLassoColorRow }),
                                 modifier = Modifier.size(30.dp)
                             ) {
                                 Icon(
@@ -1607,7 +1608,7 @@ fun DrawingCanvasOverlay(
                                 )
                             }
                             IconButton(
-                                onClick = { controller.deleteSelected() },
+                                onClick = sharkHapticClick({ controller.deleteSelected() }),
                                 modifier = Modifier.size(30.dp)
                             ) {
                                 Icon(
@@ -1619,7 +1620,7 @@ fun DrawingCanvasOverlay(
                             }
                         }
                         IconButton(
-                            onClick = { controller.clearSelection() },
+                            onClick = sharkHapticClick({ controller.clearSelection() }),
                             modifier = Modifier.size(28.dp)
                         ) {
                             Icon(
@@ -1737,13 +1738,13 @@ fun DrawingCanvasOverlay(
                                     fontWeight = FontWeight.Bold
                                 )
                                 Text(
-                                    text = "${activeBitmap.width} × ${activeBitmap.height} px",
+                                    text = stringResource(R.string.hig_f_px_f2b5, activeBitmap.width, activeBitmap.height),
                                     style = MaterialTheme.typography.labelSmall,
                                     color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.65f)
                                 )
                             }
                             IconButton(
-                                onClick = { if (!isSavingCrop) dismissPreview() },
+                                onClick = sharkHapticClick({ if (!isSavingCrop) dismissPreview() }),
                                 modifier = Modifier.size(32.dp)
                             ) {
                                 Icon(
@@ -1932,7 +1933,7 @@ fun DrawingCanvasOverlay(
                             horizontalArrangement = Arrangement.End
                         ) {
                             TextButton(
-                                onClick = { if (!isSavingCrop) dismissPreview() },
+                                onClick = sharkHapticClick({ if (!isSavingCrop) dismissPreview() }),
                                 enabled = !isSavingCrop
                             ) {
                                 Text(stringResource(R.string.hig_kapat_4336))
@@ -2381,11 +2382,11 @@ private fun DrawScope.drawLassoLoop(points: List<DrawingPoint>) {
     }
     drawPath(
         path = path,
-        color = Color(0xFF0288D1).copy(alpha = 0.10f)
+        color = SharkSemantic.accentBlueDeep.copy(alpha = 0.10f)
     )
     drawPath(
         path = path,
-        color = Color(0xFF0288D1),
+        color = SharkSemantic.accentBlueDeep,
         style = Stroke(
             width = 2.dp.toPx(),
             cap = StrokeCap.Round,

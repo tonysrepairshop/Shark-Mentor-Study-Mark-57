@@ -1,5 +1,6 @@
 package com.example.sharkmentor.ui.screens
 
+import com.example.sharkmentor.ui.theme.sharkHapticClick
 import com.example.sharkmentor.R
 import androidx.compose.ui.res.stringResource
 import com.example.sharkmentor.ui.theme.SharkScale
@@ -260,7 +261,7 @@ fun SettingsScreen(
                 )
             },
             confirmButton = {
-                TextButton(onClick = { showBreakSuggestionsInfoDialog = false }) {
+                TextButton(onClick = sharkHapticClick({ showBreakSuggestionsInfoDialog = false })) {
                     Text(stringResource(R.string.hig_tamam_4dfd))
                 }
             },
@@ -339,7 +340,7 @@ fun SettingsScreen(
                                                 .padding(end = 8.dp)
                                         )
                                         OutlinedButton(
-                                            onClick = {
+                                            onClick = sharkHapticClick({
                                                 coroutineScope.launch {
                                                     val myUid = GoogleServicesHelper.getCurrentUser(
                                                         GoogleServicesHelper.getFirebaseAuth(context),
@@ -354,7 +355,7 @@ fun SettingsScreen(
                                                     blockedUsersMap = SharkBadgeCatalog.getBlockedUsersMap(context)
                                                     snackbarHostState.showSnackbar("$displayName engeli kaldırıldı.")
                                                 }
-                                            },
+                                            }),
                                             contentPadding = PaddingValues(horizontal = 10.dp, vertical = 4.dp),
                                             modifier = Modifier.height(32.dp),
                                             shape = RoundedCornerShape(SharkScale.RadiusSM)
@@ -373,7 +374,7 @@ fun SettingsScreen(
                 }
             },
             confirmButton = {
-                TextButton(onClick = { showBlockedUsersDialog = false }) {
+                TextButton(onClick = sharkHapticClick({ showBlockedUsersDialog = false })) {
                     Text(stringResource(R.string.hig_kapat_4336))
                 }
             }
@@ -418,13 +419,13 @@ fun SettingsScreen(
                 },
                 navigationIcon = {
                     IconButton(
-                        onClick = {
+                        onClick = sharkHapticClick({
                             when (activeSubPage) {
                                 "topbar_weather", "topbar_texts" -> activeSubPage = "topbar_hub"
                                 "topbar_hub", "coaching_support", "focus_experience", "focus_wellness" -> activeSubPage = null
                                 else -> onBackClick()
                             }
-                        }
+                        })
                     ) {
                         Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Geri")
                     }
@@ -819,7 +820,7 @@ fun SettingsScreen(
                                         }
                                         if (circadianMode == CircadianScheduleMode.LOCATION_SUNSET) {
                                             Text(
-                                                text = "Gün batımı ${solarTimes.formatSunset()} • Gün doğumu ${solarTimes.formatSunrise()}",
+                                                text = stringResource(R.string.hig_f_gun_batimi_gun_dogumu_f122, solarTimes.formatSunset(), solarTimes.formatSunrise()),
                                                 style = MaterialTheme.typography.labelSmall,
                                                 color = MaterialTheme.colorScheme.onSurfaceVariant
                                             )
@@ -829,28 +830,28 @@ fun SettingsScreen(
                                                 horizontalArrangement = Arrangement.spacedBy(8.dp)
                                             ) {
                                                 OutlinedButton(
-                                                    onClick = {
+                                                    onClick = sharkHapticClick({
                                                         pickMinuteOfDay(circadianStartMin) { newStart ->
                                                             themePrefs.setCircadianCustomWindow(newStart, circadianEndMin)
                                                         }
-                                                    },
+                                                    }),
                                                     modifier = Modifier.weight(1f),
                                                     shape = RoundedCornerShape(SharkScale.RadiusSM),
                                                     contentPadding = PaddingValues(vertical = 6.dp, horizontal = 8.dp)
                                                 ) {
-                                                    Text("Gece: ${formatMinuteOfDay(circadianStartMin)}", fontSize = 12.sp)
+                                                    Text(stringResource(R.string.hig_f_gece_de0c, formatMinuteOfDay(circadianStartMin)), fontSize = 12.sp)
                                                 }
                                                 OutlinedButton(
-                                                    onClick = {
+                                                    onClick = sharkHapticClick({
                                                         pickMinuteOfDay(circadianEndMin) { newEnd ->
                                                             themePrefs.setCircadianCustomWindow(circadianStartMin, newEnd)
                                                         }
-                                                    },
+                                                    }),
                                                     modifier = Modifier.weight(1f),
                                                     shape = RoundedCornerShape(SharkScale.RadiusSM),
                                                     contentPadding = PaddingValues(vertical = 6.dp, horizontal = 8.dp)
                                                 ) {
-                                                    Text("Gündüz: ${formatMinuteOfDay(circadianEndMin)}", fontSize = 12.sp)
+                                                    Text(stringResource(R.string.hig_f_gunduz_ac9e, formatMinuteOfDay(circadianEndMin)), fontSize = 12.sp)
                                                 }
                                             }
                                         }
@@ -1071,7 +1072,7 @@ fun SettingsScreen(
                             if (blueLightMode != BlueLightFilterMode.OFF) {
                                 if (blueLightMode == BlueLightFilterMode.LOCATION_SUNSET) {
                                     Text(
-                                        text = "Aktif aralık: ${solarTimes.formatSunset()} – ${solarTimes.formatSunrise()}",
+                                        text = stringResource(R.string.hig_f_aktif_aralik_d65a, solarTimes.formatSunset(), solarTimes.formatSunrise()),
                                         style = MaterialTheme.typography.labelSmall,
                                         color = MaterialTheme.colorScheme.onSurfaceVariant
                                     )
@@ -1081,28 +1082,28 @@ fun SettingsScreen(
                                         horizontalArrangement = Arrangement.spacedBy(8.dp)
                                     ) {
                                         OutlinedButton(
-                                            onClick = {
+                                            onClick = sharkHapticClick({
                                                 pickMinuteOfDay(blueLightStartMin) { newStart ->
                                                     themePrefs.setBlueLightCustomWindow(newStart, blueLightEndMin)
                                                 }
-                                            },
+                                            }),
                                             modifier = Modifier.weight(1f),
                                             shape = RoundedCornerShape(SharkScale.RadiusSM),
                                             contentPadding = PaddingValues(vertical = 6.dp, horizontal = 8.dp)
                                         ) {
-                                            Text("Başlangıç: ${formatMinuteOfDay(blueLightStartMin)}", fontSize = 12.sp)
+                                            Text(stringResource(R.string.hig_f_baslangic_7ffa, formatMinuteOfDay(blueLightStartMin)), fontSize = 12.sp)
                                         }
                                         OutlinedButton(
-                                            onClick = {
+                                            onClick = sharkHapticClick({
                                                 pickMinuteOfDay(blueLightEndMin) { newEnd ->
                                                     themePrefs.setBlueLightCustomWindow(blueLightStartMin, newEnd)
                                                 }
-                                            },
+                                            }),
                                             modifier = Modifier.weight(1f),
                                             shape = RoundedCornerShape(SharkScale.RadiusSM),
                                             contentPadding = PaddingValues(vertical = 6.dp, horizontal = 8.dp)
                                         ) {
-                                            Text("Bitiş: ${formatMinuteOfDay(blueLightEndMin)}", fontSize = 12.sp)
+                                            Text(stringResource(R.string.hig_f_bitis_eacb, formatMinuteOfDay(blueLightEndMin)), fontSize = 12.sp)
                                         }
                                     }
                                 }
@@ -1155,7 +1156,7 @@ fun SettingsScreen(
                                 modifier = Modifier.weight(1f),
                             )
                             IconButton(
-                                onClick = { showBreakSuggestionsInfoDialog = true },
+                                onClick = sharkHapticClick({ showBreakSuggestionsInfoDialog = true }),
                                 modifier = Modifier.size(32.dp),
                             ) {
                                 Icon(
@@ -1196,10 +1197,10 @@ fun SettingsScreen(
                                     color = MaterialTheme.colorScheme.onSurface
                                 )
                                 TextButton(
-                                    onClick = {
+                                    onClick = sharkHapticClick({
                                         topBarPrefs.resetTopBarLayout()
                                         MusicPlayerHub.setEnabled(context, true)
-                                    },
+                                    }),
                                     contentPadding = PaddingValues(horizontal = 8.dp, vertical = 2.dp)
                                 ) {
                                     Text(stringResource(R.string.hig_varsayilan_605a), fontSize = 12.sp, fontWeight = FontWeight.SemiBold)
@@ -1283,14 +1284,14 @@ fun SettingsScreen(
                                                 horizontalArrangement = Arrangement.spacedBy(2.dp)
                                             ) {
                                                 IconButton(
-                                                    onClick = { topBarPrefs.moveModule(mod, -1) },
+                                                    onClick = sharkHapticClick({ topBarPrefs.moveModule(mod, -1) }),
                                                     enabled = index > 0,
                                                     modifier = Modifier.size(28.dp)
                                                 ) {
                                                     Icon(Icons.Default.ArrowBack, contentDescription = "Sola Taşı", modifier = Modifier.size(15.dp))
                                                 }
                                                 IconButton(
-                                                    onClick = { topBarPrefs.moveModule(mod, 1) },
+                                                    onClick = sharkHapticClick({ topBarPrefs.moveModule(mod, 1) }),
                                                     enabled = index < editableModules.lastIndex,
                                                     modifier = Modifier.size(28.dp)
                                                 ) {
@@ -1341,7 +1342,7 @@ fun SettingsScreen(
                                 }
                                 if (!mediaAccessGranted) {
                                     OutlinedButton(
-                                        onClick = { MusicPlayerHub.openMediaAccessSettings(context) },
+                                        onClick = sharkHapticClick({ MusicPlayerHub.openMediaAccessSettings(context) }),
                                         shape = RoundedCornerShape(SharkScale.RadiusSM),
                                         contentPadding = PaddingValues(horizontal = 10.dp, vertical = 4.dp),
                                         modifier = Modifier.height(32.dp)
@@ -1363,18 +1364,18 @@ fun SettingsScreen(
                                 horizontalArrangement = Arrangement.spacedBy(8.dp)
                             ) {
                                 OutlinedButton(
-                                    onClick = {
+                                    onClick = sharkHapticClick({
                                         MusicPlayerHub.connectMusicProvider(context, MusicPlayerHub.PKG_SPOTIFY)
-                                    },
+                                    }),
                                     modifier = Modifier.weight(1f),
                                     shape = RoundedCornerShape(SharkScale.RadiusMD)
                                 ) {
                                     Text(stringResource(R.string.hig_spotify_i_ac_2c1f), fontSize = 12.sp, fontWeight = FontWeight.SemiBold)
                                 }
                                 OutlinedButton(
-                                    onClick = {
+                                    onClick = sharkHapticClick({
                                         MusicPlayerHub.connectMusicProvider(context, MusicPlayerHub.PKG_YOUTUBE_MUSIC)
-                                    },
+                                    }),
                                     modifier = Modifier.weight(1f),
                                     shape = RoundedCornerShape(SharkScale.RadiusMD)
                                 ) {
@@ -2053,7 +2054,7 @@ private fun WeatherSettingsTab(modifier: Modifier = Modifier) {
                     verticalArrangement = Arrangement.spacedBy(12.dp)
                 ) {
                     Text(stringResource(R.string.hig_manuel_yerlesim_secimi_c921), style = MaterialTheme.typography.titleMedium, color = MaterialTheme.colorScheme.onSurface)
-                    Text("Seçili: ${weatherSettings.manualCity}, ${weatherSettings.manualCountry}", style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.primary)
+                    Text(stringResource(R.string.hig_f_secili_08f5, weatherSettings.manualCity, weatherSettings.manualCountry), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.primary)
                     Row(
                         modifier = Modifier.fillMaxWidth(),
                         horizontalArrangement = Arrangement.spacedBy(8.dp),
@@ -2067,7 +2068,7 @@ private fun WeatherSettingsTab(modifier: Modifier = Modifier) {
                             modifier = Modifier.weight(1f)
                         )
                         Button(
-                            onClick = {
+                            onClick = sharkHapticClick({
                                 if (searchQuery.isNotBlank()) {
                                     coroutineScope.launch {
                                         isSearching = true
@@ -2075,7 +2076,7 @@ private fun WeatherSettingsTab(modifier: Modifier = Modifier) {
                                         isSearching = false
                                     }
                                 }
-                            },
+                            }),
                             enabled = !isSearching
                         ) {
                             Text(stringResource(R.string.hig_ara_43d4))

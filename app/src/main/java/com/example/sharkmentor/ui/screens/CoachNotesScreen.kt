@@ -1,5 +1,6 @@
 package com.example.sharkmentor.ui.screens
 
+import com.example.sharkmentor.ui.theme.sharkHapticClick
 import com.example.sharkmentor.R
 import androidx.compose.ui.res.stringResource
 import com.example.sharkmentor.ui.theme.SharkScale
@@ -136,10 +137,10 @@ fun StudentCoachChatScreen(
                                 color = MaterialTheme.colorScheme.primary,
                                 fontWeight = FontWeight.SemiBold
                             )
-                            TextButton(onClick = {
+                            TextButton(onClick = sharkHapticClick({
                                 editingMsg = null
                                 inputText  = ""
-                            }) {
+                            })) {
                                 Text(stringResource(R.string.hig_i_ptal_2517), fontSize = 12.sp, color = MaterialTheme.colorScheme.error)
                             }
                         }
@@ -246,19 +247,19 @@ fun StudentCoachChatScreen(
                 Text("Bu mesajı düzenlemek veya silmek istiyor musun?", color = MaterialTheme.colorScheme.onSurfaceVariant)
             },
             confirmButton = {
-                TextButton(onClick = {
+                TextButton(onClick = sharkHapticClick({
                     editingMsg   = msg
                     inputText    = msg.text
                     actionTarget = null
-                }) {
+                })) {
                     Text(stringResource(R.string.hig_duzenle_cc6f), color = MaterialTheme.colorScheme.primary, fontWeight = FontWeight.Bold)
                 }
             },
             dismissButton = {
-                TextButton(onClick = {
+                TextButton(onClick = sharkHapticClick({
                     chatViewModel.deleteMessage(msg.id)
                     actionTarget = null
-                }) {
+                })) {
                     Text(stringResource(R.string.hig_sil_491d), color = MaterialTheme.colorScheme.error, fontWeight = FontWeight.Bold)
                 }
             }

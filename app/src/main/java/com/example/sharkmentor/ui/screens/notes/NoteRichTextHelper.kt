@@ -1,5 +1,6 @@
 package com.example.sharkmentor.ui.screens.notes
 
+import com.example.sharkmentor.ui.theme.SharkSemantic
 import android.graphics.Typeface
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.toArgb
@@ -162,7 +163,7 @@ object NoteRichTextHelper {
     )
 
     val HighlightPalette = listOf(
-        HighlightOption("Sarı", Color(0xFFFFEB3B), "#FFEB3B"),
+        HighlightOption("Sarı", SharkSemantic.highlightYellow, "#FFEB3B"),
         HighlightOption("Yeşil", Color(0xFFA5D6A7), "#A5D6A7"),
         HighlightOption("Mavi", Color(0xFF81D4FA), "#81D4FA"),
         HighlightOption("Pembe", Color(0xFFF48FB1), "#F48FB1"),
@@ -173,8 +174,8 @@ object NoteRichTextHelper {
     val TextColorPalette = listOf(
         "#000000" to Color(0xFF000000), // Siyah (Koyu Mürekkep)
         "#FFFFFF" to Color(0xFFFFFFFF), // Beyaz (Koyu Kağıt için)
-        "#E53935" to Color(0xFFE53935), // Kırmızı
-        "#1E88E5" to Color(0xFF1E88E5), // Mavi
+        "#E53935" to SharkSemantic.dangerMaterial, // Kırmızı
+        "#1E88E5" to SharkSemantic.accentBlue, // Mavi
         "#43A047" to Color(0xFF43A047), // Yeşil
         "#FB8C00" to Color(0xFFFB8C00), // Turuncu
         "#8E24AA" to Color(0xFF8E24AA), // Mor

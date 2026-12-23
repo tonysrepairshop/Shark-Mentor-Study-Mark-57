@@ -1,5 +1,6 @@
 package com.example.sharkmentor.ui.screens.profile
 
+import com.example.sharkmentor.ui.theme.sharkHapticClick
 import com.example.sharkmentor.R
 import androidx.compose.ui.res.stringResource
 import com.example.sharkmentor.ui.theme.SharkSemantic
@@ -248,7 +249,7 @@ fun ProfileBadgesTab(
                     },
                     trailingIcon = {
                         if (searchQuery.isNotBlank()) {
-                            IconButton(onClick = { searchQuery = "" }) {
+                            IconButton(onClick = sharkHapticClick({ searchQuery = "" })) {
                                 Icon(
                                     imageVector = Icons.Default.Close,
                                     contentDescription = "Aramayı Temizle"
@@ -316,7 +317,7 @@ fun ProfileBadgesTab(
                     }
 
                     Text(
-                        text = "${filteredBadgeItems.size} rozet gösteriliyor",
+                        text = stringResource(R.string.hig_f_rozet_gosteriliyor_1784, filteredBadgeItems.size),
                         style = MaterialTheme.typography.labelSmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                         modifier = Modifier.padding(start = 4.dp)
@@ -486,7 +487,7 @@ private fun BadgesSummaryHeaderCard(
                         fontWeight = FontWeight.ExtraBold
                     )
                     Text(
-                        text = "$totalUnlocked / $totalCatalogSize Rozet Açıldı • $mentorPoints Mentor Puanı",
+                        text = stringResource(R.string.hig_f_rozet_acildi_mentor_puani_2217, totalUnlocked, totalCatalogSize, mentorPoints),
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.primary,
                         fontWeight = FontWeight.SemiBold
@@ -560,7 +561,7 @@ private fun BadgesSummaryHeaderCard(
                 HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.4f))
                 Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
                     Text(
-                        text = "Aktif Vitrinin (${showcaseBadgeIds.size}/${SharkBadgeCatalog.MAX_SHOWCASE_BADGES})",
+                        text = stringResource(R.string.hig_f_aktif_vitrinin_1771, showcaseBadgeIds.size, SharkBadgeCatalog.MAX_SHOWCASE_BADGES),
                         style = MaterialTheme.typography.labelMedium,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                         fontWeight = FontWeight.Bold
@@ -937,7 +938,7 @@ private fun BadgeDetailModalSheet(
                         color = MaterialTheme.colorScheme.onSurface
                     )
                     Text(
-                        text = "Hedef: ${buildClearTargetSentence(badge, progressInfo)}",
+                        text = stringResource(R.string.hig_f_hedef_298e, buildClearTargetSentence(badge, progressInfo)),
                         style = MaterialTheme.typography.labelMedium,
                         fontWeight = FontWeight.Bold,
                         color = activeColor
@@ -1123,7 +1124,7 @@ private fun BadgeDetailModalSheet(
                     }
                 } else {
                     Button(
-                        onClick = {},
+                        onClick = sharkHapticClick({}),
                         enabled = false,
                         shape = RoundedCornerShape(SharkScale.RadiusMD),
                         modifier = Modifier.weight(1.4f)
@@ -1135,7 +1136,7 @@ private fun BadgeDetailModalSheet(
                         )
                         Spacer(modifier = Modifier.width(6.dp))
                         Text(
-                            text = "Bronz (${thresholds[0]}) ile Açılır",
+                            text = stringResource(R.string.hig_f_bronz_ile_acilir_20f5, thresholds[0]),
                             fontWeight = FontWeight.SemiBold
                         )
                     }

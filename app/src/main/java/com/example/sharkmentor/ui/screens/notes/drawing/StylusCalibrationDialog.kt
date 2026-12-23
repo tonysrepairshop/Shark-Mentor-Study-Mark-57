@@ -1,5 +1,6 @@
 package com.example.sharkmentor.ui.screens.notes.drawing
 
+import com.example.sharkmentor.ui.theme.sharkHapticClick
 import com.example.sharkmentor.R
 import androidx.compose.ui.res.stringResource
 import com.example.sharkmentor.ui.theme.SharkScale
@@ -409,11 +410,11 @@ fun StylusCalibrationDialog(
 
                     if (completedStrokes.isNotEmpty() || activePoints.isNotEmpty()) {
                         IconButton(
-                            onClick = {
+                            onClick = sharkHapticClick({
                                 completedStrokes.clear()
                                 activePoints.clear()
                                 stepStrokesMap[stepIndex] = emptyList()
-                            },
+                            }),
                             modifier = Modifier
                                 .align(Alignment.TopEnd)
                                 .padding(4.dp)
@@ -469,7 +470,7 @@ fun StylusCalibrationDialog(
                     }
                     if (stepIndex < prompts.lastIndex) {
                         OutlinedButton(
-                            onClick = { switchToStep(stepIndex + 1) },
+                            onClick = sharkHapticClick({ switchToStep(stepIndex + 1) }),
                             modifier = Modifier.weight(1f),
                             shape = RoundedCornerShape(SharkScale.RadiusMD)
                         ) {
@@ -477,7 +478,7 @@ fun StylusCalibrationDialog(
                         }
                     }
                     Button(
-                        onClick = { finalizeCalibration() },
+                        onClick = sharkHapticClick({ finalizeCalibration() }),
                         enabled = hasAnyStrokesAcrossSteps || sideButtonStatus != "Bekleniyor",
                         modifier = Modifier.weight(1.25f),
                         shape = RoundedCornerShape(SharkScale.RadiusMD)

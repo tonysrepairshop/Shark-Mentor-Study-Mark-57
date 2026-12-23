@@ -1,5 +1,6 @@
 package com.example.sharkmentor.ui.components
 
+import com.example.sharkmentor.ui.theme.sharkHapticClick
 import com.example.sharkmentor.R
 import androidx.compose.ui.res.stringResource
 import com.example.sharkmentor.ui.theme.SharkScale
@@ -68,7 +69,7 @@ fun AddConcreteTargetDialog(
         },
         confirmButton = {
             Button(
-                onClick = { onSave(examType, targetTitle) },
+                onClick = sharkHapticClick({ onSave(examType, targetTitle) }),
                 enabled = targetTitle.isNotBlank()
             ) {
                 Text(stringResource(R.string.hig_yol_haritasini_ai_ile_95f3))

@@ -1,5 +1,6 @@
 package com.example.sharkmentor.ui.components
 
+import com.example.sharkmentor.ui.theme.sharkHapticClick
 import com.example.sharkmentor.R
 import androidx.compose.ui.res.stringResource
 import androidx.compose.foundation.layout.*
@@ -32,7 +33,7 @@ fun MeetingBookingBottomSheet(
             verticalArrangement = Arrangement.spacedBy(16.dp)
         ) {
             Text(stringResource(R.string.hig_kocla_gorusme_talebi_cd84), style = MaterialTheme.typography.titleLarge)
-            Text(text = "Eğitim Koçunuz: $coachName")
+            Text(text = stringResource(R.string.hig_f_egitim_kocunuz_e167, coachName))
             
             OutlinedTextField(
                 value = topic,
@@ -42,10 +43,10 @@ fun MeetingBookingBottomSheet(
             )
             
             Button(
-                onClick = {
+                onClick = sharkHapticClick({
                     isSubmitting = true
                     onConfirmBooking(Date(), topic)
-                },
+                }),
                 modifier = Modifier.fillMaxWidth(),
                 enabled = !isSubmitting
             ) {

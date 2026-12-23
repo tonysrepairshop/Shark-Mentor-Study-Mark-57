@@ -1,5 +1,6 @@
 package com.example.sharkmentor.ui.screens.components
 
+import com.example.sharkmentor.ui.theme.sharkHapticClick
 import com.example.sharkmentor.R
 import androidx.compose.ui.res.stringResource
 import com.example.sharkmentor.ui.theme.SharkScale
@@ -148,7 +149,7 @@ fun QuickQuestionPreviewDialog(
                     )
                     if (onEditClassification != null) {
                         TextButton(
-                            onClick = { onEditClassification(question) },
+                            onClick = sharkHapticClick({ onEditClassification(question) }),
                             contentPadding = PaddingValues(horizontal = 8.dp, vertical = 4.dp)
                         ) {
                             Icon(
@@ -245,14 +246,14 @@ fun QuickQuestionPreviewDialog(
                         ) {
                             Column(modifier = Modifier.weight(1f)) {
                                 Text(
-                                    text = "Ders: ${question.subject}",
+                                    text = stringResource(R.string.hig_f_ders_f729, question.subject),
                                     style = MaterialTheme.typography.labelMedium,
                                     color = MaterialTheme.colorScheme.primary,
                                     fontWeight = FontWeight.Bold
                                 )
                                 Spacer(modifier = Modifier.height(2.dp))
                                 Text(
-                                    text = "Konu: $effectiveTopic",
+                                    text = stringResource(R.string.hig_f_konu_3faa, effectiveTopic),
                                     style = MaterialTheme.typography.bodyMedium,
                                     color = MaterialTheme.colorScheme.onSurface,
                                     fontWeight = FontWeight.Medium
@@ -335,20 +336,20 @@ fun QuickQuestionPreviewDialog(
                     horizontalArrangement = Arrangement.spacedBy(8.dp)
                 ) {
                     OutlinedButton(
-                        onClick = {
+                        onClick = sharkHapticClick({
                             onDismiss()
                             onSolveWithSharkAi(question)
-                        },
+                        }),
                         modifier = Modifier.weight(1f),
                         shape = RoundedCornerShape(SharkScale.RadiusMD)
                     ) {
                         Text(stringResource(R.string.hig_soru_cozumu_1f5c), fontWeight = FontWeight.Bold)
                     }
                     OutlinedButton(
-                        onClick = {
+                        onClick = sharkHapticClick({
                             onDismiss()
                             onTwinWithSharkAi(question)
-                        },
+                        }),
                         modifier = Modifier.weight(1f),
                         shape = RoundedCornerShape(SharkScale.RadiusMD)
                     ) {
@@ -360,7 +361,7 @@ fun QuickQuestionPreviewDialog(
 
                 // Action Bar: Toggle Solution
                 Button(
-                    onClick = { showSolution = !showSolution },
+                    onClick = sharkHapticClick({ showSolution = !showSolution }),
                     modifier = Modifier.fillMaxWidth(),
                     shape = RoundedCornerShape(SharkScale.RadiusMD),
                     colors = ButtonDefaults.buttonColors(
@@ -491,7 +492,7 @@ fun EditQuestionClassificationDialog(
                 if (suggestedTopics.isNotEmpty()) {
                     Spacer(modifier = Modifier.height(8.dp))
                     Text(
-                        text = "Hızlı Konu Seçimi ($selectedSubject):",
+                        text = stringResource(R.string.hig_f_hizli_konu_secimi_06aa, selectedSubject),
                         style = MaterialTheme.typography.labelSmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
@@ -515,7 +516,7 @@ fun EditQuestionClassificationDialog(
                 if (onAiReclassify != null) {
                     Spacer(modifier = Modifier.height(14.dp))
                     OutlinedButton(
-                        onClick = {
+                        onClick = sharkHapticClick({
                             isAiLoading = true
                             aiStatusText = null
                             onAiReclassify(
@@ -530,7 +531,7 @@ fun EditQuestionClassificationDialog(
                                     aiStatusText = errMsg
                                 }
                             )
-                        },
+                        }),
                         enabled = !isAiLoading,
                         shape = RoundedCornerShape(SharkScale.RadiusMD),
                         modifier = Modifier.fillMaxWidth()

@@ -1,5 +1,6 @@
 package com.example.sharkmentor.ui.screens
 
+import com.example.sharkmentor.ui.theme.sharkHapticClick
 import com.example.sharkmentor.R
 import androidx.compose.ui.res.stringResource
 import com.example.sharkmentor.ui.theme.SharkScale
@@ -230,7 +231,7 @@ fun GoalsScreen(
                                 )
                             }
                             
-                            IconButton(onClick = { viewModel.deleteTarget() }) {
+                            IconButton(onClick = sharkHapticClick({ viewModel.deleteTarget() })) {
                                 Icon(
                                     imageVector = Icons.Default.DeleteOutline,
                                     contentDescription = "Hedefi Sil",
@@ -352,7 +353,7 @@ fun GoalsScreen(
                                 }
 
                                 Row(verticalAlignment = Alignment.CenterVertically) {
-                                    IconButton(onClick = { subjectToDelete = folder.subjectName }) {
+                                    IconButton(onClick = sharkHapticClick({ subjectToDelete = folder.subjectName })) {
                                         Icon(
                                             imageVector = Icons.Default.DeleteOutline,
                                             contentDescription = "Dersi Sil",
@@ -446,7 +447,7 @@ fun GoalsScreen(
                                 },
                                 trailingIcon = {
                                     if (libraryFilterState.query.isNotEmpty()) {
-                                        IconButton(onClick = { libraryFilterState = libraryFilterState.copy(query = "") }) {
+                                        IconButton(onClick = sharkHapticClick({ libraryFilterState = libraryFilterState.copy(query = "") })) {
                                             Icon(Icons.Default.Close, contentDescription = "Temizle", modifier = Modifier.size(16.dp))
                                         }
                                     }
@@ -509,7 +510,7 @@ fun GoalsScreen(
                                 verticalAlignment = Alignment.CenterVertically
                             ) {
                                 Text(
-                                    text = "${filteredResources.size} / ${resources.size} kitap gösteriliyor",
+                                    text = stringResource(R.string.hig_f_kitap_gosteriliyor_b5a7, filteredResources.size, resources.size),
                                     style = MaterialTheme.typography.labelSmall,
                                     color = MaterialTheme.colorScheme.primary,
                                     fontWeight = FontWeight.SemiBold
@@ -554,7 +555,7 @@ fun GoalsScreen(
                                         verticalAlignment = Alignment.CenterVertically
                                     ) {
                                         Text(
-                                            text = "Kitap Filtreleri (${filteredResources.size}/${resources.size})",
+                                            text = stringResource(R.string.hig_f_kitap_filtreleri_bedb, filteredResources.size, resources.size),
                                             style = MaterialTheme.typography.labelLarge,
                                             fontWeight = FontWeight.Bold,
                                             color = MaterialTheme.colorScheme.onSurface
@@ -719,7 +720,7 @@ fun GoalsScreen(
                                     style = MaterialTheme.typography.bodySmall,
                                     color = MaterialTheme.colorScheme.onSurfaceVariant
                                 )
-                                TextButton(onClick = { libraryFilterState = LibraryFilterState() }) {
+                                TextButton(onClick = sharkHapticClick({ libraryFilterState = LibraryFilterState() })) {
                                     Text(stringResource(R.string.hig_filtreleri_temizle_4a51), fontWeight = FontWeight.Bold)
                                 }
                             }
@@ -751,17 +752,17 @@ fun GoalsScreen(
             text = { Text("\"${topic.topic}\" konusunu silmek istediğinizden emin misiniz?") },
             confirmButton = {
                 TextButton(
-                    onClick = {
+                    onClick = sharkHapticClick({
                         viewModel.deleteTopic(topic)
                         topicToDelete = null
-                    },
+                    }),
                     colors = ButtonDefaults.textButtonColors(contentColor = MaterialTheme.colorScheme.error)
                 ) {
                     Text(stringResource(R.string.hig_sil_491d))
                 }
             },
             dismissButton = {
-                TextButton(onClick = { topicToDelete = null }) {
+                TextButton(onClick = sharkHapticClick({ topicToDelete = null })) {
                     Text(stringResource(R.string.hig_i_ptal_2517))
                 }
             }
@@ -776,17 +777,17 @@ fun GoalsScreen(
             text = { Text("\"$subject\" dersine ait tüm konular silinecektir. Devam edilsin mi?") },
             confirmButton = {
                 TextButton(
-                    onClick = {
+                    onClick = sharkHapticClick({
                         viewModel.deleteSubjectFolder(subject)
                         subjectToDelete = null
-                    },
+                    }),
                     colors = ButtonDefaults.textButtonColors(contentColor = MaterialTheme.colorScheme.error)
                 ) {
                     Text(stringResource(R.string.hig_tumunu_sil_b030))
                 }
             },
             dismissButton = {
-                TextButton(onClick = { subjectToDelete = null }) {
+                TextButton(onClick = sharkHapticClick({ subjectToDelete = null })) {
                     Text(stringResource(R.string.hig_i_ptal_2517))
                 }
             }
@@ -1061,7 +1062,7 @@ fun ResourceCard(
                         onValueChange = { inputText = it },
                         label = {
                             val maxSuffix = if (resource.totalUnits > 0) " (Max: ${resource.totalUnits})" else ""
-                            Text("Tamamlanan ${resource.unitType}$maxSuffix")
+                            Text(stringResource(R.string.hig_f_tamamlanan_818d, resource.unitType, maxSuffix))
                         },
                         singleLine = true,
                         keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
@@ -1072,17 +1073,17 @@ fun ResourceCard(
             },
             confirmButton = {
                 Button(
-                    onClick = {
+                    onClick = sharkHapticClick({
                         val newValue = inputText.toIntOrNull() ?: resource.completedUnits
                         onSetValue(newValue)
                         showEditDialog = false
-                    }
+                    })
                 ) {
                     Text(stringResource(R.string.hig_kaydet_a927))
                 }
             },
             dismissButton = {
-                TextButton(onClick = { showEditDialog = false }) {
+                TextButton(onClick = sharkHapticClick({ showEditDialog = false })) {
                     Text(stringResource(R.string.hig_i_ptal_2517))
                 }
             }
@@ -1096,17 +1097,17 @@ fun ResourceCard(
             text = { Text("Bu kaynağı silmek istediğinize emin misiniz?") },
             confirmButton = {
                 TextButton(
-                    onClick = {
+                    onClick = sharkHapticClick({
                         showDeleteConfirm = false
                         BookCoachingRoleManager.removeAssignment(context, resource.id)
                         onDelete()
-                    }
+                    })
                 ) {
                     Text(stringResource(R.string.hig_sil_491d), color = MaterialTheme.colorScheme.error)
                 }
             },
             dismissButton = {
-                TextButton(onClick = { showDeleteConfirm = false }) {
+                TextButton(onClick = sharkHapticClick({ showDeleteConfirm = false })) {
                     Text(stringResource(R.string.hig_vazgec_bf81))
                 }
             }
@@ -1253,7 +1254,7 @@ fun ResourceCard(
                 }
 
                 IconButton(
-                    onClick = { showDeleteConfirm = true },
+                    onClick = sharkHapticClick({ showDeleteConfirm = true }),
                     colors = IconButtonDefaults.iconButtonColors(
                         contentColor = MaterialTheme.colorScheme.error
                     )
@@ -1401,7 +1402,7 @@ fun ResourceCard(
                                 overflow = TextOverflow.Ellipsis
                             )
                             Text(
-                                text = "${campBinding.currentDay}/${campBinding.totalDays}. Ders • ${currentEp.topicTitle}",
+                                text = stringResource(R.string.hig_f_ders_ea8d, campBinding.currentDay, campBinding.totalDays, currentEp.topicTitle),
                                 style = MaterialTheme.typography.labelSmall,
                                 color = MaterialTheme.colorScheme.primary,
                                 maxLines = 1,
@@ -1473,7 +1474,7 @@ fun ResourceCard(
                     verticalAlignment = Alignment.CenterVertically
                 ) {
                     TextButton(
-                        onClick = { showRoleDialog = true },
+                        onClick = sharkHapticClick({ showRoleDialog = true }),
                         contentPadding = PaddingValues(horizontal = 6.dp, vertical = 2.dp)
                     ) {
                         Text(
@@ -1483,7 +1484,7 @@ fun ResourceCard(
                         )
                     }
                     TextButton(
-                        onClick = { showCampConfigDialog = true },
+                        onClick = sharkHapticClick({ showCampConfigDialog = true }),
                         contentPadding = PaddingValues(horizontal = 8.dp, vertical = 2.dp)
                     ) {
                         Icon(
@@ -1616,7 +1617,7 @@ fun BookRoleAssignmentDialog(
                 if (selectedRole != BookCoachingRole.PASSIVE) {
                     Spacer(modifier = Modifier.height(2.dp))
                     Text(
-                        text = "Öncelik Sırası (${selectedRole.shortBadge})",
+                        text = stringResource(R.string.hig_f_oncelik_sirasi_d41c, selectedRole.shortBadge),
                         style = MaterialTheme.typography.labelMedium,
                         fontWeight = FontWeight.SemiBold,
                         color = MaterialTheme.colorScheme.onSurface
@@ -1676,7 +1677,7 @@ fun BookRoleAssignmentDialog(
 
                     if (!videoDisabled) {
                         OutlinedButton(
-                            onClick = { onOpenVideoConfig(selectedRole, selectedPriority) },
+                            onClick = sharkHapticClick({ onOpenVideoConfig(selectedRole, selectedPriority) }),
                             modifier = Modifier.fillMaxWidth(),
                             shape = RoundedCornerShape(SharkScale.RadiusMD)
                         ) {
@@ -1698,13 +1699,13 @@ fun BookRoleAssignmentDialog(
         },
         confirmButton = {
             Button(
-                onClick = {
+                onClick = sharkHapticClick({
                     onSave(
                         selectedRole,
                         selectedPriority,
                         videoDisabled || selectedRole == BookCoachingRole.PASSIVE
                     )
-                }
+                })
             ) {
                 Text(stringResource(R.string.hig_kaydet_a927))
             }
@@ -1736,7 +1737,7 @@ fun AddTopicGoalDialog(
             }
         },
         confirmButton = {
-            Button(onClick = { onSave(subject, topic, 5) }, enabled = subject.isNotBlank() && topic.isNotBlank()) {
+            Button(onClick = sharkHapticClick({ onSave(subject, topic, 5) }), enabled = subject.isNotBlank() && topic.isNotBlank()) {
                 Text(stringResource(R.string.hig_ekle_b9fc))
             }
         },
@@ -1775,7 +1776,7 @@ fun AddEditResourceDialog(
         },
         confirmButton = {
             Button(
-                onClick = { onSave(title, subject, (totalUnits.toIntOrNull() ?: 0).coerceAtLeast(0), unitType) },
+                onClick = sharkHapticClick({ onSave(title, subject, (totalUnits.toIntOrNull() ?: 0).coerceAtLeast(0), unitType) }),
                 enabled = title.isNotBlank() && subject.isNotBlank() && (totalUnits.isBlank() || totalUnits.toIntOrNull() != null)
             ) {
                 Text(stringResource(R.string.hig_ekle_b9fc))

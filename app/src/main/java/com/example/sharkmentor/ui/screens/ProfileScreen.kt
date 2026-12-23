@@ -1,5 +1,6 @@
 package com.example.sharkmentor.ui.screens
 
+import com.example.sharkmentor.ui.theme.sharkHapticClick
 import com.example.sharkmentor.R
 import androidx.compose.ui.res.stringResource
 import com.example.sharkmentor.ui.theme.SharkScale
@@ -473,7 +474,7 @@ fun ProfileScreen(
                         }
                     },
                     actions = {
-                        TextButton(onClick = { showWeeklyCardSheet = true }) {
+                        TextButton(onClick = sharkHapticClick({ showWeeklyCardSheet = true })) {
                             Icon(
                                 imageVector = Icons.Default.Share,
                                 contentDescription = "Haftalık Kart",
@@ -507,7 +508,7 @@ fun ProfileScreen(
                         onClick = { selectedTabIndex = 1 },
                         text = {
                             Text(
-                                text = "Rozetler (${unlockedBadgeIds.size}/${SharkBadgeCatalog.ALL_BADGES.size})",
+                                text = stringResource(R.string.hig_f_rozetler_22a1, unlockedBadgeIds.size, SharkBadgeCatalog.ALL_BADGES.size),
                                 fontWeight = if (selectedTabIndex == 1) FontWeight.Bold else FontWeight.Medium
                             )
                         }
@@ -764,7 +765,7 @@ fun ProfileScreen(
                     ) {
                         Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
                             Text(
-                                text = "Shark Özeti $wrappedYear",
+                                text = stringResource(R.string.hig_f_shark_ozeti_cc76, wrappedYear),
                                 style = MaterialTheme.typography.titleSmall,
                                 fontWeight = FontWeight.Bold,
                                 color = Color.White,
@@ -822,13 +823,13 @@ fun ProfileScreen(
                                         fontWeight = FontWeight.Bold
                                     )
                                     Text(
-                                        text = "$mentorPoints Mentor Puanı • ${unlockedBadgeIds.size}/${SharkBadgeCatalog.ALL_BADGES.size} Rozet Kazanıldı",
+                                        text = stringResource(R.string.hig_f_mentor_puani_rozet_kazanildi_5ac1, mentorPoints, unlockedBadgeIds.size, SharkBadgeCatalog.ALL_BADGES.size),
                                         style = MaterialTheme.typography.labelSmall,
                                         color = MaterialTheme.colorScheme.onSurfaceVariant
                                     )
                                 }
                             }
-                            TextButton(onClick = { showBadgeShowcaseSheet = true }) {
+                            TextButton(onClick = sharkHapticClick({ showBadgeShowcaseSheet = true })) {
                                 Text(
                                     text = stringResource(R.string.hig_vitrini_duzenle_maks_5_db5c),
                                     fontWeight = FontWeight.Bold,
@@ -855,7 +856,7 @@ fun ProfileScreen(
                             modifier = Modifier.fillMaxWidth(),
                             horizontalArrangement = Arrangement.End
                         ) {
-                            TextButton(onClick = { selectedTabIndex = 1 }) {
+                            TextButton(onClick = sharkHapticClick({ selectedTabIndex = 1 })) {
                                 Text(
                                     text = stringResource(R.string.hig_tum_rozetleri_gor_ad84),
                                     fontWeight = FontWeight.ExtraBold,
@@ -1026,7 +1027,7 @@ fun ProfileScreen(
                             )
 
                             Button(
-                                onClick = { showUnlinkConfirm = true },
+                                onClick = sharkHapticClick({ showUnlinkConfirm = true }),
                                 colors = ButtonDefaults.buttonColors(containerColor = MaterialTheme.colorScheme.surface),
                                 modifier = Modifier
                                     .fillMaxWidth()
@@ -1095,21 +1096,21 @@ fun ProfileScreen(
             text = { Text("Koçunuzla olan bağlantınızı kesmek istediğinize emin misiniz? Campus modundan çıkarak bireysel Study moduna döneceksiniz.") },
             confirmButton = {
                 Button(
-                    onClick = {
+                    onClick = sharkHapticClick({
                         showUnlinkConfirm = false
                         viewModel.unlinkCoach { _, _ -> }
                           hasCoach = false
                           institutionName = ""
                           coachName = ""
                         Toast.makeText(context, "Bağlantı kesildi.", Toast.LENGTH_SHORT).show()
-                    },
+                    }),
                     colors = ButtonDefaults.buttonColors(containerColor = MaterialTheme.colorScheme.error)
                 ) {
                     Text(stringResource(R.string.hig_sonlandir_38b0), color = MaterialTheme.colorScheme.onError)
                 }
             },
             dismissButton = {
-                TextButton(onClick = { showUnlinkConfirm = false }) {
+                TextButton(onClick = sharkHapticClick({ showUnlinkConfirm = false })) {
                     Text(stringResource(R.string.hig_i_ptal_2517))
                 }
             }
@@ -1132,7 +1133,7 @@ fun ProfileScreen(
             },
             confirmButton = {
                 Button(
-                    onClick = {
+                    onClick = sharkHapticClick({
                         val clean = SyncWorker.sanitizeTurkishText(draftName.trim())
                         if (isMeaningfulProfileName(clean)) {
                             studentName = clean
@@ -1142,14 +1143,14 @@ fun ProfileScreen(
                         } else {
                             Toast.makeText(context, "Lütfen geçerli bir ad girin.", Toast.LENGTH_SHORT).show()
                         }
-                    },
+                    }),
                     enabled = draftName.trim().length >= 2
                 ) {
                     Text(stringResource(R.string.hig_kaydet_a927))
                 }
             },
             dismissButton = {
-                TextButton(onClick = { showNameEditDialog = false }) {
+                TextButton(onClick = sharkHapticClick({ showNameEditDialog = false })) {
                     Text(stringResource(R.string.hig_i_ptal_2517))
                 }
             }
@@ -1219,11 +1220,11 @@ fun ProfileScreen(
                 )
 
                 Button(
-                    onClick = {
+                    onClick = sharkHapticClick({
                         photoPickerLauncher.launch(
                             PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly)
                         )
-                    },
+                    }),
                     shape = RoundedCornerShape(SharkScale.RadiusMD),
                     modifier = Modifier
                         .fillMaxWidth()
@@ -1319,10 +1320,10 @@ fun ProfileScreen(
                     horizontalArrangement = Arrangement.spacedBy(10.dp)
                 ) {
                     OutlinedButton(
-                        onClick = {
+                        onClick = sharkHapticClick({
                             viewModel.resetAvatar()
                             showAvatarPickerSheet = false
-                        },
+                        }),
                         shape = RoundedCornerShape(SharkScale.RadiusMD),
                         border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline.copy(alpha = 0.5f)),
                         modifier = Modifier.weight(1f)
@@ -1337,7 +1338,7 @@ fun ProfileScreen(
                     }
 
                     TextButton(
-                        onClick = { showAvatarPickerSheet = false },
+                        onClick = sharkHapticClick({ showAvatarPickerSheet = false }),
                         modifier = Modifier.weight(0.6f)
                     ) {
                         Text(stringResource(R.string.hig_tamam_4dfd), fontWeight = FontWeight.SemiBold)
@@ -1392,7 +1393,7 @@ fun ProfileScreen(
             },
             confirmButton = {
                 Button(
-                    onClick = {
+                    onClick = sharkHapticClick({
                         val clean = SyncWorker.sanitizeTurkishText(draftGrade.trim())
                         if (clean.isNotBlank()) {
                             studentGrade = clean
@@ -1405,14 +1406,14 @@ fun ProfileScreen(
                             showGradeEditDialog = false
                             Toast.makeText(context, "Sınıf seviyesi kaydedildi.", Toast.LENGTH_SHORT).show()
                         }
-                    },
+                    }),
                     enabled = draftGrade.trim().isNotBlank()
                 ) {
                     Text(stringResource(R.string.hig_kaydet_a927))
                 }
             },
             dismissButton = {
-                TextButton(onClick = { showGradeEditDialog = false }) {
+                TextButton(onClick = sharkHapticClick({ showGradeEditDialog = false })) {
                     Text(stringResource(R.string.hig_i_ptal_2517))
                 }
             }
@@ -1464,7 +1465,7 @@ fun ProfileScreen(
             },
             confirmButton = {
                 Button(
-                    onClick = {
+                    onClick = sharkHapticClick({
                         val clean = SyncWorker.sanitizeTurkishText(draftExam.trim())
                         if (clean.isNotBlank()) {
                             studentTargetExam = clean
@@ -1477,14 +1478,14 @@ fun ProfileScreen(
                             showTargetExamEditDialog = false
                             Toast.makeText(context, "Hedef sınav kaydedildi.", Toast.LENGTH_SHORT).show()
                         }
-                    },
+                    }),
                     enabled = draftExam.trim().isNotBlank()
                 ) {
                     Text(stringResource(R.string.hig_kaydet_a927))
                 }
             },
             dismissButton = {
-                TextButton(onClick = { showTargetExamEditDialog = false }) {
+                TextButton(onClick = sharkHapticClick({ showTargetExamEditDialog = false })) {
                     Text(stringResource(R.string.hig_i_ptal_2517))
                 }
             }

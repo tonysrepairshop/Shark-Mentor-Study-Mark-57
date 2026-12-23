@@ -1,5 +1,6 @@
 package com.example.sharkmentor.ui.screens.costudy
 
+import com.example.sharkmentor.ui.theme.sharkHapticClick
 import com.example.sharkmentor.R
 import androidx.compose.ui.res.stringResource
 import com.example.sharkmentor.ui.theme.SharkSemantic
@@ -277,7 +278,7 @@ fun CoStudyRoomScreen(
                             )
                             val focusingCount = roomState.participants.count { it.isFocusing }
                             Text(
-                                text = "Kod: ${roomState.roomCode} • ${roomState.participants.size} masada ($focusingCount odakta)",
+                                text = stringResource(R.string.hig_f_kod_masada_odakta_5f7b, roomState.roomCode, roomState.participants.size, focusingCount),
                                 style = MaterialTheme.typography.labelSmall,
                                 color = MaterialTheme.colorScheme.primary,
                                 maxLines = 1,
@@ -299,34 +300,34 @@ fun CoStudyRoomScreen(
                     }
                 },
                 navigationIcon = {
-                    IconButton(onClick = {
+                    IconButton(onClick = sharkHapticClick({
                         if (roomState.isJoined) {
                             CoStudyRoomManager.leaveRoom(context)
                         }
                         onBackClick()
-                    }) {
+                    })) {
                         Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Geri")
                     }
                 },
                 actions = {
                     if (roomState.isJoined) {
-                        IconButton(onClick = {
+                        IconButton(onClick = sharkHapticClick({
                             clipboard.setText(AnnotatedString(roomState.roomCode))
                             Toast.makeText(context, "Oda kodu kopyalandı: ${roomState.roomCode}", Toast.LENGTH_SHORT).show()
-                        }) {
+                        })) {
                             Icon(Icons.Default.ContentCopy, contentDescription = "Kodu Kopyala")
                         }
-                        IconButton(onClick = {
+                        IconButton(onClick = sharkHapticClick({
                             val shareText = "Shark Mentor Birlikte Çalış Odası'na katıl!\nOda: ${roomState.roomName}\nKod: ${roomState.roomCode}"
                             val sendIntent = Intent(Intent.ACTION_SEND).apply {
                                 type = "text/plain"
                                 putExtra(Intent.EXTRA_TEXT, shareText)
                             }
                             context.startActivity(Intent.createChooser(sendIntent, "Oda Kodunu Paylaş"))
-                        }) {
+                        })) {
                             Icon(Icons.Default.Share, contentDescription = "Paylaş")
                         }
-                        IconButton(onClick = {
+                        IconButton(onClick = sharkHapticClick({
                             val next = !keepScreenOn
                             CoStudyRoomManager.setKeepScreenOn(context, next)
                             Toast.makeText(
@@ -334,7 +335,7 @@ fun CoStudyRoomScreen(
                                 if (next) "Ekran açık kalacak" else "Ekran otomatik kapanabilir",
                                 Toast.LENGTH_SHORT
                             ).show()
-                        }) {
+                        })) {
                             Icon(
                                 imageVector = Icons.Default.LightMode,
                                 contentDescription = "Ekranı Açık Tut",
@@ -458,7 +459,7 @@ fun CoStudyRoomScreen(
                                 verticalAlignment = Alignment.CenterVertically
                             ) {
                                 Text(
-                                    text = "Masadaki Arkadaşlar (${roomState.participants.size})",
+                                    text = stringResource(R.string.hig_f_masadaki_arkadaslar_d7ac, roomState.participants.size),
                                     style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.ExtraBold),
                                     color = MaterialTheme.colorScheme.onBackground
                                 )
@@ -666,7 +667,7 @@ fun CoStudyRoomScreen(
                     style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold)
                 )
                 Text(
-                    text = "Oda Kodu: ${roomState.roomCode}",
+                    text = stringResource(R.string.hig_f_oda_kodu_314c, roomState.roomCode),
                     style = MaterialTheme.typography.labelLarge,
                     color = MaterialTheme.colorScheme.primary
                 )
@@ -675,7 +676,7 @@ fun CoStudyRoomScreen(
                 }
                 if (peers.isEmpty()) {
                     Text(
-                        text = "Henüz arkadaş listen boş görünüyor. Üstteki Paylaş butonuyla '${roomState.roomCode}' kodunu WhatsApp'tan gönderebilirsin.",
+                        text = stringResource(R.string.hig_f_henuz_arkadas_listen_bos_b8b5, roomState.roomCode),
                         style = MaterialTheme.typography.bodyMedium,
                         color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
@@ -717,13 +718,13 @@ fun CoStudyRoomScreen(
                                         )
                                     }
                                     FilledTonalButton(
-                                        onClick = {
+                                        onClick = sharkHapticClick({
                                             CoStudyRoomManager.inviteFriendToCurrentRoom(
                                                 context = context,
                                                 targetUid = peer.studentId,
                                                 targetName = peer.displayName
                                             )
-                                        },
+                                        }),
                                         contentPadding = PaddingValues(horizontal = 12.dp, vertical = 6.dp)
                                     ) {
                                         Text(stringResource(R.string.hig_cagir_a498), fontWeight = FontWeight.Bold, fontSize = 12.sp)
@@ -856,7 +857,7 @@ private fun CoStudyLobbyView(
                             modifier = Modifier.weight(1f)
                         )
                         Button(
-                            onClick = { onJoinRoom(joinCode, "") },
+                            onClick = sharkHapticClick({ onJoinRoom(joinCode, "") }),
                             enabled = joinCode.length >= 4,
                             shape = RoundedCornerShape(SharkScale.RadiusMD)
                         ) {
@@ -891,7 +892,7 @@ private fun CoStudyLobbyView(
                         modifier = Modifier.fillMaxWidth()
                     )
                     Button(
-                        onClick = { onCreateRoom(newRoomName) },
+                        onClick = sharkHapticClick({ onCreateRoom(newRoomName) }),
                         modifier = Modifier.fillMaxWidth(),
                         shape = RoundedCornerShape(SharkScale.RadiusMD)
                     ) {
@@ -948,13 +949,13 @@ private fun CoStudyLobbyView(
                                 overflow = TextOverflow.Ellipsis
                             )
                             Text(
-                                text = "Grup Kodu: ${group.inviteCode} • ${group.memberCount} üye",
+                                text = stringResource(R.string.hig_f_grup_kodu_uye_d7be, group.inviteCode, group.memberCount),
                                 style = MaterialTheme.typography.labelSmall,
                                 color = MaterialTheme.colorScheme.onSurfaceVariant
                             )
                         }
                         FilledTonalButton(
-                            onClick = { onJoinRoom(group.inviteCode, "${group.name} Masası") },
+                            onClick = sharkHapticClick({ onJoinRoom(group.inviteCode, "${group.name} Masası") }),
                             contentPadding = PaddingValues(horizontal = 12.dp, vertical = 6.dp)
                         ) {
                             Text(stringResource(R.string.hig_masaya_gir_db8e), fontSize = 12.sp, fontWeight = FontWeight.Bold)
@@ -1256,7 +1257,7 @@ private fun MyDeskControlCard(
 
             if (shareMyMusic && myMusic.isVisible) {
                 Text(
-                    text = "🎵 Masada paylaşılan müzik: ${myMusic.displayLine()} (${myMusic.sourceLabel})",
+                    text = stringResource(R.string.hig_f_masada_paylasilan_muzik_cee3, myMusic.displayLine(), myMusic.sourceLabel),
                     style = MaterialTheme.typography.labelSmall,
                     color = MaterialTheme.colorScheme.primary,
                     maxLines = 1,
@@ -1313,7 +1314,7 @@ private fun ParticipantDeskCard(
                             .align(Alignment.BottomEnd)
                             .size(11.dp)
                             .clip(CircleShape)
-                            .background(if (participant.isFocusing) accentGreen else Color(0xFF94A3B8))
+                            .background(if (participant.isFocusing) accentGreen else SharkSemantic.slate400)
                     )
                 }
                 Column(modifier = Modifier.weight(1f)) {
@@ -1453,7 +1454,7 @@ private fun CoStudySubjectPickerDialog(
         },
         confirmButton = {
             Button(
-                onClick = { onConfirm(customSubject.trim().ifBlank { "Genel" }) },
+                onClick = sharkHapticClick({ onConfirm(customSubject.trim().ifBlank { "Genel" }) }),
                 shape = RoundedCornerShape(SharkScale.RadiusMD)
             ) {
                 Text(confirmLabel, fontWeight = FontWeight.Bold)

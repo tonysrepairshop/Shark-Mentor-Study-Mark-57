@@ -1,5 +1,6 @@
 package com.example.sharkmentor.ui.screens.components
 
+import com.example.sharkmentor.ui.theme.sharkHapticClick
 import com.example.sharkmentor.R
 import androidx.compose.ui.res.stringResource
 import com.example.sharkmentor.ui.theme.SharkScale
@@ -143,7 +144,7 @@ fun QuestionImagePicker(
                 contentScale = ContentScale.Fit
             )
             IconButton(
-                onClick = { onImageSelected(null) },
+                onClick = sharkHapticClick({ onImageSelected(null) }),
                 modifier = Modifier
                     .align(Alignment.TopEnd)
                     .padding(8.dp)

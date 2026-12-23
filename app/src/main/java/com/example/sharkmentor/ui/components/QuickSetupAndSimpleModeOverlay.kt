@@ -1,5 +1,6 @@
 package com.example.sharkmentor.ui.components
 
+import com.example.sharkmentor.ui.theme.sharkHapticClick
 import com.example.sharkmentor.R
 import androidx.compose.ui.res.stringResource
 import androidx.compose.foundation.layout.Arrangement
@@ -111,7 +112,7 @@ fun SimpleModeHeroCard(
                         fontWeight = FontWeight.Bold,
                     )
                     Text(
-                        text = "Bugün $todayFocusMinutes / $dailyGoalMinutes dk · $primarySubject",
+                        text = stringResource(R.string.hig_f_bugun_dk_6bb0, todayFocusMinutes, dailyGoalMinutes, primarySubject),
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                     )
@@ -269,7 +270,7 @@ fun QuickSixtySecondSetupDialog(
                             fontWeight = FontWeight.Bold,
                         )
                         Text(
-                            text = "Adım ${step + 1} / 3",
+                            text = stringResource(R.string.hig_f_adim_3_a2f5, step + 1),
                             style = MaterialTheme.typography.labelSmall,
                             color = MaterialTheme.colorScheme.onSurfaceVariant,
                         )
@@ -325,17 +326,17 @@ fun QuickSixtySecondSetupDialog(
                     horizontalArrangement = Arrangement.SpaceBetween,
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
-                    TextButton(onClick = { if (step > 0) step-- else onDismiss() }) {
+                    TextButton(onClick = sharkHapticClick({ if (step > 0) step-- else onDismiss() })) {
                         Text(if (step > 0) "Geri" else "Şimdi Değil")
                     }
                     Button(
-                        onClick = {
+                        onClick = sharkHapticClick({
                             if (step < 2) {
                                 step++
                             } else {
                                 onCompleteAndStart(selectedExam, selectedGoalMinutes, selectedSubject)
                             }
-                        },
+                        }),
                         shape = SharkDesignTokens.ButtonShape,
                     ) {
                         Text(if (step < 2) "Devam" else "İlk 25 dk Başlat")

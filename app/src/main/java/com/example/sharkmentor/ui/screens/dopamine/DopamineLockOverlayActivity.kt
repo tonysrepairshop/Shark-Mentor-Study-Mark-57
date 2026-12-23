@@ -1,5 +1,6 @@
 package com.example.sharkmentor.ui.screens.dopamine
 
+import com.example.sharkmentor.ui.theme.sharkHapticClick
 import com.example.sharkmentor.R
 import androidx.compose.ui.res.stringResource
 import com.example.sharkmentor.ui.theme.SharkSemantic
@@ -41,7 +42,7 @@ class DopamineLockOverlayActivity : ComponentActivity() {
             Box(
                 modifier = Modifier
                     .fillMaxSize()
-                    .background(Color(0xFF0F172A))
+                    .background(SharkSemantic.slate900)
                     .padding(24.dp),
                 contentAlignment = Alignment.Center
             ) {
@@ -65,20 +66,20 @@ class DopamineLockOverlayActivity : ComponentActivity() {
                     Spacer(modifier = Modifier.height(12.dp))
                     Text(
                         stringResource(R.string.hig_bu_uygulama_aktif_odak_5935),
-                        color = Color(0xFF94A3B8),
+                        color = SharkSemantic.slate400,
                         fontSize = 14.sp,
                         textAlign = TextAlign.Center
                     )
                     Spacer(modifier = Modifier.height(32.dp))
                     Button(
-                        onClick = {
+                        onClick = sharkHapticClick({
                             val homeIntent = Intent(Intent.ACTION_MAIN).apply {
                                 addCategory(Intent.CATEGORY_HOME)
                                 flags = Intent.FLAG_ACTIVITY_NEW_TASK
                             }
                             startActivity(homeIntent)
                             finish()
-                        },
+                        }),
                         enabled = cooldown == 0,
                         colors = ButtonDefaults.buttonColors(containerColor = SharkSemantic.danger),
                         shape = RoundedCornerShape(SharkScale.RadiusMD),

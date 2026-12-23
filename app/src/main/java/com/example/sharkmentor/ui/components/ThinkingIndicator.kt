@@ -93,7 +93,7 @@ fun DynamicThinkingCard(
 
     Surface(
         shape = RoundedCornerShape(SharkScale.RadiusLG),
-        color = Color(0xFF1E293B), // Slate 800
+        color = SharkSemantic.slate800, // Slate 800
         border = BorderStroke(1.dp, SharkSemantic.info.copy(alpha = borderAlpha)), // Sky 400 with pulsing alpha
         modifier = modifier.padding(8.dp)
     ) {

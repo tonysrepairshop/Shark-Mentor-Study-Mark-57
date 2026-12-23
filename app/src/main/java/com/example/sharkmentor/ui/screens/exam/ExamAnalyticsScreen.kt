@@ -1,5 +1,6 @@
 package com.example.sharkmentor.ui.screens.exam
 
+import com.example.sharkmentor.ui.theme.sharkHapticClick
 import com.example.sharkmentor.R
 import androidx.compose.ui.res.stringResource
 import android.content.Intent
@@ -184,7 +185,7 @@ fun ExamAnalyticsScreen(
                 },
                 actions = {
                     IconButton(
-                        onClick = {
+                        onClick = sharkHapticClick({
                             scope.launch {
                                 runCatching {
                                     val prefs = UserPreferences.getInstance(context)
@@ -222,7 +223,7 @@ fun ExamAnalyticsScreen(
                                     Toast.makeText(context, "Rapor oluşturulamadı: ${it.message}", Toast.LENGTH_SHORT).show()
                                 }
                             }
-                        }
+                        })
                     ) {
                         Icon(Icons.Rounded.PictureAsPdf, contentDescription = "Haftalık PDF Rapor")
                     }
@@ -266,7 +267,7 @@ fun ExamAnalyticsScreen(
                             horizontalArrangement = Arrangement.spacedBy(8.dp),
                         ) {
                             Button(
-                                onClick = { showOkulizyonImportDialog = true },
+                                onClick = sharkHapticClick({ showOkulizyonImportDialog = true }),
                                 modifier = Modifier.weight(1f),
                                 shape = SharkDesignTokens.ButtonShape,
                                 colors = ButtonDefaults.buttonColors(containerColor = SharkDesignTokens.OkulizyonTeal),
@@ -276,7 +277,7 @@ fun ExamAnalyticsScreen(
                                 Text(stringResource(R.string.hig_okulizyon_aktar_ce29))
                             }
                             OutlinedButton(
-                                onClick = {
+                                onClick = sharkHapticClick({
                                     runCatching {
                                         val intent = Intent(
                                             Intent.ACTION_VIEW,
@@ -284,7 +285,7 @@ fun ExamAnalyticsScreen(
                                         )
                                         context.startActivity(intent)
                                     }
-                                },
+                                }),
                                 shape = SharkDesignTokens.ButtonShape,
                             ) {
                                 Icon(Icons.Rounded.OpenInBrowser, contentDescription = null, modifier = Modifier.size(16.dp))
@@ -297,7 +298,7 @@ fun ExamAnalyticsScreen(
                             horizontalArrangement = Arrangement.spacedBy(8.dp),
                         ) {
                             OutlinedButton(
-                                onClick = { showManualEntryDialog = true },
+                                onClick = sharkHapticClick({ showManualEntryDialog = true }),
                                 modifier = Modifier.weight(1f),
                                 shape = SharkDesignTokens.ButtonShape,
                             ) {
@@ -306,7 +307,7 @@ fun ExamAnalyticsScreen(
                                 Text(stringResource(R.string.hig_hizli_ekle_078e))
                             }
                             OutlinedButton(
-                                onClick = { showTimedExamDialog = true },
+                                onClick = sharkHapticClick({ showTimedExamDialog = true }),
                                 modifier = Modifier.weight(1f),
                                 shape = SharkDesignTokens.ButtonShape,
                             ) {
@@ -702,7 +703,7 @@ private fun ManualQuickExamDialog(
                     TextButton(onClick = onDismiss) { Text(stringResource(R.string.hig_vazgec_bf81)) }
                     Spacer(Modifier.width(8.dp))
                     Button(
-                        onClick = {
+                        onClick = sharkHapticClick({
                             val c = correctInput.toIntOrNull() ?: 0
                             val w = wrongInput.toIntOrNull() ?: 0
                             val totalQ = selectedCategory.defaultSubjects.sumOf { it.second }
@@ -728,7 +729,7 @@ private fun ManualQuickExamDialog(
                                 totalNet = net,
                             )
                             onSaved(record)
-                        },
+                        }),
                         shape = SharkDesignTokens.ButtonShape,
                     ) {
                         Text(stringResource(R.string.hig_kaydet_a927))
@@ -808,7 +809,7 @@ private fun TimedExamCountdownDialog(
                     horizontalArrangement = Arrangement.spacedBy(8.dp),
                 ) {
                     OutlinedButton(
-                        onClick = { isRunning = !isRunning },
+                        onClick = sharkHapticClick({ isRunning = !isRunning }),
                         modifier = Modifier.weight(1f),
                         shape = SharkDesignTokens.ButtonShape,
                     ) {

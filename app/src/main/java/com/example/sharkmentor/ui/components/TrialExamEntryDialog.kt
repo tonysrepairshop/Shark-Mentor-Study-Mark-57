@@ -1,5 +1,6 @@
 package com.example.sharkmentor.ui.components
 
+import com.example.sharkmentor.ui.theme.sharkHapticClick
 import com.example.sharkmentor.R
 import androidx.compose.ui.res.stringResource
 import com.example.sharkmentor.ui.theme.SharkScale
@@ -134,7 +135,7 @@ fun TrialExamEntryDialog(
                 }
                 
                 OutlinedButton(
-                    onClick = { filePickerLauncher.launch("*/*") },
+                    onClick = sharkHapticClick({ filePickerLauncher.launch("*/*") }),
                     modifier = Modifier.fillMaxWidth(),
                     shape = RoundedCornerShape(SharkScale.RadiusMD)
                 ) {
@@ -208,14 +209,14 @@ fun TrialExamEntryDialog(
         },
         confirmButton = {
             Button(
-                onClick = {
+                onClick = sharkHapticClick({
                     coroutineScope.launch {
                         saveTrialExam(context, examType, publisherName, subjects)
                         Toast.makeText(context, "Deneme başarıyla kaydedildi.", Toast.LENGTH_SHORT).show()
                         onSaveSuccess()
                         onDismiss()
                     }
-                }
+                })
             ) {
                 Text(stringResource(R.string.hig_kaydet_a927))
             }

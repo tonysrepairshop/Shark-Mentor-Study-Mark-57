@@ -1,5 +1,7 @@
 package com.example.sharkmentor.ui.screens.notes.drawing
 
+import com.example.sharkmentor.ui.theme.sharkHapticClick
+import androidx.compose.material3.minimumInteractiveComponentSize
 import com.example.sharkmentor.R
 import androidx.compose.ui.res.stringResource
 import com.example.sharkmentor.ui.theme.SharkSemantic
@@ -104,13 +106,13 @@ import kotlin.math.roundToInt
 import kotlin.math.sin
 
 val STUDIO_COLOR_PALETTE = listOf(
-    Color(0xFF0F172A), // Deep Ink Black
-    Color(0xFF1E88E5), // Royal Blue
-    Color(0xFFE53935), // Crimson Red
+    SharkSemantic.slate900, // Deep Ink Black
+    SharkSemantic.accentBlue, // Royal Blue
+    SharkSemantic.dangerMaterial, // Crimson Red
     Color(0xFF43A047), // Emerald Green
     Color(0xFFFB8C00), // Sunset Orange
     Color(0xFF8E24AA), // Amethyst Purple
-    Color(0xFFFFEB3B), // Highlighter Yellow
+    SharkSemantic.highlightYellow, // Highlighter Yellow
     Color(0xFF00ACC1), // Cyan Teal
     Color(0xFFD81B60), // Magenta Pink
     Color(0xFF6D4C41), // Warm Brown
@@ -256,7 +258,7 @@ fun DrawingStudioBar(
                 StudioToolButton(
                     label = "Kement",
                     isSelected = activeTool == DrawingTool.LASSO,
-                    accentColor = Color(0xFF0288D1),
+                    accentColor = SharkSemantic.accentBlueDeep,
                     onClick = {
                         showShapesRow = false
                         showPenPackages = false
@@ -296,7 +298,7 @@ fun DrawingStudioBar(
 
                 // Color & Thickness Settings Button
                 IconButton(
-                    onClick = { showStrokeSettings = !showStrokeSettings },
+                    onClick = sharkHapticClick({ showStrokeSettings = !showStrokeSettings }),
                     modifier = Modifier.size(34.dp)
                 ) {
                     Box(contentAlignment = Alignment.Center) {
@@ -319,7 +321,7 @@ fun DrawingStudioBar(
 
                 // Undo (60 steps)
                 IconButton(
-                    onClick = { controller.undo() },
+                    onClick = sharkHapticClick({ controller.undo() }),
                     enabled = controller.canUndo,
                     modifier = Modifier.size(32.dp)
                 ) {
@@ -329,7 +331,7 @@ fun DrawingStudioBar(
 
                 // Redo (60 steps)
                 IconButton(
-                    onClick = { controller.redo() },
+                    onClick = sharkHapticClick({ controller.redo() }),
                     enabled = controller.canRedo,
                     modifier = Modifier.size(32.dp)
                 ) {
@@ -340,7 +342,7 @@ fun DrawingStudioBar(
                 // Clear All
                 if (controller.hasAnyAnnotations) {
                     IconButton(
-                        onClick = { controller.clearAll() },
+                        onClick = sharkHapticClick({ controller.clearAll() }),
                         modifier = Modifier.size(32.dp)
                     ) {
                         Icon(
@@ -561,7 +563,7 @@ fun DrawingTextBoxFormattingPanel(
     if (showCustomColorDialog) {
         PenCustomColorDialog(
             initialColor = if (customColorIsHighlight) {
-                controller.textBoxHighlightColor ?: Color(0xFFFFEB3B)
+                controller.textBoxHighlightColor ?: SharkSemantic.highlightYellow
             } else {
                 controller.textBoxTextColor ?: primaryColor
             },
@@ -716,7 +718,7 @@ fun DrawingTextBoxFormattingPanel(
                 )
             ) {
                 Text(
-                    text = "${controller.textBoxFontSizeSp.roundToInt()}pt",
+                    text = stringResource(R.string.hig_f_pt_64e3, controller.textBoxFontSizeSp.roundToInt()),
                     fontSize = 12.sp,
                     fontWeight = FontWeight.Bold,
                     color = if (activeSubPanel == TextBoxSubPanel.FONT_SIZE) primaryColor else onSurfaceColor,
@@ -728,7 +730,7 @@ fun DrawingTextBoxFormattingPanel(
 
             // Bold / Italic / Underline
             IconButton(
-                onClick = { controller.toggleTextBoxStyle(NoteRichTextHelper.StyleType.BOLD) },
+                onClick = sharkHapticClick({ controller.toggleTextBoxStyle(NoteRichTextHelper.StyleType.BOLD) }),
                 modifier = Modifier.size(28.dp)
             ) {
                 Icon(
@@ -739,7 +741,7 @@ fun DrawingTextBoxFormattingPanel(
                 )
             }
             IconButton(
-                onClick = { controller.toggleTextBoxStyle(NoteRichTextHelper.StyleType.ITALIC) },
+                onClick = sharkHapticClick({ controller.toggleTextBoxStyle(NoteRichTextHelper.StyleType.ITALIC) }),
                 modifier = Modifier.size(28.dp)
             ) {
                 Icon(
@@ -750,7 +752,7 @@ fun DrawingTextBoxFormattingPanel(
                 )
             }
             IconButton(
-                onClick = { controller.toggleTextBoxStyle(NoteRichTextHelper.StyleType.UNDERLINE) },
+                onClick = sharkHapticClick({ controller.toggleTextBoxStyle(NoteRichTextHelper.StyleType.UNDERLINE) }),
                 modifier = Modifier.size(28.dp)
             ) {
                 Icon(
@@ -765,7 +767,7 @@ fun DrawingTextBoxFormattingPanel(
 
             // Lists (Bullet, Numbered, Checkbox)
             IconButton(
-                onClick = { controller.toggleTextBoxListPrefix("• ") },
+                onClick = sharkHapticClick({ controller.toggleTextBoxListPrefix("• ") }),
                 modifier = Modifier.size(28.dp)
             ) {
                 Icon(
@@ -776,7 +778,7 @@ fun DrawingTextBoxFormattingPanel(
                 )
             }
             IconButton(
-                onClick = { controller.toggleTextBoxListPrefix("1. ") },
+                onClick = sharkHapticClick({ controller.toggleTextBoxListPrefix("1. ") }),
                 modifier = Modifier.size(28.dp)
             ) {
                 Icon(
@@ -787,7 +789,7 @@ fun DrawingTextBoxFormattingPanel(
                 )
             }
             IconButton(
-                onClick = { controller.toggleTextBoxCheckbox() },
+                onClick = sharkHapticClick({ controller.toggleTextBoxCheckbox() }),
                 modifier = Modifier.size(28.dp)
             ) {
                 Icon(
@@ -1233,7 +1235,7 @@ fun PenLassoActionsPanel(
             STUDIO_COLOR_PALETTE.take(7).forEach { color ->
                 Box(
                     modifier = Modifier
-                        .size(20.dp)
+                        .minimumInteractiveComponentSize().size(20.dp)
                         .clip(CircleShape)
                         .background(color)
                         .border(1.dp, onSurfaceColor.copy(alpha = 0.3f), CircleShape)
@@ -1404,7 +1406,7 @@ fun PenStrokeSettingsPanel(
                 )
             )
             Text(
-                text = "${currentWidthValue.roundToInt()} px",
+                text = stringResource(R.string.hig_f_px_fff6, currentWidthValue.roundToInt()),
                 style = MaterialTheme.typography.labelSmall,
                 fontWeight = FontWeight.Bold,
                 color = onSurfaceColor,
@@ -1625,7 +1627,7 @@ fun PenCustomColorDialog(
 
     val presets = remember {
         listOf(
-            Color(0xFF0F172A), Color(0xFF1E88E5), Color(0xFFE53935), SharkSemantic.success,
+            SharkSemantic.slate900, SharkSemantic.accentBlue, SharkSemantic.dangerMaterial, SharkSemantic.success,
             SharkSemantic.warning, Color(0xFF8B5CF6), Color(0xFFEC4899), Color(0xFF06B6D4)
         )
     }
@@ -1652,7 +1654,7 @@ fun PenCustomColorDialog(
                         text = hexInput,
                         fontSize = 12.sp,
                         fontWeight = FontWeight.Bold,
-                        color = if (isHighlightMode || solidColor.luminance() > 0.52f) Color(0xFF0F172A) else Color.White,
+                        color = if (isHighlightMode || solidColor.luminance() > 0.52f) SharkSemantic.slate900 else Color.White,
                         modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp)
                     )
                 }
@@ -1795,7 +1797,7 @@ fun PenCustomColorDialog(
             }
         },
         confirmButton = {
-            Button(onClick = { onColorSelected(previewDisplayColor) }) {
+            Button(onClick = sharkHapticClick({ onColorSelected(previewDisplayColor) })) {
                 Text(confirmLabel)
             }
         },

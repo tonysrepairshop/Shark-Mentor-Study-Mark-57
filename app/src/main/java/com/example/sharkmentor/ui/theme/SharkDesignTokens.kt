@@ -392,6 +392,23 @@ object SharkSemantic {
     val dangerStrong = Color(0xFFDC2626)
     val dangerSoft = Color(0xFFF87171)
     val info = Color(0xFF38BDF8)
+    val dangerBorder = Color(0xFFFECACA)
+    val dangerContainer = Color(0xFFFEE2E2)
+    val onDangerContainer = Color(0xFF7F1D1D)
+    val dangerSurfaceDark = Color(0xFF2A0909)
+    val slate900 = Color(0xFF0F172A)
+    val slate400 = Color(0xFF94A3B8)
+    val slate600 = Color(0xFF475569)
+    val slate800 = Color(0xFF1E293B)
+    val abyss = Color(0xFF06111F)
+    val accentTeal = Color(0xFF2EC4B6)
+    val accentBlue = Color(0xFF1E88E5)
+    val accentBlueDeep = Color(0xFF0288D1)
+    val highlightYellow = Color(0xFFFFEB3B)
+    val dangerMaterial = Color(0xFFE53935)
+    val dangerWash = Color(0xFFFFE4E6)
+    val accentGold = Color(0xFFFDB912)
+    val warningSoft = Color(0xFFFDE68A)
 }
 
 /**
@@ -683,3 +700,13 @@ fun AppleEmptyState(
     }
 }
 
+@androidx.compose.runtime.Composable
+fun sharkHapticClick(onClick: () -> Unit): () -> Unit {
+    val view = androidx.compose.ui.platform.LocalView.current
+    return androidx.compose.runtime.remember(onClick, view) {
+        {
+            SharkHaptics.selectionTick(view)
+            onClick()
+        }
+    }
+}

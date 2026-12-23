@@ -1,5 +1,6 @@
 package com.example.sharkmentor.ui.screens
 
+import com.example.sharkmentor.ui.theme.sharkHapticClick
 import com.example.sharkmentor.R
 import androidx.compose.ui.res.stringResource
 import com.example.sharkmentor.ui.theme.SharkSemantic
@@ -98,9 +99,9 @@ fun ScheduleScreen(
                 },
                 actions = {
                     if (uiState is ScheduleUiState.Success) {
-                        IconButton(onClick = { 
+                        IconButton(onClick = sharkHapticClick({ 
                             viewMode = if (viewMode == ScheduleViewMode.TABLE) ScheduleViewMode.LIST else ScheduleViewMode.TABLE 
-                        }) {
+                        })) {
                             Icon(
                                 if (viewMode == ScheduleViewMode.TABLE) Icons.Default.ViewList else Icons.Default.ViewModule,
                                 contentDescription = "Görünümü Değiştir"
@@ -108,7 +109,7 @@ fun ScheduleScreen(
                         }
                     }
                     if (!isReadOnly && uiState is ScheduleUiState.Success) {
-                        IconButton(onClick = { showMenu = true }) {
+                        IconButton(onClick = sharkHapticClick({ showMenu = true })) {
                             Icon(Icons.Default.MoreVert, contentDescription = "Seçenekler")
                         }
                         DropdownMenu(
@@ -160,7 +161,7 @@ fun ScheduleScreen(
                     ) {
                         Text(state.message, color = MaterialTheme.colorScheme.error, textAlign = TextAlign.Center)
                         Spacer(modifier = Modifier.height(16.dp))
-                        Button(onClick = { filePickerLauncher.launch("*/*") }) {
+                        Button(onClick = sharkHapticClick({ filePickerLauncher.launch("*/*") })) {
                             Text(stringResource(R.string.hig_tekrar_yukle_b76d))
                         }
                     }
@@ -204,7 +205,7 @@ fun ScheduleScreen(
                                 }
                             } else {
                                 Button(
-                                    onClick = { filePickerLauncher.launch("*/*") },
+                                    onClick = sharkHapticClick({ filePickerLauncher.launch("*/*") }),
                                     modifier = Modifier.fillMaxWidth().height(56.dp),
                                     colors = ButtonDefaults.buttonColors(containerColor = MaterialTheme.colorScheme.primary)
                                 ) {
@@ -317,18 +318,18 @@ fun ScheduleScreen(
         AlertDialog(
             onDismissRequest = { showClearDayConfirm = false },
             title = { Text(stringResource(R.string.hig_gunu_temizle_c174)) },
-            text = { Text("$selectedDayName gününe ait tüm program silinsin mi?") },
+            text = { Text(stringResource(R.string.hig_f_gunune_ait_tum_program_a816, selectedDayName)) },
             confirmButton = {
                 Button(
-                    onClick = {
+                    onClick = sharkHapticClick({
                         viewModel.deleteSchedulesByDay(selectedDay)
                         showClearDayConfirm = false
-                    },
+                    }),
                     colors = ButtonDefaults.buttonColors(containerColor = MaterialTheme.colorScheme.error)
                 ) { Text(stringResource(R.string.hig_sil_491d)) }
             },
             dismissButton = {
-                TextButton(onClick = { showClearDayConfirm = false }) { Text(stringResource(R.string.hig_vazgec_bf81)) }
+                TextButton(onClick = sharkHapticClick({ showClearDayConfirm = false })) { Text(stringResource(R.string.hig_vazgec_bf81)) }
             }
         )
     }
@@ -340,15 +341,15 @@ fun ScheduleScreen(
             text = { Text("Tüm program kayıtları silinecek. Bu işlem geri alınamaz. Emin misiniz?") },
             confirmButton = {
                 Button(
-                    onClick = {
+                    onClick = sharkHapticClick({
                         viewModel.clearAllIndividualSchedules()
                         showClearAllConfirm = false
-                    },
+                    }),
                     colors = ButtonDefaults.buttonColors(containerColor = MaterialTheme.colorScheme.error)
                 ) { Text(stringResource(R.string.hig_sifirla_6012)) }
             },
             dismissButton = {
-                TextButton(onClick = { showClearAllConfirm = false }) { Text(stringResource(R.string.hig_vazgec_bf81)) }
+                TextButton(onClick = sharkHapticClick({ showClearAllConfirm = false })) { Text(stringResource(R.string.hig_vazgec_bf81)) }
             }
         )
     }
@@ -443,7 +444,7 @@ fun TimetableMatrixView(
                                     .width(90.dp)
                                     .height(60.dp)
                                     .padding(2.dp)
-                                    .background(Color(0xFF1E293B), shape = MaterialTheme.shapes.extraSmall)
+                                    .background(SharkSemantic.slate800, shape = MaterialTheme.shapes.extraSmall)
                                     .border(1.dp, Color(0xFF334155), shape = MaterialTheme.shapes.extraSmall)
                                     .clickable(enabled = scheduleForCell != null) {
                                         selectedSchedule = scheduleForCell
@@ -471,7 +472,7 @@ fun TimetableMatrixView(
                                                 Text(
                                                     text = scheduleForCell.teacherName.take(7),
                                                     style = MaterialTheme.typography.labelSmall,
-                                                    color = Color(0xFF94A3B8),
+                                                    color = SharkSemantic.slate400,
                                                     maxLines = 1
                                                 )
                                             }
@@ -480,7 +481,7 @@ fun TimetableMatrixView(
                                 } else {
                                     Text(
                                         text = "—",
-                                        color = Color(0xFF475569)
+                                        color = SharkSemantic.slate600
                                     )
                                 }
                             }
@@ -503,17 +504,17 @@ fun TimetableMatrixView(
                     fontWeight = FontWeight.Bold
                 )
                 Spacer(modifier = Modifier.height(8.dp))
-                Text(text = "Saat: ${selectedSchedule!!.startTime} - ${selectedSchedule!!.endTime}")
+                Text(text = stringResource(R.string.hig_f_saat_5f4b, selectedSchedule!!.startTime, selectedSchedule!!.endTime))
                 if (selectedSchedule!!.teacherName.isNotBlank()) {
-                    Text(text = "Öğretmen: ${selectedSchedule!!.teacherName}")
+                    Text(text = stringResource(R.string.hig_f_ogretmen_a260, selectedSchedule!!.teacherName))
                 }
                 Spacer(modifier = Modifier.height(16.dp))
                 if (!isReadOnly) {
                     Button(
-                        onClick = {
+                        onClick = sharkHapticClick({
                             onDelete(selectedSchedule!!.id)
                             selectedSchedule = null
-                        },
+                        }),
                         colors = ButtonDefaults.buttonColors(containerColor = MaterialTheme.colorScheme.error),
                         modifier = Modifier.fillMaxWidth()
                     ) {
@@ -532,7 +533,7 @@ fun getSubjectColor(subject: String): Color {
         s.contains("mat") || s.contains("geo") -> SharkSemantic.info // Math
         s.contains("fiz") || s.contains("kim") || s.contains("biy") || s.contains("fen") -> SharkSemantic.successSoft // Science
         s.contains("tür") || s.contains("edeb") -> Color(0xFFF472B6) // Turkish
-        else -> Color(0xFF94A3B8) // Slate 400
+        else -> SharkSemantic.slate400 // Slate 400
     }
 }
 
@@ -560,11 +561,11 @@ private fun ScheduleItemCard(
                 )
             }
             if (!isReadOnly) {
-                IconButton(onClick = { showDeleteConfirm = true }) {
+                IconButton(onClick = sharkHapticClick({ showDeleteConfirm = true })) {
                     Icon(
                         Icons.Default.DeleteOutline,
                         contentDescription = "Sil",
-                        tint = Color(0xFF94A3B8) // Slate 400
+                        tint = SharkSemantic.slate400 // Slate 400
                     )
                 }
             }
@@ -575,18 +576,18 @@ private fun ScheduleItemCard(
         AlertDialog(
             onDismissRequest = { showDeleteConfirm = false },
             title = { Text(stringResource(R.string.hig_dersi_sil_203a)) },
-            text = { Text("${schedule.subject} (${schedule.startTime} - ${schedule.endTime}) programdan silinsin mi?") },
+            text = { Text(stringResource(R.string.hig_f_programdan_silinsin_mi_1a34, schedule.subject, schedule.startTime, schedule.endTime)) },
             confirmButton = {
                 Button(
-                    onClick = {
+                    onClick = sharkHapticClick({
                         onDelete()
                         showDeleteConfirm = false
-                    },
+                    }),
                     colors = ButtonDefaults.buttonColors(containerColor = SharkSemantic.danger) // Red 500
                 ) { Text(stringResource(R.string.hig_sil_491d)) }
             },
             dismissButton = {
-                TextButton(onClick = { showDeleteConfirm = false }) { Text(stringResource(R.string.hig_vazgec_bf81)) }
+                TextButton(onClick = sharkHapticClick({ showDeleteConfirm = false })) { Text(stringResource(R.string.hig_vazgec_bf81)) }
             }
         )
     }

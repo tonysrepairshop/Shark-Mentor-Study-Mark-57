@@ -1,5 +1,6 @@
 package com.example.sharkmentor.ui.coaching
 
+import com.example.sharkmentor.ui.theme.sharkHapticClick
 import com.example.sharkmentor.R
 import androidx.compose.ui.res.stringResource
 import com.example.sharkmentor.ui.theme.SharkSemantic
@@ -414,7 +415,7 @@ fun DailyGoalConfigDialog(
                                 color = colorScheme.onSurface
                             )
                             Text(
-                                text = "Hafta içi ${CoachingEngine.formatMinutesShort(aiWeekday)} • Hafta sonu ${CoachingEngine.formatMinutesShort(aiWeekend)}",
+                                text = stringResource(R.string.hig_f_hafta_ici_hafta_sonu_2bb6, CoachingEngine.formatMinutesShort(aiWeekday), CoachingEngine.formatMinutesShort(aiWeekend)),
                                 style = MaterialTheme.typography.labelSmall,
                                 color = colorScheme.primary
                             )
@@ -456,7 +457,7 @@ fun DailyGoalConfigDialog(
                             border = BorderStroke(1.dp, if (isSelected) colorScheme.primary else colorScheme.outlineVariant)
                         ) {
                             Text(
-                                text = "${hr}s",
+                                text = stringResource(R.string.hig_f_s_0237, hr),
                                 style = MaterialTheme.typography.labelMedium,
                                 fontWeight = FontWeight.Bold,
                                 color = if (isSelected) colorScheme.onPrimary else colorScheme.onSurface,
@@ -500,7 +501,7 @@ fun DailyGoalConfigDialog(
         },
         confirmButton = {
             Button(
-                onClick = {
+                onClick = sharkHapticClick({
                     val wdMins = if (useAi) aiWeekday else ((weekdayHoursText.replace(",", ".").toFloatOrNull() ?: 4f) * 60f).toInt()
                     val weMins = if (useAi) aiWeekend else ((weekendHoursText.replace(",", ".").toFloatOrNull() ?: 5f) * 60f).toInt()
                     onSave(
@@ -508,7 +509,7 @@ fun DailyGoalConfigDialog(
                         weMins.coerceIn(30, CoachingEngine.MAX_DAILY_GOAL_MINUTES),
                         useAi
                     )
-                },
+                }),
                 shape = RoundedCornerShape(SharkScale.RadiusMD)
             ) {
                 Text(stringResource(R.string.hig_kaydet_a927), fontWeight = FontWeight.Bold)
@@ -561,13 +562,13 @@ fun FocusTopicSelectorCard(
             },
             confirmButton = {
                 Button(
-                    onClick = {
+                    onClick = sharkHapticClick({
                         if (newTitleInput.isNotBlank()) {
                             onAddCustomTitle(newTitleInput.trim())
                             newTitleInput = ""
                             showAddTitleDialog = false
                         }
-                    },
+                    }),
                     enabled = newTitleInput.isNotBlank(),
                     shape = RoundedCornerShape(SharkScale.RadiusMD)
                 ) {
@@ -575,7 +576,7 @@ fun FocusTopicSelectorCard(
                 }
             },
             dismissButton = {
-                TextButton(onClick = { showAddTitleDialog = false }) {
+                TextButton(onClick = sharkHapticClick({ showAddTitleDialog = false })) {
                     Text(stringResource(R.string.hig_i_ptal_2517))
                 }
             }
@@ -713,7 +714,7 @@ fun FocusTopicSelectorCard(
                 trailingIcon = {
                     if (subNote.isNotEmpty()) {
                         IconButton(
-                            onClick = { onSubNoteChange("") },
+                            onClick = sharkHapticClick({ onSubNoteChange("") }),
                             modifier = Modifier.size(28.dp)
                         ) {
                             Icon(
@@ -770,7 +771,7 @@ fun FocusTopicLaunchDialog(
                     color = colorScheme.onSurface
                 )
                 Text(
-                    text = "${mode.displayName} oturumu için başlık belirleyin",
+                    text = stringResource(R.string.hig_f_oturumu_icin_baslik_belirleyin_9cc3, mode.displayName),
                     style = MaterialTheme.typography.labelSmall,
                     color = colorScheme.primary
                 )
@@ -952,21 +953,21 @@ fun ComprehensiveSupportSettingsScreen(
             },
             confirmButton = {
                 Button(
-                    onClick = {
+                    onClick = sharkHapticClick({
                         StudentDossierManager.setEthicalConsentAccepted(context, true)
                         CoachingEngine.setComprehensiveSupportEnabled(context, true)
                         showEthicalConsentDialog = false
                         scope.launch {
                             StudentDossierManager.syncFromDatabase(context, force = true)
                         }
-                    },
+                    }),
                     shape = RoundedCornerShape(SharkScale.RadiusMD)
                 ) {
                     Text(stringResource(R.string.hig_onayla_ve_etkinlestir_67b6))
                 }
             },
             dismissButton = {
-                TextButton(onClick = { showEthicalConsentDialog = false }) {
+                TextButton(onClick = sharkHapticClick({ showEthicalConsentDialog = false })) {
                     Text(stringResource(R.string.hig_vazgec_bf81))
                 }
             }
@@ -995,11 +996,11 @@ fun ComprehensiveSupportSettingsScreen(
             },
             confirmButton = {
                 Button(
-                    onClick = {
+                    onClick = sharkHapticClick({
                         StudentDossierManager.deleteDossier(context)
                         showDeleteDossierConfirm = false
                         Toast.makeText(context, "Öğrenci Dosyası silindi", Toast.LENGTH_SHORT).show()
-                    },
+                    }),
                     colors = ButtonDefaults.buttonColors(containerColor = colorScheme.error),
                     shape = RoundedCornerShape(SharkScale.RadiusMD)
                 ) {
@@ -1007,7 +1008,7 @@ fun ComprehensiveSupportSettingsScreen(
                 }
             },
             dismissButton = {
-                TextButton(onClick = { showDeleteDossierConfirm = false }) {
+                TextButton(onClick = sharkHapticClick({ showDeleteDossierConfirm = false })) {
                     Text(stringResource(R.string.hig_i_ptal_2517))
                 }
             }
@@ -1142,7 +1143,7 @@ fun ComprehensiveSupportSettingsScreen(
                     horizontalArrangement = Arrangement.spacedBy(8.dp)
                 ) {
                     OutlinedButton(
-                        onClick = { showDossierViewerDialog = true },
+                        onClick = sharkHapticClick({ showDossierViewerDialog = true }),
                         shape = RoundedCornerShape(SharkScale.RadiusMD),
                         modifier = Modifier.weight(1f),
                         contentPadding = PaddingValues(horizontal = 8.dp, vertical = 6.dp)
@@ -1150,7 +1151,7 @@ fun ComprehensiveSupportSettingsScreen(
                         Text(stringResource(R.string.hig_goruntule_duzenle_c73b), fontSize = 12.sp, fontWeight = FontWeight.SemiBold, maxLines = 1)
                     }
                     OutlinedButton(
-                        onClick = {
+                        onClick = sharkHapticClick({
                             if (!isSyncingDossier) {
                                 isSyncingDossier = true
                                 scope.launch {
@@ -1163,7 +1164,7 @@ fun ComprehensiveSupportSettingsScreen(
                                     ).show()
                                 }
                             }
-                        },
+                        }),
                         enabled = !isSyncingDossier,
                         shape = RoundedCornerShape(SharkScale.RadiusMD),
                         contentPadding = PaddingValues(horizontal = 10.dp, vertical = 6.dp)
@@ -1172,7 +1173,7 @@ fun ComprehensiveSupportSettingsScreen(
                     }
                     if (studentDossier.isCompleted || studentDossier.consentAccepted) {
                         TextButton(
-                            onClick = { showDeleteDossierConfirm = true },
+                            onClick = sharkHapticClick({ showDeleteDossierConfirm = true }),
                             contentPadding = PaddingValues(horizontal = 8.dp, vertical = 6.dp)
                         ) {
                             Text(stringResource(R.string.hig_sil_491d), fontSize = 12.sp, fontWeight = FontWeight.Bold, color = colorScheme.error)
@@ -1195,14 +1196,14 @@ fun ComprehensiveSupportSettingsScreen(
             onEditGoalClick = { showDailyGoalDialog = true }
         )
         OutlinedButton(
-            onClick = { showDailyGoalDialog = true },
+            onClick = sharkHapticClick({ showDailyGoalDialog = true }),
             shape = RoundedCornerShape(SharkScale.RadiusMD),
             modifier = Modifier.fillMaxWidth()
         ) {
             Icon(Icons.Default.Flag, contentDescription = null, modifier = Modifier.size(16.dp))
             Spacer(modifier = Modifier.width(6.dp))
             Text(
-                text = "Hafta İçi (${CoachingEngine.formatMinutesShort(weekdayGoalMins)}) • Hafta Sonu (${CoachingEngine.formatMinutesShort(weekendGoalMins)}) Düzenle",
+                text = stringResource(R.string.hig_f_hafta_i_ci_hafta_25a1, CoachingEngine.formatMinutesShort(weekdayGoalMins), CoachingEngine.formatMinutesShort(weekendGoalMins)),
                 fontWeight = FontWeight.SemiBold,
                 fontSize = 12.sp
             )
@@ -1256,18 +1257,18 @@ private fun StudentDossierEditorDialog(
             },
             confirmButton = {
                 Button(
-                    onClick = {
+                    onClick = sharkHapticClick({
                         onSaveChange(qId, textVal, isInsight)
                         pendingSaveConfirm = null
                         selectedQuestionId = null
                         editInputText = ""
-                    }
+                    })
                 ) {
                     Text(stringResource(R.string.hig_kaydet_a927))
                 }
             },
             dismissButton = {
-                TextButton(onClick = { pendingSaveConfirm = null }) {
+                TextButton(onClick = sharkHapticClick({ pendingSaveConfirm = null })) {
                     Text(stringResource(R.string.hig_i_ptal_2517))
                 }
             }
@@ -1300,12 +1301,12 @@ private fun StudentDossierEditorDialog(
                     color = colorScheme.primary
                 )
                 Text(
-                    text = "Günlük Hedef: Hafta içi ${CoachingEngine.formatMinutesShort(dossier.weekdayGoalMinutes)} • Hafta sonu ${CoachingEngine.formatMinutesShort(dossier.weekendGoalMinutes)}",
+                    text = stringResource(R.string.hig_f_gunluk_hedef_hafta_ici_83f4, CoachingEngine.formatMinutesShort(dossier.weekdayGoalMinutes), CoachingEngine.formatMinutesShort(dossier.weekendGoalMinutes)),
                     style = MaterialTheme.typography.bodySmall,
                     color = colorScheme.onSurface
                 )
                 Text(
-                    text = "Kayıtlı Veriler: ${dossier.topics.size} konu (${dossier.weakTopicsCount} zayıf) • ${dossier.books.size} kitap",
+                    text = stringResource(R.string.hig_f_kayitli_veriler_konu_zayif_40e5, dossier.topics.size, dossier.weakTopicsCount, dossier.books.size),
                     style = MaterialTheme.typography.bodySmall,
                     color = colorScheme.onSurfaceVariant
                 )
@@ -1375,7 +1376,7 @@ private fun StudentDossierEditorDialog(
                                 modifier = Modifier.weight(1f)
                             )
                             TextButton(
-                                onClick = { onRemoveInsight(idx) },
+                                onClick = sharkHapticClick({ onRemoveInsight(idx) }),
                                 contentPadding = PaddingValues(horizontal = 6.dp)
                             ) {
                                 Text(stringResource(R.string.hig_kaldir_b9e9), fontSize = 12.sp, color = colorScheme.error)
@@ -1387,14 +1388,14 @@ private fun StudentDossierEditorDialog(
                 if (dossier.errorTopicDistribution.isNotEmpty()) {
                     HorizontalDivider(color = colorScheme.outlineVariant.copy(alpha = 0.5f))
                     Text(
-                        text = "Hata Bankası Konu Dağılımı (${dossier.errorTopicDistribution.size} konu)",
+                        text = stringResource(R.string.hig_f_hata_bankasi_konu_dagilimi_de76, dossier.errorTopicDistribution.size),
                         style = MaterialTheme.typography.labelMedium,
                         fontWeight = FontWeight.Bold,
                         color = colorScheme.primary
                     )
                     dossier.errorTopicDistribution.take(8).forEach { stat ->
                         Text(
-                            text = "• ${stat.subject} • ${stat.topic}: ${stat.totalCount} soru (${stat.dueCount} tekrarda, ${stat.totalLapses} unutma)",
+                            text = stringResource(R.string.hig_f_soru_tekrarda_unutma_e49b, stat.subject, stat.topic, stat.totalCount, stat.dueCount, stat.totalLapses),
                             style = MaterialTheme.typography.bodySmall,
                             color = colorScheme.onSurface
                         )
@@ -1404,7 +1405,7 @@ private fun StudentDossierEditorDialog(
                 if (dossier.conversationMemories.isNotEmpty()) {
                     HorizontalDivider(color = colorScheme.outlineVariant.copy(alpha = 0.5f))
                     Text(
-                        text = "AI Görüşme Özet Hafızası (Son ${dossier.conversationMemories.size})",
+                        text = stringResource(R.string.hig_f_ai_gorusme_ozet_hafizasi_0605, dossier.conversationMemories.size),
                         style = MaterialTheme.typography.labelMedium,
                         fontWeight = FontWeight.Bold,
                         color = colorScheme.primary
@@ -1434,11 +1435,11 @@ private fun StudentDossierEditorDialog(
                     modifier = Modifier.fillMaxWidth()
                 )
                 Button(
-                    onClick = {
+                    onClick = sharkHapticClick({
                         if (editInputText.isNotBlank()) {
                             pendingSaveConfirm = Triple(selectedQuestionId, editInputText.trim(), selectedQuestionId == null)
                         }
-                    },
+                    }),
                     enabled = editInputText.isNotBlank(),
                     shape = RoundedCornerShape(SharkScale.RadiusMD),
                     modifier = Modifier.fillMaxWidth()
@@ -1555,7 +1556,7 @@ fun DuolingoCoachingPathView(
                     )
 
                     Text(
-                        text = "Sana ezbere veya anlamsız bir program atamak istemiyoruz. Programının dengeli, kararlı ve gerçekten verimli olması için önce Shark AI üzerinden ${StudentDossierManager.INTERVIEW_QUESTIONS.size} kısa soruyu yanıtlayarak anonim Öğrenci Dosyanı oluşturalım.",
+                        text = stringResource(R.string.hig_f_sana_ezbere_veya_anlamsiz_8b31, StudentDossierManager.INTERVIEW_QUESTIONS.size),
                         style = MaterialTheme.typography.bodyMedium,
                         color = colorScheme.onSurfaceVariant,
                         textAlign = TextAlign.Center
@@ -1589,10 +1590,10 @@ fun DuolingoCoachingPathView(
                     }
 
                     Button(
-                        onClick = {
+                        onClick = sharkHapticClick({
                             StudentDossierNavBus.requestOpenInterview()
                             onNavigateToSharkAi()
-                        },
+                        }),
                         shape = RoundedCornerShape(SharkScale.RadiusMD),
                         modifier = Modifier.fillMaxWidth()
                     ) {
@@ -1959,7 +1960,7 @@ fun DuolingoCoachingPathView(
                                 horizontalArrangement = Arrangement.spacedBy(6.dp)
                             ) {
                                 Text(
-                                    text = "Bugün • ${CoachingEngine.isoDayLabelTr(todayIso)}",
+                                    text = stringResource(R.string.hig_f_bugun_541d, CoachingEngine.isoDayLabelTr(todayIso)),
                                     style = MaterialTheme.typography.titleMedium,
                                     fontWeight = FontWeight.ExtraBold,
                                     color = colorScheme.onSurface,
@@ -2100,7 +2101,7 @@ fun DuolingoCoachingPathView(
                                 timerState.activeSubject.ifBlank { CoachingEngine.buildFormattedFocusSubject() }
                             ).ifBlank { "Odak" }
                             Text(
-                                text = "Masada • $cleanCockpitSubj",
+                                text = stringResource(R.string.hig_f_masada_85e8, cleanCockpitSubj),
                                 style = MaterialTheme.typography.labelSmall,
                                 fontWeight = FontWeight.Bold,
                                 color = colorScheme.primary,
@@ -2155,19 +2156,19 @@ fun DuolingoCoachingPathView(
                         )
                         Row(verticalAlignment = Alignment.CenterVertically) {
                             TextButton(
-                                onClick = {
+                                onClick = sharkHapticClick({
                                     isSundayCheckInPrompt = true
                                     showPlanReadinessDialog = true
-                                },
+                                }),
                                 contentPadding = PaddingValues(horizontal = 8.dp, vertical = 2.dp)
                             ) {
                                 Text(stringResource(R.string.hig_guncelle_19f7), fontSize = 12.sp, fontWeight = FontWeight.Bold)
                             }
                             IconButton(
-                                onClick = {
+                                onClick = sharkHapticClick({
                                     PlanReadinessNavBus.dismissSundayBannerToday(context)
                                     showSundayBanner = false
-                                },
+                                }),
                                 modifier = Modifier.size(24.dp)
                             ) {
                                 Icon(Icons.Default.Close, contentDescription = "Kapat", modifier = Modifier.size(15.dp))
@@ -2199,7 +2200,7 @@ fun DuolingoCoachingPathView(
                             horizontalArrangement = Arrangement.spacedBy(8.dp)
                         ) {
                             Button(
-                                onClick = {
+                                onClick = sharkHapticClick({
                                     StudentDossierManager.recordEfficiencyDecision(
                                         context = context,
                                         acceptedLowerHours = true,
@@ -2207,7 +2208,7 @@ fun DuolingoCoachingPathView(
                                         newWeekendMins = suggestion.recommendedWeekendMinutes
                                     )
                                     Toast.makeText(context, "8-9 saat verimlilik denemesi aktif", Toast.LENGTH_SHORT).show()
-                                },
+                                }),
                                 shape = RoundedCornerShape(SharkScale.RadiusSM),
                                 modifier = Modifier.weight(1f),
                                 contentPadding = PaddingValues(vertical = 6.dp)
@@ -2215,12 +2216,12 @@ fun DuolingoCoachingPathView(
                                 Text(stringResource(R.string.hig_8_9_saati_dene_bf07), fontSize = 12.sp, fontWeight = FontWeight.Bold)
                             }
                             OutlinedButton(
-                                onClick = {
+                                onClick = sharkHapticClick({
                                     StudentDossierManager.recordEfficiencyDecision(
                                         context = context,
                                         acceptedLowerHours = false
                                     )
-                                },
+                                }),
                                 shape = RoundedCornerShape(SharkScale.RadiusSM),
                                 modifier = Modifier.weight(1f),
                                 contentPadding = PaddingValues(vertical = 6.dp)
@@ -2344,7 +2345,7 @@ fun DuolingoCoachingPathView(
                 horizontalArrangement = Arrangement.spacedBy(10.dp)
             ) {
                 OutlinedButton(
-                    onClick = { showOtherDaysPreview = true },
+                    onClick = sharkHapticClick({ showOtherDaysPreview = true }),
                     shape = RoundedCornerShape(SharkScale.RadiusMD),
                     modifier = Modifier.weight(1f),
                     contentPadding = PaddingValues(vertical = 10.dp)
@@ -2683,7 +2684,7 @@ private fun OtherDaysPreviewDialog(
                 }
 
                 Text(
-                    text = "${CoachingEngine.isoDayLabelTr(previewDayIso)} (${previewNodes.size} adım)",
+                    text = stringResource(R.string.hig_f_adim_eb92, CoachingEngine.isoDayLabelTr(previewDayIso), previewNodes.size),
                     style = MaterialTheme.typography.labelLarge,
                     fontWeight = FontWeight.Bold,
                     color = colorScheme.primary
@@ -2818,13 +2819,13 @@ private fun PracticeNodeActionDialog(
                     ) {
                         Column(modifier = Modifier.padding(12.dp)) {
                             Text(
-                                text = "Eşleşen Kütüphane Kaynağı: ${node.linkedResource.title}",
+                                text = stringResource(R.string.hig_f_eslesen_kutuphane_kaynagi_17de, node.linkedResource.title),
                                 style = MaterialTheme.typography.labelMedium,
                                 fontWeight = FontWeight.Bold,
                                 color = colorScheme.onSurface
                             )
                             Text(
-                                text = "Mevcut İlerleme: ${node.linkedResource.completedUnits} / ${node.linkedResource.totalUnits} ${node.linkedResource.unitType}",
+                                text = stringResource(R.string.hig_f_mevcut_i_lerleme_f170, node.linkedResource.completedUnits, node.linkedResource.totalUnits, node.linkedResource.unitType),
                                 style = MaterialTheme.typography.labelSmall,
                                 color = colorScheme.primary
                             )
@@ -2844,7 +2845,7 @@ private fun PracticeNodeActionDialog(
                     horizontalArrangement = Arrangement.spacedBy(8.dp)
                 ) {
                     Button(
-                        onClick = { onStartFocus(TimerMode.STOPWATCH) },
+                        onClick = sharkHapticClick({ onStartFocus(TimerMode.STOPWATCH) }),
                         modifier = Modifier.weight(1f),
                         shape = RoundedCornerShape(SharkScale.RadiusMD)
                     ) {
@@ -2853,7 +2854,7 @@ private fun PracticeNodeActionDialog(
                         Text(stringResource(R.string.hig_kronometre_e343), fontSize = 12.sp)
                     }
                     OutlinedButton(
-                        onClick = { onStartFocus(TimerMode.POMODORO) },
+                        onClick = sharkHapticClick({ onStartFocus(TimerMode.POMODORO) }),
                         modifier = Modifier.weight(1f),
                         shape = RoundedCornerShape(SharkScale.RadiusMD)
                     ) {
@@ -2875,7 +2876,7 @@ private fun PracticeNodeActionDialog(
                 OutlinedTextField(
                     value = solvedUnitsText,
                     onValueChange = { solvedUnitsText = it.filter { c -> c.isDigit() } },
-                    label = { Text("Çözülen $unitLabel Sayısı") },
+                    label = { Text(stringResource(R.string.hig_f_cozulen_sayisi_2fd1, unitLabel)) },
                     singleLine = true,
                     keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
                     shape = RoundedCornerShape(SharkScale.RadiusMD),
@@ -2885,10 +2886,10 @@ private fun PracticeNodeActionDialog(
         },
         confirmButton = {
             Button(
-                onClick = {
+                onClick = sharkHapticClick({
                     val units = (solvedUnitsText.toIntOrNull() ?: 1).coerceAtLeast(1)
                     onCompleteAndDeductFromBook(units)
-                },
+                }),
                 shape = RoundedCornerShape(SharkScale.RadiusMD)
             ) {
                 Icon(Icons.Default.CheckCircle, contentDescription = null, modifier = Modifier.size(16.dp))

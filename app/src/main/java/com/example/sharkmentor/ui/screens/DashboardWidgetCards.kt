@@ -423,7 +423,7 @@ internal fun CoachingRoadmapWidgetCard(
                                 overflow = TextOverflow.Ellipsis
                             )
                             Text(
-                                text = "$targetTitle adımlarını ve odak ritmini takip et.",
+                                text = stringResource(R.string.hig_f_adimlarini_ve_odak_ritmini_4925, targetTitle),
                                 style = MaterialTheme.typography.bodySmall,
                                 color = colorScheme.onSurfaceVariant,
                                 maxLines = if (rowSpan >= 3) 3 else 2,
@@ -783,7 +783,7 @@ internal fun HeroFocusWidgetCard(
                                 overflow = TextOverflow.Ellipsis
                             )
                             Text(
-                                text = "$compactDone / $compactTarget • ${snapshot.streakDays}g seri",
+                                text = stringResource(R.string.hig_f_g_seri_99f1, compactDone, compactTarget, snapshot.streakDays),
                                 style = MaterialTheme.typography.bodySmall,
                                 color = colorScheme.onSurfaceVariant,
                                 maxLines = 2,
@@ -845,7 +845,7 @@ internal fun HeroFocusWidgetCard(
                                     horizontalArrangement = Arrangement.spacedBy(3.dp)
                                 ) {
                                     Icon(Icons.Rounded.WaterDrop, null, tint = colorScheme.primary, modifier = Modifier.size(11.dp))
-                                    Text("${snapshot.streakDays}g", fontSize = 12.sp, fontWeight = FontWeight.Bold, color = colorScheme.primary)
+                                    Text(stringResource(R.string.hig_f_g_5f3e, snapshot.streakDays), fontSize = 12.sp, fontWeight = FontWeight.Bold, color = colorScheme.primary)
                                 }
                             }
                             Text(
@@ -864,7 +864,7 @@ internal fun HeroFocusWidgetCard(
                                 maxLines = 1
                             )
                             Text(
-                                text = "Hedef $compactTarget",
+                                text = stringResource(R.string.hig_f_hedef_539b, compactTarget),
                                 style = MaterialTheme.typography.bodySmall,
                                 color = colorScheme.onSurfaceVariant,
                                 maxLines = 1
@@ -922,7 +922,7 @@ internal fun HeroFocusWidgetCard(
                                         horizontalArrangement = Arrangement.spacedBy(4.dp)
                                     ) {
                                         Icon(Icons.Rounded.WaterDrop, null, tint = colorScheme.primary, modifier = Modifier.size(12.dp))
-                                        Text("${snapshot.streakDays} gün seri", fontSize = 12.sp, fontWeight = FontWeight.SemiBold, color = colorScheme.primary)
+                                        Text(stringResource(R.string.hig_f_gun_seri_4d0e, snapshot.streakDays), fontSize = 12.sp, fontWeight = FontWeight.SemiBold, color = colorScheme.primary)
                                     }
                                 }
                                 Text(

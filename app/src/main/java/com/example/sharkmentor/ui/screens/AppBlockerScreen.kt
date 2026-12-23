@@ -170,7 +170,7 @@ fun AppBlockerScreen(onBackClick: () -> Unit) {
                 }
             } else if (hasOverlay) {
                 Text(
-                    text = "Engellenecek Uygulamalar (${blockedPackages.size} seçildi)",
+                    text = stringResource(R.string.hig_f_engellenecek_uygulamalar_secil_a938, blockedPackages.size),
                     style = MaterialTheme.typography.titleSmall,
                     fontWeight = FontWeight.Bold
                 )

@@ -1,5 +1,6 @@
 package com.example.sharkmentor.ui.components
 
+import com.example.sharkmentor.ui.theme.sharkHapticClick
 import com.example.sharkmentor.ui.theme.SharkSemantic
 import com.example.sharkmentor.ui.theme.SharkScale
 import android.content.Intent
@@ -223,7 +224,7 @@ fun FloatingFocusTimerOverlay(
                     )
                     Spacer(modifier = Modifier.width(6.dp))
                     IconButton(
-                        onClick = { NoteDrawingPreferences.setFloatingFocusTimerCompact(context, true) },
+                        onClick = sharkHapticClick({ NoteDrawingPreferences.setFloatingFocusTimerCompact(context, true) }),
                         modifier = Modifier.size(22.dp)
                     ) {
                         Icon(
@@ -234,7 +235,7 @@ fun FloatingFocusTimerOverlay(
                         )
                     }
                     IconButton(
-                        onClick = { NoteDrawingPreferences.setShowFloatingFocusTimer(context, false) },
+                        onClick = sharkHapticClick({ NoteDrawingPreferences.setShowFloatingFocusTimer(context, false) }),
                         modifier = Modifier.size(22.dp)
                     ) {
                         Icon(

@@ -1,4 +1,6 @@
 package com.example.sharkmentor.ui.screens.notes
+import com.example.sharkmentor.ui.theme.sharkHapticClick
+import androidx.compose.material3.minimumInteractiveComponentSize
 import com.example.sharkmentor.R
 import androidx.compose.ui.res.stringResource
 import com.example.sharkmentor.ui.theme.SharkSemantic
@@ -679,7 +681,7 @@ fun RichTextFormattingToolbar(
 
                     PenVerticalToolButton(
                         isSelected = activeDrawTool == DrawingTool.LASSO,
-                        accentColor = Color(0xFF0288D1),
+                        accentColor = SharkSemantic.accentBlueDeep,
                         onSurfaceColor = onSurfaceColor,
                         primaryColor = primaryColor,
                         onClick = {
@@ -711,7 +713,7 @@ fun RichTextFormattingToolbar(
                     HorizontalDivider(modifier = Modifier.padding(horizontal = 4.dp, vertical = 2.dp), color = onSurfaceColor.copy(alpha = 0.18f))
 
                     IconButton(
-                        onClick = { onTogglePenPanel(ActivePenPanel.SETTINGS) },
+                        onClick = sharkHapticClick({ onTogglePenPanel(ActivePenPanel.SETTINGS) }),
                         modifier = Modifier.size(34.dp)
                     ) {
                         Box(contentAlignment = Alignment.Center) {
@@ -733,7 +735,7 @@ fun RichTextFormattingToolbar(
                     }
 
                     IconButton(
-                        onClick = { drawingController.undo() },
+                        onClick = sharkHapticClick({ drawingController.undo() }),
                         enabled = drawingController.canUndo,
                         modifier = Modifier.size(32.dp)
                     ) {
@@ -743,7 +745,7 @@ fun RichTextFormattingToolbar(
                     }
 
                     IconButton(
-                        onClick = { drawingController.redo() },
+                        onClick = sharkHapticClick({ drawingController.redo() }),
                         enabled = drawingController.canRedo,
                         modifier = Modifier.size(32.dp)
                     ) {
@@ -754,7 +756,7 @@ fun RichTextFormattingToolbar(
 
                     if (drawingController.hasAnyAnnotations) {
                         IconButton(
-                            onClick = { drawingController.clearAll() },
+                            onClick = sharkHapticClick({ drawingController.clearAll() }),
                             modifier = Modifier.size(32.dp)
                         ) {
                             Icon(
@@ -945,7 +947,7 @@ fun RichTextFormattingToolbar(
                                     modifier = Modifier.padding(horizontal = 8.dp)
                                 ) {
                                     Text(
-                                        text = "${selectedFontSizeSp.roundToInt()}pt",
+                                        text = stringResource(R.string.hig_f_pt_64e3, selectedFontSizeSp.roundToInt()),
                                         fontSize = 11.5.sp,
                                         fontWeight = FontWeight.Bold,
                                         color = if (activeColorPanel == ActiveColorPanel.FONT_SIZE) primaryColor else onSurfaceColor
@@ -1075,7 +1077,7 @@ fun RichTextFormattingToolbar(
                             StudioToolButton(
                                 label = "Kement",
                                 isSelected = activeDrawTool == DrawingTool.LASSO,
-                                accentColor = Color(0xFF0288D1),
+                                accentColor = SharkSemantic.accentBlueDeep,
                                 onClick = {
                                     onTogglePenPanel(ActivePenPanel.NONE)
                                     drawingController.selectTool(DrawingTool.LASSO)
@@ -1100,7 +1102,7 @@ fun RichTextFormattingToolbar(
                             VerticalDivider(modifier = Modifier.height(20.dp), color = onSurfaceColor.copy(alpha = 0.16f))
 
                             IconButton(
-                                onClick = { onTogglePenPanel(ActivePenPanel.SETTINGS) },
+                                onClick = sharkHapticClick({ onTogglePenPanel(ActivePenPanel.SETTINGS) }),
                                 modifier = Modifier.size(32.dp)
                             ) {
                                 Box(contentAlignment = Alignment.Center) {
@@ -1122,7 +1124,7 @@ fun RichTextFormattingToolbar(
                             }
 
                             IconButton(
-                                onClick = { drawingController.undo() },
+                                onClick = sharkHapticClick({ drawingController.undo() }),
                                 enabled = drawingController.canUndo,
                                 modifier = Modifier.size(30.dp)
                             ) {
@@ -1132,7 +1134,7 @@ fun RichTextFormattingToolbar(
                             }
 
                             IconButton(
-                                onClick = { drawingController.redo() },
+                                onClick = sharkHapticClick({ drawingController.redo() }),
                                 enabled = drawingController.canRedo,
                                 modifier = Modifier.size(30.dp)
                             ) {
@@ -1143,7 +1145,7 @@ fun RichTextFormattingToolbar(
 
                             if (drawingController.hasAnyAnnotations) {
                                 IconButton(
-                                    onClick = { drawingController.clearAll() },
+                                    onClick = sharkHapticClick({ drawingController.clearAll() }),
                                     modifier = Modifier.size(30.dp)
                                 ) {
                                     Icon(
@@ -1397,7 +1399,7 @@ internal fun PenVerticalToolButton(
         color = bgColor,
         border = if (isSelected) androidx.compose.foundation.BorderStroke(1.dp, borderColor) else null,
         modifier = Modifier
-            .size(34.dp)
+            .minimumInteractiveComponentSize().size(34.dp)
             .clip(RoundedCornerShape(SharkScale.RadiusSM))
             .combinedClickable(
                 onClick = onClick,
@@ -1469,7 +1471,7 @@ internal fun FormattingColorPanel(
                     color = onSurfaceColor
                 )
                 IconButton(
-                    onClick = { onToggleColorPanel(ActiveColorPanel.NONE) },
+                    onClick = sharkHapticClick({ onToggleColorPanel(ActiveColorPanel.NONE) }),
                     modifier = Modifier.size(24.dp)
                 ) {
                     Icon(
@@ -1539,7 +1541,7 @@ internal fun FormattingColorPanel(
                             color = color,
                             isSelected = isSelected,
                             primaryColor = primaryColor,
-                            checkTint = if (color.luminance() > 0.6f) Color(0xFF0F172A) else Color.White,
+                            checkTint = if (color.luminance() > 0.6f) SharkSemantic.slate900 else Color.White,
                             borderColor = onSurfaceColor.copy(alpha = 0.3f),
                             onClick = { onColorSelected(color) }
                         )
@@ -1554,7 +1556,7 @@ internal fun FormattingColorPanel(
                                 color = cColor,
                                 isSelected = isSelected,
                                 primaryColor = primaryColor,
-                                checkTint = if (cColor.luminance() > 0.6f) Color(0xFF0F172A) else Color.White,
+                                checkTint = if (cColor.luminance() > 0.6f) SharkSemantic.slate900 else Color.White,
                                 borderColor = onSurfaceColor.copy(alpha = 0.3f),
                                 onClick = { onColorSelected(cColor) }
                             )
@@ -1565,7 +1567,7 @@ internal fun FormattingColorPanel(
 
                     // 3. Renk Oluşturma Sistemi Butonu
                     OutlinedButton(
-                        onClick = { onOpenCustomColorPicker(false) },
+                        onClick = sharkHapticClick({ onOpenCustomColorPicker(false) }),
                         shape = RoundedCornerShape(SharkScale.RadiusMD),
                         contentPadding = androidx.compose.foundation.layout.PaddingValues(horizontal = 8.dp, vertical = 4.dp),
                         modifier = Modifier.height(28.dp)
@@ -1701,7 +1703,7 @@ internal fun FormattingColorPanel(
 
                     // 3. Özel Vurgu Oluşturma Butonu
                     OutlinedButton(
-                        onClick = { onOpenCustomColorPicker(true) },
+                        onClick = sharkHapticClick({ onOpenCustomColorPicker(true) }),
                         shape = RoundedCornerShape(SharkScale.RadiusMD),
                         contentPadding = androidx.compose.foundation.layout.PaddingValues(horizontal = 8.dp, vertical = 4.dp),
                         modifier = Modifier.height(28.dp)

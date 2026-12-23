@@ -1,5 +1,6 @@
 package com.example.sharkmentor.ui.screens
 
+import com.example.sharkmentor.ui.theme.sharkHapticClick
 import com.example.sharkmentor.R
 import androidx.compose.ui.res.stringResource
 import androidx.compose.foundation.layout.Arrangement
@@ -84,7 +85,7 @@ fun ManageStudyGroupDialog(
                         modifier = Modifier.fillMaxWidth()
                     )
                     Text(
-                        text = "Kod: $groupCode",
+                        text = stringResource(R.string.hig_f_kod_241e, groupCode),
                         style = MaterialTheme.typography.labelMedium,
                         color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
@@ -105,7 +106,7 @@ fun ManageStudyGroupDialog(
                                 color = MaterialTheme.colorScheme.onSurfaceVariant
                             )
                             Text(
-                                text = "Kod: $groupCode",
+                                text = stringResource(R.string.hig_f_kod_241e, groupCode),
                                 style = MaterialTheme.typography.labelMedium,
                                 color = MaterialTheme.colorScheme.onSurfaceVariant
                             )
@@ -116,7 +117,7 @@ fun ManageStudyGroupDialog(
                 HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
 
                 Text(
-                    text = "Katılımcılar (${visibleMembers.size})",
+                    text = stringResource(R.string.hig_f_katilimcilar_ce78, visibleMembers.size),
                     style = MaterialTheme.typography.labelLarge,
                     color = MaterialTheme.colorScheme.onSurface
                 )
@@ -151,7 +152,7 @@ fun ManageStudyGroupDialog(
                             }
                             if (isCreator && uid != creatorId) {
                                 IconButton(
-                                    onClick = { removedMemberIds.add(uid) }
+                                    onClick = sharkHapticClick({ removedMemberIds.add(uid) })
                                 ) {
                                     Icon(
                                         imageVector = Icons.Filled.Close,
@@ -173,7 +174,7 @@ fun ManageStudyGroupDialog(
                             verticalAlignment = Alignment.CenterVertically
                         ) {
                             OutlinedButton(
-                                onClick = { showDeleteConfirm = false },
+                                onClick = sharkHapticClick({ showDeleteConfirm = false }),
                                 modifier = Modifier.weight(1f)
                             ) {
                                 Text(stringResource(R.string.hig_vazgec_bf81))
@@ -191,7 +192,7 @@ fun ManageStudyGroupDialog(
                         }
                     } else {
                         OutlinedButton(
-                            onClick = { showDeleteConfirm = true },
+                            onClick = sharkHapticClick({ showDeleteConfirm = true }),
                             colors = ButtonDefaults.outlinedButtonColors(
                                 contentColor = MaterialTheme.colorScheme.error
                             ),
@@ -206,9 +207,9 @@ fun ManageStudyGroupDialog(
         confirmButton = {
             if (isCreator) {
                 Button(
-                    onClick = {
+                    onClick = sharkHapticClick({
                         onSaveChanges(editedName.trim(), removedMemberIds.toList())
-                    },
+                    }),
                     enabled = editedName.trim().isNotEmpty()
                 ) {
                     Text(stringResource(R.string.hig_kaydet_a927))

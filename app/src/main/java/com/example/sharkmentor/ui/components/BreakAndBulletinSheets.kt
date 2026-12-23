@@ -1,5 +1,6 @@
 package com.example.sharkmentor.ui.components
 
+import com.example.sharkmentor.ui.theme.sharkHapticClick
 import com.example.sharkmentor.R
 import androidx.compose.ui.res.stringResource
 import com.example.sharkmentor.ui.theme.SharkScale
@@ -240,10 +241,10 @@ fun BreakInterestSuggestionSheet(
 
             if (dossier.interests.isEmpty()) {
                 TextButton(
-                    onClick = {
+                    onClick = sharkHapticClick({
                         onDismiss()
                         onOpenSharkAiForInterests()
-                    },
+                    }),
                     modifier = Modifier.align(Alignment.Start),
                 ) {
                     Text(stringResource(R.string.hig_shark_ai_ile_kisisellestir_4f9a), fontWeight = FontWeight.SemiBold, fontSize = 13.sp)
@@ -255,7 +256,7 @@ fun BreakInterestSuggestionSheet(
                 horizontalArrangement = Arrangement.spacedBy(10.dp),
             ) {
                 OutlinedButton(
-                    onClick = { refreshNonce += 1 },
+                    onClick = sharkHapticClick({ refreshNonce += 1 }),
                     shape = SharkDesignTokens.ButtonShape,
                     modifier = Modifier.weight(1f),
                 ) {

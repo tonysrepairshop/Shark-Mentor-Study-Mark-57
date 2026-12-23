@@ -1,5 +1,6 @@
 package com.example.sharkmentor.ui.screens.notes
 
+import com.example.sharkmentor.ui.theme.sharkHapticClick
 import com.example.sharkmentor.R
 import androidx.compose.ui.res.stringResource
 import com.example.sharkmentor.ui.theme.SharkSemantic
@@ -292,12 +293,12 @@ internal fun composeContentWithPdfPageTags(
     }
 }
 
-val NoteTextRed = Color(0xFFE53935)
-val NoteTextBlue = Color(0xFF1E88E5)
+val NoteTextRed = SharkSemantic.dangerMaterial
+val NoteTextBlue = SharkSemantic.accentBlue
 val NoteTextGreen = Color(0xFF43A047)
 val NoteTextOrange = Color(0xFFFB8C00)
 val NoteTextPurple = Color(0xFF8E24AA)
-val NoteHighlightYellow = Color(0xFFFFEB3B)
+val NoteHighlightYellow = SharkSemantic.highlightYellow
 
 enum class ActiveColorPanel {
     NONE, PEN, HIGHLIGHT, FONT, FONT_SIZE
@@ -523,9 +524,9 @@ fun NoteDetailScreen(
         (0.299f * r + 0.587f * g + 0.114f * b) > 0.5f
     }
 
-    val noteTextColor = if (isLightPaper) Color(0xFF0F172A) else Color(0xFFF8FAFC)
-    val noteMutedTextColor = if (isLightPaper) Color(0xFF64748B) else Color(0xFF94A3B8)
-    val notePatternColor = if (isLightPaper) Color(0xFF0F172A).copy(alpha = 0.08f) else Color(0xFFFFFFFF).copy(alpha = 0.08f)
+    val noteTextColor = if (isLightPaper) SharkSemantic.slate900 else Color(0xFFF8FAFC)
+    val noteMutedTextColor = if (isLightPaper) Color(0xFF64748B) else SharkSemantic.slate400
+    val notePatternColor = if (isLightPaper) SharkSemantic.slate900.copy(alpha = 0.08f) else Color(0xFFFFFFFF).copy(alpha = 0.08f)
     val noteMarginLineColor = SharkSemantic.danger.copy(alpha = if (isLightPaper) 0.35f else 0.25f)
     val effectivePaperAccent = if (kotlin.math.abs(primaryColor.luminance() - effectiveBgColor.luminance()) > 0.25f) {
         primaryColor
@@ -1033,7 +1034,7 @@ fun NoteDetailScreen(
     }
 
     val effectiveTitleColor = if (isLightPaper) {
-        Color(0xFF0F172A)
+        SharkSemantic.slate900
     } else if (kotlin.math.abs(titleAccentColor.luminance() - effectiveBgColor.luminance()) > 0.35f) {
         titleAccentColor
     } else {
@@ -1508,7 +1509,7 @@ fun NoteDetailScreen(
                     )
                     if (pageFieldValues.size > 1) {
                         Text(
-                            text = "SAYFA ${safeActivePageIndex + 1} / ${pageFieldValues.size}",
+                            text = stringResource(R.string.hig_f_sayfa_0afb, safeActivePageIndex + 1, pageFieldValues.size),
                             fontSize = 12.sp,
                             letterSpacing = 1.5.sp,
                             color = colorScheme.onSurfaceVariant.copy(alpha = 0.65f)
@@ -1518,12 +1519,12 @@ fun NoteDetailScreen(
             },
             navigationIcon = {
                 IconButton(
-                    onClick = {
+                    onClick = sharkHapticClick({
                         saveCurrentNote()
                         val fullContent = composeContentWithPdfPageTags(buildJoinedTaggedText(), pdfPagePaths, preservedPdfFileTag, noteImagesByPage)
                         onSave(vmTitle, fullContent, colorHex, isPinned)
                         onDismiss()
-                    }
+                    })
                 ) {
                     Icon(
                         imageVector = Icons.AutoMirrored.Filled.ArrowBack,
@@ -1535,7 +1536,7 @@ fun NoteDetailScreen(
             actions = {
                 if (musicEnabled) {
                     IconButton(
-                        onClick = { com.example.sharkmentor.core.audio.MusicPlayerHub.toggleFloatingMini() }
+                        onClick = sharkHapticClick({ com.example.sharkmentor.core.audio.MusicPlayerHub.toggleFloatingMini() })
                     ) {
                         Icon(
                             imageVector = Icons.Default.MusicNote,
@@ -1546,10 +1547,10 @@ fun NoteDetailScreen(
                 }
                 if (notesAiEnabled) {
                     IconButton(
-                        onClick = {
+                        onClick = sharkHapticClick({
                             onIsolatedNoteAiClick(vmTitle, buildJoinedPlainText())
                             showAiSheet = true
-                        }
+                        })
                     ) {
                         Icon(
                             imageVector = Icons.Default.AutoAwesome,
@@ -1559,10 +1560,10 @@ fun NoteDetailScreen(
                     }
                 }
                 IconButton(
-                    onClick = {
+                    onClick = sharkHapticClick({
                         keyboardController?.hide()
                         showImagePickerSheet = true
-                    }
+                    })
                 ) {
                     Icon(
                         imageVector = Icons.Default.AddPhotoAlternate,
@@ -1571,10 +1572,10 @@ fun NoteDetailScreen(
                     )
                 }
                 IconButton(
-                    onClick = {
+                    onClick = sharkHapticClick({
                         isSearchBarVisible = !isSearchBarVisible
                         if (!isSearchBarVisible) searchQuery = ""
-                    }
+                    })
                 ) {
                     Icon(
                         imageVector = Icons.Default.Search,
@@ -1583,7 +1584,7 @@ fun NoteDetailScreen(
                     )
                 }
                 IconButton(
-                    onClick = {
+                    onClick = sharkHapticClick({
                         val taggedText = buildJoinedTaggedText()
                         val fullContent = composeContentWithPdfPageTags(
                             taggedText,
@@ -1593,7 +1594,7 @@ fun NoteDetailScreen(
                         )
                         viewModel.onContentChanged(fullContent)
                         viewModel.onPinnedChanged(!isPinned)
-                    }
+                    })
                 ) {
                     if (isPinned) {
                         Surface(
@@ -1620,10 +1621,10 @@ fun NoteDetailScreen(
                     }
                 }
                 IconButton(
-                    onClick = {
+                    onClick = sharkHapticClick({
                         keyboardController?.hide()
                         showMoreMenu = true
-                    }
+                    })
                 ) {
                     Icon(
                         imageVector = Icons.Default.MoreVert,
@@ -1633,10 +1634,10 @@ fun NoteDetailScreen(
                 }
                 if (onOpenDrawer != null) {
                     IconButton(
-                        onClick = {
+                        onClick = sharkHapticClick({
                             saveCurrentNote()
                             onOpenDrawer()
-                        }
+                        })
                     ) {
                         Icon(
                             imageVector = Icons.Default.Menu,
@@ -1722,7 +1723,7 @@ fun NoteDetailScreen(
                         }
                     )
                     IconButton(
-                        onClick = { jumpToSearchMatch(currentSearchMatchIndex - 1) },
+                        onClick = sharkHapticClick({ jumpToSearchMatch(currentSearchMatchIndex - 1) }),
                         enabled = searchMatches.isNotEmpty(),
                         modifier = Modifier.size(28.dp)
                     ) {
@@ -1734,7 +1735,7 @@ fun NoteDetailScreen(
                         )
                     }
                     IconButton(
-                        onClick = { jumpToSearchMatch(currentSearchMatchIndex + 1) },
+                        onClick = sharkHapticClick({ jumpToSearchMatch(currentSearchMatchIndex + 1) }),
                         enabled = searchMatches.isNotEmpty(),
                         modifier = Modifier.size(28.dp)
                     ) {
@@ -1746,10 +1747,10 @@ fun NoteDetailScreen(
                         )
                     }
                     IconButton(
-                        onClick = {
+                        onClick = sharkHapticClick({
                             isSearchBarVisible = false
                             searchQuery = ""
-                        },
+                        }),
                         modifier = Modifier.size(28.dp)
                     ) {
                         Icon(
@@ -2099,14 +2100,14 @@ fun NoteDetailScreen(
                                     modifier = Modifier.size(18.dp)
                                 )
                                 Text(
-                                    text = "Gezinti Modu • ${pageFieldValues.size} Sayfa",
+                                    text = stringResource(R.string.hig_f_gezinti_modu_sayfa_06f6, pageFieldValues.size),
                                     style = MaterialTheme.typography.labelLarge,
                                     fontWeight = FontWeight.Bold,
                                     color = onSurfaceColor
                                 )
                             }
                             TextButton(
-                                onClick = { isNavigationOverviewMode = false },
+                                onClick = sharkHapticClick({ isNavigationOverviewMode = false }),
                                 contentPadding = PaddingValues(horizontal = 10.dp, vertical = 4.dp)
                             ) {
                                 Text(stringResource(R.string.hig_normal_gorunum_60f0), fontWeight = FontWeight.Bold, fontSize = 12.sp)
@@ -2192,7 +2193,7 @@ fun NoteDetailScreen(
                                                 color = effectivePaperAccent.copy(alpha = 0.12f)
                                             ) {
                                                 Text(
-                                                    text = "$annotationCount öğe",
+                                                    text = stringResource(R.string.hig_f_oge_c43f, annotationCount),
                                                     style = MaterialTheme.typography.labelSmall.copy(fontSize = 12.sp),
                                                     color = effectivePaperAccent,
                                                     fontWeight = FontWeight.SemiBold,
@@ -2204,14 +2205,14 @@ fun NoteDetailScreen(
 
                                     if (pageFieldValues.size > 1) {
                                         IconButton(
-                                            onClick = {
+                                            onClick = sharkHapticClick({
                                                 val hasContent = pageTfv.text.isNotBlank() || pageCtrl.hasAnyAnnotations
                                                 if (hasContent) {
                                                     pendingDeletePageIndex = pageIndex
                                                 } else {
                                                     performDeleteNotePage(pageIndex)
                                                 }
-                                            },
+                                            }),
                                             modifier = Modifier
                                                 .align(Alignment.TopEnd)
                                                 .size(22.dp)
@@ -2235,7 +2236,7 @@ fun NoteDetailScreen(
                                         modifier = Modifier.align(Alignment.BottomCenter)
                                     ) {
                                         Text(
-                                            text = "Sayfa ${pageIndex + 1}",
+                                            text = stringResource(R.string.hig_f_sayfa_0f96, pageIndex + 1),
                                             style = MaterialTheme.typography.labelSmall.copy(fontSize = 12.sp),
                                             fontWeight = FontWeight.Bold,
                                             color = if (isPageActive) effectivePaperAccent else noteMutedTextColor,
@@ -2433,7 +2434,7 @@ fun NoteDetailScreen(
                                         )
                                     }
                                     TextButton(
-                                        onClick = {
+                                        onClick = sharkHapticClick({
                                             context.startActivity(
                                                 PdfReaderActivity.createIntent(
                                                     context = context,
@@ -2442,7 +2443,7 @@ fun NoteDetailScreen(
                                                     skipChooser = true
                                                 )
                                             )
-                                        }
+                                        })
                                     ) {
                                         Text(
                                             text = stringResource(R.string.hig_okuyucuda_ac_129f),
@@ -2504,7 +2505,7 @@ fun NoteDetailScreen(
                                                     color = onSurfaceColor
                                                 )
                                                 Text(
-                                                    text = "Sayfa ${activePdfPageIndex + 1} / ${pdfPagePaths.size}",
+                                                    text = stringResource(R.string.hig_f_sayfa_39ac, activePdfPageIndex + 1, pdfPagePaths.size),
                                                     style = MaterialTheme.typography.labelSmall,
                                                     color = textMutedColor
                                                 )
@@ -2552,9 +2553,9 @@ fun NoteDetailScreen(
                                             verticalAlignment = Alignment.CenterVertically
                                         ) {
                                             OutlinedButton(
-                                                onClick = {
+                                                onClick = sharkHapticClick({
                                                     if (activePdfPageIndex > 0) activePdfPageIndex--
-                                                },
+                                                }),
                                                 enabled = activePdfPageIndex > 0,
                                                 shape = RoundedCornerShape(SharkScale.RadiusSM),
                                                 contentPadding = androidx.compose.foundation.layout.PaddingValues(horizontal = 12.dp, vertical = 4.dp)
@@ -2570,9 +2571,9 @@ fun NoteDetailScreen(
                                             )
 
                                             OutlinedButton(
-                                                onClick = {
+                                                onClick = sharkHapticClick({
                                                     if (activePdfPageIndex < pdfPagePaths.lastIndex) activePdfPageIndex++
-                                                },
+                                                }),
                                                 enabled = activePdfPageIndex < pdfPagePaths.lastIndex,
                                                 shape = RoundedCornerShape(SharkScale.RadiusSM),
                                                 contentPadding = androidx.compose.foundation.layout.PaddingValues(horizontal = 12.dp, vertical = 4.dp)
@@ -3168,7 +3169,7 @@ fun NoteDetailScreen(
                                             color = noteTextColor
                                         )
                                         Text(
-                                            text = "${currentPattern.title} • $currentTintTitle düzeninde açılır",
+                                            text = stringResource(R.string.hig_f_duzeninde_acilir_feec, currentPattern.title, currentTintTitle),
                                             style = MaterialTheme.typography.labelSmall,
                                             color = noteMutedTextColor
                                         )
@@ -3180,7 +3181,7 @@ fun NoteDetailScreen(
                                     color = effectivePaperAccent.copy(alpha = 0.12f)
                                 ) {
                                     Text(
-                                        text = "Sayfa ${pageFieldValues.size + 1}",
+                                        text = stringResource(R.string.hig_f_sayfa_0f96, pageFieldValues.size + 1),
                                         style = MaterialTheme.typography.labelSmall,
                                         fontWeight = FontWeight.Bold,
                                         color = effectivePaperAccent,
@@ -3200,13 +3201,13 @@ fun NoteDetailScreen(
                             verticalAlignment = Alignment.CenterVertically
                         ) {
                             Text(
-                                text = "Sayfa ${safeActivePageIndex + 1} / ${pageFieldValues.size}",
+                                text = stringResource(R.string.hig_f_sayfa_39ac, safeActivePageIndex + 1, pageFieldValues.size),
                                 style = MaterialTheme.typography.bodySmall,
                                 fontWeight = FontWeight.SemiBold,
                                 color = noteMutedTextColor
                             )
                             Text(
-                                text = "$words kelime | $chars karakter",
+                                text = stringResource(R.string.hig_f_kelime_karakter_a710, words, chars),
                                 style = MaterialTheme.typography.bodySmall,
                                 color = noteMutedTextColor
                             )
@@ -3526,7 +3527,7 @@ fun NoteDetailScreen(
                         horizontalArrangement = Arrangement.spacedBy(2.dp)
                     ) {
                         IconButton(
-                            onClick = { noteZoomScale = (noteZoomScale - 0.15f).coerceAtLeast(0.50f) },
+                            onClick = sharkHapticClick({ noteZoomScale = (noteZoomScale - 0.15f).coerceAtLeast(0.50f) }),
                             modifier = Modifier.size(24.dp)
                         ) {
                             Icon(Icons.Default.Remove, contentDescription = "Uzaklaştır", modifier = Modifier.size(14.dp))
@@ -3541,7 +3542,7 @@ fun NoteDetailScreen(
                                 .padding(horizontal = 4.dp)
                         )
                         IconButton(
-                            onClick = { noteZoomScale = (noteZoomScale + 0.15f).coerceAtMost(3.0f) },
+                            onClick = sharkHapticClick({ noteZoomScale = (noteZoomScale + 0.15f).coerceAtMost(3.0f) }),
                             modifier = Modifier.size(24.dp)
                         ) {
                             Icon(Icons.Default.Add, contentDescription = "Yakınlaştır", modifier = Modifier.size(14.dp))
@@ -3564,7 +3565,7 @@ fun NoteDetailScreen(
             onDismissRequest = { pendingDeletePageIndex = null },
             title = {
                 Text(
-                    text = "${targetDelIdx + 1}. Sayfayı Sil",
+                    text = stringResource(R.string.hig_f_sayfayi_sil_29d8, targetDelIdx + 1),
                     fontWeight = FontWeight.Bold
                 )
             },
@@ -3573,10 +3574,10 @@ fun NoteDetailScreen(
             },
             confirmButton = {
                 TextButton(
-                    onClick = {
+                    onClick = sharkHapticClick({
                         pendingDeletePageIndex = null
                         performDeleteNotePage(targetDelIdx)
-                    }
+                    })
                 ) {
                     Text(
                         stringResource(R.string.hig_sayfayi_sil_47f3),
@@ -3586,7 +3587,7 @@ fun NoteDetailScreen(
                 }
             },
             dismissButton = {
-                TextButton(onClick = { pendingDeletePageIndex = null }) {
+                TextButton(onClick = sharkHapticClick({ pendingDeletePageIndex = null })) {
                     Text(stringResource(R.string.hig_i_ptal_2517))
                 }
             }
@@ -3595,7 +3596,7 @@ fun NoteDetailScreen(
 
     if (showCustomColorDialog) {
         CustomColorPickerDialog(
-            initialColor = if (customColorIsHighlight) (selectedHighlightColor ?: Color(0xFFFFEB3B)) else (selectedTextColor ?: primaryColor),
+            initialColor = if (customColorIsHighlight) (selectedHighlightColor ?: SharkSemantic.highlightYellow) else (selectedTextColor ?: primaryColor),
             isHighlightMode = customColorIsHighlight,
             highlightIntensity = highlightIntensity,
             onDismissRequest = { showCustomColorDialog = false },
@@ -3627,7 +3628,7 @@ fun NoteDetailScreen(
             },
             confirmButton = {
                 TextButton(
-                    onClick = {
+                    onClick = sharkHapticClick({
                         val idToDelete = vmNoteId
                         viewModel.deleteNote {
                             if (idToDelete.isNotBlank()) {
@@ -3637,7 +3638,7 @@ fun NoteDetailScreen(
                             showDeleteConfirmDialog = false
                             onDismiss()
                         }
-                    }
+                    })
                 ) {
                     Text(
                         stringResource(R.string.hig_sil_491d),
@@ -3647,7 +3648,7 @@ fun NoteDetailScreen(
                 }
             },
             dismissButton = {
-                TextButton(onClick = { showDeleteConfirmDialog = false }) {
+                TextButton(onClick = sharkHapticClick({ showDeleteConfirmDialog = false })) {
                     Text(stringResource(R.string.hig_i_ptal_2517))
                 }
             }
@@ -3922,7 +3923,7 @@ fun NoteDetailScreen(
                         )
                     )
                     if (isAiLoading) {
-                        IconButton(onClick = { viewModel.cancelAiAnalysis() }) {
+                        IconButton(onClick = sharkHapticClick({ viewModel.cancelAiAnalysis() })) {
                             Icon(
                                 imageVector = Icons.Default.Stop,
                                 contentDescription = "Durdur",
@@ -3931,14 +3932,14 @@ fun NoteDetailScreen(
                         }
                     } else {
                         IconButton(
-                            onClick = {
+                            onClick = sharkHapticClick({
                                 viewModel.analyzeNoteWithAi(
                                     query = aiQueryText,
                                     scope = aiScope,
                                     activePdfPageIndex = activePdfPageIndex,
                                     activeNotePageIndex = activePageIndex
                                 )
-                            }
+                            })
                         ) {
                             Icon(
                                 imageVector = Icons.AutoMirrored.Filled.Send,
@@ -4039,7 +4040,7 @@ fun NoteDetailScreen(
                                 verticalAlignment = Alignment.CenterVertically
                             ) {
                                 OutlinedButton(
-                                    onClick = {
+                                    onClick = sharkHapticClick({
                                         val exportRes = PdfExporter.exportNoteToPdf(
                                             context = context,
                                             title = "[Özet] $vmTitle",
@@ -4051,7 +4052,7 @@ fun NoteDetailScreen(
                                         }.onFailure { err ->
                                             Toast.makeText(context, "PDF oluşturulamadı: ${err.localizedMessage}", Toast.LENGTH_SHORT).show()
                                         }
-                                    },
+                                    }),
                                     shape = RoundedCornerShape(SharkScale.RadiusSM),
                                     contentPadding = PaddingValues(horizontal = 10.dp, vertical = 6.dp)
                                 ) {
@@ -4065,9 +4066,9 @@ fun NoteDetailScreen(
                                 }
 
                                 OutlinedButton(
-                                    onClick = {
+                                    onClick = sharkHapticClick({
                                         viewModel.saveAiSummaryAsNewNote(formatMathAsPlainText(aiResult ?: ""))
-                                    },
+                                    }),
                                     enabled = aiSavedNewNoteId == null,
                                     shape = RoundedCornerShape(SharkScale.RadiusSM),
                                     contentPadding = PaddingValues(horizontal = 10.dp, vertical = 6.dp)
@@ -4079,12 +4080,12 @@ fun NoteDetailScreen(
                                 }
 
                                 Button(
-                                    onClick = {
+                                    onClick = sharkHapticClick({
                                         val appended = viewModel.appendAiResultToNote()
                                         val cleanAppended = stripPdfPageTags(appended)
                                         populatePagesFromCleanText(cleanAppended)
                                         showAiSheet = false
-                                    },
+                                    }),
                                     colors = ButtonDefaults.buttonColors(
                                         containerColor = primaryColor,
                                         contentColor = colorScheme.onPrimary

@@ -1,5 +1,6 @@
 package com.example.sharkmentor.ui.screens.plan
 
+import com.example.sharkmentor.ui.theme.sharkHapticClick
 import com.example.sharkmentor.R
 import androidx.compose.ui.res.stringResource
 import com.example.sharkmentor.ui.theme.SharkScale
@@ -86,18 +87,18 @@ fun PlanScreen(
         AlertDialog(
             onDismissRequest = { folderToDelete = null },
             title = { Text(stringResource(R.string.hig_plan_klasorunu_sil_ce8b), fontWeight = FontWeight.Bold) },
-            text = { Text("'${folderToDelete!!.title}' klasörü ve içindeki tüm görevler kalıcı olarak silinecek.") },
+            text = { Text(stringResource(R.string.hig_f_klasoru_ve_icindeki_tum_c620, folderToDelete!!.title)) },
             confirmButton = {
                 Button(
-                    onClick = {
+                    onClick = sharkHapticClick({
                         viewModel.deleteFolder(folderToDelete!!.id)
                         folderToDelete = null
-                    },
+                    }),
                     colors = ButtonDefaults.buttonColors(containerColor = MaterialTheme.colorScheme.error)
                 ) { Text(stringResource(R.string.hig_sil_491d)) }
             },
             dismissButton = {
-                TextButton(onClick = { folderToDelete = null }) { Text(stringResource(R.string.hig_vazgec_bf81)) }
+                TextButton(onClick = sharkHapticClick({ folderToDelete = null })) { Text(stringResource(R.string.hig_vazgec_bf81)) }
             }
         )
     }
@@ -106,18 +107,18 @@ fun PlanScreen(
         AlertDialog(
             onDismissRequest = { taskToDelete = null },
             title = { Text(stringResource(R.string.hig_gorevi_sil_6172), fontWeight = FontWeight.Bold) },
-            text = { Text("'${taskToDelete!!.subject} - ${taskToDelete!!.title}' görevi silinsin mi?") },
+            text = { Text(stringResource(R.string.hig_f_gorevi_silinsin_mi_f503, taskToDelete!!.subject, taskToDelete!!.title)) },
             confirmButton = {
                 Button(
-                    onClick = {
+                    onClick = sharkHapticClick({
                         viewModel.deleteTask(taskToDelete!!)
                         taskToDelete = null
-                    },
+                    }),
                     colors = ButtonDefaults.buttonColors(containerColor = MaterialTheme.colorScheme.error)
                 ) { Text(stringResource(R.string.hig_sil_491d)) }
             },
             dismissButton = {
-                TextButton(onClick = { taskToDelete = null }) { Text(stringResource(R.string.hig_vazgec_bf81)) }
+                TextButton(onClick = sharkHapticClick({ taskToDelete = null })) { Text(stringResource(R.string.hig_vazgec_bf81)) }
             }
         )
     }
@@ -382,7 +383,7 @@ fun PlanScreen(
                                     Spacer(modifier = Modifier.height(2.dp))
 
                                     Button(
-                                        onClick = { viewModel.createNewFolder("Bu Haftanın Planı") },
+                                        onClick = sharkHapticClick({ viewModel.createNewFolder("Bu Haftanın Planı") }),
                                         modifier = Modifier.fillMaxWidth().height(44.dp),
                                         shape = RoundedCornerShape(SharkScale.RadiusMD),
                                         contentPadding = PaddingValues(vertical = 10.dp)
@@ -393,7 +394,7 @@ fun PlanScreen(
                                     }
 
                                     TextButton(
-                                        onClick = { viewModel.openCreateFolderDialog() },
+                                        onClick = sharkHapticClick({ viewModel.openCreateFolderDialog() }),
                                         shape = RoundedCornerShape(SharkScale.RadiusSM)
                                     ) {
                                         Icon(Icons.Default.CreateNewFolder, contentDescription = null, modifier = Modifier.size(14.dp))
@@ -456,7 +457,7 @@ fun CreateFolderDialog(
         },
         confirmButton = {
             Button(
-                onClick = { onConfirm(title.ifBlank { "Yeni Haftalık Plan" }) },
+                onClick = sharkHapticClick({ onConfirm(title.ifBlank { "Yeni Haftalık Plan" }) }),
                 enabled = title.isNotBlank(),
                 shape = RoundedCornerShape(SharkScale.RadiusMD)
             ) {
@@ -635,7 +636,7 @@ fun FolderDetailView(
                     contentAlignment = Alignment.Center
                 ) {
                     Text(
-                        text = "$dayName için planlanmış görev yok.",
+                        text = stringResource(R.string.hig_f_icin_planlanmis_gorev_yok_a909, dayName),
                         style = MaterialTheme.typography.bodyMedium,
                         color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.6f)
                     )
@@ -958,10 +959,10 @@ fun AddTaskDialog(
         },
         confirmButton = {
             Button(
-                onClick = {
+                onClick = sharkHapticClick({
                     val questions = questionsText.toIntOrNull()?.let { if (it > 0) it else 30 } ?: 30
                     onConfirm(subject, topic, day, time, questions)
-                },
+                }),
                 enabled = subject.isNotBlank(),
                 shape = RoundedCornerShape(SharkScale.RadiusMD)
             ) {

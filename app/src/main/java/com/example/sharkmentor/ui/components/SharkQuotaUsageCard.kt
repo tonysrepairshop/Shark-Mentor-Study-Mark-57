@@ -300,7 +300,7 @@ private fun HourlySlotPill(
                 maxLines = 1
             )
             Text(
-                text = "$remaining / $limit Kalan",
+                text = stringResource(R.string.hig_f_kalan_9058, remaining, limit),
                 fontSize = 11.5.sp,
                 fontFamily = FontFamily.Monospace,
                 fontWeight = FontWeight.Bold,

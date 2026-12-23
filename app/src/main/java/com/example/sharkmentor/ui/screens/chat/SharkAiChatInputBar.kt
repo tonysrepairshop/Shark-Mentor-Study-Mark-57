@@ -1,5 +1,7 @@
 package com.example.sharkmentor.ui.screens.chat
 
+import com.example.sharkmentor.R
+import androidx.compose.ui.res.stringResource
 import com.example.sharkmentor.ui.theme.SharkScale
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
@@ -84,7 +86,7 @@ fun SharkAiChatInputBar(
                     onValueChange = onInputTextChanged,
                     placeholder = {
                         Text(
-                            "$personaTitle ile konuş...",
+                            stringResource(R.string.hig_f_ile_konus_9d3d, personaTitle),
                             fontSize = 12.sp,
                             color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.7f)
                         )

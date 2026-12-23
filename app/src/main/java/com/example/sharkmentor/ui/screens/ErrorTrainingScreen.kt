@@ -1,5 +1,6 @@
 package com.example.sharkmentor.ui.screens
 
+import com.example.sharkmentor.ui.theme.sharkHapticClick
 import com.example.sharkmentor.R
 import androidx.compose.ui.res.stringResource
 import com.example.sharkmentor.ui.theme.SharkScale
@@ -177,7 +178,7 @@ fun ErrorTrainingScreen(
                     Column(horizontalAlignment = Alignment.CenterHorizontally, modifier = Modifier.padding(32.dp)) {
                         Text(text = state.message, color = MaterialTheme.colorScheme.error)
                         Spacer(modifier = Modifier.height(16.dp))
-                        Button(onClick = { viewModel.loadQuestions() }) {
+                        Button(onClick = sharkHapticClick({ viewModel.loadQuestions() })) {
                             Text(stringResource(R.string.hig_yeniden_dene_5483))
                         }
                     }
@@ -433,7 +434,7 @@ fun TrainingCardContent(
             // Twin Question Bottom Bar
             if (!isOptionChecked) {
                 Button(
-                    onClick = { viewModel.verifyTwinAnswer() },
+                    onClick = sharkHapticClick({ viewModel.verifyTwinAnswer() }),
                     enabled = selectedOptionIndex != null,
                     modifier = Modifier.fillMaxWidth().padding(16.dp),
                     colors = ButtonDefaults.buttonColors(containerColor = MaterialTheme.colorScheme.primary)
@@ -464,7 +465,7 @@ fun TrainingCardContent(
             // Standard Question Bottom Bar
             if (!isAnswerRevealed && currentQuestion.solutionImageUri != null) {
                 Button(
-                    onClick = { viewModel.toggleAnswerReveal() },
+                    onClick = sharkHapticClick({ viewModel.toggleAnswerReveal() }),
                     modifier = Modifier.fillMaxWidth().padding(16.dp),
                     colors = ButtonDefaults.buttonColors(containerColor = MaterialTheme.colorScheme.primary)
                 ) {

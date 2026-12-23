@@ -1,5 +1,6 @@
 package com.example.sharkmentor.ui.coaching
 
+import com.example.sharkmentor.ui.theme.sharkHapticClick
 import com.example.sharkmentor.R
 import androidx.compose.ui.res.stringResource
 import com.example.sharkmentor.ui.theme.SharkSemantic
@@ -571,7 +572,7 @@ fun CampVideoStudyStudioContent(
             },
             confirmButton = {
                 Button(
-                    onClick = {
+                    onClick = sharkHapticClick({
                         val (vId, pId) = BookCampManager.parseYouTubeUrlIds(customUrlInput)
                         val updated = activeEpisode.copy(
                             videoId = vId.ifBlank { activeEpisode.videoId },
@@ -580,13 +581,13 @@ fun CampVideoStudyStudioContent(
                         )
                         selectEpisode(updated)
                         showPasteLinkDialog = false
-                    }
+                    })
                 ) {
                     Text(stringResource(R.string.hig_uygula_f8c2))
                 }
             },
             dismissButton = {
-                TextButton(onClick = { showPasteLinkDialog = false }) {
+                TextButton(onClick = sharkHapticClick({ showPasteLinkDialog = false })) {
                     Text(stringResource(R.string.hig_i_ptal_2517))
                 }
             }
@@ -620,7 +621,7 @@ fun CampVideoStudyStudioContent(
             },
             confirmButton = {
                 Button(
-                    onClick = {
+                    onClick = sharkHapticClick({
                         val updatedList = BookCampManager.removeEpisodeAndReindex(
                             episodes = episodeListState,
                             targetDayNumber = epToDelete.dayNumber,
@@ -646,7 +647,7 @@ fun CampVideoStudyStudioContent(
                                 activeEpisode = remapped
                             }
                         }
-                    },
+                    }),
                     colors = ButtonDefaults.buttonColors(
                         containerColor = colorScheme.error,
                         contentColor = colorScheme.onError
@@ -656,7 +657,7 @@ fun CampVideoStudyStudioContent(
                 }
             },
             dismissButton = {
-                TextButton(onClick = { pendingDeleteStudioEpisode = null }) {
+                TextButton(onClick = sharkHapticClick({ pendingDeleteStudioEpisode = null })) {
                     Text(stringResource(R.string.hig_vazgec_bf81))
                 }
             }
@@ -797,7 +798,7 @@ fun CampVideoStudyStudioContent(
                                                 maxLines = 1
                                             )
                                             Text(
-                                                text = "• ${activeEpisode.dayNumber}. Ders",
+                                                text = stringResource(R.string.hig_f_ders_05d3, activeEpisode.dayNumber),
                                                 style = MaterialTheme.typography.labelMedium,
                                                 fontWeight = FontWeight.SemiBold,
                                                 color = colorScheme.onSurfaceVariant,
@@ -823,7 +824,7 @@ fun CampVideoStudyStudioContent(
                                 )
 
                                 IconButton(
-                                    onClick = { manualFullscreen = true },
+                                    onClick = sharkHapticClick({ manualFullscreen = true }),
                                     modifier = Modifier.size(34.dp)
                                 ) {
                                     Icon(
@@ -851,7 +852,7 @@ fun CampVideoStudyStudioContent(
                             ) {
                                 val currentIdx = safeEpisodes.indexOfFirst { it.dayNumber == activeEpisode.dayNumber }
                                 IconButton(
-                                    onClick = { if (currentIdx > 0) selectEpisode(safeEpisodes[currentIdx - 1]) },
+                                    onClick = sharkHapticClick({ if (currentIdx > 0) selectEpisode(safeEpisodes[currentIdx - 1]) }),
                                     enabled = currentIdx > 0,
                                     modifier = Modifier.size(24.dp)
                                 ) {
@@ -864,7 +865,7 @@ fun CampVideoStudyStudioContent(
                                     color = colorScheme.onSurface
                                 )
                                 IconButton(
-                                    onClick = { if (currentIdx in 0 until safeEpisodes.lastIndex) selectEpisode(safeEpisodes[currentIdx + 1]) },
+                                    onClick = sharkHapticClick({ if (currentIdx in 0 until safeEpisodes.lastIndex) selectEpisode(safeEpisodes[currentIdx + 1]) }),
                                     enabled = currentIdx in 0 until safeEpisodes.lastIndex,
                                     modifier = Modifier.size(24.dp)
                                 ) {
@@ -1205,7 +1206,7 @@ fun CampVideoStudyStudioContent(
                                     StudioLiveTimestampBadge(secondsFlow = livePlaybackSecondsFlow)
                                 }
                                 IconButton(
-                                    onClick = { isAiPopupOpen = false },
+                                    onClick = sharkHapticClick({ isAiPopupOpen = false }),
                                     modifier = Modifier.size(28.dp)
                                 ) {
                                     Icon(Icons.Default.Close, contentDescription = "Kapat", modifier = Modifier.size(17.dp))
@@ -1264,7 +1265,7 @@ fun CampVideoStudyStudioContent(
                                             ) {
                                                 Text(stringResource(R.string.hig_sharkplayer_sharkai_kapali_ba99), fontWeight = FontWeight.Bold, style = MaterialTheme.typography.bodyMedium)
                                                 OutlinedButton(
-                                                    onClick = { UserAiPreferences.setVideoStudioAiEnabled(context, true) },
+                                                    onClick = sharkHapticClick({ UserAiPreferences.setVideoStudioAiEnabled(context, true) }),
                                                     shape = RoundedCornerShape(SharkScale.RadiusMD)
                                                 ) {
                                                     Text(stringResource(R.string.hig_studyo_ai_yi_ac_5301), fontSize = 12.sp)
@@ -1334,7 +1335,7 @@ fun CampVideoStudyStudioContent(
                                                             }
                                                             if (!isAiLoading) {
                                                                 TextButton(
-                                                                    onClick = {
+                                                                    onClick = sharkHapticClick({
                                                                         if (!aiSavedToNotes) {
                                                                             saveTextToNotes(
                                                                                 noteTitle = "$subject • ${activeEpisode.topicTitle} (AI)",
@@ -1344,7 +1345,7 @@ fun CampVideoStudyStudioContent(
                                                                                 Toast.makeText(context, "Notlara kaydedildi", Toast.LENGTH_SHORT).show()
                                                                             }
                                                                         }
-                                                                    },
+                                                                    }),
                                                                     contentPadding = PaddingValues(horizontal = 6.dp, vertical = 2.dp)
                                                                 ) {
                                                                     Icon(
@@ -1425,7 +1426,7 @@ fun CampVideoStudyStudioContent(
                                             .fillMaxWidth()
                                     )
                                     Button(
-                                        onClick = {
+                                        onClick = sharkHapticClick({
                                             saveTextToNotes(
                                                 noteTitle = "$subject • ${activeEpisode.dayNumber}. Ders",
                                                 bodyText = quickNoteText
@@ -1433,7 +1434,7 @@ fun CampVideoStudyStudioContent(
                                                 noteSavedSuccess = true
                                                 Toast.makeText(context, "Not kaydedildi", Toast.LENGTH_SHORT).show()
                                             }
-                                        },
+                                        }),
                                         enabled = quickNoteText.isNotBlank(),
                                         shape = RoundedCornerShape(SharkScale.RadiusMD),
                                         modifier = Modifier.fillMaxWidth()
@@ -1486,7 +1487,7 @@ fun CampVideoStudyStudioContent(
                                                         )
                                                         if (ep.mappedTopic.isNotBlank() && !ep.mappedTopic.equals(ep.topicTitle, ignoreCase = true)) {
                                                             Text(
-                                                                text = "Konu: ${ep.mappedTopic}",
+                                                                text = stringResource(R.string.hig_f_konu_3faa, ep.mappedTopic),
                                                                 fontSize = 12.sp,
                                                                 color = colorScheme.primary,
                                                                 maxLines = 1,
@@ -1496,7 +1497,7 @@ fun CampVideoStudyStudioContent(
                                                     }
                                                     if (safeEpisodes.size > 1) {
                                                         IconButton(
-                                                            onClick = { pendingDeleteStudioEpisode = ep },
+                                                            onClick = sharkHapticClick({ pendingDeleteStudioEpisode = ep }),
                                                             modifier = Modifier.size(28.dp)
                                                         ) {
                                                             Icon(
@@ -1675,7 +1676,7 @@ private fun StudioExplainNowChip(
         border = BorderStroke(1.dp, colorScheme.primary.copy(alpha = 0.35f))
     ) {
         Text(
-            text = "Şu anki ($liveTimeLabel) kısmı açıkla",
+            text = stringResource(R.string.hig_f_su_anki_kismi_acikla_06ac, liveTimeLabel),
             style = MaterialTheme.typography.labelSmall,
             fontWeight = FontWeight.Bold,
             color = colorScheme.primary,
@@ -2430,7 +2431,7 @@ fun ResourceCampConfigDialog(
                                 },
                                 confirmButton = {
                                     Button(
-                                        onClick = {
+                                        onClick = sharkHapticClick({
                                             val nextEpisodes = BookCampManager.removeEpisodeAndReindex(
                                                 episodes = loadedEpisodes,
                                                 targetDayNumber = epToDelete.dayNumber,
@@ -2445,7 +2446,7 @@ fun ResourceCampConfigDialog(
                                                     ?.let { onSaved(it) }
                                             }
                                             pendingDeleteImportedEpisode = null
-                                        },
+                                        }),
                                         colors = ButtonDefaults.buttonColors(
                                             containerColor = colorScheme.error,
                                             contentColor = colorScheme.onError
@@ -2455,7 +2456,7 @@ fun ResourceCampConfigDialog(
                                     }
                                 },
                                 dismissButton = {
-                                    TextButton(onClick = { pendingDeleteImportedEpisode = null }) {
+                                    TextButton(onClick = sharkHapticClick({ pendingDeleteImportedEpisode = null })) {
                                         Text(stringResource(R.string.hig_vazgec_bf81))
                                     }
                                 }
@@ -2477,7 +2478,7 @@ fun ResourceCampConfigDialog(
                             horizontalArrangement = Arrangement.SpaceBetween
                         ) {
                             Text(
-                                text = "İçe Aktarılan Ders Sırası (${loadedEpisodes.size} Ders$skipTag)",
+                                text = stringResource(R.string.hig_f_i_ce_aktarilan_ders_5604, loadedEpisodes.size, skipTag),
                                 style = MaterialTheme.typography.labelSmall,
                                 fontWeight = FontWeight.Bold,
                                 color = colorScheme.onSurfaceVariant,
@@ -2485,7 +2486,7 @@ fun ResourceCampConfigDialog(
                             )
                             if (loadedEpisodes.size > 10) {
                                 TextButton(
-                                    onClick = { showAllImportedEpisodes = !showAllImportedEpisodes },
+                                    onClick = sharkHapticClick({ showAllImportedEpisodes = !showAllImportedEpisodes }),
                                     contentPadding = PaddingValues(horizontal = 6.dp, vertical = 0.dp)
                                 ) {
                                     Text(
@@ -2523,7 +2524,7 @@ fun ResourceCampConfigDialog(
                                         )
                                         if (ep.mappedTopic.isNotBlank() && !ep.mappedTopic.equals(ep.topicTitle, ignoreCase = true)) {
                                             Text(
-                                                text = "Konu: ${ep.mappedTopic}",
+                                                text = stringResource(R.string.hig_f_konu_3faa, ep.mappedTopic),
                                                 fontSize = 12.sp,
                                                 color = colorScheme.onSurfaceVariant,
                                                 maxLines = 1,
@@ -2545,7 +2546,7 @@ fun ResourceCampConfigDialog(
                                         }
                                         if (loadedEpisodes.size > 1) {
                                             IconButton(
-                                                onClick = { pendingDeleteImportedEpisode = ep },
+                                                onClick = sharkHapticClick({ pendingDeleteImportedEpisode = ep }),
                                                 modifier = Modifier.size(28.dp)
                                             ) {
                                                 Icon(
@@ -2564,7 +2565,7 @@ fun ResourceCampConfigDialog(
 
                     if (initialBinding.hasVerifiedVideoSupport) {
                         TextButton(
-                            onClick = {
+                            onClick = sharkHapticClick({
                                 val cleared = BookCampManager.clearResourceVideoBinding(
                                     context = context,
                                     resource = resource,
@@ -2572,7 +2573,7 @@ fun ResourceCampConfigDialog(
                                 )
                                 onSaved(cleared)
                                 onDismiss()
-                            },
+                            }),
                             modifier = Modifier.align(Alignment.End)
                         ) {
                             Icon(
@@ -2592,11 +2593,11 @@ fun ResourceCampConfigDialog(
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 if (hasValidMedia) {
                     OutlinedButton(
-                        onClick = {
+                        onClick = sharkHapticClick({
                             val saved = buildAndSaveBinding()
                             onSaved(saved)
                             onOpenStudio(saved)
-                        },
+                        }),
                         shape = RoundedCornerShape(SharkScale.RadiusMD)
                     ) {
                         Icon(Icons.Default.PlayCircleOutline, contentDescription = null, modifier = Modifier.size(16.dp))
@@ -2606,13 +2607,13 @@ fun ResourceCampConfigDialog(
                 }
 
                 Button(
-                    onClick = {
+                    onClick = sharkHapticClick({
                         if (hasValidMedia) {
                             val saved = buildAndSaveBinding()
                             onSaved(saved)
                         }
                         onDismiss()
-                    },
+                    }),
                     enabled = hasValidMedia || isVideoOptedOut,
                     shape = RoundedCornerShape(SharkScale.RadiusMD)
                 ) {

@@ -1,5 +1,6 @@
 package com.example.sharkmentor.ui.screens.notes.drawing
 
+import com.example.sharkmentor.ui.theme.sharkHapticClick
 import com.example.sharkmentor.R
 import androidx.compose.ui.res.stringResource
 import com.example.sharkmentor.ui.theme.SharkScale
@@ -501,7 +502,7 @@ fun LassoAiSolveSheet(
                         color = colorScheme.primaryContainer
                     ) {
                         Text(
-                            text = "Cevap: $ans",
+                            text = stringResource(R.string.hig_f_cevap_c764, ans),
                             style = MaterialTheme.typography.labelSmall,
                             fontWeight = FontWeight.Bold,
                             color = colorScheme.onPrimaryContainer,
@@ -511,10 +512,10 @@ fun LassoAiSolveSheet(
                 }
 
                 IconButton(
-                    onClick = {
+                    onClick = sharkHapticClick({
                         activeJob?.cancel()
                         onDismiss()
-                    },
+                    }),
                     modifier = Modifier.size(30.dp)
                 ) {
                     Icon(
@@ -597,7 +598,7 @@ fun LassoAiSolveSheet(
                                 modifier = Modifier.size(15.dp)
                             )
                             Text(
-                                text = "Hata Bankasına işlendi: ${rec.subject} • ${rec.topic} ($sizeLabel)",
+                                text = stringResource(R.string.hig_f_hata_bankasina_islendi_f1d2, rec.subject, rec.topic, sizeLabel),
                                 style = MaterialTheme.typography.labelSmall,
                                 fontWeight = FontWeight.SemiBold,
                                 color = colorScheme.primary,
@@ -606,7 +607,7 @@ fun LassoAiSolveSheet(
                                 modifier = Modifier.weight(1f)
                             )
                             TextButton(
-                                onClick = { triggerErrorBankUndo() },
+                                onClick = sharkHapticClick({ triggerErrorBankUndo() }),
                                 contentPadding = PaddingValues(horizontal = 8.dp, vertical = 2.dp),
                                 modifier = Modifier.height(28.dp)
                             ) {
@@ -646,12 +647,12 @@ fun LassoAiSolveSheet(
                                 modifier = Modifier.weight(1f)
                             )
                             TextButton(
-                                onClick = {
+                                onClick = sharkHapticClick({
                                     triggerErrorBankSave(
                                         targetSubject = detectedMeta?.subject ?: "Genel Yetenek / Diğer",
                                         targetTopic = detectedMeta?.topic ?: "Genel"
                                     )
-                                },
+                                }),
                                 contentPadding = PaddingValues(horizontal = 8.dp, vertical = 2.dp),
                                 modifier = Modifier.height(28.dp)
                             ) {
@@ -693,7 +694,7 @@ fun LassoAiSolveSheet(
                             modifier = Modifier.weight(1f)
                         )
                         TextButton(
-                            onClick = { retryCounter++ },
+                            onClick = sharkHapticClick({ retryCounter++ }),
                             contentPadding = PaddingValues(horizontal = 8.dp, vertical = 2.dp)
                         ) {
                             Icon(
@@ -758,7 +759,7 @@ fun LassoAiSolveSheet(
                     followUps.forEach { entry ->
                         HorizontalDivider(color = colorScheme.onSurface.copy(alpha = 0.10f))
                         Text(
-                            text = "Soru: ${entry.question}",
+                            text = stringResource(R.string.hig_f_soru_7071, entry.question),
                             style = MaterialTheme.typography.labelMedium,
                             fontWeight = FontWeight.Bold,
                             color = colorScheme.primary
@@ -776,7 +777,7 @@ fun LassoAiSolveSheet(
                     if (!activeFollowUpQuestion.isNullOrBlank()) {
                         HorizontalDivider(color = colorScheme.onSurface.copy(alpha = 0.10f))
                         Text(
-                            text = "Soru: $activeFollowUpQuestion",
+                            text = stringResource(R.string.hig_f_soru_7071, activeFollowUpQuestion.orEmpty()),
                             style = MaterialTheme.typography.labelMedium,
                             fontWeight = FontWeight.Bold,
                             color = colorScheme.primary
@@ -839,11 +840,11 @@ fun LassoAiSolveSheet(
 
                 if (isStreaming) {
                     IconButton(
-                        onClick = {
+                        onClick = sharkHapticClick({
                             activeJob?.cancel()
                             isStreaming = false
                             isMetaPending = false
-                        }
+                        })
                     ) {
                         Icon(
                             imageVector = Icons.Default.Stop,
@@ -853,7 +854,7 @@ fun LassoAiSolveSheet(
                     }
                 } else {
                     IconButton(
-                        onClick = { sendFollowUp(followUpInput) },
+                        onClick = sharkHapticClick({ sendFollowUp(followUpInput) }),
                         enabled = followUpInput.isNotBlank() && mainSolutionText.isNotBlank()
                     ) {
                         Icon(
@@ -877,14 +878,14 @@ fun LassoAiSolveSheet(
                     verticalAlignment = Alignment.CenterVertically
                 ) {
                     OutlinedButton(
-                        onClick = {
+                        onClick = sharkHapticClick({
                             val exportText = buildExportableText()
                             if (exportText.isNotBlank()) {
                                 val clipboard = context.getSystemService(Context.CLIPBOARD_SERVICE) as? ClipboardManager
                                 clipboard?.setPrimaryClip(ClipData.newPlainText("Shark AI Çözüm", exportText))
                                 Toast.makeText(context, "Çözüm kopyalandı", Toast.LENGTH_SHORT).show()
                             }
-                        },
+                        }),
                         shape = RoundedCornerShape(SharkScale.RadiusMD),
                         contentPadding = PaddingValues(horizontal = 12.dp, vertical = 6.dp)
                     ) {
@@ -901,14 +902,14 @@ fun LassoAiSolveSheet(
 
                     if (onAppendToNote != null) {
                         Button(
-                            onClick = {
+                            onClick = sharkHapticClick({
                                 val exportText = buildExportableText()
                                 if (exportText.isNotBlank()) {
                                     onAppendToNote(exportText)
                                     hasSavedSolutionToNote = true
                                     Toast.makeText(context, "Çözüm nota eklendi", Toast.LENGTH_SHORT).show()
                                 }
-                            },
+                            }),
                             enabled = !hasSavedSolutionToNote,
                             shape = RoundedCornerShape(SharkScale.RadiusMD),
                             contentPadding = PaddingValues(horizontal = 14.dp, vertical = 6.dp),
@@ -925,13 +926,13 @@ fun LassoAiSolveSheet(
                         }
                     } else if (onSaveToNotes != null) {
                         Button(
-                            onClick = {
+                            onClick = sharkHapticClick({
                                 val exportText = buildExportableText()
                                 if (exportText.isNotBlank()) {
                                     onSaveToNotes(exportText)
                                     hasSavedSolutionToNote = true
                                 }
-                            },
+                            }),
                             enabled = !hasSavedSolutionToNote,
                             shape = RoundedCornerShape(SharkScale.RadiusMD),
                             contentPadding = PaddingValues(horizontal = 14.dp, vertical = 6.dp),

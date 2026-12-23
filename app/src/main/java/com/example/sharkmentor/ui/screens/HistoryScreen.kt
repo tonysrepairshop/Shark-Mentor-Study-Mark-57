@@ -146,7 +146,7 @@ private fun SessionCard(
                 )
                 if (session.phoneLiftCount > 0) {
                     Text(
-                        text = "Telefon Kaldırma: ${session.phoneLiftCount}",
+                        text = stringResource(R.string.hig_f_telefon_kaldirma_cc92, session.phoneLiftCount),
                         style = MaterialTheme.typography.labelSmall,
                         color = MaterialTheme.colorScheme.error.copy(alpha = 0.7f)
                     )

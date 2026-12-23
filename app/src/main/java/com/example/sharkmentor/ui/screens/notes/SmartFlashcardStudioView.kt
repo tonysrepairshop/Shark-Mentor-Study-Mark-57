@@ -1,5 +1,6 @@
 package com.example.sharkmentor.ui.screens.notes
 
+import com.example.sharkmentor.ui.theme.sharkHapticClick
 import com.example.sharkmentor.R
 import androidx.compose.ui.res.stringResource
 import com.example.sharkmentor.ui.theme.SharkScale
@@ -267,14 +268,14 @@ fun SmartFlashcardStudioView(
             },
             confirmButton = {
                 TextButton(
-                    onClick = {
+                    onClick = sharkHapticClick({
                         SmartFlashcardManager.renameDeck(context, target.id, deckRenameText)
                         deckToRename = null
-                    }
+                    })
                 ) { Text(stringResource(R.string.hig_kaydet_a927), fontWeight = FontWeight.Bold) }
             },
             dismissButton = {
-                TextButton(onClick = { deckToRename = null }) { Text(stringResource(R.string.hig_i_ptal_2517)) }
+                TextButton(onClick = sharkHapticClick({ deckToRename = null })) { Text(stringResource(R.string.hig_i_ptal_2517)) }
             }
         )
     }
@@ -286,14 +287,14 @@ fun SmartFlashcardStudioView(
             text = { Text("\"${target.name}\" serisi kalıcı olarak silinsin mi?") },
             confirmButton = {
                 TextButton(
-                    onClick = {
+                    onClick = sharkHapticClick({
                         SmartFlashcardManager.deleteDeck(context, target.id)
                         deckToDelete = null
-                    }
+                    })
                 ) { Text(stringResource(R.string.hig_sil_491d), color = colorScheme.error, fontWeight = FontWeight.Bold) }
             },
             dismissButton = {
-                TextButton(onClick = { deckToDelete = null }) { Text(stringResource(R.string.hig_vazgec_bf81)) }
+                TextButton(onClick = sharkHapticClick({ deckToDelete = null })) { Text(stringResource(R.string.hig_vazgec_bf81)) }
             }
         )
     }
@@ -464,7 +465,7 @@ fun SmartFlashcardStudioView(
                                         overflow = TextOverflow.Ellipsis
                                     )
                                     Text(
-                                        text = "${deckItem.cards.size} kart",
+                                        text = stringResource(R.string.hig_f_kart_d0f7, deckItem.cards.size),
                                         fontSize = 12.sp,
                                         color = colorScheme.onSurfaceVariant
                                     )
@@ -476,14 +477,14 @@ fun SmartFlashcardStudioView(
                                 )
                                 if (!isForkedDeck && deckItem.cards.isNotEmpty()) {
                                     IconButton(
-                                        onClick = {
+                                        onClick = sharkHapticClick({
                                             deckToPublish = PendingCommunityPublishTarget(
                                                 type = CommunityItemType.FLASHCARD_DECK,
                                                 title = deckItem.name,
                                                 defaultSubject = deckItem.cards.firstOrNull()?.subject?.ifBlank { "Genel" } ?: "Genel",
                                                 deck = deckItem
                                             )
-                                        },
+                                        }),
                                         modifier = Modifier.size(24.dp)
                                     ) {
                                         Icon(
@@ -495,10 +496,10 @@ fun SmartFlashcardStudioView(
                                     }
                                 }
                                 IconButton(
-                                    onClick = {
+                                    onClick = sharkHapticClick({
                                         deckToRename = deckItem
                                         deckRenameText = deckItem.name
-                                    },
+                                    }),
                                     modifier = Modifier.size(24.dp)
                                 ) {
                                     Icon(
@@ -509,7 +510,7 @@ fun SmartFlashcardStudioView(
                                     )
                                 }
                                 IconButton(
-                                    onClick = { deckToDelete = deckItem },
+                                    onClick = sharkHapticClick({ deckToDelete = deckItem }),
                                     modifier = Modifier.size(24.dp)
                                 ) {
                                     Icon(
@@ -583,7 +584,7 @@ fun SmartFlashcardStudioView(
                                 )
                                 Spacer(modifier = Modifier.height(4.dp))
                                 Button(
-                                    onClick = { showSourceSheet = true },
+                                    onClick = sharkHapticClick({ showSourceSheet = true }),
                                     shape = RoundedCornerShape(SharkScale.RadiusMD)
                                 ) {
                                     Text(stringResource(R.string.hig_kaynak_sec_e41a), fontWeight = FontWeight.SemiBold)
@@ -642,29 +643,29 @@ fun SmartFlashcardStudioView(
                                         .take(4)
                                         .joinToString(", ")
                                     Text(
-                                        text = "Öncelikli konular: $weakTopics",
+                                        text = stringResource(R.string.hig_f_oncelikli_konular_848c, weakTopics),
                                         style = MaterialTheme.typography.bodySmall,
                                         color = colorScheme.onSurfaceVariant
                                     )
                                     Button(
-                                        onClick = {
+                                        onClick = sharkHapticClick({
                                             activeDeck = orderDeckByPriority(missedItems, topicStats)
                                             sessionOutcomes.clear()
                                             currentIndex = 0
                                             isBackVisible = false
                                             sessionFinished = false
-                                        },
+                                        }),
                                         shape = RoundedCornerShape(SharkScale.RadiusMD),
                                         modifier = Modifier.fillMaxWidth()
                                     ) {
-                                        Text("Yapamadıklarımı Tekrarla (${missedItems.size})", fontWeight = FontWeight.SemiBold)
+                                        Text(stringResource(R.string.hig_f_yapamadiklarimi_tekrarla_5b63, missedItems.size), fontWeight = FontWeight.SemiBold)
                                     }
                                 }
 
                                 OutlinedButton(
-                                    onClick = {
+                                    onClick = sharkHapticClick({
                                         launchDeckBuild(savedSelection, forceRegenerate = false)
-                                    },
+                                    }),
                                     shape = RoundedCornerShape(SharkScale.RadiusMD),
                                     modifier = Modifier.fillMaxWidth()
                                 ) {
@@ -831,7 +832,7 @@ fun SmartFlashcardStudioView(
                         // Action Controls
                         if (!isBackVisible) {
                             Button(
-                                onClick = { isBackVisible = true },
+                                onClick = sharkHapticClick({ isBackVisible = true }),
                                 shape = RoundedCornerShape(SharkScale.RadiusMD),
                                 modifier = Modifier
                                     .fillMaxWidth()
@@ -866,7 +867,7 @@ fun SmartFlashcardStudioView(
                                 horizontalArrangement = Arrangement.spacedBy(10.dp)
                             ) {
                                 OutlinedButton(
-                                    onClick = { submitOutcome(known = false) },
+                                    onClick = sharkHapticClick({ submitOutcome(known = false) }),
                                     shape = RoundedCornerShape(SharkScale.RadiusMD),
                                     border = BorderStroke(1.dp, colorScheme.outline),
                                     modifier = Modifier
@@ -880,7 +881,7 @@ fun SmartFlashcardStudioView(
                                     )
                                 }
                                 Button(
-                                    onClick = { submitOutcome(known = true) },
+                                    onClick = sharkHapticClick({ submitOutcome(known = true) }),
                                     shape = RoundedCornerShape(SharkScale.RadiusMD),
                                     modifier = Modifier
                                         .weight(1f)
@@ -1100,7 +1101,7 @@ private fun FlashcardSourcePickerSheet(
             ) {
                 if (selectedNotes.isNotEmpty() || selectedPdfs.isNotEmpty()) {
                     TextButton(
-                        onClick = {
+                        onClick = sharkHapticClick({
                             onConfirm(
                                 SelectedFlashcardSources(
                                     noteIds = selectedNotes,
@@ -1110,7 +1111,7 @@ private fun FlashcardSourcePickerSheet(
                                 true,
                                 selectedDensity
                             )
-                        },
+                        }),
                         enabled = totalSelected > 0
                     ) {
                         Icon(Icons.Default.Refresh, contentDescription = null, modifier = Modifier.size(15.dp))
@@ -1119,7 +1120,7 @@ private fun FlashcardSourcePickerSheet(
                     }
                 }
                 Button(
-                    onClick = {
+                    onClick = sharkHapticClick({
                         onConfirm(
                             SelectedFlashcardSources(
                                 noteIds = selectedNotes,
@@ -1129,7 +1130,7 @@ private fun FlashcardSourcePickerSheet(
                             false,
                             selectedDensity
                         )
-                    },
+                    }),
                     enabled = totalSelected > 0,
                     shape = RoundedCornerShape(SharkScale.RadiusMD),
                     modifier = Modifier.weight(1f)
@@ -1409,7 +1410,7 @@ private fun PodcastBetaBottomSheet(
                         Icon(Icons.Default.Tune, contentDescription = "Kaynak Seç", modifier = Modifier.size(18.dp))
                     }
                     IconButton(
-                        onClick = { if (!isGeneratingPodcast) loadPodcast(forceRefresh = true) },
+                        onClick = sharkHapticClick({ if (!isGeneratingPodcast) loadPodcast(forceRefresh = true) }),
                         enabled = !isGeneratingPodcast,
                         modifier = Modifier.size(32.dp)
                     ) {
@@ -1488,7 +1489,7 @@ private fun PodcastBetaBottomSheet(
                             verticalArrangement = Arrangement.spacedBy(8.dp)
                         ) {
                             Text(
-                                text = "Bölüm ${safeIdx + 1}/${segments.size} • ${seg.title}",
+                                text = stringResource(R.string.hig_f_bolum_3b67, safeIdx + 1, segments.size, seg.title),
                                 style = MaterialTheme.typography.labelSmall,
                                 fontWeight = FontWeight.Bold,
                                 color = colorScheme.primary
@@ -1595,10 +1596,10 @@ private fun PodcastBetaBottomSheet(
                             horizontalArrangement = Arrangement.spacedBy(6.dp)
                         ) {
                             IconButton(
-                                onClick = {
+                                onClick = sharkHapticClick({
                                     val prev = (activeTrackIdx - 1).coerceAtLeast(0)
                                     speakSegment(prev, speechRate)
-                                },
+                                }),
                                 enabled = ttsReady && activeTrackIdx > 0
                             ) {
                                 Icon(Icons.Default.SkipPrevious, contentDescription = "Önceki")
@@ -1629,10 +1630,10 @@ private fun PodcastBetaBottomSheet(
                                 }
                             }
                             IconButton(
-                                onClick = {
+                                onClick = sharkHapticClick({
                                     val next = (activeTrackIdx + 1).coerceAtMost((segments.size - 1).coerceAtLeast(0))
                                     speakSegment(next, speechRate)
-                                },
+                                }),
                                 enabled = ttsReady && activeTrackIdx < segments.lastIndex
                             ) {
                                 Icon(Icons.Default.SkipNext, contentDescription = "Sonraki")

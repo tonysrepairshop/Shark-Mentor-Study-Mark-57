@@ -1,5 +1,6 @@
 package com.example.sharkmentor.ui.screens.coach
 
+import com.example.sharkmentor.ui.theme.sharkHapticClick
 import com.example.sharkmentor.R
 import androidx.compose.ui.res.stringResource
 import com.example.sharkmentor.ui.theme.SharkScale
@@ -90,7 +91,7 @@ fun CoachAppointmentBookingSheet(
                         style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold)
                     )
                     Text(
-                        text = "Danışan: $studentName • Koç: $coachName",
+                        text = stringResource(R.string.hig_f_danisan_koc_474c, studentName, coachName),
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.primary
                     )
@@ -272,7 +273,7 @@ fun CoachAppointmentBookingSheet(
 
             // Confirm Action
             Button(
-                onClick = {
+                onClick = sharkHapticClick({
                     selectedSlot?.let { slot ->
                         val finalCal = Calendar.getInstance().apply {
                             time = selectedDayTriple.first
@@ -282,7 +283,7 @@ fun CoachAppointmentBookingSheet(
                         }
                         onConfirmBooking(finalCal.time, reasonText.trim())
                     }
-                },
+                }),
                 enabled = selectedSlot != null && !selectedDayTriple.third,
                 shape = RoundedCornerShape(SharkScale.RadiusMD),
                 modifier = Modifier.fillMaxWidth().height(48.dp)

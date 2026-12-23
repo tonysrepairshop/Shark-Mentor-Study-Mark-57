@@ -1,5 +1,6 @@
 package com.example.sharkmentor.ui.screens
 
+import com.example.sharkmentor.ui.theme.sharkHapticClick
 import com.example.sharkmentor.R
 import androidx.compose.ui.res.stringResource
 import com.example.sharkmentor.ui.theme.SharkScale
@@ -446,7 +447,7 @@ fun SharkAiScreen(
                                         modifier = Modifier.size(14.dp)
                                     )
                                     Text(
-                                        text = "Sohbetler (${chatSessions.size})",
+                                        text = stringResource(R.string.hig_f_sohbetler_e2ee, chatSessions.size),
                                         style = MaterialTheme.typography.labelSmall.copy(fontFeatureSettings = "tnum"),
                                         fontWeight = FontWeight.SemiBold,
                                         color = MaterialTheme.colorScheme.onSurface,
@@ -553,7 +554,7 @@ fun SharkAiScreen(
                                     )
                                 } else {
                                     IconButton(
-                                        onClick = { viewModel.refreshNetProjection() },
+                                        onClick = sharkHapticClick({ viewModel.refreshNetProjection() }),
                                         modifier = Modifier.size(28.dp)
                                     ) {
                                         Icon(
@@ -601,15 +602,15 @@ fun SharkAiScreen(
                                             ) {
                                                 Column(horizontalAlignment = Alignment.Start) {
                                                     Text(stringResource(R.string.hig_mevcut_taban_7581), fontSize = 12.sp, fontWeight = FontWeight.Medium, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                                                    Text("${tyt?.currentAverageNet ?: 0f} Net", style = MaterialTheme.typography.labelLarge.copy(fontFeatureSettings = "tnum"), fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.onSurface)
+                                                    Text(stringResource(R.string.hig_f_net_0821, tyt?.currentAverageNet ?: 0f), style = MaterialTheme.typography.labelLarge.copy(fontFeatureSettings = "tnum"), fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.onSurface)
                                                 }
                                                 Column(horizontalAlignment = Alignment.CenterHorizontally) {
                                                     Text(stringResource(R.string.hig_sene_sonu_hedefi_f842), fontSize = 12.sp, fontWeight = FontWeight.Medium, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                                                    Text("${tyt?.targetNet ?: 0f} Net", style = MaterialTheme.typography.labelLarge.copy(fontFeatureSettings = "tnum"), fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.onSurface)
+                                                    Text(stringResource(R.string.hig_f_net_0821, tyt?.targetNet ?: 0f), style = MaterialTheme.typography.labelLarge.copy(fontFeatureSettings = "tnum"), fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.onSurface)
                                                 }
                                                 Column(horizontalAlignment = Alignment.End) {
                                                     Text(stringResource(R.string.hig_beklenen_projeksiyon_7ab4), fontSize = 12.sp, fontWeight = FontWeight.Medium, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                                                    Text("${tyt?.projectedNet ?: 0f} Net", style = MaterialTheme.typography.labelLarge.copy(fontFeatureSettings = "tnum"), fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.primary)
+                                                    Text(stringResource(R.string.hig_f_net_0821, tyt?.projectedNet ?: 0f), style = MaterialTheme.typography.labelLarge.copy(fontFeatureSettings = "tnum"), fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.primary)
                                                 }
                                             }
                                         }
@@ -631,15 +632,15 @@ fun SharkAiScreen(
                                             ) {
                                                 Column(horizontalAlignment = Alignment.Start) {
                                                     Text(stringResource(R.string.hig_mevcut_taban_7581), fontSize = 12.sp, fontWeight = FontWeight.Medium, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                                                    Text("${ayt?.currentAverageNet ?: 0f} Net", style = MaterialTheme.typography.labelLarge.copy(fontFeatureSettings = "tnum"), fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.onSurface)
+                                                    Text(stringResource(R.string.hig_f_net_0821, ayt?.currentAverageNet ?: 0f), style = MaterialTheme.typography.labelLarge.copy(fontFeatureSettings = "tnum"), fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.onSurface)
                                                 }
                                                 Column(horizontalAlignment = Alignment.CenterHorizontally) {
                                                     Text(stringResource(R.string.hig_sene_sonu_hedefi_f842), fontSize = 12.sp, fontWeight = FontWeight.Medium, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                                                    Text("${ayt?.targetNet ?: 0f} Net", style = MaterialTheme.typography.labelLarge.copy(fontFeatureSettings = "tnum"), fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.onSurface)
+                                                    Text(stringResource(R.string.hig_f_net_0821, ayt?.targetNet ?: 0f), style = MaterialTheme.typography.labelLarge.copy(fontFeatureSettings = "tnum"), fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.onSurface)
                                                 }
                                                 Column(horizontalAlignment = Alignment.End) {
                                                     Text(stringResource(R.string.hig_beklenen_projeksiyon_7ab4), fontSize = 12.sp, fontWeight = FontWeight.Medium, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                                                    Text("${ayt?.projectedNet ?: 0f} Net", style = MaterialTheme.typography.labelLarge.copy(fontFeatureSettings = "tnum"), fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.tertiary)
+                                                    Text(stringResource(R.string.hig_f_net_0821, ayt?.projectedNet ?: 0f), style = MaterialTheme.typography.labelLarge.copy(fontFeatureSettings = "tnum"), fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.tertiary)
                                                 }
                                             }
                                         }
@@ -652,9 +653,9 @@ fun SharkAiScreen(
                                     verticalAlignment = Alignment.CenterVertically
                                 ) {
                                     TextButton(
-                                        onClick = {
+                                        onClick = sharkHapticClick({
                                             viewModel.sendMessage("Mevcut net projeksiyonuma göre açığı kapatmak için hangi konulara öncelik vermeliyim?")
-                                        }
+                                        })
                                     ) {
                                         Text(stringResource(R.string.hig_net_acigi_analizi_d68b), fontSize = 12.sp, fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.primary)
                                     }
@@ -822,10 +823,10 @@ fun SharkAiScreen(
                                                         color = MaterialTheme.colorScheme.primary
                                                     )
                                                     IconButton(
-                                                        onClick = {
+                                                        onClick = sharkHapticClick({
                                                             clipboardManager.setText(AnnotatedString(cleanBubbleText))
                                                             Toast.makeText(context, "Kopyalandı", Toast.LENGTH_SHORT).show()
-                                                        },
+                                                        }),
                                                         modifier = Modifier.size(24.dp)
                                                     ) {
                                                         Icon(
@@ -864,7 +865,7 @@ fun SharkAiScreen(
                                                             )
                                                             Spacer(modifier = Modifier.height(8.dp))
                                                             Button(
-                                                                onClick = { onNavigateToPlans(msg.planFolderId ?: "plans") },
+                                                                onClick = sharkHapticClick({ onNavigateToPlans(msg.planFolderId ?: "plans") }),
                                                                 shape = RoundedCornerShape(SharkScale.RadiusSM),
                                                                 colors = ButtonDefaults.buttonColors(
                                                                     containerColor = MaterialTheme.colorScheme.primary,
@@ -1191,10 +1192,10 @@ fun SharkAiScreen(
                                     fontWeight = FontWeight.Bold
                                 )
                                 IconButton(
-                                    onClick = {
+                                    onClick = sharkHapticClick({
                                         forceOpenSlashPicker = false
                                         viewModel.onInputTextChanged(inv.argumentText)
-                                    },
+                                    }),
                                     modifier = Modifier.size(20.dp)
                                 ) {
                                     Icon(
@@ -1450,7 +1451,7 @@ fun SharkAiScreen(
                         ) {
                             // Attachment Icon (Clip): Camera, Gallery, PDF
                             IconButton(
-                                onClick = { showAttachmentSheet = true },
+                                onClick = sharkHapticClick({ showAttachmentSheet = true }),
                                 modifier = Modifier.size(34.dp)
                             ) {
                                 Icon(
@@ -1533,7 +1534,7 @@ fun SharkAiScreen(
 
                         val canSend = inputText.isNotBlank() || selectedAttachmentUri != null
                         IconButton(
-                            onClick = {
+                            onClick = sharkHapticClick({
                                 if (uiState.isLoading) {
                                     viewModel.stopGeneration()
                                 } else if (canSend) {
@@ -1543,7 +1544,7 @@ fun SharkAiScreen(
                                         attachmentName = attachmentPreview?.displayName
                                     )
                                 }
-                            },
+                            }),
                             modifier = Modifier.size(36.dp)
                         ) {
                             Surface(
@@ -1654,7 +1655,7 @@ fun SharkAiScreen(
                                         color = MaterialTheme.colorScheme.primary
                                     )
                                     IconButton(
-                                        onClick = { viewModel.discoverModelsForCustomProvider(group.provider) },
+                                        onClick = sharkHapticClick({ viewModel.discoverModelsForCustomProvider(group.provider) }),
                                         enabled = !isDiscoveringInlineModels,
                                         modifier = Modifier.size(28.dp)
                                     ) {
@@ -1764,7 +1765,7 @@ fun SharkAiScreen(
                             fontWeight = FontWeight.Bold,
                             color = MaterialTheme.colorScheme.onSurface
                         )
-                        TextButton(onClick = { showAttachmentSheet = false }) {
+                        TextButton(onClick = sharkHapticClick({ showAttachmentSheet = false })) {
                             Text(stringResource(R.string.hig_vazgec_bf81), fontWeight = FontWeight.Medium)
                         }
                     }
@@ -1848,19 +1849,19 @@ fun SharkAiScreen(
                                 color = MaterialTheme.colorScheme.onSurface
                             )
                             Text(
-                                text = "${chatSessions.size} oturum",
+                                text = stringResource(R.string.hig_f_oturum_a010, chatSessions.size),
                                 style = MaterialTheme.typography.bodySmall,
                                 color = MaterialTheme.colorScheme.onSurfaceVariant
                             )
                         }
 
                         Button(
-                            onClick = {
+                            onClick = sharkHapticClick({
                                 viewModel.startNewChat()
                                 scope.launch { listState.scrollToItem(0) }
                                 showChatHistorySheet = false
                                 Toast.makeText(context, "Yeni sohbet", Toast.LENGTH_SHORT).show()
-                            },
+                            }),
                             shape = RoundedCornerShape(SharkScale.RadiusMD),
                             colors = ButtonDefaults.buttonColors(
                                 containerColor = MaterialTheme.colorScheme.primary,
@@ -2018,7 +2019,7 @@ fun SharkAiScreen(
                                                 )
                                             }
                                             Text(
-                                                text = "${nonSystemMessages.size} mesaj",
+                                                text = stringResource(R.string.hig_f_mesaj_df93, nonSystemMessages.size),
                                                 fontSize = 12.sp,
                                                 color = MaterialTheme.colorScheme.onSurfaceVariant
                                             )
@@ -2033,10 +2034,10 @@ fun SharkAiScreen(
                                     }
 
                                     IconButton(
-                                        onClick = {
+                                        onClick = sharkHapticClick({
                                             viewModel.deleteChatSession(session.id)
                                             Toast.makeText(context, "Sohbet silindi", Toast.LENGTH_SHORT).show()
-                                        }
+                                        })
                                     ) {
                                         Icon(
                                             imageVector = Icons.Default.DeleteOutline,
@@ -2082,7 +2083,7 @@ fun SharkAiScreen(
                         color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
                     Button(
-                        onClick = { viewModel.confirmPendingDossierAction() },
+                        onClick = sharkHapticClick({ viewModel.confirmPendingDossierAction() }),
                         shape = SharkDesignTokens.ButtonShape,
                         modifier = Modifier
                             .fillMaxWidth()
@@ -2091,7 +2092,7 @@ fun SharkAiScreen(
                         Text(stringResource(R.string.hig_onayla_42c0), fontWeight = FontWeight.SemiBold)
                     }
                     OutlinedButton(
-                        onClick = { viewModel.cancelPendingDossierAction() },
+                        onClick = sharkHapticClick({ viewModel.cancelPendingDossierAction() }),
                         shape = SharkDesignTokens.ButtonShape,
                         modifier = Modifier
                             .fillMaxWidth()
@@ -2177,7 +2178,7 @@ private fun StudentDossierInterviewDialog(
                 ) {
                     Column(modifier = Modifier.weight(1f)) {
                         Text(
-                            text = "Öğrenci Dosyası • Soru ${currentIndex + 1}/${questions.size}",
+                            text = stringResource(R.string.hig_f_ogrenci_dosyasi_soru_af5b, currentIndex + 1, questions.size),
                             style = MaterialTheme.typography.labelMedium,
                             fontWeight = FontWeight.Bold,
                             color = MaterialTheme.colorScheme.primary
@@ -2281,7 +2282,7 @@ private fun StudentDossierInterviewDialog(
                     verticalAlignment = Alignment.CenterVertically
                 ) {
                     if (currentIndex > 0) {
-                        TextButton(onClick = { currentIndex-- }) {
+                        TextButton(onClick = sharkHapticClick({ currentIndex-- })) {
                             Text(stringResource(R.string.hig_geri_4373))
                         }
                     } else {
@@ -2290,18 +2291,18 @@ private fun StudentDossierInterviewDialog(
 
                     Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                         if (currentIndex < questions.lastIndex) {
-                            TextButton(onClick = { currentIndex++ }) {
+                            TextButton(onClick = sharkHapticClick({ currentIndex++ })) {
                                 Text(stringResource(R.string.hig_atla_b7c5))
                             }
                             Button(
-                                onClick = { currentIndex++ },
+                                onClick = sharkHapticClick({ currentIndex++ }),
                                 shape = RoundedCornerShape(SharkScale.RadiusMD)
                             ) {
                                 Text(stringResource(R.string.hig_i_leri_c235))
                             }
                         } else {
                             Button(
-                                onClick = { onComplete(answersMap.toMap()) },
+                                onClick = sharkHapticClick({ onComplete(answersMap.toMap()) }),
                                 shape = RoundedCornerShape(SharkScale.RadiusMD)
                             ) {
                                 Text(stringResource(R.string.hig_dosyami_tamamla_b6e1))

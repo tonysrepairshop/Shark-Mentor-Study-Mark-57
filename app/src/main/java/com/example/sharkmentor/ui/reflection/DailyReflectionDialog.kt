@@ -1,5 +1,6 @@
 package com.example.sharkmentor.ui.reflection
 
+import com.example.sharkmentor.ui.theme.sharkHapticClick
 import com.example.sharkmentor.R
 import androidx.compose.ui.res.stringResource
 import com.example.sharkmentor.ui.theme.SharkScale
@@ -157,7 +158,7 @@ fun DailyReflectionDialog(
             Spacer(modifier = Modifier.height(24.dp))
 
             Button(
-                onClick = { onSubmit(score, note, if (isLastDayOfMonth && monthlyNet.isNotBlank()) monthlyNet else null) },
+                onClick = sharkHapticClick({ onSubmit(score, note, if (isLastDayOfMonth && monthlyNet.isNotBlank()) monthlyNet else null) }),
                 modifier = Modifier
                     .fillMaxWidth()
                     .height(50.dp),

@@ -1,5 +1,6 @@
 package com.example.sharkmentor.ui.screens
 
+import com.example.sharkmentor.ui.theme.sharkHapticClick
 import com.example.sharkmentor.R
 import androidx.compose.ui.res.stringResource
 import com.example.sharkmentor.ui.theme.sharkInfiniteRepeatable
@@ -101,7 +102,7 @@ fun StreakCelebrationDialog(
                 Spacer(modifier = Modifier.height(8.dp))
 
                 Text(
-                    text = "$streakCount günlük su serisine ulaştınız!",
+                    text = stringResource(R.string.hig_f_gunluk_su_serisine_ulastiniz_cddb, streakCount),
                     style = MaterialTheme.typography.bodyLarge,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                     textAlign = TextAlign.Center
@@ -203,7 +204,7 @@ fun StreakGoalChallengeDialog(
                                 color = colorScheme.onSurface
                             )
                             Text(
-                                text = "Mevcut Seri: ${streakState.streakCount} Gün",
+                                text = stringResource(R.string.hig_f_mevcut_seri_gun_3377, streakState.streakCount),
                                 style = MaterialTheme.typography.labelMedium,
                                 fontWeight = FontWeight.Bold,
                                 color = colorScheme.primary
@@ -228,7 +229,7 @@ fun StreakGoalChallengeDialog(
                                 modifier = Modifier.size(14.dp)
                             )
                             Text(
-                                text = "${streakState.streakFreezeAvailable} hak",
+                                text = stringResource(R.string.hig_f_hak_1a54, streakState.streakFreezeAvailable),
                                 style = MaterialTheme.typography.labelMedium,
                                 fontWeight = FontWeight.ExtraBold,
                                 color = colorScheme.onSecondaryContainer
@@ -264,14 +265,14 @@ fun StreakGoalChallengeDialog(
                                     modifier = Modifier.size(16.dp)
                                 )
                                 Text(
-                                    text = "Aktif Hedef: ${activeTier.targetDays} Gün",
+                                    text = stringResource(R.string.hig_f_aktif_hedef_gun_c936, activeTier.targetDays),
                                     style = MaterialTheme.typography.labelLarge,
                                     fontWeight = FontWeight.Bold,
                                     color = colorScheme.onSurface
                                 )
                             }
                             Text(
-                                text = "$clampedProgress / ${activeTier.targetDays} gün",
+                                text = stringResource(R.string.hig_f_gun_42e6, clampedProgress, activeTier.targetDays),
                                 style = MaterialTheme.typography.labelMedium,
                                 fontWeight = FontWeight.ExtraBold,
                                 color = colorScheme.primary
@@ -345,14 +346,14 @@ fun StreakGoalChallengeDialog(
                         )
                         if (onUseManualFreeze != null && streakState.streakFreezeAvailable > 0 && streakState.streakCount > 0 && !isTodayAlreadyProtected) {
                             FilledTonalButton(
-                                onClick = {
+                                onClick = sharkHapticClick({
                                     val applied = onUseManualFreeze()
                                     freezeFeedback = if (applied) {
                                         "1 dondurma hakkı kullanıldı. Bugünkü serin koruma altında."
                                     } else {
                                         "Dondurma uygulanamadı (bugün zaten korunuyor veya yeterli hak yok)."
                                     }
-                                },
+                                }),
                                 shape = RoundedCornerShape(SharkScale.RadiusMD),
                                 modifier = Modifier.fillMaxWidth()
                             ) {
@@ -452,7 +453,7 @@ fun StreakGoalChallengeDialog(
                                             }
                                         }
                                         Text(
-                                            text = "+${tier.leaguePointsReward} Lig Puanı · +${tier.weeklyLeagueBonusSeconds / 60} dk Bonus · +${tier.freezeReward} Seri Dondurma",
+                                            text = stringResource(R.string.hig_f_lig_puani_dk_bonus_e59e, tier.leaguePointsReward, tier.weeklyLeagueBonusSeconds / 60, tier.freezeReward),
                                             style = MaterialTheme.typography.labelSmall.copy(fontFeatureSettings = "tnum"),
                                             color = colorScheme.onSurfaceVariant
                                         )
@@ -543,7 +544,7 @@ fun StreakGoalRewardCelebrationDialog(
                 }
 
                 Text(
-                    text = "${unlockedTier.targetDays} Günlük Seri Hedefi Tamam!",
+                    text = stringResource(R.string.hig_f_gunluk_seri_hedefi_tamam_dbed, unlockedTier.targetDays),
                     style = MaterialTheme.typography.titleLarge,
                     fontWeight = FontWeight.ExtraBold,
                     color = colorScheme.primary,
@@ -574,7 +575,7 @@ fun StreakGoalRewardCelebrationDialog(
                             textAlign = TextAlign.Center
                         )
                         Text(
-                            text = "+${unlockedTier.freezeReward} Seri Dondurma Hakkı ❄️",
+                            text = stringResource(R.string.hig_f_seri_dondurma_hakki_e4dd, unlockedTier.freezeReward),
                             style = MaterialTheme.typography.labelLarge,
                             fontWeight = FontWeight.Bold,
                             color = colorScheme.secondary
@@ -584,7 +585,7 @@ fun StreakGoalRewardCelebrationDialog(
 
                 if (nextGoalDays > unlockedTier.targetDays) {
                     Text(
-                        text = "Sıradaki hedefin otomatik olarak $nextGoalDays gün ayarlandı!",
+                        text = stringResource(R.string.hig_f_siradaki_hedefin_otomatik_olar_0be6, nextGoalDays),
                         style = MaterialTheme.typography.labelSmall,
                         color = colorScheme.onSurfaceVariant,
                         textAlign = TextAlign.Center

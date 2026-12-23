@@ -1,5 +1,7 @@
 package com.example.sharkmentor.ui.zen
 
+import com.example.sharkmentor.ui.theme.SharkSemantic
+import com.example.sharkmentor.ui.theme.sharkHapticClick
 import com.example.sharkmentor.R
 import androidx.compose.ui.res.stringResource
 import com.example.sharkmentor.ui.theme.SharkScale
@@ -213,14 +215,14 @@ fun ZenRoomScreen(
 
                     // Action Button (Clean text: "Nefes Egzersizi Başlat" or "Egzersizi Durdur")
                     Button(
-                        onClick = {
+                        onClick = sharkHapticClick({
                             if (isBreathingFinished) {
                                 isBreathingFinished = false
                                 isBreathingActive = true
                             } else {
                                 isBreathingActive = !isBreathingActive
                             }
-                        },
+                        }),
                         modifier = Modifier
                             .fillMaxWidth()
                             .height(48.dp),
@@ -270,9 +272,9 @@ fun ZenRoomScreen(
                         )
                         if (currentSound != ZenSound.NONE) {
                             Text(
-                                text = "Çalıyor: ${currentSound.displayName}",
+                                text = stringResource(R.string.hig_f_caliyor_e476, currentSound.displayName),
                                 style = MaterialTheme.typography.bodySmall,
-                                color = Color(0xFF2EC4B6),
+                                color = SharkSemantic.accentTeal,
                                 fontWeight = FontWeight.Bold
                             )
                         }
@@ -295,7 +297,7 @@ fun ZenRoomScreen(
                                             .weight(1f)
                                             .border(
                                                 width = if (isSelected) 1.5.dp else 1.dp,
-                                                color = if (isSelected) Color(0xFF2EC4B6) else MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.4f),
+                                                color = if (isSelected) SharkSemantic.accentTeal else MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.4f),
                                                 shape = RoundedCornerShape(SharkScale.RadiusMD)
                                             )
                                             .background(
@@ -311,7 +313,7 @@ fun ZenRoomScreen(
                                             style = MaterialTheme.typography.labelSmall,
                                             fontSize = 12.sp,
                                             fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Medium,
-                                            color = if (isSelected) Color(0xFF2EC4B6) else MaterialTheme.colorScheme.onSurface,
+                                            color = if (isSelected) SharkSemantic.accentTeal else MaterialTheme.colorScheme.onSurface,
                                             textAlign = TextAlign.Center,
                                             maxLines = 2
                                         )
@@ -408,7 +410,7 @@ fun BreathingVisualizer(
             )
             if (isActive) {
                 Text(
-                    text = "${phaseSteps[safeIndex].second}s",
+                    text = stringResource(R.string.hig_f_s_0237, phaseSteps[safeIndex].second),
                     style = MaterialTheme.typography.bodyLarge,
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )

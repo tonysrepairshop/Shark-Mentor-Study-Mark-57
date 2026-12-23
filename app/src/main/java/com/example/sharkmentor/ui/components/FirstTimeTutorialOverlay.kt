@@ -1,5 +1,6 @@
 package com.example.sharkmentor.ui.components
 
+import com.example.sharkmentor.ui.theme.sharkHapticClick
 import com.example.sharkmentor.R
 import androidx.compose.ui.res.stringResource
 import com.example.sharkmentor.ui.theme.sharkInfiniteRepeatable
@@ -250,7 +251,7 @@ fun FirstTimeTutorialOverlay(
                         color = colorScheme.primaryContainer.copy(alpha = 0.7f)
                     ) {
                         Text(
-                            text = "Süper Güç Turu • ${pagerState.currentPage + 1}/${slides.size}",
+                            text = stringResource(R.string.hig_f_super_guc_turu_bfd8, pagerState.currentPage + 1, slides.size),
                             style = MaterialTheme.typography.labelSmall,
                             fontWeight = FontWeight.Bold,
                             color = colorScheme.onPrimaryContainer,
@@ -315,7 +316,7 @@ fun FirstTimeTutorialOverlay(
                     val currentSlide = slides[pagerState.currentPage]
                     val isLastPage = pagerState.currentPage == slides.lastIndex
                     Button(
-                        onClick = {
+                        onClick = sharkHapticClick({
                             if (!isLastPage) {
                                 scope.launch {
                                     pagerState.animateScrollToPage(pagerState.currentPage + 1)
@@ -323,7 +324,7 @@ fun FirstTimeTutorialOverlay(
                             } else {
                                 finishAndDismiss()
                             }
-                        },
+                        }),
                         shape = RoundedCornerShape(SharkScale.RadiusMD)
                     ) {
                         Text(

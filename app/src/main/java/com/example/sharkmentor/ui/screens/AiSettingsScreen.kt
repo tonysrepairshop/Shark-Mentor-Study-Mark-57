@@ -1,5 +1,6 @@
 package com.example.sharkmentor.ui.screens
 
+import com.example.sharkmentor.ui.theme.sharkHapticClick
 import com.example.sharkmentor.R
 import androidx.compose.ui.res.stringResource
 import com.example.sharkmentor.ui.theme.SharkScale
@@ -246,7 +247,7 @@ fun AiSettingsScreen(
                     }
                 },
                 actions = {
-                    TextButton(onClick = { persistAll(showFeedback = true) }) {
+                    TextButton(onClick = sharkHapticClick({ persistAll(showFeedback = true) })) {
                         Icon(Icons.Default.Check, contentDescription = null, modifier = Modifier.size(18.dp))
                         Spacer(modifier = Modifier.width(4.dp))
                         Text(stringResource(R.string.hig_kaydet_a927), fontWeight = FontWeight.SemiBold, fontSize = 14.sp)
@@ -746,7 +747,7 @@ fun AiSettingsScreen(
 
                 // Save Button
                 Button(
-                    onClick = { persistAll(showFeedback = true) },
+                    onClick = sharkHapticClick({ persistAll(showFeedback = true) }),
                     shape = RoundedCornerShape(SharkScale.RadiusMD),
                     colors = ButtonDefaults.buttonColors(
                         containerColor = MaterialTheme.colorScheme.primary,
@@ -1085,7 +1086,7 @@ private fun ProviderConfigCard(
                         verticalAlignment = Alignment.CenterVertically
                     ) {
                         Text(
-                            text = "Desteklenen Modeller (${discoveredModels.size})",
+                            text = stringResource(R.string.hig_f_desteklenen_modeller_df15, discoveredModels.size),
                             style = MaterialTheme.typography.titleSmall,
                             fontSize = 14.sp,
                             fontWeight = FontWeight.Bold,
@@ -1107,7 +1108,7 @@ private fun ProviderConfigCard(
                                 leadingIcon = { Icon(Icons.Default.Search, contentDescription = null) },
                                 trailingIcon = {
                                     if (searchQuery.isNotEmpty()) {
-                                        IconButton(onClick = { searchQuery = "" }) {
+                                        IconButton(onClick = sharkHapticClick({ searchQuery = "" })) {
                                             Icon(Icons.Default.Close, contentDescription = "Temizle")
                                         }
                                     }

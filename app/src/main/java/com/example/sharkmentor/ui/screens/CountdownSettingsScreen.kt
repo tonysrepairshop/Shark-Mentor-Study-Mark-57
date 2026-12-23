@@ -1,5 +1,6 @@
 package com.example.sharkmentor.ui.screens
 
+import com.example.sharkmentor.ui.theme.sharkHapticClick
 import com.example.sharkmentor.R
 import androidx.compose.ui.res.stringResource
 import com.example.sharkmentor.ui.theme.SharkScale
@@ -67,7 +68,7 @@ fun CountdownSettingsScreen(
             onDismissRequest = { showDatePicker = false },
             confirmButton = {
                 TextButton(
-                    onClick = {
+                    onClick = sharkHapticClick({
                         val millis = datePickerState.selectedDateMillis
                         if (millis != null) {
                             val cleanTitle = targetTitle.trim().ifBlank { CountdownRepository.DEFAULT_TITLE }
@@ -75,13 +76,13 @@ fun CountdownSettingsScreen(
                             Toast.makeText(context, "Hedef sınav tarihi kaydedildi.", Toast.LENGTH_SHORT).show()
                         }
                         showDatePicker = false
-                    }
+                    })
                 ) {
                     Text(stringResource(R.string.hig_kaydet_a927))
                 }
             },
             dismissButton = {
-                TextButton(onClick = { showDatePicker = false }) {
+                TextButton(onClick = sharkHapticClick({ showDatePicker = false })) {
                     Text(stringResource(R.string.hig_vazgec_bf81))
                 }
             }
@@ -172,7 +173,7 @@ fun CountdownSettingsScreen(
             )
 
             Button(
-                onClick = { showDatePicker = true },
+                onClick = sharkHapticClick({ showDatePicker = true }),
                 modifier = Modifier
                     .fillMaxWidth()
                     .height(52.dp),
@@ -185,10 +186,10 @@ fun CountdownSettingsScreen(
 
             if (selectedMillis > 0L && targetTitle.trim() != countdownState.title.trim() && targetTitle.isNotBlank()) {
                 OutlinedButton(
-                    onClick = {
+                    onClick = sharkHapticClick({
                         countdownRepo.saveCountdown(targetTitle.trim(), selectedMillis)
                         Toast.makeText(context, "Hedef başlığı güncellendi.", Toast.LENGTH_SHORT).show()
-                    },
+                    }),
                     modifier = Modifier.fillMaxWidth(),
                     shape = RoundedCornerShape(SharkScale.RadiusMD)
                 ) {
@@ -229,11 +230,11 @@ fun CountdownSettingsScreen(
                 }
 
                 TextButton(
-                    onClick = {
+                    onClick = sharkHapticClick({
                         countdownRepo.clearCountdown()
                         targetTitle = ""
                         Toast.makeText(context, "Geri sayım temizlendi.", Toast.LENGTH_SHORT).show()
-                    },
+                    }),
                     modifier = Modifier.align(Alignment.End),
                     colors = ButtonDefaults.textButtonColors(contentColor = MaterialTheme.colorScheme.error)
                 ) {

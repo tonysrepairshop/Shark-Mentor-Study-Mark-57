@@ -1,5 +1,6 @@
 package com.example.sharkmentor.ui.screens.notes.drawing
 
+import com.example.sharkmentor.ui.theme.SharkSemantic
 import android.content.Context
 import androidx.compose.runtime.Immutable
 import androidx.compose.runtime.Stable
@@ -747,7 +748,7 @@ class DrawingController(
     var lastSelectedEraserTool by mutableStateOf(NoteDrawingPreferences.lastSelectedEraserTool.value)
         private set
 
-    var penColor by mutableStateOf(Color(0xFF1E88E5))
+    var penColor by mutableStateOf(SharkSemantic.accentBlue)
     var strokeWidth by mutableFloatStateOf(DrawingTool.FOUNTAIN_PEN.defaultWidth)
     var alpha by mutableFloatStateOf(DrawingTool.FOUNTAIN_PEN.defaultAlpha)
     var eraserRadius by mutableFloatStateOf(22f)
@@ -847,13 +848,13 @@ class DrawingController(
         DrawingTool.UNDERLINE_MARKER to DrawingTool.UNDERLINE_MARKER.defaultAlpha
     )
     private val toolColors = mutableMapOf(
-        DrawingTool.FOUNTAIN_PEN to Color(0xFF1E88E5),
-        DrawingTool.BALLPOINT_PEN to Color(0xFF0F172A),
-        DrawingTool.PENCIL to Color(0xFF475569),
-        DrawingTool.BRUSH_PEN to Color(0xFF1E88E5),
-        DrawingTool.HIGHLIGHTER to Color(0xFFFFEB3B),
-        DrawingTool.TECHNICAL_PEN to Color(0xFF0F172A),
-        DrawingTool.UNDERLINE_MARKER to Color(0xFFE53935)
+        DrawingTool.FOUNTAIN_PEN to SharkSemantic.accentBlue,
+        DrawingTool.BALLPOINT_PEN to SharkSemantic.slate900,
+        DrawingTool.PENCIL to SharkSemantic.slate600,
+        DrawingTool.BRUSH_PEN to SharkSemantic.accentBlue,
+        DrawingTool.HIGHLIGHTER to SharkSemantic.highlightYellow,
+        DrawingTool.TECHNICAL_PEN to SharkSemantic.slate900,
+        DrawingTool.UNDERLINE_MARKER to SharkSemantic.dangerMaterial
     )
 
     // Undo / Redo stacks (minimum 50 steps required; defaults to 60)

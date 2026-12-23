@@ -1,5 +1,6 @@
 package com.example.sharkmentor.ui.screens
 
+import com.example.sharkmentor.ui.theme.sharkHapticClick
 import com.example.sharkmentor.R
 import androidx.compose.ui.res.stringResource
 import com.example.sharkmentor.ui.theme.SharkScale
@@ -530,17 +531,17 @@ fun DashboardScreen(
             },
             confirmButton = {
                 Button(
-                    onClick = {
+                    onClick = sharkHapticClick({
                         layoutPrefs.setStickyNoteText(stickyDraft.trim().ifBlank { "Tahtana not eklemek için dokun." })
                         showStickyNoteDialog = false
-                    },
+                    }),
                     shape = RoundedCornerShape(SharkScale.RadiusMD)
                 ) {
                     Text(stringResource(R.string.hig_kaydet_a927))
                 }
             },
             dismissButton = {
-                TextButton(onClick = { showStickyNoteDialog = false }) {
+                TextButton(onClick = sharkHapticClick({ showStickyNoteDialog = false })) {
                     Text(stringResource(R.string.hig_vazgec_bf81))
                 }
             }
@@ -849,10 +850,10 @@ fun DashboardScreen(
 
                     if (visibleBoardPlacements.isEmpty()) {
                         OutlinedButton(
-                            onClick = {
+                            onClick = sharkHapticClick({
                                 layoutPrefs.loadStarterTemplate()
                                 showAddWidgetSheet = false
-                            },
+                            }),
                             shape = RoundedCornerShape(SharkScale.RadiusMD),
                             modifier = Modifier.fillMaxWidth()
                         ) {
@@ -962,7 +963,7 @@ fun DashboardScreen(
                             verticalAlignment = Alignment.CenterVertically
                         ) {
                             Button(
-                                onClick = { showAddWidgetSheet = true },
+                                onClick = sharkHapticClick({ showAddWidgetSheet = true }),
                                 shape = RoundedCornerShape(SharkScale.RadiusMD)
                             ) {
                                 Icon(Icons.Rounded.Add, contentDescription = null, modifier = Modifier.size(18.dp))
@@ -970,7 +971,7 @@ fun DashboardScreen(
                                 Text(stringResource(R.string.hig_widget_ekle_9fa6), fontWeight = FontWeight.Bold)
                             }
                             OutlinedButton(
-                                onClick = { layoutPrefs.loadStarterTemplate() },
+                                onClick = sharkHapticClick({ layoutPrefs.loadStarterTemplate() }),
                                 shape = RoundedCornerShape(SharkScale.RadiusMD)
                             ) {
                                 Text(stringResource(R.string.hig_hazir_sablon_067e))
@@ -1122,10 +1123,10 @@ fun DashboardScreen(
 
                     if (visibleBoardPlacements.isNotEmpty()) {
                         IconButton(
-                            onClick = {
+                            onClick = sharkHapticClick({
                                 layoutPrefs.clearBoard()
                                 Toast.makeText(context, "Tahta temizlendi.", Toast.LENGTH_SHORT).show()
-                            },
+                            }),
                             modifier = Modifier.size(32.dp)
                         ) {
                             Icon(

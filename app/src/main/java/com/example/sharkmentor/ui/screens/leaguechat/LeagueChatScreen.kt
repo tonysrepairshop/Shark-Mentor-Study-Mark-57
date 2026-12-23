@@ -1,5 +1,6 @@
 package com.example.sharkmentor.ui.screens.leaguechat
 
+import com.example.sharkmentor.ui.theme.sharkHapticClick
 import com.example.sharkmentor.R
 import androidx.compose.ui.res.stringResource
 import com.example.sharkmentor.ui.theme.SharkScale
@@ -351,7 +352,7 @@ val lifecycleOwner = LocalLifecycleOwner.current
                                         overflow = TextOverflow.Ellipsis
                                     )
                                     Text(
-                                        text = "Kod: ${uiState.activeGroupCode} • ${pinnedOpenQuestions.size} açık soru",
+                                        text = stringResource(R.string.hig_f_kod_acik_soru_e384, uiState.activeGroupCode, pinnedOpenQuestions.size),
                                         style = MaterialTheme.typography.labelSmall,
                                         color = MaterialTheme.colorScheme.primary
                                     )
@@ -418,13 +419,13 @@ val lifecycleOwner = LocalLifecycleOwner.current
                     },
                     navigationIcon = {
                         IconButton(
-                            onClick = {
+                            onClick = sharkHapticClick({
                                 if (uiState.mode == LeagueChatMode.DM_THREAD && destination is LeagueChatDestination.DmInbox) {
                                     chatViewModel.openDmInbox(myDisplayNameHint)
                                 } else {
                                     onBackClick()
                                 }
-                            }
+                            })
                         ) {
                             Icon(
                                 imageVector = Icons.AutoMirrored.Filled.ArrowBack,
@@ -433,7 +434,7 @@ val lifecycleOwner = LocalLifecycleOwner.current
                         }
                     },
                     actions = {
-                        IconButton(onClick = { showWallpaperPicker = true }) {
+                        IconButton(onClick = sharkHapticClick({ showWallpaperPicker = true })) {
                             Icon(
                                 imageVector = Icons.Default.Palette,
                                 contentDescription = "Duvar Kağıdı Seç",
@@ -442,7 +443,7 @@ val lifecycleOwner = LocalLifecycleOwner.current
                         }
                         if (uiState.mode == LeagueChatMode.GROUP_CHAT) {
                             val pendingDmCount = uiState.dmThreads.count { it.isIncomingRequest }
-                            IconButton(onClick = { chatViewModel.openDmInbox(myDisplayNameHint) }) {
+                            IconButton(onClick = sharkHapticClick({ chatViewModel.openDmInbox(myDisplayNameHint) })) {
                                 Box {
                                     Icon(
                                         imageVector = Icons.Default.Email,
@@ -470,9 +471,9 @@ val lifecycleOwner = LocalLifecycleOwner.current
                             }
                         } else if (uiState.mode == LeagueChatMode.DM_INBOX && destination is LeagueChatDestination.GroupChat) {
                             IconButton(
-                                onClick = {
+                                onClick = sharkHapticClick({
                                     chatViewModel.openGroupChat(destination.groupCode, destination.groupName, myDisplayNameHint)
-                                }
+                                })
                             ) {
                                 Icon(
                                     imageVector = Icons.Default.Forum,
@@ -870,10 +871,10 @@ val lifecycleOwner = LocalLifecycleOwner.current
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
                 Button(
-                    onClick = {
+                    onClick = sharkHapticClick({
                         pendingDeleteMessage = null
                         chatViewModel.deleteMessage(deleteCandidate)
-                    },
+                    }),
                     colors = ButtonDefaults.buttonColors(
                         containerColor = MaterialTheme.colorScheme.error,
                         contentColor = MaterialTheme.colorScheme.onError,
@@ -886,7 +887,7 @@ val lifecycleOwner = LocalLifecycleOwner.current
                     Text(stringResource(R.string.hig_sil_491d), fontWeight = FontWeight.SemiBold)
                 }
                 OutlinedButton(
-                    onClick = { pendingDeleteMessage = null },
+                    onClick = sharkHapticClick({ pendingDeleteMessage = null }),
                     shape = SharkDesignTokens.ButtonShape,
                     modifier = Modifier
                         .fillMaxWidth()
@@ -960,7 +961,7 @@ private fun PinnedOpenQuestionsStrip(
                     modifier = Modifier.size(14.dp)
                 )
                 Text(
-                    text = "Sabitlenmiş Açık Sorular (${questions.size})",
+                    text = stringResource(R.string.hig_f_sabitlenmis_acik_sorular_672f, questions.size),
                     style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.Bold),
                     color = MaterialTheme.colorScheme.primary
                 )
@@ -987,7 +988,7 @@ private fun PinnedOpenQuestionsStrip(
                                 color = MaterialTheme.colorScheme.onPrimaryContainer
                             )
                             Text(
-                                text = "• $rem • +${tier.points}P",
+                                text = stringResource(R.string.hig_f_p_4fda, rem, tier.points),
                                 style = MaterialTheme.typography.labelSmall,
                                 color = MaterialTheme.colorScheme.primary
                             )
@@ -1313,7 +1314,7 @@ private fun QuestionMessageCard(
                 }
 
                 Button(
-                    onClick = { onSolveClick(question) },
+                    onClick = sharkHapticClick({ onSolveClick(question) }),
                     modifier = Modifier
                         .fillMaxWidth()
                         .height(42.dp),
@@ -1347,7 +1348,7 @@ private fun QuestionMessageCard(
             }
 
             OutlinedButton(
-                onClick = { onSaveToErrorBank(question) },
+                onClick = sharkHapticClick({ onSaveToErrorBank(question) }),
                 modifier = Modifier
                     .fillMaxWidth()
                     .height(40.dp),
@@ -1446,7 +1447,7 @@ private fun SolutionReplyCard(
                         size = 28.dp
                     )
                     Text(
-                        text = "${message.senderName} • Çözüm Önerisi",
+                        text = stringResource(R.string.hig_f_cozum_onerisi_29e6, message.senderName),
                         style = MaterialTheme.typography.labelLarge.copy(fontWeight = FontWeight.Bold),
                         color = MaterialTheme.colorScheme.onSurface,
                         maxLines = 1,
@@ -1955,7 +1956,7 @@ private fun DmApprovalBottomCard(
                         modifier = Modifier.fillMaxWidth()
                     )
                     Button(
-                        onClick = { onSendRequest(noteInput) },
+                        onClick = sharkHapticClick({ onSendRequest(noteInput) }),
                         enabled = !isSending,
                         modifier = Modifier.fillMaxWidth(),
                         shape = RoundedCornerShape(SharkScale.RadiusMD)
@@ -1965,7 +1966,7 @@ private fun DmApprovalBottomCard(
                 }
                 thread.isIncomingRequest -> {
                     Text(
-                        text = "${thread.peerName} sana mesaj isteği gönderdi",
+                        text = stringResource(R.string.hig_f_sana_mesaj_istegi_gonderdi_b5bf, thread.peerName),
                         style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.Bold)
                     )
                     if (thread.requestNote.isNotBlank()) {
@@ -2084,7 +2085,7 @@ private fun DmInboxList(
         if (incoming.isNotEmpty()) {
             item {
                 Text(
-                    text = "GELEN MESAJ İSTEKLERİ (${incoming.size})",
+                    text = stringResource(R.string.hig_f_gelen_mesaj_i_stekleri_28bc, incoming.size),
                     style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.Bold, letterSpacing = 1.sp),
                     color = MaterialTheme.colorScheme.primary
                 )
@@ -2129,14 +2130,14 @@ private fun DmInboxList(
                             horizontalArrangement = Arrangement.spacedBy(8.dp)
                         ) {
                             OutlinedButton(
-                                onClick = { onRejectRequest(thread) },
+                                onClick = sharkHapticClick({ onRejectRequest(thread) }),
                                 modifier = Modifier.weight(1f),
                                 shape = RoundedCornerShape(SharkScale.RadiusMD)
                             ) {
                                 Text(stringResource(R.string.hig_reddet_08b2), color = MaterialTheme.colorScheme.error)
                             }
                             Button(
-                                onClick = { onAcceptRequest(thread) },
+                                onClick = sharkHapticClick({ onAcceptRequest(thread) }),
                                 modifier = Modifier.weight(1f),
                                 shape = RoundedCornerShape(SharkScale.RadiusMD)
                             ) {
@@ -2152,7 +2153,7 @@ private fun DmInboxList(
             item {
                 Spacer(Modifier.height(4.dp))
                 Text(
-                    text = "ONAYLI SOHBETLER (${accepted.size})",
+                    text = stringResource(R.string.hig_f_onayli_sohbetler_8821, accepted.size),
                     style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.Bold, letterSpacing = 1.sp),
                     color = MaterialTheme.colorScheme.primary
                 )
@@ -2204,7 +2205,7 @@ private fun DmInboxList(
             item {
                 Spacer(Modifier.height(4.dp))
                 Text(
-                    text = "GÖNDERİLEN İSTEKLER (${outgoing.size})",
+                    text = stringResource(R.string.hig_f_gonderi_len_i_stekler_29a9, outgoing.size),
                     style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.Bold, letterSpacing = 1.sp),
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
@@ -2533,11 +2534,11 @@ private fun ZoomableQuestionImageDialog(
                         horizontalArrangement = Arrangement.spacedBy(4.dp)
                     ) {
                         IconButton(
-                            onClick = {
+                            onClick = sharkHapticClick({
                                 val next = (scale - 0.5f).coerceIn(1f, 5f)
                                 scale = next
                                 if (next <= 1f) offset = Offset.Zero
-                            }
+                            })
                         ) {
                             Icon(
                                 imageVector = Icons.Default.Remove,
@@ -2551,9 +2552,9 @@ private fun ZoomableQuestionImageDialog(
                             color = Color.White
                         )
                         IconButton(
-                            onClick = {
+                            onClick = sharkHapticClick({
                                 scale = (scale + 0.5f).coerceIn(1f, 5f)
-                            }
+                            })
                         ) {
                             Icon(
                                 imageVector = Icons.Default.Add,
@@ -2563,10 +2564,10 @@ private fun ZoomableQuestionImageDialog(
                         }
                         if (scale > 1.05f) {
                             TextButton(
-                                onClick = {
+                                onClick = sharkHapticClick({
                                     scale = 1f
                                     offset = Offset.Zero
-                                }
+                                })
                             ) {
                                 Text(stringResource(R.string.hig_sifirla_6012), color = com.example.sharkmentor.ui.theme.SharkDesignTokens.InfoBlue, fontWeight = FontWeight.SemiBold)
                             }

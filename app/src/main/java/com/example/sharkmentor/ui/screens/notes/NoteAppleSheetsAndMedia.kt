@@ -492,7 +492,7 @@ private fun PaperPatternPreviewTile(
 ) {
     val colorScheme = MaterialTheme.colorScheme
     val lineColor = if (paperColor.luminance() > 0.5f) {
-        Color(0xFF0F172A).copy(alpha = 0.20f)
+        SharkSemantic.slate900.copy(alpha = 0.20f)
     } else {
         Color.White.copy(alpha = 0.22f)
     }

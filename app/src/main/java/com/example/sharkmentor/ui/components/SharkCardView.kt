@@ -207,7 +207,7 @@ fun SharkStatsCardView(
                 ) {
                     if (card.strongestSubject.isNotBlank()) {
                         Text(
-                            text = "Öne Çıkan Ders: ${card.strongestSubject}",
+                            text = stringResource(R.string.hig_f_one_cikan_ders_5fca, card.strongestSubject),
                             style = MaterialTheme.typography.labelSmall,
                             fontWeight = FontWeight.Medium,
                             color = colorScheme.onSurfaceVariant,
@@ -218,7 +218,7 @@ fun SharkStatsCardView(
                     }
                     if (card.resolvedErrorsCount > 0) {
                         Text(
-                            text = "${card.resolvedErrorsCount} hata tekrarlandı",
+                            text = stringResource(R.string.hig_f_hata_tekrarlandi_b489, card.resolvedErrorsCount),
                             style = MaterialTheme.typography.labelSmall,
                             color = colorScheme.onSurfaceVariant
                         )

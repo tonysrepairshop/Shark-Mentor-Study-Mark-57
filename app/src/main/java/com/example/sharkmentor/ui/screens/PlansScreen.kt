@@ -1,5 +1,6 @@
 package com.example.sharkmentor.ui.screens
 
+import com.example.sharkmentor.ui.theme.sharkHapticClick
 import com.example.sharkmentor.ui.theme.SharkScale
 import android.graphics.Bitmap
 import android.graphics.ImageDecoder
@@ -383,7 +384,7 @@ private fun PlanToggleRow(
         tabs.forEachIndexed { index, label ->
             if (index == selectedIndex) {
                 Button(
-                    onClick = { onTabSelected(index) },
+                    onClick = sharkHapticClick({ onTabSelected(index) }),
                     modifier = Modifier.weight(1f),
                     shape = RoundedCornerShape(SharkScale.RadiusMD),
                     colors = ButtonDefaults.buttonColors(containerColor = MaterialTheme.colorScheme.primary, contentColor = MaterialTheme.colorScheme.onPrimary),
@@ -392,7 +393,7 @@ private fun PlanToggleRow(
                 }
             } else {
                 OutlinedButton(
-                    onClick = { onTabSelected(index) },
+                    onClick = sharkHapticClick({ onTabSelected(index) }),
                     modifier = Modifier.weight(1f),
                     shape = RoundedCornerShape(SharkScale.RadiusMD),
                     colors = ButtonDefaults.outlinedButtonColors(contentColor = MaterialTheme.colorScheme.onSurfaceVariant),
@@ -584,7 +585,7 @@ private fun FlatChecklistItem(
         }
 
         IconButton(
-            onClick = { showDeleteConfirm = true },
+            onClick = sharkHapticClick({ showDeleteConfirm = true }),
             modifier = Modifier.size(28.dp)
         ) {
             Icon(
@@ -603,14 +604,14 @@ private fun FlatChecklistItem(
             text = { Text("Görevi silmek istediğinize emin misiniz?") },
             confirmButton = {
                 TextButton(
-                    onClick = {
+                    onClick = sharkHapticClick({
                         showDeleteConfirm = false
                         onDeleteTarget(parentTarget.id)
-                    }
+                    })
                 ) { Text(stringResource(R.string.hig_sil_491d), color = MaterialTheme.colorScheme.error) }
             },
             dismissButton = {
-                TextButton(onClick = { showDeleteConfirm = false }) { Text(stringResource(R.string.hig_vazgec_bf81)) }
+                TextButton(onClick = sharkHapticClick({ showDeleteConfirm = false })) { Text(stringResource(R.string.hig_vazgec_bf81)) }
             }
         )
     }
@@ -658,7 +659,7 @@ fun TargetTodoItem(
                     )
                 }
             }
-            IconButton(onClick = { showDeleteConfirm = true }) {
+            IconButton(onClick = sharkHapticClick({ showDeleteConfirm = true })) {
                 Icon(
                     imageVector = Icons.Rounded.Delete,
                     contentDescription = "Sil",
@@ -675,14 +676,14 @@ fun TargetTodoItem(
             text = { Text("Bu hedefi silmek istediğinize emin misiniz?") },
             confirmButton = {
                 TextButton(
-                    onClick = {
+                    onClick = sharkHapticClick({
                         showDeleteConfirm = false
                         onDelete()
-                    }
+                    })
                 ) { Text(stringResource(R.string.hig_sil_491d), color = MaterialTheme.colorScheme.error) }
             },
             dismissButton = {
-                TextButton(onClick = { showDeleteConfirm = false }) { Text(stringResource(R.string.hig_vazgec_bf81)) }
+                TextButton(onClick = sharkHapticClick({ showDeleteConfirm = false })) { Text(stringResource(R.string.hig_vazgec_bf81)) }
             }
         )
     }
@@ -777,7 +778,7 @@ private fun TargetCard(
                         )
                     }
                 }
-                IconButton(onClick = { showDeleteConfirm = true }) {
+                IconButton(onClick = sharkHapticClick({ showDeleteConfirm = true })) {
                     Icon(
                         imageVector = Icons.Rounded.Delete,
                         contentDescription = "Sil",
@@ -828,13 +829,13 @@ private fun TargetCard(
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 Text(
-                    text = "Bitiş: $deadlineStr",
+                    text = stringResource(R.string.hig_f_bitis_eacb, deadlineStr),
                     color = MaterialTheme.colorScheme.primary,
                     fontSize = 12.sp,
                     fontWeight = FontWeight.Medium
                 )
                 Text(
-                    text = "$completedCount/${tasks.size} Görev",
+                    text = stringResource(R.string.hig_f_gorev_c621, completedCount, tasks.size),
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                     fontSize = 12.sp
                 )
@@ -876,16 +877,16 @@ private fun TargetCard(
             text = { Text("Bu planı silmek istediğinize emin misiniz?") },
             confirmButton = {
                 TextButton(
-                    onClick = {
+                    onClick = sharkHapticClick({
                         showDeleteConfirm = false
                         onDelete()
-                    }
+                    })
                 ) {
                     Text(stringResource(R.string.hig_sil_491d), color = MaterialTheme.colorScheme.error)
                 }
             },
             dismissButton = {
-                TextButton(onClick = { showDeleteConfirm = false }) {
+                TextButton(onClick = sharkHapticClick({ showDeleteConfirm = false })) {
                     Text(stringResource(R.string.hig_vazgec_bf81))
                 }
             }
@@ -948,7 +949,7 @@ private fun AddTargetBottomSheet(
                 Box(Modifier.fillMaxWidth()) {
                     var periodExpanded by remember { mutableStateOf(false) }
                     OutlinedButton(
-                        onClick = { periodExpanded = true },
+                        onClick = sharkHapticClick({ periodExpanded = true }),
                         modifier = Modifier.fillMaxWidth(),
                         colors = ButtonDefaults.outlinedButtonColors(contentColor = MaterialTheme.colorScheme.onBackground)
                     ) {
@@ -978,8 +979,8 @@ private fun AddTargetBottomSheet(
                         horizontalArrangement = Arrangement.SpaceBetween,
                         verticalAlignment = Alignment.CenterVertically
                     ) {
-                        Text("${index + 1}. Görev: $t", color = MaterialTheme.colorScheme.onBackground, fontSize = 14.sp)
-                        IconButton(onClick = { tasks.removeAt(index) }, modifier = Modifier.size(SharkScale.MinTouchTarget)) {
+                        Text(stringResource(R.string.hig_f_gorev_7efe, index + 1, t), color = MaterialTheme.colorScheme.onBackground, fontSize = 14.sp)
+                        IconButton(onClick = sharkHapticClick({ tasks.removeAt(index) }), modifier = Modifier.size(SharkScale.MinTouchTarget)) {
                             Icon(Icons.Default.Delete, contentDescription = "Sil", tint = MaterialTheme.colorScheme.onSurfaceVariant)
                         }
                     }
@@ -1003,12 +1004,12 @@ private fun AddTargetBottomSheet(
                 )
                 Spacer(Modifier.width(8.dp))
                 IconButton(
-                    onClick = {
+                    onClick = sharkHapticClick({
                         if (newTaskTitle.isNotBlank()) {
                             tasks.add(newTaskTitle.trim())
                             newTaskTitle = ""
                         }
-                    },
+                    }),
                     modifier = Modifier
                         .background(MaterialTheme.colorScheme.primary, RoundedCornerShape(SharkScale.RadiusSM))
                         .size(48.dp)
@@ -1020,7 +1021,7 @@ private fun AddTargetBottomSheet(
             Spacer(Modifier.height(16.dp))
 
                     Button(
-                        onClick = {
+                        onClick = sharkHapticClick({
                             val cal = Calendar.getInstance()
                             when(period) {
                                 TargetPeriod.DAILY -> cal.add(Calendar.DAY_OF_YEAR, 1)
@@ -1028,7 +1029,7 @@ private fun AddTargetBottomSheet(
                                 else -> cal.add(Calendar.DAY_OF_YEAR, 1)
                             }
                             onSave(title, description, TargetType.SHORT_TERM, period, cal.timeInMillis, tasks)
-                        },
+                        }),
                 modifier = Modifier.fillMaxWidth().height(50.dp),
                 enabled = title.isNotBlank() && tasks.isNotEmpty(),
                 colors = ButtonDefaults.buttonColors(containerColor = MaterialTheme.colorScheme.primary, contentColor = MaterialTheme.colorScheme.onPrimary)
@@ -1089,7 +1090,7 @@ private fun AddGoalBottomSheet(
                 priorities.forEach { (key, label) ->
                     val isSelected = priority == key
                     Button(
-                        onClick = { priority = key },
+                        onClick = sharkHapticClick({ priority = key }),
                         modifier = Modifier.weight(1f),
                         colors = ButtonDefaults.buttonColors(
                             containerColor = if (isSelected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.surfaceVariant,
@@ -1105,11 +1106,11 @@ private fun AddGoalBottomSheet(
             Spacer(Modifier.height(16.dp))
 
             Button(
-                onClick = {
+                onClick = sharkHapticClick({
                     val cal = java.util.Calendar.getInstance()
                     cal.add(java.util.Calendar.MONTH, 3) // Default 3 months
                     onSave(title, priority, targetValue.takeIf { it.isNotBlank() }, cal.timeInMillis)
-                },
+                }),
                 modifier = Modifier.fillMaxWidth().height(50.dp),
                 enabled = title.isNotBlank(),
                 colors = ButtonDefaults.buttonColors(containerColor = MaterialTheme.colorScheme.primary)
@@ -1209,7 +1210,7 @@ fun PlanImportSuccessDialog(
                                     color = MaterialTheme.colorScheme.onSurface
                                 )
                                 Text(
-                                    text = "${task.targetDayOrWeek} • ${task.estimatedMinutes} dakika",
+                                    text = stringResource(R.string.hig_f_dakika_3cc4, task.targetDayOrWeek, task.estimatedMinutes),
                                     style = MaterialTheme.typography.labelSmall,
                                     color = MaterialTheme.colorScheme.onSurfaceVariant
                                 )

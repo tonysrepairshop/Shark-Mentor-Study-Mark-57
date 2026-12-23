@@ -1,5 +1,6 @@
 package com.example.sharkmentor.ui.screens.leaguechat
 
+import com.example.sharkmentor.ui.theme.sharkHapticClick
 import com.example.sharkmentor.R
 import androidx.compose.ui.res.stringResource
 import com.example.sharkmentor.ui.theme.SharkScale
@@ -240,7 +241,7 @@ fun LeagueMemberProfileSheet(
                     border = BorderStroke(1.dp, MaterialTheme.colorScheme.primary.copy(alpha = 0.25f))
                 ) {
                     Text(
-                        text = "Lig Sıralama Süresi: ${effHours}s ${effMins}dk (${hours}s ${mins}dk odak + $cappedBonusMins dk bonus / haftalık maks. 150 dk)",
+                        text = stringResource(R.string.hig_f_lig_siralama_suresi_s_605d, effHours, effMins, hours, mins, cappedBonusMins),
                         style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.SemiBold),
                         color = MaterialTheme.colorScheme.onPrimaryContainer,
                         modifier = Modifier.padding(horizontal = 12.dp, vertical = 8.dp)
@@ -250,7 +251,7 @@ fun LeagueMemberProfileSheet(
 
             if (isMemberCardPublic && memberSharkCard != null) {
                 OutlinedButton(
-                    onClick = { showSharkCardModal = true },
+                    onClick = sharkHapticClick({ showSharkCardModal = true }),
                     shape = RoundedCornerShape(SharkScale.RadiusMD),
                     border = BorderStroke(1.dp, MaterialTheme.colorScheme.primary.copy(alpha = 0.45f)),
                     modifier = Modifier.fillMaxWidth()
@@ -362,10 +363,10 @@ fun LeagueMemberProfileSheet(
                     when (existingDmStatus) {
                         "ACCEPTED" -> {
                             Button(
-                                onClick = {
+                                onClick = sharkHapticClick({
                                     onDismiss()
                                     onOpenAcceptedDm(entry)
-                                },
+                                }),
                                 modifier = Modifier
                                     .fillMaxWidth()
                                     .height(48.dp),
@@ -388,13 +389,13 @@ fun LeagueMemberProfileSheet(
                                     horizontalArrangement = Arrangement.spacedBy(10.dp)
                                     ) {
                                     Button(
-                                        onClick = { onAcceptDmRequest(); onDismiss() },
+                                        onClick = sharkHapticClick({ onAcceptDmRequest(); onDismiss() }),
                                         modifier = Modifier.weight(1f),
                                         shape = RoundedCornerShape(SharkScale.RadiusMD),
                                         colors = ButtonDefaults.buttonColors(containerColor = MaterialTheme.colorScheme.primary, contentColor = MaterialTheme.colorScheme.onPrimary)
                                         ) { Text(stringResource(R.string.hig_i_stegi_onayla_38f2), fontWeight = FontWeight.Bold) }
                                     OutlinedButton(
-                                        onClick = { onRejectDmRequest(); onDismiss() },
+                                        onClick = sharkHapticClick({ onRejectDmRequest(); onDismiss() }),
                                         modifier = Modifier.weight(1f),
                                         shape = RoundedCornerShape(SharkScale.RadiusMD),
                                         border = BorderStroke(1.dp, MaterialTheme.colorScheme.error),
@@ -442,13 +443,13 @@ fun LeagueMemberProfileSheet(
                                     modifier = Modifier.fillMaxWidth()
                                 )
                                 Button(
-                                    onClick = {
+                                    onClick = sharkHapticClick({
                                         val cleanNote = noteInput.trim().ifBlank {
                                             "Soru & çalışma hakkında direkt mesaj isteği"
                                         }
                                         onSendDmRequest(entry, cleanNote)
                                         onDismiss()
-                                    },
+                                    }),
                                     modifier = Modifier
                                         .fillMaxWidth()
                                         .height(48.dp),
@@ -479,14 +480,14 @@ fun LeagueMemberProfileSheet(
                     horizontalArrangement = Arrangement.spacedBy(10.dp)
                 ) {
                     OutlinedButton(
-                        onClick = {
+                        onClick = sharkHapticClick({
                             if (isBlocked) {
                                 onBlockUser(entry, false)
                                 onDismiss()
                             } else {
                                 showBlockConfirmDialog = true
                             }
-                        },
+                        }),
                         modifier = Modifier.weight(1f),
                         shape = RoundedCornerShape(SharkScale.RadiusMD),
                         border = BorderStroke(
@@ -512,7 +513,7 @@ fun LeagueMemberProfileSheet(
                     }
 
                     OutlinedButton(
-                        onClick = { showReportDialog = true },
+                        onClick = sharkHapticClick({ showReportDialog = true }),
                         modifier = Modifier.weight(1f),
                         shape = RoundedCornerShape(SharkScale.RadiusMD),
                         border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant)
@@ -551,7 +552,7 @@ fun LeagueMemberProfileSheet(
             containerColor = MaterialTheme.colorScheme.surface,
             title = {
                 Text(
-                    text = "$realName Engellensin mi?",
+                    text = stringResource(R.string.hig_f_engellensin_mi_f380, realName),
                     style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold),
                     color = MaterialTheme.colorScheme.onSurface
                 )
@@ -565,11 +566,11 @@ fun LeagueMemberProfileSheet(
             },
             confirmButton = {
                 Button(
-                    onClick = {
+                    onClick = sharkHapticClick({
                         showBlockConfirmDialog = false
                         onBlockUser(entry, true)
                         onDismiss()
-                    },
+                    }),
                     colors = ButtonDefaults.buttonColors(
                         containerColor = MaterialTheme.colorScheme.error,
                         contentColor = MaterialTheme.colorScheme.onError
@@ -579,7 +580,7 @@ fun LeagueMemberProfileSheet(
                 }
             },
             dismissButton = {
-                TextButton(onClick = { showBlockConfirmDialog = false }) {
+                TextButton(onClick = sharkHapticClick({ showBlockConfirmDialog = false })) {
                     Text(stringResource(R.string.hig_vazgec_bf81))
                 }
             }
@@ -640,7 +641,7 @@ private fun ReportMemberDialog(
         containerColor = MaterialTheme.colorScheme.surface,
         title = {
             Text(
-                text = "$targetName Hakkında Şikayet",
+                text = stringResource(R.string.hig_f_hakkinda_sikayet_d50b, targetName),
                 style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold),
                 color = MaterialTheme.colorScheme.onSurface
             )
@@ -684,7 +685,7 @@ private fun ReportMemberDialog(
         },
         confirmButton = {
             Button(
-                onClick = { onSubmit(selectedReason, details) }
+                onClick = sharkHapticClick({ onSubmit(selectedReason, details) })
             ) {
                 Text(stringResource(R.string.hig_sikayeti_gonder_f838), fontWeight = FontWeight.Bold)
             }

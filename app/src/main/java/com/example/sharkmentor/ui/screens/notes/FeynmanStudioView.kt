@@ -1,5 +1,6 @@
 package com.example.sharkmentor.ui.screens.notes
 
+import com.example.sharkmentor.ui.theme.sharkHapticClick
 import com.example.sharkmentor.R
 import androidx.compose.ui.res.stringResource
 import com.example.sharkmentor.ui.theme.SharkScale
@@ -324,7 +325,7 @@ fun FeynmanStudioView(
 
                     if (activeSessionId != null || currentStep != FeynmanStep.SETUP) {
                         IconButton(
-                            onClick = { startFreshSession() },
+                            onClick = sharkHapticClick({ startFreshSession() }),
                             modifier = Modifier.size(32.dp)
                         ) {
                             Icon(
@@ -733,7 +734,7 @@ fun FeynmanStudioView(
                             }
                             if (sourceLabel.isNotBlank()) {
                                 Text(
-                                    text = "Bağlı kaynak: $sourceLabel",
+                                    text = stringResource(R.string.hig_f_bagli_kaynak_c5d8, sourceLabel),
                                     style = MaterialTheme.typography.labelSmall,
                                     color = colorScheme.primary
                                 )
@@ -741,14 +742,14 @@ fun FeynmanStudioView(
                         }
 
                         Button(
-                            onClick = {
+                            onClick = sharkHapticClick({
                                 if (topicInput.isBlank()) {
                                     Toast.makeText(context, "Önce bir konu başlığı yaz.", Toast.LENGTH_SHORT).show()
                                 } else {
                                     persistDraft(FeynmanStep.EXPLAIN)
                                     currentStep = FeynmanStep.EXPLAIN
                                 }
-                            },
+                            }),
                             enabled = topicInput.isNotBlank() && !isBusy,
                             shape = RoundedCornerShape(SharkScale.RadiusMD),
                             modifier = Modifier.fillMaxWidth()
@@ -826,7 +827,7 @@ fun FeynmanStudioView(
                             maxLines = 12,
                             shape = RoundedCornerShape(SharkScale.RadiusMD),
                             trailingIcon = {
-                                IconButton(onClick = { launchSpeechInput(forProbe = false) }) {
+                                IconButton(onClick = sharkHapticClick({ launchSpeechInput(forProbe = false) })) {
                                     Icon(
                                         imageVector = Icons.Rounded.Mic,
                                         contentDescription = "Sesli Anlat",
@@ -849,11 +850,11 @@ fun FeynmanStudioView(
                             horizontalArrangement = Arrangement.SpaceBetween
                         ) {
                             Text(
-                                text = "$wordCount kelime",
+                                text = stringResource(R.string.hig_f_kelime_dbcf, wordCount),
                                 style = MaterialTheme.typography.labelSmall,
                                 color = colorScheme.onSurfaceVariant
                             )
-                            TextButton(onClick = { launchSpeechInput(forProbe = false) }) {
+                            TextButton(onClick = sharkHapticClick({ launchSpeechInput(forProbe = false) })) {
                                 Icon(
                                     imageVector = Icons.Rounded.Mic,
                                     contentDescription = null,
@@ -869,7 +870,7 @@ fun FeynmanStudioView(
                             horizontalArrangement = Arrangement.spacedBy(8.dp)
                         ) {
                             OutlinedButton(
-                                onClick = { currentStep = FeynmanStep.SETUP },
+                                onClick = sharkHapticClick({ currentStep = FeynmanStep.SETUP }),
                                 enabled = !isBusy,
                                 shape = RoundedCornerShape(SharkScale.RadiusMD)
                             ) {
@@ -944,7 +945,7 @@ fun FeynmanStudioView(
                             horizontalArrangement = Arrangement.SpaceBetween
                         ) {
                             Text(
-                                text = "Sokratik Boşluk Avı • $topicInput",
+                                text = stringResource(R.string.hig_f_sokratik_bosluk_avi_2883, topicInput),
                                 style = MaterialTheme.typography.titleSmall,
                                 fontWeight = FontWeight.Bold,
                                 color = colorScheme.onSurface,
@@ -1037,7 +1038,7 @@ fun FeynmanStudioView(
                             maxLines = 7,
                             shape = RoundedCornerShape(SharkScale.RadiusMD),
                             trailingIcon = {
-                                IconButton(onClick = { launchSpeechInput(forProbe = true) }) {
+                                IconButton(onClick = sharkHapticClick({ launchSpeechInput(forProbe = true) })) {
                                     Icon(
                                         imageVector = Icons.Rounded.Mic,
                                         contentDescription = "Sesli Yanıtla",
@@ -1101,7 +1102,7 @@ fun FeynmanStudioView(
                             }
 
                             Button(
-                                onClick = {
+                                onClick = sharkHapticClick({
                                     val ans = probeAnswerInput.trim()
                                     if (ans.isNotBlank()) {
                                         turns = turns + FeynmanTurn(role = "USER_ANSWER", text = ans)
@@ -1117,7 +1118,7 @@ fun FeynmanStudioView(
                                         currentStep = FeynmanStep.REPORT
                                         persistDraft(FeynmanStep.REPORT)
                                     }
-                                },
+                                }),
                                 enabled = !isBusy,
                                 shape = RoundedCornerShape(SharkScale.RadiusMD),
                                 modifier = Modifier.weight(1f)
@@ -1144,7 +1145,7 @@ fun FeynmanStudioView(
                             verticalArrangement = Arrangement.spacedBy(8.dp)
                         ) {
                             Text(stringResource(R.string.hig_karne_henuz_olusturulmadi_c873), style = MaterialTheme.typography.bodyMedium)
-                            Button(onClick = { currentStep = FeynmanStep.EXPLAIN }) {
+                            Button(onClick = sharkHapticClick({ currentStep = FeynmanStep.EXPLAIN })) {
                                 Text(stringResource(R.string.hig_anlatima_don_5f6c))
                             }
                         }
@@ -1300,7 +1301,7 @@ fun FeynmanStudioView(
                                 horizontalArrangement = Arrangement.spacedBy(8.dp)
                             ) {
                                 OutlinedButton(
-                                    onClick = {
+                                    onClick = sharkHapticClick({
                                         scope.launch {
                                             val record = persistDraft(FeynmanStep.REPORT)
                                             val res = FeynmanStudioEngine.saveReportToNotes(context, record)
@@ -1320,7 +1321,7 @@ fun FeynmanStudioView(
                                                 ).show()
                                             }
                                         }
-                                    },
+                                    }),
                                     shape = RoundedCornerShape(SharkScale.RadiusMD),
                                     contentPadding = PaddingValues(horizontal = 10.dp, vertical = 10.dp),
                                     modifier = Modifier.weight(1f)
@@ -1393,10 +1394,10 @@ fun FeynmanStudioView(
                                 horizontalArrangement = Arrangement.spacedBy(8.dp)
                             ) {
                                 OutlinedButton(
-                                    onClick = {
+                                    onClick = sharkHapticClick({
                                         report = null
                                         currentStep = FeynmanStep.EXPLAIN
-                                    },
+                                    }),
                                     shape = SharkDesignTokens.ButtonShape,
                                     modifier = Modifier.weight(1f)
                                 ) {
@@ -1410,7 +1411,7 @@ fun FeynmanStudioView(
                                 }
 
                                 TextButton(
-                                    onClick = { startFreshSession() },
+                                    onClick = sharkHapticClick({ startFreshSession() }),
                                     shape = SharkDesignTokens.ButtonShape
                                 ) {
                                     Text(stringResource(R.string.hig_yeni_konu_77db))

@@ -1,5 +1,6 @@
 package com.example.sharkmentor.ui.screens
 
+import com.example.sharkmentor.ui.theme.sharkHapticClick
 import com.example.sharkmentor.R
 import androidx.compose.ui.res.stringResource
 import com.example.sharkmentor.ui.theme.SharkSemantic
@@ -221,7 +222,7 @@ fun InstitutionInfoScreen(
                                         ) {
                                             Icon(Icons.Default.CheckCircle, contentDescription = null, tint = SharkSemantic.success, modifier = Modifier.size(16.dp))
                                             Text(
-                                                text = "Planlanan Seans: $dateStr",
+                                                text = stringResource(R.string.hig_f_planlanan_seans_ca7d, dateStr),
                                                 style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.SemiBold),
                                                 color = SharkSemantic.success
                                             )
@@ -231,13 +232,13 @@ fun InstitutionInfoScreen(
 
                                 // Yeniden Konumlandırılmış Canlı Turuncu Buton (Bağımsız ve Dikkat Çekici)
                                 Button(
-                                    onClick = { showAppointmentSheet = true },
+                                    onClick = sharkHapticClick({ showAppointmentSheet = true }),
                                     enabled = activeWeekMeeting == null || canReschedule,
                                     shape = RoundedCornerShape(SharkScale.RadiusMD),
                                     colors = ButtonDefaults.buttonColors(
                                         containerColor = Color(0xFFFF6B00), // Sabit Canlı Turuncu
                                         contentColor = Color.White,
-                                        disabledContainerColor = Color(0xFF475569).copy(alpha = 0.3f),
+                                        disabledContainerColor = SharkSemantic.slate600.copy(alpha = 0.3f),
                                         disabledContentColor = Color.White.copy(alpha = 0.4f)
                                     ),
                                     modifier = Modifier
@@ -266,7 +267,7 @@ fun InstitutionInfoScreen(
                                 .height(50.dp),
                             shape = RoundedCornerShape(SharkScale.RadiusMD),
                             colors = ButtonDefaults.buttonColors(
-                                containerColor = Color(0xFF2EC4B6)
+                                containerColor = SharkSemantic.accentTeal
                             )
                         ) {
                             Icon(

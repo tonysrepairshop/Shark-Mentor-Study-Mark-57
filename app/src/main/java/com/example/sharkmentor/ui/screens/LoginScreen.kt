@@ -1,5 +1,6 @@
 package com.example.sharkmentor.ui.screens
 
+import com.example.sharkmentor.ui.theme.sharkHapticClick
 import com.example.sharkmentor.R
 import androidx.compose.ui.res.stringResource
 import com.example.sharkmentor.ui.theme.SharkScale
@@ -147,7 +148,7 @@ fun LoginScreen(
                     Icon(Icons.Default.Lock, contentDescription = "Şifre")
                 },
                 trailingIcon = {
-                    IconButton(onClick = { passwordVisible = !passwordVisible }) {
+                    IconButton(onClick = sharkHapticClick({ passwordVisible = !passwordVisible })) {
                         Icon(
                             imageVector = if (passwordVisible) Icons.Default.VisibilityOff else Icons.Default.Visibility,
                             contentDescription = if (passwordVisible) "Şifreyi Gizle" else "Şifreyi Göster"
@@ -215,14 +216,14 @@ fun LoginScreen(
 
             // Action Button
             Button(
-                onClick = {
+                onClick = sharkHapticClick({
                     keyboardController?.hide()
                     if (isSignUpMode) {
                         authViewModel.signUpWithEmail(email, password, onLoginSuccess)
                     } else {
                         authViewModel.signInWithEmail(email, password, onLoginSuccess)
                     }
-                },
+                }),
                 enabled = authState !is AuthResultState.Loading,
                 modifier = Modifier
                     .fillMaxWidth()
@@ -246,10 +247,10 @@ fun LoginScreen(
 
             // Guest Continuation Option
             TextButton(
-                onClick = {
+                onClick = sharkHapticClick({
                     keyboardController?.hide()
                     authViewModel.continueAsGuest(onLoginSuccess)
-                },
+                }),
                 enabled = authState !is AuthResultState.Loading,
                 modifier = Modifier.fillMaxWidth()
             ) {

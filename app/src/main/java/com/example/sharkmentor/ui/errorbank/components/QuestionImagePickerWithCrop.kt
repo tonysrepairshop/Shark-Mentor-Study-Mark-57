@@ -1,5 +1,6 @@
 package com.example.sharkmentor.ui.errorbank.components
 
+import com.example.sharkmentor.ui.theme.sharkHapticClick
 import com.example.sharkmentor.R
 import androidx.compose.ui.res.stringResource
 import com.example.sharkmentor.ui.theme.SharkScale
@@ -91,7 +92,7 @@ fun QuestionImagePickerWithCrop(
                     .padding(8.dp)
             ) {
                 IconButton(
-                    onClick = { launchCropper(selectedImageUri) },
+                    onClick = sharkHapticClick({ launchCropper(selectedImageUri) }),
                     modifier = Modifier
                         .size(32.dp)
                         .background(
@@ -110,7 +111,7 @@ fun QuestionImagePickerWithCrop(
                 Spacer(modifier = Modifier.width(6.dp))
 
                 IconButton(
-                    onClick = { onImageSelected(null) },
+                    onClick = sharkHapticClick({ onImageSelected(null) }),
                     modifier = Modifier
                         .size(32.dp)
                         .background(

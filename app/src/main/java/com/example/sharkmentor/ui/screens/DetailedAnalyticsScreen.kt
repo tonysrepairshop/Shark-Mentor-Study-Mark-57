@@ -689,7 +689,7 @@ private fun ModeBreakdownCard(modeBreakdown: Map<String, Int>) {
                         verticalAlignment = Alignment.CenterVertically
                     ) {
                         Text(text = mode, color = MaterialTheme.colorScheme.onBackground, fontSize = 13.sp)
-                        Text(text = "${minutes} dk", color = MaterialTheme.colorScheme.primary, fontWeight = FontWeight.Bold, fontSize = 13.sp)
+                        Text(text = stringResource(R.string.hig_f_dk_9e80, minutes), color = MaterialTheme.colorScheme.primary, fontWeight = FontWeight.Bold, fontSize = 13.sp)
                     }
                 }
             }

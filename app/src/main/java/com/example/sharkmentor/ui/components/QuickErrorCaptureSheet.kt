@@ -1,5 +1,6 @@
 package com.example.sharkmentor.ui.components
 
+import com.example.sharkmentor.ui.theme.sharkHapticClick
 import com.example.sharkmentor.R
 import androidx.compose.ui.res.stringResource
 import android.net.Uri
@@ -113,7 +114,7 @@ fun QuickErrorCaptureDialog(
                 }
 
                 OutlinedButton(
-                    onClick = { imagePicker.launch("image/*") },
+                    onClick = sharkHapticClick({ imagePicker.launch("image/*") }),
                     modifier = Modifier.fillMaxWidth(),
                     shape = SharkDesignTokens.ButtonShape,
                 ) {

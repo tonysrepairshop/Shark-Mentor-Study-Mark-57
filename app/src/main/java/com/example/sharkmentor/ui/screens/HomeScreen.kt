@@ -1,5 +1,7 @@
 package com.example.sharkmentor.ui.screens
 
+import com.example.sharkmentor.ui.theme.SharkSemantic
+import com.example.sharkmentor.ui.theme.sharkHapticClick
 import com.example.sharkmentor.ui.theme.sharkInfiniteRepeatable
 import com.example.sharkmentor.ui.theme.SharkScale
 import com.example.sharkmentor.core.data.ThemePalette
@@ -688,7 +690,7 @@ fun HomeScreen(
                             color = MaterialTheme.colorScheme.onSurfaceVariant,
                         )
                     }
-                    TextButton(onClick = { showBottomSubjectSheet = false }) {
+                    TextButton(onClick = sharkHapticClick({ showBottomSubjectSheet = false })) {
                         Text(
                             text = stringResource(R.string.hig_sec_66e5),
                             fontWeight = FontWeight.SemiBold,
@@ -713,7 +715,7 @@ fun HomeScreen(
                     horizontalArrangement = Arrangement.spacedBy(10.dp),
                 ) {
                     OutlinedButton(
-                        onClick = { showBottomSubjectSheet = false },
+                        onClick = sharkHapticClick({ showBottomSubjectSheet = false }),
                         modifier = Modifier
                             .weight(1f)
                             .height(46.dp),
@@ -722,13 +724,13 @@ fun HomeScreen(
                         Text(stringResource(R.string.hig_dersi_sec_db5a), fontWeight = FontWeight.SemiBold)
                     }
                     Button(
-                        onClick = {
+                        onClick = sharkHapticClick({
                             val activeSubj = CoachingEngine.buildFormattedFocusSubject(selectedFocusTitle, focusSubNote)
                             val targetIdx = TimerMode.entries.indexOf(currentChosenMode)
                             if (targetIdx >= 0) viewModel.onPageChanged(targetIdx)
                             showBottomSubjectSheet = false
                             viewModel.startTimer(currentChosenMode, activeSubj)
-                        },
+                        }),
                         modifier = Modifier
                             .weight(1f)
                             .height(46.dp),
@@ -788,28 +790,28 @@ fun HomeScreen(
             },
             text = {
                 Text(
-                    text = "Şu anda ${timerState.currentMode.displayName} sayacı çalışıyor. ${nextMode.displayName} moduna geçersen mevcut seans kaydedilip yeni sayaç başlatılır.",
+                    text = stringResource(R.string.hig_f_su_anda_sayaci_calisiyor_fc44, timerState.currentMode.displayName, nextMode.displayName),
                     style = MaterialTheme.typography.bodyMedium,
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
             },
             confirmButton = {
                 Button(
-                    onClick = {
+                    onClick = sharkHapticClick({
                         pendingSwitchActiveTimerMode = null
                         if (nextMode == TimerMode.BREAK) {
                             viewModel.startTimer(nextMode, formattedActiveSubject)
                         } else {
                             openFreshFocusLaunchDialog(nextMode, allowModeChoice = false)
                         }
-                    },
+                    }),
                     shape = RoundedCornerShape(SharkScale.RadiusMD)
                 ) {
                     Text(stringResource(R.string.hig_gecis_yap_1d02), fontWeight = FontWeight.Bold)
                 }
             },
             dismissButton = {
-                TextButton(onClick = { pendingSwitchActiveTimerMode = null }) {
+                TextButton(onClick = sharkHapticClick({ pendingSwitchActiveTimerMode = null })) {
                     Text(stringResource(R.string.hig_vazgec_bf81))
                 }
             }
@@ -1204,7 +1206,7 @@ fun HomeScreen(
                                             ),
                                         ) {
                                             Text(
-                                                text = "Bugün ${formatCompactFocusDuration(todayRealMinutes)} / ${formatCompactFocusDuration(dailyGoalMins)}",
+                                                text = stringResource(R.string.hig_f_bugun_83ff, formatCompactFocusDuration(todayRealMinutes), formatCompactFocusDuration(dailyGoalMins)),
                                                 style = MaterialTheme.typography.labelSmall.copy(fontFeatureSettings = "tnum"),
                                                 fontWeight = FontWeight.SemiBold,
                                                 color = MaterialTheme.colorScheme.onSurface,
@@ -1230,7 +1232,7 @@ fun HomeScreen(
                                                     modifier = Modifier.size(13.dp),
                                                 )
                                                 Text(
-                                                    text = "${streakState.streakCount}g",
+                                                    text = stringResource(R.string.hig_f_g_5f3e, streakState.streakCount),
                                                     style = MaterialTheme.typography.labelSmall.copy(fontFeatureSettings = "tnum"),
                                                     fontWeight = FontWeight.SemiBold,
                                                     color = MaterialTheme.colorScheme.primary,
@@ -1249,11 +1251,11 @@ fun HomeScreen(
                                                 onClick = onOpenSharkWrapped,
                                                 shape = RoundedCornerShape(SharkScale.RadiusPill),
                                                 color = Color(0xFF0B253A),
-                                                border = BorderStroke(0.5.dp, Color(0xFF2EC4B6).copy(alpha = 0.45f)),
+                                                border = BorderStroke(0.5.dp, SharkSemantic.accentTeal.copy(alpha = 0.45f)),
                                             ) {
                                                 Text(
-                                                    text = "Özet ${com.example.sharkmentor.core.wrapped.SharkWrappedEngine.resolveWrappedYear()}",
-                                                    color = Color(0xFF2EC4B6),
+                                                    text = stringResource(R.string.hig_f_ozet_1a13, com.example.sharkmentor.core.wrapped.SharkWrappedEngine.resolveWrappedYear()),
+                                                    color = SharkSemantic.accentTeal,
                                                     style = MaterialTheme.typography.labelSmall,
                                                     fontWeight = FontWeight.SemiBold,
                                                     maxLines = 1,
@@ -1375,7 +1377,7 @@ fun HomeScreen(
                                     ) {
                                         Column(modifier = Modifier.weight(1f)) {
                                             Text(
-                                                text = "Aktif: ${timerState.currentMode.displayName}",
+                                                text = stringResource(R.string.hig_f_aktif_9d99, timerState.currentMode.displayName),
                                                 style = MaterialTheme.typography.labelMedium,
                                                 fontWeight = FontWeight.SemiBold,
                                                 color = MaterialTheme.colorScheme.primary
@@ -1612,7 +1614,7 @@ fun HomeScreen(
                                     horizontalArrangement = Arrangement.spacedBy(10.dp),
                                 ) {
                                     OutlinedButton(
-                                        onClick = { showQuickErrorCapture = true },
+                                        onClick = sharkHapticClick({ showQuickErrorCapture = true }),
                                         modifier = Modifier
                                             .weight(1f)
                                             .height(44.dp),
@@ -1969,7 +1971,7 @@ private fun WaterStreakGoalStrip(
                             modifier = Modifier.size(15.dp)
                         )
                         Text(
-                            text = "${streakState.streakCount} Gün Seri",
+                            text = stringResource(R.string.hig_f_gun_seri_254a, streakState.streakCount),
                             style = MaterialTheme.typography.labelLarge.copy(fontFeatureSettings = "tnum"),
                             fontWeight = FontWeight.SemiBold,
                             color = colorScheme.onSurface
@@ -2006,7 +2008,7 @@ private fun WaterStreakGoalStrip(
                     color = colorScheme.primary.copy(alpha = 0.14f)
                 ) {
                     Text(
-                        text = "Hedef $clamped/${activeTier.targetDays}g • +${activeTier.leaguePointsReward}p",
+                        text = stringResource(R.string.hig_f_hedef_g_p_5dfe, clamped, activeTier.targetDays, activeTier.leaguePointsReward),
                         style = MaterialTheme.typography.labelSmall,
                         fontWeight = FontWeight.Bold,
                         color = colorScheme.primary,
@@ -2456,7 +2458,7 @@ private fun DynamicAgendaCard(
                                         color = com.example.sharkmentor.ui.theme.SharkDesignTokens.WarningAmber.copy(alpha = 0.16f),
                                     ) {
                                         Text(
-                                            text = "${item.startsInMinutes} dk",
+                                            text = stringResource(R.string.hig_f_dk_9e80, item.startsInMinutes),
                                             style = MaterialTheme.typography.labelSmall.copy(fontFeatureSettings = "tnum"),
                                             fontWeight = FontWeight.SemiBold,
                                             color = com.example.sharkmentor.ui.theme.SharkDesignTokens.WarningAmber,
@@ -2757,7 +2759,7 @@ private fun TimerPage(
                         )
                         stopwatchLaps.lastOrNull()?.let { latestLapMs ->
                             Text(
-                                text = "Tur ${stopwatchLaps.size} · ${TimeUtils.formatAdaptiveTime(latestLapMs)}",
+                                text = stringResource(R.string.hig_f_tur_89b5, stopwatchLaps.size, TimeUtils.formatAdaptiveTime(latestLapMs)),
                                 style = MaterialTheme.typography.labelMedium.copy(fontFeatureSettings = "tnum"),
                                 fontWeight = FontWeight.Medium,
                                 color = MaterialTheme.colorScheme.onSurfaceVariant,
@@ -3657,10 +3659,10 @@ private fun DurationPickerDialog(
         onDismissRequest = onDismiss,
         containerColor = MaterialTheme.colorScheme.surface,
         titleContentColor = MaterialTheme.colorScheme.onBackground,
-        title = { Text("$label Ayarla", fontWeight = FontWeight.Bold) },
+        title = { Text(stringResource(R.string.hig_f_ayarla_29ff, label), fontWeight = FontWeight.Bold) },
         text = {
             Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                Text("${range.first}–${range.last} dakika arasında girin:", color = MaterialTheme.colorScheme.onSurfaceVariant, fontSize = 13.sp)
+                Text(stringResource(R.string.hig_f_dakika_arasinda_girin_f55e, range.first, range.last), color = MaterialTheme.colorScheme.onSurfaceVariant, fontSize = 13.sp)
                 OutlinedTextField(
                     value = inputText,
                     onValueChange = { inputText = it.filter { c -> c.isDigit() }.take(3) },
@@ -3669,7 +3671,7 @@ private fun DurationPickerDialog(
                     label = { Text(stringResource(R.string.hig_dakika_7969)) },
                     keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
                     supportingText = if (isError) {
-                        { Text("${range.first}–${range.last} dk arası olmalı", color = MaterialTheme.colorScheme.error) }
+                        { Text(stringResource(R.string.hig_f_dk_arasi_olmali_8633, range.first, range.last), color = MaterialTheme.colorScheme.error) }
                     } else null,
                     colors = OutlinedTextFieldDefaults.colors(
                         focusedBorderColor = MaterialTheme.colorScheme.primary,
@@ -3684,7 +3686,7 @@ private fun DurationPickerDialog(
         },
         confirmButton = {
             TextButton(
-                onClick = { parsedValue?.let { onConfirm(it.coerceIn(range.first, range.last)) } },
+                onClick = sharkHapticClick({ parsedValue?.let { onConfirm(it.coerceIn(range.first, range.last)) } }),
                 enabled = !isError
             ) {
                 Text(stringResource(R.string.btn_apply), color = MaterialTheme.colorScheme.primary, fontWeight = FontWeight.Bold)
@@ -3754,10 +3756,10 @@ private fun DailyFocusScoreCard(dailyScore: Float, onRefreshScore: () -> Unit = 
                 }
             }
             IconButton(
-                onClick = {
+                onClick = sharkHapticClick({
                     rotationAngle += 360f
                     onRefreshScore()
-                },
+                }),
                 modifier = Modifier
                     .align(Alignment.TopEnd)
                     .padding(4.dp)
@@ -3818,9 +3820,9 @@ fun rememberShimmerBrush(): Brush {
     )
     return Brush.linearGradient(
         colors = listOf(
-            Color(0xFF1E293B),
+            SharkSemantic.slate800,
             Color(0xFF334155),
-            Color(0xFF1E293B)
+            SharkSemantic.slate800
         ),
         start = Offset.Zero,
         end = Offset(x = translateAnim, y = translateAnim)

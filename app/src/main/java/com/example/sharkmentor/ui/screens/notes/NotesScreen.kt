@@ -1,5 +1,6 @@
 package com.example.sharkmentor.ui.screens.notes
 
+import com.example.sharkmentor.ui.theme.sharkHapticClick
 import com.example.sharkmentor.R
 import androidx.compose.ui.res.stringResource
 import com.example.sharkmentor.ui.theme.SharkSemantic
@@ -594,7 +595,7 @@ fun NotesScreen(
                             if (pinnedNotes.isNotEmpty()) {
                                 item(span = StaggeredGridItemSpan.FullLine) {
                                     Text(
-                                        "Sabitlenenler (${pinnedNotes.size})",
+                                        stringResource(R.string.hig_f_sabitlenenler_d552, pinnedNotes.size),
                                         fontWeight = FontWeight.Bold,
                                         color = textColor,
                                         modifier = Modifier.padding(bottom = 8.dp, start = 8.dp)
@@ -695,14 +696,14 @@ fun NotesScreen(
                                                 Row(verticalAlignment = Alignment.CenterVertically) {
                                                     if (!isForkedSim) {
                                                         IconButton(
-                                                            onClick = {
+                                                            onClick = sharkHapticClick({
                                                                 pendingCommunityPublish = PendingCommunityPublishTarget(
                                                                     type = com.example.sharkmentor.core.community.CommunityItemType.SIMULATION,
                                                                     title = sim.title,
                                                                     defaultSubject = sim.subject.ifBlank { "Fen / Matematik" },
                                                                     simulation = sim
                                                                 )
-                                                            },
+                                                            }),
                                                             modifier = Modifier.size(26.dp)
                                                         ) {
                                                             Icon(
@@ -714,7 +715,7 @@ fun NotesScreen(
                                                         }
                                                     }
                                                     IconButton(
-                                                        onClick = {
+                                                        onClick = sharkHapticClick({
                                                             coroutineScope.launch {
                                                                 val res = com.example.sharkmentor.core.simulation.SimulationLabEngine
                                                                     .toggleCloudBackup(context, sim.id)
@@ -732,7 +733,7 @@ fun NotesScreen(
                                                                     ).show()
                                                                 }
                                                             }
-                                                        },
+                                                        }),
                                                         modifier = Modifier.size(26.dp)
                                                     ) {
                                                         Icon(
@@ -743,10 +744,10 @@ fun NotesScreen(
                                                         )
                                                     }
                                                     IconButton(
-                                                        onClick = {
+                                                        onClick = sharkHapticClick({
                                                             simToRename = sim
                                                             simRenameText = sim.title
-                                                        },
+                                                        }),
                                                         modifier = Modifier.size(26.dp)
                                                     ) {
                                                         Icon(
@@ -757,7 +758,7 @@ fun NotesScreen(
                                                         )
                                                     }
                                                     IconButton(
-                                                        onClick = { simToDelete = sim },
+                                                        onClick = sharkHapticClick({ simToDelete = sim }),
                                                         modifier = Modifier.size(26.dp)
                                                     ) {
                                                         Icon(
@@ -848,7 +849,7 @@ fun NotesScreen(
                             if (pinnedPdfs.isNotEmpty()) {
                                 item(span = StaggeredGridItemSpan.FullLine) {
                                     Text(
-                                        "Sabitlenenler (${pinnedPdfs.size})",
+                                        stringResource(R.string.hig_f_sabitlenenler_d552, pinnedPdfs.size),
                                         fontWeight = FontWeight.Bold,
                                         color = textColor,
                                         modifier = Modifier.padding(bottom = 8.dp, start = 8.dp)
@@ -1092,7 +1093,7 @@ fun NotesScreen(
             },
             confirmButton = {
                 TextButton(
-                    onClick = {
+                    onClick = sharkHapticClick({
                         noteToDelete?.id?.let { idStr ->
                             viewModel.deleteNote(idStr)
                             if (idStr.isNotBlank()) {
@@ -1100,7 +1101,7 @@ fun NotesScreen(
                             }
                         }
                         noteToDelete = null
-                    }
+                    })
                 ) {
                     Text(
                         stringResource(R.string.hig_sil_491d),
@@ -1110,7 +1111,7 @@ fun NotesScreen(
                 }
             },
             dismissButton = {
-                TextButton(onClick = { noteToDelete = null }) {
+                TextButton(onClick = sharkHapticClick({ noteToDelete = null })) {
                     Text(stringResource(R.string.hig_i_ptal_2517))
                 }
             }
@@ -1131,13 +1132,13 @@ fun NotesScreen(
             },
             confirmButton = {
                 TextButton(
-                    onClick = {
+                    onClick = sharkHapticClick({
                         val targetId = doc.id
                         pdfToDelete = null
                         coroutineScope.launch(Dispatchers.IO) {
                             PdfLibraryManager.deleteDocument(context, targetId)
                         }
-                    }
+                    })
                 ) {
                     Text(
                         stringResource(R.string.hig_sil_491d),
@@ -1147,7 +1148,7 @@ fun NotesScreen(
                 }
             },
             dismissButton = {
-                TextButton(onClick = { pdfToDelete = null }) {
+                TextButton(onClick = sharkHapticClick({ pdfToDelete = null })) {
                     Text(stringResource(R.string.hig_i_ptal_2517))
                 }
             }
@@ -1169,15 +1170,15 @@ fun NotesScreen(
             },
             confirmButton = {
                 TextButton(
-                    onClick = {
+                    onClick = sharkHapticClick({
                         com.example.sharkmentor.core.simulation.SimulationLabEngine
                             .renameSavedSimulation(context, targetSim.id, simRenameText)
                         simToRename = null
-                    }
+                    })
                 ) { Text(stringResource(R.string.hig_kaydet_a927), fontWeight = FontWeight.Bold) }
             },
             dismissButton = {
-                TextButton(onClick = { simToRename = null }) { Text(stringResource(R.string.hig_i_ptal_2517)) }
+                TextButton(onClick = sharkHapticClick({ simToRename = null })) { Text(stringResource(R.string.hig_i_ptal_2517)) }
             }
         )
     }
@@ -1189,15 +1190,15 @@ fun NotesScreen(
             text = { Text("\"${targetSim.title}\" notlardan kaldırılsın mı?") },
             confirmButton = {
                 TextButton(
-                    onClick = {
+                    onClick = sharkHapticClick({
                         com.example.sharkmentor.core.simulation.SimulationLabEngine
                             .deleteSavedSimulation(context, targetSim.id)
                         simToDelete = null
-                    }
+                    })
                 ) { Text(stringResource(R.string.hig_sil_491d), color = MaterialTheme.colorScheme.error, fontWeight = FontWeight.Bold) }
             },
             dismissButton = {
-                TextButton(onClick = { simToDelete = null }) { Text(stringResource(R.string.hig_vazgec_bf81)) }
+                TextButton(onClick = sharkHapticClick({ simToDelete = null })) { Text(stringResource(R.string.hig_vazgec_bf81)) }
             }
         )
     }
@@ -1222,7 +1223,7 @@ fun NotesScreen(
             },
             confirmButton = {
                 TextButton(
-                    onClick = {
+                    onClick = sharkHapticClick({
                         val newTitle = renameText.trim()
                         val targetId = doc.id
                         pdfToRename = null
@@ -1231,13 +1232,13 @@ fun NotesScreen(
                                 PdfLibraryManager.renameDocument(context, targetId, newTitle)
                             }
                         }
-                    }
+                    })
                 ) {
                     Text(stringResource(R.string.hig_kaydet_a927), fontWeight = FontWeight.Bold)
                 }
             },
             dismissButton = {
-                TextButton(onClick = { pdfToRename = null }) {
+                TextButton(onClick = sharkHapticClick({ pdfToRename = null })) {
                     Text(stringResource(R.string.hig_i_ptal_2517))
                 }
             }
@@ -1415,7 +1416,7 @@ private fun PdfCardItem(
                         modifier = Modifier.size(13.dp)
                     )
                     Text(
-                        text = "${doc.annotatedPageCount} çizimli sayfa",
+                        text = stringResource(R.string.hig_f_cizimli_sayfa_9ec3, doc.annotatedPageCount),
                         fontSize = 12.sp,
                         fontWeight = FontWeight.SemiBold,
                         color = primaryColor,
@@ -1727,7 +1728,7 @@ fun NoteCardItem(
                     }
                 }
                 IconButton(
-                    onClick = {
+                    onClick = sharkHapticClick({
                         val cleanShareText = note.content.replace(NOTES_ALL_PDF_TAGS_REGEX, "").trim()
                         val shareIntent = Intent().apply {
                             action = Intent.ACTION_SEND
@@ -1736,7 +1737,7 @@ fun NoteCardItem(
                             type = "text/plain"
                         }
                         context.startActivity(Intent.createChooser(shareIntent, "Notu Paylaş"))
-                    },
+                    }),
                     modifier = Modifier.size(28.dp)
                 ) {
                     Icon(
@@ -1747,11 +1748,11 @@ fun NoteCardItem(
                     )
                 }
                 IconButton(
-                    onClick = {
+                    onClick = sharkHapticClick({
                         val cleanCopyText = note.content.replace(NOTES_ALL_PDF_TAGS_REGEX, "").trim()
                         clipboardManager.setText(AnnotatedString(NoteRichTextHelper.toPlainText(cleanCopyText)))
                         Toast.makeText(context, "Kopyalandı", Toast.LENGTH_SHORT).show()
-                    },
+                    }),
                     modifier = Modifier.size(28.dp)
                 ) {
                     Icon(

@@ -1,5 +1,6 @@
 package com.example.sharkmentor.ui.components
 
+import com.example.sharkmentor.ui.theme.sharkHapticClick
 import com.example.sharkmentor.R
 import androidx.compose.ui.res.stringResource
 import androidx.compose.material3.AlertDialog
@@ -54,7 +55,7 @@ fun SpecialMemberWelcomeGate() {
         },
         confirmButton = {
             Button(
-                onClick = { dismissedInSession = true },
+                onClick = sharkHapticClick({ dismissedInSession = true }),
                 colors = ButtonDefaults.buttonColors(
                     containerColor = MaterialTheme.colorScheme.primary,
                     contentColor = MaterialTheme.colorScheme.onPrimary

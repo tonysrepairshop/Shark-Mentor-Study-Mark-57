@@ -1,5 +1,6 @@
 package com.example.sharkmentor.ui.coaching
 
+import com.example.sharkmentor.ui.theme.sharkHapticClick
 import com.example.sharkmentor.R
 import androidx.compose.ui.res.stringResource
 import com.example.sharkmentor.ui.theme.SharkScale
@@ -172,7 +173,7 @@ fun PlanReadinessCheckInDialog(
                     OutlinedTextField(
                         value = unitsInput,
                         onValueChange = { unitsInput = it.filter { ch -> ch.isDigit() } },
-                        label = { Text("Çözülen ${book.unitType}") },
+                        label = { Text(stringResource(R.string.hig_f_cozulen_df30, book.unitType)) },
                         singleLine = true,
                         keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
                         shape = RoundedCornerShape(SharkScale.RadiusMD),
@@ -182,21 +183,21 @@ fun PlanReadinessCheckInDialog(
             },
             confirmButton = {
                 Button(
-                    onClick = {
+                    onClick = sharkHapticClick({
                         val target = (unitsInput.toIntOrNull() ?: book.completedUnits).coerceAtLeast(0)
                         val clamped = if (book.totalUnits > 0) target.coerceIn(0, book.totalUnits) else target
                         editingBook = null
                         scope.launch(Dispatchers.IO) {
                             persistBookProgressUpdate(context, db, book, clamped)
                         }
-                    },
+                    }),
                     shape = RoundedCornerShape(SharkScale.RadiusMD)
                 ) {
                     Text(stringResource(R.string.hig_kaydet_a927))
                 }
             },
             dismissButton = {
-                TextButton(onClick = { editingBook = null }) {
+                TextButton(onClick = sharkHapticClick({ editingBook = null })) {
                     Text(stringResource(R.string.hig_i_ptal_2517))
                 }
             }
@@ -298,7 +299,7 @@ fun PlanReadinessCheckInDialog(
                                     color = colorScheme.primary
                                 )
                                 Text(
-                                    text = "Tamamlanan: ${auditSnapshot.completedCount} görev • Eksik/Devreden: ${auditSnapshot.incompleteCount} görev",
+                                    text = stringResource(R.string.hig_f_tamamlanan_gorev_eksik_devrede_4d99, auditSnapshot.completedCount, auditSnapshot.incompleteCount),
                                     style = MaterialTheme.typography.labelSmall,
                                     color = colorScheme.onSurface
                                 )
@@ -503,7 +504,7 @@ fun PlanReadinessCheckInDialog(
                                 )
                             } else if (currentDossier.latestMockNetSummary.isNotBlank()) {
                                 Text(
-                                    text = "Son kayıt: ${currentDossier.latestMockNetSummary}",
+                                    text = stringResource(R.string.hig_f_son_kayit_49b9, currentDossier.latestMockNetSummary),
                                     style = MaterialTheme.typography.bodySmall,
                                     color = colorScheme.onSurfaceVariant
                                 )
@@ -557,16 +558,16 @@ fun PlanReadinessCheckInDialog(
                         }
                         Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                             if (onOpenGoalsOrLibrary != null) {
-                                TextButton(onClick = {
+                                TextButton(onClick = sharkHapticClick({
                                     onDismiss()
                                     onOpenGoalsOrLibrary()
-                                }) {
+                                })) {
                                     Text(stringResource(R.string.hig_detayli_duzenle_8301), fontSize = 12.sp)
                                 }
                             }
                             if (secondarySaveOnlyLabel != null && onSaveOnly != null) {
                                 OutlinedButton(
-                                    onClick = {
+                                    onClick = sharkHapticClick({
                                         val netsToSave = mockNetsInput.trim()
                                         val analysisToSave = mockAnalysisInput.trim()
                                         val saveMock = enteredMockThisWeek && (netsToSave.isNotBlank() || analysisToSave.isNotBlank())
@@ -581,7 +582,7 @@ fun PlanReadinessCheckInDialog(
                                             }
                                             onSaveOnly()
                                         }
-                                    },
+                                    }),
                                     shape = RoundedCornerShape(SharkScale.RadiusMD),
                                     contentPadding = PaddingValues(horizontal = 12.dp, vertical = 6.dp)
                                 ) {
@@ -761,7 +762,7 @@ private fun QuickBookProgressRow(
                     overflow = TextOverflow.Ellipsis
                 )
                 Text(
-                    text = "$progressLabel • Düzenlemek için dokun",
+                    text = stringResource(R.string.hig_f_duzenlemek_icin_dokun_5db3, progressLabel),
                     style = MaterialTheme.typography.labelSmall,
                     color = colorScheme.onSurfaceVariant,
                     maxLines = 1,

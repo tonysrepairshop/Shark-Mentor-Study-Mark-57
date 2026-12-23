@@ -1,5 +1,6 @@
 package com.example.sharkmentor.ui.screens.pdf
 
+import com.example.sharkmentor.ui.theme.sharkHapticClick
 import com.example.sharkmentor.R
 import androidx.compose.ui.res.stringResource
 import com.example.sharkmentor.ui.theme.SharkScale
@@ -312,7 +313,7 @@ fun PdfErrorBankSaveSheet(
                     }
                 }
             }
-            TextButton(onClick = { onSave(selected) }, modifier = Modifier.fillMaxWidth()) {
+            TextButton(onClick = sharkHapticClick({ onSave(selected) }), modifier = Modifier.fillMaxWidth()) {
                 Text(stringResource(R.string.hig_kaydet_a927), fontWeight = FontWeight.SemiBold)
             }
         }

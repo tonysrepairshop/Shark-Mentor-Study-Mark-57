@@ -1,5 +1,6 @@
 package com.example.sharkmentor.ui.screens.notes
 
+import com.example.sharkmentor.ui.theme.sharkHapticClick
 import com.example.sharkmentor.R
 import androidx.compose.ui.res.stringResource
 import com.example.sharkmentor.ui.theme.SharkScale
@@ -530,19 +531,19 @@ fun CommunityDiscoverView(
                 }
             },
             confirmButton = {
-                Button(onClick = {
+                Button(onClick = sharkHapticClick({
                     scope.launch {
                         val res = CommunityHubManager.forkItemToMyStudio(context, noteItem)
                         res.onSuccess { Toast.makeText(context, it, Toast.LENGTH_SHORT).show() }
                             .onFailure { Toast.makeText(context, it.message ?: "Kopyalanamadı", Toast.LENGTH_SHORT).show() }
                         readerNoteItem = null
                     }
-                }) {
+                })) {
                     Text(stringResource(R.string.hig_studyoma_kopyala_f5ae))
                 }
             },
             dismissButton = {
-                TextButton(onClick = { readerNoteItem = null }) { Text(stringResource(R.string.hig_kapat_4336)) }
+                TextButton(onClick = sharkHapticClick({ readerNoteItem = null })) { Text(stringResource(R.string.hig_kapat_4336)) }
             }
         )
     }
@@ -558,7 +559,7 @@ fun CommunityDiscoverView(
             title = {
                 Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
                     Text(deckItem.title, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
-                    Text("${deckItem.subject} • ${previewCards.size} kart • ${deckItem.authorName}", style = MaterialTheme.typography.labelSmall, color = colorScheme.primary)
+                    Text(stringResource(R.string.hig_f_kart_d89f, deckItem.subject, previewCards.size, deckItem.authorName), style = MaterialTheme.typography.labelSmall, color = colorScheme.primary)
                 }
             },
             text = {
@@ -596,33 +597,33 @@ fun CommunityDiscoverView(
                             horizontalArrangement = Arrangement.SpaceBetween,
                             verticalAlignment = Alignment.CenterVertically
                         ) {
-                            TextButton(onClick = {
+                            TextButton(onClick = sharkHapticClick({
                                 cardIdx = if (cardIdx <= 0) previewCards.lastIndex else cardIdx - 1
                                 flipped = false
-                            }) { Text(stringResource(R.string.hig_onceki_ffd4)) }
+                            })) { Text(stringResource(R.string.hig_onceki_ffd4)) }
                             Text("${(cardIdx % previewCards.size) + 1} / ${previewCards.size}", style = MaterialTheme.typography.labelSmall)
-                            TextButton(onClick = {
+                            TextButton(onClick = sharkHapticClick({
                                 cardIdx = (cardIdx + 1) % previewCards.size
                                 flipped = false
-                            }) { Text(stringResource(R.string.hig_sonraki_62a9)) }
+                            })) { Text(stringResource(R.string.hig_sonraki_62a9)) }
                         }
                     }
                 }
             },
             confirmButton = {
-                Button(onClick = {
+                Button(onClick = sharkHapticClick({
                     scope.launch {
                         val res = CommunityHubManager.forkItemToMyStudio(context, deckItem)
                         res.onSuccess { Toast.makeText(context, it, Toast.LENGTH_SHORT).show() }
                             .onFailure { Toast.makeText(context, it.message ?: "Eklenemedi", Toast.LENGTH_LONG).show() }
                         previewDeckItem = null
                     }
-                }) {
+                })) {
                     Text(stringResource(R.string.hig_kartlarima_ekle_45ab))
                 }
             },
             dismissButton = {
-                TextButton(onClick = { previewDeckItem = null }) { Text(stringResource(R.string.hig_kapat_4336)) }
+                TextButton(onClick = sharkHapticClick({ previewDeckItem = null })) { Text(stringResource(R.string.hig_kapat_4336)) }
             }
         )
     }
@@ -654,7 +655,7 @@ fun CommunityDiscoverView(
                 }
             },
             confirmButton = {
-                Button(onClick = {
+                Button(onClick = sharkHapticClick({
                     isForkingItemId = pdfItem.id
                     previewPdfItem = null
                     scope.launch {
@@ -663,14 +664,14 @@ fun CommunityDiscoverView(
                         res.onSuccess { Toast.makeText(context, it, Toast.LENGTH_LONG).show() }
                             .onFailure { Toast.makeText(context, it.message ?: "İndirilemedi", Toast.LENGTH_LONG).show() }
                     }
-                }) {
+                })) {
                     Icon(Icons.Rounded.Download, null, modifier = Modifier.size(16.dp))
                     Spacer(Modifier.width(4.dp))
                     Text(stringResource(R.string.hig_pdf_lerime_i_ndir_a7ca))
                 }
             },
             dismissButton = {
-                TextButton(onClick = { previewPdfItem = null }) { Text(stringResource(R.string.hig_kapat_4336)) }
+                TextButton(onClick = sharkHapticClick({ previewPdfItem = null })) { Text(stringResource(R.string.hig_kapat_4336)) }
             }
         )
     }
@@ -700,7 +701,7 @@ fun CommunityDiscoverView(
 
                 // Notes
                 if (myNotes.isNotEmpty()) {
-                    Text("Notlarım (${myNotes.size})", style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Bold)
+                    Text(stringResource(R.string.hig_f_notlarim_dc11, myNotes.size), style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Bold)
                     myNotes.take(10).forEach { note ->
                         val isForked = CommunityHubManager.isLocalItemForkedFromCommunity(context, note.id, note.title, note.content)
                         PublishPickerRow(
@@ -721,7 +722,7 @@ fun CommunityDiscoverView(
 
                 // PDFs
                 if (myPdfs.isNotEmpty()) {
-                    Text("PDF'lerim (${myPdfs.size})", style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Bold)
+                    Text(stringResource(R.string.hig_f_pdf_lerim_2503, myPdfs.size), style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Bold)
                     myPdfs.take(10).forEach { pdf ->
                         val isForked = CommunityHubManager.isLocalItemForkedFromCommunity(context, pdf.id, pdf.title, pdf.displayName)
                         val meta = "${pdf.pageCount} sayfa • ${PdfLibraryManager.formatFileSize(pdf.fileSizeBytes)}"
@@ -743,7 +744,7 @@ fun CommunityDiscoverView(
 
                 // Flashcard Decks
                 if (myDecks.isNotEmpty()) {
-                    Text("Çalışma Kartı Destelerim (${myDecks.size})", style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Bold)
+                    Text(stringResource(R.string.hig_f_calisma_karti_destelerim_3c5b, myDecks.size), style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Bold)
                     myDecks.take(10).forEach { deck ->
                         val isForked = CommunityHubManager.isLocalItemForkedFromCommunity(context, deck.id, deck.name)
                         PublishPickerRow(
@@ -765,7 +766,7 @@ fun CommunityDiscoverView(
 
                 // Simulations
                 if (mySimulations.isNotEmpty()) {
-                    Text("Simülasyonlarım (${mySimulations.size})", style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Bold)
+                    Text(stringResource(R.string.hig_f_simulasyonlarim_ade7, mySimulations.size), style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Bold)
                     mySimulations.take(10).forEach { sim ->
                         val isForked = CommunityHubManager.isLocalItemForkedFromCommunity(context, sim.id, sim.title, sim.htmlContent)
                         PublishPickerRow(
@@ -852,7 +853,7 @@ fun CommunityDiscoverView(
                         }
                         Row(horizontalArrangement = Arrangement.spacedBy(4.dp), verticalAlignment = Alignment.CenterVertically) {
                             IconButton(
-                                onClick = { scope.launch { CommunityHubManager.refreshFromCloud(context, force = true) } },
+                                onClick = sharkHapticClick({ scope.launch { CommunityHubManager.refreshFromCloud(context, force = true) } }),
                                 modifier = Modifier.size(32.dp)
                             ) {
                                 if (isLoading) {
@@ -862,7 +863,7 @@ fun CommunityDiscoverView(
                                 }
                             }
                             Button(
-                                onClick = { showPublishSheet = true },
+                                onClick = sharkHapticClick({ showPublishSheet = true }),
                                 shape = RoundedCornerShape(SharkScale.RadiusMD),
                                 contentPadding = PaddingValues(horizontal = 12.dp, vertical = 6.dp)
                             ) {
@@ -899,7 +900,7 @@ fun CommunityDiscoverView(
                             ) {
                                 Icon(Icons.Rounded.AcUnit, null, tint = colorScheme.primary, modifier = Modifier.size(13.dp))
                                 Text(
-                                    text = "${streakState.streakFreezeAvailable} · ${wallet.starsToNextFreeze} kaldı",
+                                    text = stringResource(R.string.hig_f_kaldi_7b6c, streakState.streakFreezeAvailable, wallet.starsToNextFreeze),
                                     fontSize = 10.5.sp,
                                     fontWeight = FontWeight.SemiBold,
                                     style = MaterialTheme.typography.labelSmall.copy(fontFeatureSettings = "tnum"),
@@ -1070,7 +1071,7 @@ fun CommunityDiscoverView(
                             style = MaterialTheme.typography.bodySmall,
                             color = colorScheme.onSurfaceVariant
                         )
-                        FilledTonalButton(onClick = { showPublishSheet = true }, shape = RoundedCornerShape(SharkScale.RadiusMD)) {
+                        FilledTonalButton(onClick = sharkHapticClick({ showPublishSheet = true }), shape = RoundedCornerShape(SharkScale.RadiusMD)) {
                             Icon(Icons.Rounded.CloudUpload, null, modifier = Modifier.size(16.dp))
                             Spacer(Modifier.width(5.dp))
                             Text(stringResource(R.string.hig_i_lk_paylasimi_yap_5d72))
@@ -1584,7 +1585,7 @@ private fun CommunityFeedCard(
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 Text(
-                    text = "${item.authorName} • ${item.forkCount} kopya",
+                    text = stringResource(R.string.hig_f_kopya_13a0, item.authorName, item.forkCount),
                     fontSize = 12.sp,
                     color = colorScheme.onSurfaceVariant
                 )

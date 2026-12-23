@@ -1,5 +1,6 @@
 package com.example.sharkmentor.ui.screens.wrapped
 
+import com.example.sharkmentor.ui.theme.sharkHapticClick
 import androidx.compose.ui.res.stringResource
 import com.example.sharkmentor.ui.theme.SharkSemantic
 import android.widget.Toast
@@ -94,7 +95,7 @@ import java.util.Locale
 import kotlin.math.abs
 
 private val WrappedTeal = Color(0xFF5EEAD4)
-private val WrappedGold = Color(0xFFFDE68A)
+private val WrappedGold = SharkSemantic.warningSoft
 private val WrappedCoral = Color(0xFFFB7185)
 private val WrappedViolet = Color(0xFFA78BFA)
 private val WrappedSky = SharkSemantic.info
@@ -225,7 +226,7 @@ fun SharkWrappedScreen(
     Box(
         modifier = Modifier
             .fillMaxSize()
-            .background(Color(0xFF06111F)),
+            .background(SharkSemantic.abyss),
     ) {
         // 1. Dynamic Full-Bleed Artwork Layer (Finale adapts live to selected Poster Theme!)
         val bgRes = if (slideIndex == WrappedStoryPlaybackMachine.FINALE_SLIDE_INDEX) {
@@ -255,9 +256,9 @@ fun SharkWrappedScreen(
                     if (isLightFinale) {
                         Brush.verticalGradient(
                             colors = listOf(
-                                Color(0xFF06111F).copy(alpha = 0.72f),
-                                Color(0xFF06111F).copy(alpha = 0.56f),
-                                Color(0xFF06111F).copy(alpha = 0.82f),
+                                SharkSemantic.abyss.copy(alpha = 0.72f),
+                                SharkSemantic.abyss.copy(alpha = 0.56f),
+                                SharkSemantic.abyss.copy(alpha = 0.82f),
                             ),
                         )
                     } else {
@@ -411,7 +412,7 @@ fun SharkWrappedScreen(
                     ) {
                         if (summary != null) {
                             IconButton(
-                                onClick = { shareCard(selectedPosterTheme, slideIndex) },
+                                onClick = sharkHapticClick({ shareCard(selectedPosterTheme, slideIndex) }),
                                 enabled = !isSharing,
                                 modifier = Modifier.size(36.dp),
                             ) {
@@ -553,7 +554,7 @@ private fun SlideOpeningScene(data: SharkWrappedSummary, accent: Color) {
     Column(verticalArrangement = Arrangement.spacedBy(16.dp)) {
         WrappedEyebrowPill(text = "${data.year} ÇALIŞMA HİKÂYEN", accent = accent)
         Text(
-            text = "${data.year}'de masanın başına oturdun.",
+            text = stringResource(R.string.hig_f_de_masanin_basina_oturdun_19cb, data.year),
             color = Color.White,
             fontSize = 42.sp,
             lineHeight = 46.sp,
@@ -594,7 +595,7 @@ private fun SlideTotalFocusAndComparison(data: SharkWrappedSummary, accent: Colo
     Column(verticalArrangement = Arrangement.spacedBy(16.dp)) {
         WrappedEyebrowPill(text = "TOPLAM ODAK", accent = accent)
         Text(
-            text = "${h}s ${m}dk",
+            text = stringResource(R.string.hig_f_s_dk_0c1c, h, m),
             color = accent,
             style = MaterialTheme.typography.displayLarge.copy(
                 fontSize = 58.sp,
@@ -703,7 +704,7 @@ private fun SlideMonthlyRhythmAndGoldenDay(data: SharkWrappedSummary, accent: Co
                 ) {
                     Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
                         Text(
-                            text = "ALTIN GÜNÜN · ${gd.dateLabel}",
+                            text = stringResource(R.string.hig_f_altin_gunun_b8c5, gd.dateLabel),
                             color = accent,
                             fontSize = 12.sp,
                             letterSpacing = 0.9.sp,
@@ -795,7 +796,7 @@ private fun SlideSubjectQuiz(
                             Box(contentAlignment = Alignment.Center) {
                                 Text(
                                     text = letter,
-                                    color = if (isAnswered && isThisCorrect) Color(0xFF06111F) else Color.White,
+                                    color = if (isAnswered && isThisCorrect) SharkSemantic.abyss else Color.White,
                                     fontWeight = FontWeight.Bold,
                                     fontSize = 13.sp,
                                 )
@@ -850,7 +851,7 @@ private fun SlideSubjectQuiz(
                     ) {
                         Text(
                             text = stringResource(R.string.hig_podyumu_gor_bcd9),
-                            color = Color(0xFF06111F),
+                            color = SharkSemantic.abyss,
                             style = MaterialTheme.typography.labelMedium,
                             fontWeight = FontWeight.Bold,
                             modifier = Modifier.padding(horizontal = 12.dp, vertical = 7.dp),
@@ -889,7 +890,7 @@ private fun SlideTopSubjectsPodium(data: SharkWrappedSummary, accent: Color) {
             Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
                 if (data.topSubjects.isEmpty()) {
                     Text(
-                        text = "En uzun tek blok: ${formatShortDuration(data.longestSessionMinutes)}",
+                        text = stringResource(R.string.hig_f_en_uzun_tek_blok_0a5c, formatShortDuration(data.longestSessionMinutes)),
                         color = Color.White,
                         style = MaterialTheme.typography.bodyMedium,
                     )
@@ -938,7 +939,7 @@ private fun SlideTopSubjectsPodium(data: SharkWrappedSummary, accent: Color) {
                     if (data.longestSessionMinutes > 0) {
                         Spacer(Modifier.height(2.dp))
                         Text(
-                            text = "En uzun kesintisiz blok: ${formatShortDuration(data.longestSessionMinutes)}",
+                            text = stringResource(R.string.hig_f_en_uzun_kesintisiz_blok_1729, formatShortDuration(data.longestSessionMinutes)),
                             color = Color.White.copy(alpha = 0.76f),
                             style = MaterialTheme.typography.labelMedium,
                         )
@@ -967,7 +968,7 @@ private fun SlideStudyEras(data: SharkWrappedSummary, accent: Color) {
         if (data.studyEras.isEmpty()) {
             WrappedGlassCard {
                 Text(
-                    text = "Zirve dönem: ${data.peakMonthName} · ${data.topSubject} odağı",
+                    text = stringResource(R.string.hig_f_zirve_donem_odagi_6905, data.peakMonthName, data.topSubject),
                     color = Color.White,
                     style = MaterialTheme.typography.titleSmall,
                 )
@@ -1005,7 +1006,7 @@ private fun SlideStudyEras(data: SharkWrappedSummary, accent: Color) {
                                     overflow = TextOverflow.Ellipsis,
                                 )
                                 Text(
-                                    text = "Ana ders: ${era.dominantSubject}",
+                                    text = stringResource(R.string.hig_f_ana_ders_7ea9, era.dominantSubject),
                                     color = Color.White.copy(alpha = 0.74f),
                                     style = MaterialTheme.typography.labelSmall,
                                 )
@@ -1224,7 +1225,7 @@ private fun SlideShareStudioFinale(
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
                     Text(
-                        text = "SHARK ÖZETİ ${data.year}",
+                        text = stringResource(R.string.hig_f_shark_ozeti_313d, data.year),
                         color = previewAccent,
                         fontSize = 12.sp,
                         letterSpacing = 1.sp,
@@ -1255,7 +1256,7 @@ private fun SlideShareStudioFinale(
                         Text(stringResource(R.string.hig_lider_ders_f84d), color = previewMuted, fontSize = 12.sp)
                     }
                     Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                        Text("${data.bestStreakDays} gün", color = previewText, fontWeight = FontWeight.Bold, fontSize = 14.sp)
+                        Text(stringResource(R.string.hig_f_gun_43b5, data.bestStreakDays), color = previewText, fontWeight = FontWeight.Bold, fontSize = 14.sp)
                         Text(stringResource(R.string.hig_en_uzun_seri_2fa8), color = previewMuted, fontSize = 12.sp)
                     }
                     Column(horizontalAlignment = Alignment.End) {
@@ -1321,7 +1322,7 @@ private fun SlideShareStudioFinale(
                 shape = SharkDesignTokens.ButtonShape,
                 colors = ButtonDefaults.buttonColors(
                     containerColor = previewAccent,
-                    contentColor = if (selectedTheme.isLight) Color.White else Color(0xFF06111F),
+                    contentColor = if (selectedTheme.isLight) Color.White else SharkSemantic.abyss,
                 ),
                 modifier = Modifier
                     .weight(1f)

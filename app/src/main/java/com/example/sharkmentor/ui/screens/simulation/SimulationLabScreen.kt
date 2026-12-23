@@ -1,5 +1,8 @@
 package com.example.sharkmentor.ui.screens.simulation
 
+import com.example.sharkmentor.R
+import androidx.compose.ui.res.stringResource
+import com.example.sharkmentor.ui.theme.sharkHapticClick
 import com.example.sharkmentor.ui.theme.SharkScale
 import android.annotation.SuppressLint
 import android.view.ViewGroup
@@ -141,7 +144,7 @@ fun SimulationViewerDialog(
                             Spacer(modifier = Modifier.size(0.dp))
                         }
                         Text(
-                            text = "${currentSim.subject} · Simülasyon",
+                            text = stringResource(R.string.hig_f_simulasyon_4b12, currentSim.subject),
                             style = MaterialTheme.typography.labelSmall,
                             color = colorScheme.onSurfaceVariant,
                             maxLines = 1,
@@ -191,12 +194,12 @@ fun SimulationViewerDialog(
 
                     // Top-right "Simülasyonu Kaydet" button -> saves as SİMÜLASYON card in NotesScreen!
                     Button(
-                        onClick = {
+                        onClick = sharkHapticClick({
                             if (!isAlreadySaved) {
                                 SimulationLabEngine.saveSimulationToNotes(context, currentSim)
                                 Toast.makeText(context, "Notlar sekmesine kaydedildi", Toast.LENGTH_SHORT).show()
                             }
-                        },
+                        }),
                         shape = RoundedCornerShape(SharkScale.RadiusMD),
                         colors = ButtonDefaults.buttonColors(
                             containerColor = if (isAlreadySaved) colorScheme.secondaryContainer else colorScheme.primary,

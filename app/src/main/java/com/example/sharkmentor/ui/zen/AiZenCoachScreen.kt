@@ -1,5 +1,7 @@
 package com.example.sharkmentor.ui.zen
 
+import com.example.sharkmentor.ui.theme.SharkSemantic
+import com.example.sharkmentor.ui.theme.sharkHapticClick
 import com.example.sharkmentor.R
 import androidx.compose.ui.res.stringResource
 import com.example.sharkmentor.ui.theme.SharkScale
@@ -65,7 +67,7 @@ fun AiZenCoachScreen(
                         Text(
                             text = stringResource(R.string.hig_ai_zen_kocu_9f8a),
                             fontWeight = FontWeight.Bold,
-                            color = Color(0xFF2EC4B6),
+                            color = SharkSemantic.accentTeal,
                             fontSize = 18.sp
                         )
                         Text(
@@ -111,7 +113,7 @@ fun AiZenCoachScreen(
                     contentAlignment = if (msg.isUser) Alignment.CenterEnd else Alignment.CenterStart
                 ) {
                     Surface(
-                        color = if (msg.isUser) Color(0xFF2EC4B6) else Color(0xFF1B2B3B),
+                        color = if (msg.isUser) SharkSemantic.accentTeal else Color(0xFF1B2B3B),
                         shape = RoundedCornerShape(
                             topStart = 14.dp,
                             topEnd = 14.dp,
@@ -133,7 +135,7 @@ fun AiZenCoachScreen(
                 item {
                     Text(
                         text = stringResource(R.string.hig_koc_seni_dinliyor_b17b),
-                        color = Color(0xFF2EC4B6),
+                        color = SharkSemantic.accentTeal,
                         fontSize = 12.sp,
                         modifier = Modifier.padding(start = 8.dp)
                     )
@@ -154,7 +156,7 @@ fun AiZenCoachScreen(
                     val m = remainingSeconds / 60
                     val s = remainingSeconds % 60
                     Text(
-                        text = "Yeni seans için bekleme süresi: ${m} dk ${s} sn (Zihinsel dinlenme)",
+                        text = stringResource(R.string.hig_f_yeni_seans_icin_bekleme_ad5f, m, s),
                         color = Color(0xFFAAAAAA),
                         fontSize = 12.sp,
                         modifier = Modifier.padding(bottom = 8.dp)
@@ -173,7 +175,7 @@ fun AiZenCoachScreen(
                         colors = OutlinedTextFieldDefaults.colors(
                             focusedTextColor = Color.White,
                             unfocusedTextColor = Color.White,
-                            focusedBorderColor = Color(0xFF2EC4B6),
+                            focusedBorderColor = SharkSemantic.accentTeal,
                             unfocusedBorderColor = Color(0xFF334455),
                             disabledBorderColor = Color(0xFF223344)
                         ),
@@ -182,13 +184,13 @@ fun AiZenCoachScreen(
                     )
 
                     Button(
-                        onClick = {
+                        onClick = sharkHapticClick({
                             viewModel.sendQuestion(inputText)
                             inputText = ""
-                        },
+                        }),
                         enabled = remainingSeconds == 0L && inputText.isNotBlank() && !isLoading,
                         colors = ButtonDefaults.buttonColors(
-                            containerColor = Color(0xFF2EC4B6),
+                            containerColor = SharkSemantic.accentTeal,
                             disabledContainerColor = Color(0xFF223344)
                         ),
                         shape = RoundedCornerShape(SharkScale.RadiusMD)

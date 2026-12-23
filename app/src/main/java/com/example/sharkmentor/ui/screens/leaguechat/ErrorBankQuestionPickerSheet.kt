@@ -1,5 +1,6 @@
 package com.example.sharkmentor.ui.screens.leaguechat
 
+import com.example.sharkmentor.ui.theme.sharkHapticClick
 import com.example.sharkmentor.R
 import androidx.compose.ui.res.stringResource
 import com.example.sharkmentor.ui.theme.SharkScale
@@ -163,7 +164,7 @@ fun ErrorBankQuestionPickerSheet(
                 },
                 trailingIcon = {
                     if (searchQuery.isNotBlank()) {
-                        IconButton(onClick = { searchQuery = "" }) {
+                        IconButton(onClick = sharkHapticClick({ searchQuery = "" })) {
                             Icon(Icons.Default.Close, contentDescription = "Temizle")
                         }
                     }

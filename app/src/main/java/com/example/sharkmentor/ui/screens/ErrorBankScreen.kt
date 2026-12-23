@@ -1,5 +1,6 @@
 package com.example.sharkmentor.ui.screens
 
+import com.example.sharkmentor.ui.theme.sharkHapticClick
 import com.example.sharkmentor.R
 import androidx.compose.ui.res.stringResource
 import com.example.sharkmentor.ui.theme.SharkScale
@@ -159,11 +160,11 @@ fun ErrorBankScreen(
                         verticalAlignment = Alignment.CenterVertically
                     ) {
                         if (selectedTopic != null) {
-                            IconButton(onClick = { viewModel.selectTopic(null) }) {
+                            IconButton(onClick = sharkHapticClick({ viewModel.selectTopic(null) })) {
                                 Icon(Icons.Default.ArrowBack, contentDescription = "Konulara Dön")
                             }
                         } else if (selectedSubject != null) {
-                            IconButton(onClick = { viewModel.selectSubject(null) }) {
+                            IconButton(onClick = sharkHapticClick({ viewModel.selectSubject(null) })) {
                                 Icon(Icons.Default.ArrowBack, contentDescription = "Derslere Dön")
                             }
                         }
@@ -191,7 +192,7 @@ fun ErrorBankScreen(
                             label = "refreshRotation"
                         )
 
-                        IconButton(onClick = { showVaultBackupDialog = true }) {
+                        IconButton(onClick = sharkHapticClick({ showVaultBackupDialog = true })) {
                             Icon(
                                 imageVector = Icons.Default.CloudSync,
                                 contentDescription = "Yedekle / Geri Yükle",
@@ -199,10 +200,10 @@ fun ErrorBankScreen(
                             )
                         }
 
-                        IconButton(onClick = {
+                        IconButton(onClick = sharkHapticClick({
                             isRefreshing = true
                             viewModel.refreshDueQuestions()
-                        }) {
+                        })) {
                             Icon(
                                 imageVector = Icons.Default.Refresh,
                                 contentDescription = "Yenile",
@@ -228,7 +229,7 @@ fun ErrorBankScreen(
                         uiState.allQuestions.isNotEmpty()
                     }
                     Button(
-                        onClick = {
+                        onClick = sharkHapticClick({
                             viewModel.loadQuestions(
                                 subject = selectedSubject,
                                 topic = if (selectedTopic == "__ALL__") null else selectedTopic
@@ -248,7 +249,7 @@ fun ErrorBankScreen(
                                 }
                             }
                             onStartTraining(route)
-                        },
+                        }),
                         enabled = canLaunchTraining,
                         modifier = Modifier.fillMaxWidth().height(52.dp),
                         shape = RoundedCornerShape(SharkScale.RadiusMD),
@@ -361,7 +362,7 @@ fun ErrorBankScreen(
                 }
 
                 Text(
-                    text = "$selectedSubject • Konular",
+                    text = stringResource(R.string.hig_f_konular_d9af, selectedSubject),
                     style = MaterialTheme.typography.titleMedium,
                     fontWeight = FontWeight.Bold,
                     color = MaterialTheme.colorScheme.onSurface
@@ -471,13 +472,13 @@ fun ErrorBankScreen(
                                 color = MaterialTheme.colorScheme.onPrimaryContainer
                             )
                             Text(
-                                text = "${subjectQuestions.size} Soru",
+                                text = stringResource(R.string.hig_f_soru_f062, subjectQuestions.size),
                                 style = MaterialTheme.typography.labelSmall,
                                 color = MaterialTheme.colorScheme.onPrimaryContainer.copy(alpha = 0.8f)
                             )
                         }
                         Button(
-                            onClick = {
+                            onClick = sharkHapticClick({
                                 val topicParam = if (selectedTopic == "__ALL__") null else selectedTopic
                                 viewModel.loadQuestions(subject = selectedSubject, topic = topicParam)
                                 val route = buildString {
@@ -488,7 +489,7 @@ fun ErrorBankScreen(
                                     }
                                 }
                                 onStartTraining(route)
-                            },
+                            }),
                             shape = RoundedCornerShape(SharkScale.RadiusMD),
                             contentPadding = PaddingValues(horizontal = 12.dp, vertical = 6.dp)
                         ) {
@@ -799,7 +800,7 @@ fun ErrorQuestionCard(
                                         fontWeight = FontWeight.Bold,
                                         color = MaterialTheme.colorScheme.onSurface,
                                     )
-                                    TextButton(onClick = { showTopicMenu = false }) {
+                                    TextButton(onClick = sharkHapticClick({ showTopicMenu = false })) {
                                         Text(stringResource(R.string.hig_bitti_52b3), fontWeight = FontWeight.SemiBold)
                                     }
                                 }
@@ -1168,7 +1169,7 @@ fun SubjectFolderCard(
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 Text(
-                    text = "${folder.totalCount} soru",
+                    text = stringResource(R.string.hig_f_soru_4248, folder.totalCount),
                     style = MaterialTheme.typography.labelMedium.copy(fontFeatureSettings = "tnum"),
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
@@ -1179,7 +1180,7 @@ fun SubjectFolderCard(
                             .padding(horizontal = 8.dp, vertical = 2.dp)
                     ) {
                         Text(
-                            text = "${folder.dueCount} Tekrar",
+                            text = stringResource(R.string.hig_f_tekrar_3f96, folder.dueCount),
                             style = MaterialTheme.typography.labelSmall.copy(fontFeatureSettings = "tnum"),
                             color = MaterialTheme.colorScheme.onError,
                             fontWeight = FontWeight.SemiBold
@@ -1259,7 +1260,7 @@ fun TopicFolderCard(
                     )
                     Spacer(modifier = Modifier.height(2.dp))
                     Text(
-                        text = "${folder.totalCount} soru",
+                        text = stringResource(R.string.hig_f_soru_4248, folder.totalCount),
                         style = MaterialTheme.typography.labelMedium.copy(fontFeatureSettings = "tnum"),
                         color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
@@ -1271,7 +1272,7 @@ fun TopicFolderCard(
                             .padding(horizontal = 7.dp, vertical = 2.dp)
                     ) {
                         Text(
-                            text = "${folder.dueCount} Tekrar",
+                            text = stringResource(R.string.hig_f_tekrar_3f96, folder.dueCount),
                             style = MaterialTheme.typography.labelSmall.copy(fontFeatureSettings = "tnum"),
                             color = MaterialTheme.colorScheme.onError,
                             fontWeight = FontWeight.SemiBold

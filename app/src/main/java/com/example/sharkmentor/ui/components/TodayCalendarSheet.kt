@@ -1,5 +1,6 @@
 package com.example.sharkmentor.ui.components
 
+import com.example.sharkmentor.ui.theme.sharkHapticClick
 import com.example.sharkmentor.R
 import androidx.compose.ui.res.stringResource
 import com.example.sharkmentor.ui.theme.SharkScale
@@ -182,7 +183,7 @@ fun TodayCalendarSheet(
 
             // Section 1: Device Calendar Events
             Text(
-                text = "Cihaz Takvimi (${todayEvents.size})",
+                text = stringResource(R.string.hig_f_cihaz_takvimi_f9e9, todayEvents.size),
                 style = MaterialTheme.typography.labelLarge,
                 fontWeight = FontWeight.Bold,
                 color = colorScheme.onSurface
@@ -211,14 +212,14 @@ fun TodayCalendarSheet(
                             color = colorScheme.onSurfaceVariant
                         )
                         Button(
-                            onClick = {
+                            onClick = sharkHapticClick({
                                 readPermLauncher.launch(
                                     arrayOf(
                                         Manifest.permission.READ_CALENDAR,
                                         Manifest.permission.WRITE_CALENDAR
                                     )
                                 )
-                            },
+                            }),
                             shape = RoundedCornerShape(SharkScale.RadiusMD),
                             modifier = Modifier.fillMaxWidth()
                         ) {
@@ -337,7 +338,7 @@ fun TodayCalendarSheet(
                 horizontalArrangement = Arrangement.SpaceBetween
             ) {
                 Text(
-                    text = "Bugünkü Çalışma Blokların (${todayStudyTasks.size})",
+                    text = stringResource(R.string.hig_f_bugunku_calisma_bloklarin_4d3f, todayStudyTasks.size),
                     style = MaterialTheme.typography.labelLarge,
                     fontWeight = FontWeight.Bold,
                     color = colorScheme.onSurface
@@ -429,7 +430,7 @@ fun TodayCalendarSheet(
 
             if (allWeeklyStudyTasks.isNotEmpty()) {
                 FilledTonalButton(
-                    onClick = {
+                    onClick = sharkHapticClick({
                         if (SharkCalendarManager.hasWritePermission(context)) {
                             triggerPlanExport()
                         } else {
@@ -440,7 +441,7 @@ fun TodayCalendarSheet(
                                 )
                             )
                         }
-                    },
+                    }),
                     enabled = !isExporting,
                     shape = RoundedCornerShape(SharkScale.RadiusMD),
                     modifier = Modifier.fillMaxWidth()

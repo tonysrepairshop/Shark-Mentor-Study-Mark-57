@@ -34,7 +34,7 @@ fun AiSolutionVisualCard(
     Column(
         modifier = modifier
             .fillMaxWidth()
-            .background(Color(0xFF0F172A).copy(alpha = 0.6f), RoundedCornerShape(SharkScale.RadiusXL))
+            .background(SharkSemantic.slate900.copy(alpha = 0.6f), RoundedCornerShape(SharkScale.RadiusXL))
             .border(1.dp, Color(0xFF334155), RoundedCornerShape(SharkScale.RadiusXL))
             .padding(16.dp),
         verticalArrangement = Arrangement.spacedBy(14.dp)
@@ -73,8 +73,8 @@ fun AiSolutionVisualCard(
         solution.steps.forEachIndexed { index, step ->
             Surface(
                 shape = RoundedCornerShape(SharkScale.RadiusMD),
-                color = Color(0xFF1E293B).copy(alpha = 0.8f),
-                border = androidx.compose.foundation.BorderStroke(1.dp, Color(0xFF475569).copy(alpha = 0.4f)),
+                color = SharkSemantic.slate800.copy(alpha = 0.8f),
+                border = androidx.compose.foundation.BorderStroke(1.dp, SharkSemantic.slate600.copy(alpha = 0.4f)),
                 modifier = Modifier.fillMaxWidth()
             ) {
                 Row(

@@ -1,5 +1,6 @@
 package com.example.sharkmentor.ui.errorbank.components
 
+import com.example.sharkmentor.ui.theme.sharkHapticClick
 import com.example.sharkmentor.R
 import androidx.compose.ui.res.stringResource
 import com.example.sharkmentor.ui.theme.SharkSemantic
@@ -317,7 +318,7 @@ fun ErrorTrainingFloatingAiOverlay(
                                 )
                             }
                         }
-                        IconButton(onClick = { isChatOpen = false }, modifier = Modifier.size(SharkScale.MinTouchTarget)) {
+                        IconButton(onClick = sharkHapticClick({ isChatOpen = false }), modifier = Modifier.size(SharkScale.MinTouchTarget)) {
                             Icon(
                                 imageVector = Icons.Default.Close,
                                 contentDescription = "Kapat",

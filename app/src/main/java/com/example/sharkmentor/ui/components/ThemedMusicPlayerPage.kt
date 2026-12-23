@@ -1,5 +1,6 @@
 package com.example.sharkmentor.ui.components
 
+import com.example.sharkmentor.ui.theme.sharkHapticClick
 import com.example.sharkmentor.R
 import androidx.compose.ui.res.stringResource
 import com.example.sharkmentor.ui.theme.SharkSemantic
@@ -506,7 +507,7 @@ fun ThemedMusicPlayerPage(
                             }
                             if (playbackState.sourceKind == MusicSourceKind.EXTERNAL_MEDIA) {
                                 IconButton(
-                                    onClick = { MusicPlayerHub.openActiveSourceApp(context) },
+                                    onClick = sharkHapticClick({ MusicPlayerHub.openActiveSourceApp(context) }),
                                     modifier = Modifier.size(if (ultraTight) 28.dp else 34.dp)
                                 ) {
                                     Icon(
@@ -636,7 +637,7 @@ fun ThemedMusicPlayerPage(
                             }
 
                             IconButton(
-                                onClick = { MusicPlayerHub.skipPrevious(context) },
+                                onClick = sharkHapticClick({ MusicPlayerHub.skipPrevious(context) }),
                                 modifier = Modifier.size(ctrlBtnSize)
                             ) {
                                 Icon(
@@ -664,7 +665,7 @@ fun ThemedMusicPlayerPage(
                             }
 
                             IconButton(
-                                onClick = { MusicPlayerHub.skipNext(context) },
+                                onClick = sharkHapticClick({ MusicPlayerHub.skipNext(context) }),
                                 modifier = Modifier.size(ctrlBtnSize)
                             ) {
                                 Icon(
@@ -676,7 +677,7 @@ fun ThemedMusicPlayerPage(
                             }
 
                             IconButton(
-                                onClick = { showSoundQueueSheet = true },
+                                onClick = sharkHapticClick({ showSoundQueueSheet = true }),
                                 modifier = Modifier.size(ctrlBtnSize)
                             ) {
                                 Icon(
@@ -1714,7 +1715,7 @@ private fun MusicQuickSourceSheet(
                                 color = colorScheme.primary.copy(alpha = 0.12f)
                             ) {
                                 Text(
-                                    text = "${queueItems.size} şarkı",
+                                    text = stringResource(R.string.hig_f_sarki_aadc, queueItems.size),
                                     fontSize = 12.sp,
                                     fontWeight = FontWeight.SemiBold,
                                     color = colorScheme.primary,
@@ -2001,7 +2002,7 @@ private fun MusicQuickSourceSheet(
                         verticalAlignment = Alignment.CenterVertically
                     ) {
                         Text(
-                            text = "Canlı Mikser (${activeLayers.size}/${ZenAudioManager.MAX_MIX_LAYERS} Katman)",
+                            text = stringResource(R.string.hig_f_canli_mikser_katman_bce4, activeLayers.size, ZenAudioManager.MAX_MIX_LAYERS),
                             style = MaterialTheme.typography.labelMedium,
                             fontWeight = FontWeight.Bold,
                             color = colorScheme.primary
@@ -2169,7 +2170,7 @@ fun DraggableMiniMusicPlayerWindow(
                             modifier = Modifier.size(16.dp)
                         )
                         Text(
-                            text = "SharkMusic • ${selectedSkin.displayTitle}",
+                            text = stringResource(R.string.hig_f_sharkmusic_0372, selectedSkin.displayTitle),
                             fontSize = 12.sp,
                             fontWeight = FontWeight.SemiBold,
                             color = Color.White.copy(alpha = 0.72f)

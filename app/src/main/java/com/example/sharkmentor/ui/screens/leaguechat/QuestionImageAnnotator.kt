@@ -1,5 +1,6 @@
 package com.example.sharkmentor.ui.screens.leaguechat
 
+import com.example.sharkmentor.ui.theme.sharkHapticClick
 import com.example.sharkmentor.R
 import androidx.compose.ui.res.stringResource
 import com.example.sharkmentor.ui.theme.SharkSemantic
@@ -103,12 +104,12 @@ import kotlin.math.roundToInt
 import kotlin.math.sin
 
 val QUESTION_ANNOTATOR_COLORS = listOf(
-    Color(0xFFE53935), // Kırmızı Kalem
-    Color(0xFF1E88E5), // Mavi Kalem
+    SharkSemantic.dangerMaterial, // Kırmızı Kalem
+    SharkSemantic.accentBlue, // Mavi Kalem
     Color(0xFF43A047), // Yeşil Kalem
-    Color(0xFFFFEB3B), // Sarı Fosforlu
+    SharkSemantic.highlightYellow, // Sarı Fosforlu
     Color(0xFF8E24AA), // Mor Kalem
-    Color(0xFF0F172A)  // Siyah Kalem
+    SharkSemantic.slate900  // Siyah Kalem
 )
 
 /**
@@ -120,7 +121,7 @@ val QUESTION_ANNOTATOR_COLORS = listOf(
 class QuestionAnnotatorState(
     val drawingController: DrawingController = DrawingController(maxHistorySteps = 60).apply {
         selectTool(DrawingTool.FOUNTAIN_PEN)
-        penColor = Color(0xFFE53935)
+        penColor = SharkSemantic.dangerMaterial
         strokeWidth = 4.5f
         alpha = 1.0f
     }
@@ -546,7 +547,7 @@ fun QuestionImageAnnotator(
                         Text(
                             text = stringResource(R.string.hig_soru_gorseli_yukleniyor_c9b4),
                             style = MaterialTheme.typography.bodySmall,
-                            color = Color(0xFF475569)
+                            color = SharkSemantic.slate600
                         )
                     }
                 } else {
@@ -591,11 +592,11 @@ fun QuestionImageAnnotator(
                 horizontalArrangement = Arrangement.spacedBy(2.dp)
             ) {
                 IconButton(
-                    onClick = {
+                    onClick = sharkHapticClick({
                         val next = (zoomScale - 0.35f).coerceAtLeast(1f)
                         zoomScale = next
                         if (next <= 1.01f) panOffset = Offset.Zero
-                    },
+                    }),
                     enabled = zoomScale > 1.01f,
                     modifier = Modifier.size(26.dp)
                 ) {
@@ -618,9 +619,9 @@ fun QuestionImageAnnotator(
                         .padding(horizontal = 4.dp)
                 )
                 IconButton(
-                    onClick = {
+                    onClick = sharkHapticClick({
                         zoomScale = (zoomScale + 0.35f).coerceAtMost(4f)
-                    },
+                    }),
                     enabled = zoomScale < 3.99f,
                     modifier = Modifier.size(26.dp)
                 ) {
@@ -793,7 +794,7 @@ fun QuestionImageAnnotator(
                             border = if (isHighlighterSelected) BorderStroke(1.dp, SharkSemantic.warning) else null,
                             modifier = Modifier.clickable {
                                 controller.selectTool(DrawingTool.HIGHLIGHTER)
-                                controller.updatePenColor(Color(0xFFFFEB3B))
+                                controller.updatePenColor(SharkSemantic.highlightYellow)
                             }
                         ) {
                             Row(
@@ -877,7 +878,7 @@ fun QuestionImageAnnotator(
 
                         // Undo / Redo / Clear
                         TextButton(
-                            onClick = { controller.undo() },
+                            onClick = sharkHapticClick({ controller.undo() }),
                             enabled = controller.canUndo,
                             contentPadding = PaddingValues(horizontal = 6.dp, vertical = 0.dp),
                             modifier = Modifier.height(26.dp)
@@ -886,7 +887,7 @@ fun QuestionImageAnnotator(
                         }
 
                         TextButton(
-                            onClick = { controller.redo() },
+                            onClick = sharkHapticClick({ controller.redo() }),
                             enabled = controller.canRedo,
                             contentPadding = PaddingValues(horizontal = 6.dp, vertical = 0.dp),
                             modifier = Modifier.height(26.dp)
@@ -895,7 +896,7 @@ fun QuestionImageAnnotator(
                         }
 
                         IconButton(
-                            onClick = { controller.clearAll() },
+                            onClick = sharkHapticClick({ controller.clearAll() }),
                             enabled = controller.strokes.isNotEmpty(),
                             modifier = Modifier.size(24.dp)
                         ) {
@@ -909,7 +910,7 @@ fun QuestionImageAnnotator(
 
                         // Pressure sensitivity & stroke settings button
                         IconButton(
-                            onClick = { showPressureSettings = !showPressureSettings },
+                            onClick = sharkHapticClick({ showPressureSettings = !showPressureSettings }),
                             modifier = Modifier.size(24.dp)
                         ) {
                             Icon(
@@ -922,7 +923,7 @@ fun QuestionImageAnnotator(
 
                         // Collapse to floating pill
                         IconButton(
-                            onClick = { isToolbarCollapsed = true },
+                            onClick = sharkHapticClick({ isToolbarCollapsed = true }),
                             modifier = Modifier.size(24.dp)
                         ) {
                             Icon(

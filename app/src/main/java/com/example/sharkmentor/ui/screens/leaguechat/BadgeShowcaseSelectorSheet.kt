@@ -1,5 +1,6 @@
 package com.example.sharkmentor.ui.screens.leaguechat
 
+import com.example.sharkmentor.ui.theme.sharkHapticClick
 import com.example.sharkmentor.R
 import androidx.compose.ui.res.stringResource
 import com.example.sharkmentor.ui.theme.SharkScale
@@ -292,7 +293,7 @@ internal fun BadgeTierDetailDialog(
                         verticalArrangement = Arrangement.spacedBy(4.dp)
                     ) {
                         Text(
-                            text = "Kazanma Koşulu: ${badge.conditionLabel}",
+                            text = stringResource(R.string.hig_f_kazanma_kosulu_f1db, badge.conditionLabel),
                             style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.SemiBold),
                             color = MaterialTheme.colorScheme.onSurfaceVariant
                         )
@@ -524,12 +525,12 @@ fun BadgeShowcaseSelectorSheet(
             ) {
                 Column(modifier = Modifier.weight(1f)) {
                     Text(
-                        text = "Vitrini Düzenle (Maks. ${SharkBadgeCatalog.MAX_SHOWCASE_BADGES})",
+                        text = stringResource(R.string.hig_f_vitrini_duzenle_maks_a906, SharkBadgeCatalog.MAX_SHOWCASE_BADGES),
                         style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold),
                         color = MaterialTheme.colorScheme.onSurface
                     )
                     Text(
-                        text = "${allBadges.size} rozet • $mentorPoints Mentor Puanı",
+                        text = stringResource(R.string.hig_f_rozet_mentor_puani_c3c8, allBadges.size, mentorPoints),
                         style = MaterialTheme.typography.labelSmall.copy(fontFeatureSettings = "tnum"),
                         color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
@@ -594,7 +595,7 @@ fun BadgeShowcaseSelectorSheet(
                                 border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.3f))
                             ) {
                                 Text(
-                                    text = "${slotIdx + 1}. Boş Slot",
+                                    text = stringResource(R.string.hig_f_bos_slot_01a8, slotIdx + 1),
                                     style = MaterialTheme.typography.labelSmall.copy(fontSize = 12.sp),
                                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                                     maxLines = 1,
@@ -628,7 +629,7 @@ fun BadgeShowcaseSelectorSheet(
                 },
                 trailingIcon = {
                     if (searchQuery.isNotEmpty()) {
-                        IconButton(onClick = { searchQuery = "" }) {
+                        IconButton(onClick = sharkHapticClick({ searchQuery = "" })) {
                             Icon(
                                 imageVector = Icons.Default.Close,
                                 contentDescription = "Aramayı Temizle",
@@ -695,10 +696,10 @@ fun BadgeShowcaseSelectorSheet(
                             color = MaterialTheme.colorScheme.onSurfaceVariant
                         )
                         TextButton(
-                            onClick = {
+                            onClick = sharkHapticClick({
                                 selectedCategory = BadgeFilterCategory.ALL
                                 searchQuery = ""
-                            }
+                            })
                         ) {
                             Text(stringResource(R.string.hig_filtreleri_sifirla_6cf0), fontWeight = FontWeight.Bold)
                         }
@@ -761,10 +762,10 @@ fun BadgeShowcaseSelectorSheet(
                     Text(stringResource(R.string.hig_vazgec_bf81))
                 }
                 Button(
-                    onClick = {
+                    onClick = sharkHapticClick({
                         onSaveShowcase(selectedIds.toList())
                         onDismiss()
-                    },
+                    }),
                     modifier = Modifier.weight(1.3f),
                     shape = RoundedCornerShape(SharkScale.RadiusMD)
                 ) {
@@ -775,7 +776,7 @@ fun BadgeShowcaseSelectorSheet(
                     )
                     Spacer(Modifier.width(6.dp))
                     Text(
-                        text = "Vitrini Kaydet (${selectedIds.size}/${SharkBadgeCatalog.MAX_SHOWCASE_BADGES})",
+                        text = stringResource(R.string.hig_f_vitrini_kaydet_2691, selectedIds.size, SharkBadgeCatalog.MAX_SHOWCASE_BADGES),
                         fontWeight = FontWeight.Bold
                     )
                 }

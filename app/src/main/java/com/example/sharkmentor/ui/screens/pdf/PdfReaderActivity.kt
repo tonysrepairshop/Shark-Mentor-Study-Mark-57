@@ -1,5 +1,7 @@
 package com.example.sharkmentor.ui.screens.pdf
 
+import com.example.sharkmentor.ui.theme.SharkSemantic
+import com.example.sharkmentor.ui.theme.sharkHapticClick
 import com.example.sharkmentor.R
 import androidx.compose.ui.res.stringResource
 import com.example.sharkmentor.ui.theme.SharkScale
@@ -331,7 +333,7 @@ class PdfReaderActivity : ComponentActivity() {
                                         color = MaterialTheme.colorScheme.onSurface,
                                         textAlign = TextAlign.Center
                                     )
-                                    Button(onClick = { finish() }) {
+                                    Button(onClick = sharkHapticClick({ finish() })) {
                                         Text(stringResource(R.string.hig_kapat_4336))
                                     }
                                 }
@@ -617,7 +619,7 @@ fun PdfOpenChoiceDialog(
                         )
                         if (pageCount > 0) {
                             Text(
-                                text = "$pageCount sayfa",
+                                text = stringResource(R.string.hig_f_sayfa_0f04, pageCount),
                                 style = MaterialTheme.typography.labelMedium,
                                 color = colorScheme.onSurface.copy(alpha = 0.65f)
                             )
@@ -842,7 +844,7 @@ fun PdfReaderScreen(
     var isDrawingPanelOpen by remember { mutableStateOf(false) }
     var penButtonOffset by remember { mutableStateOf(Offset.Unspecified) }
     var globalActiveTool by remember { mutableStateOf(DrawingTool.NONE) }
-    var globalPenColor by remember { mutableStateOf(Color(0xFF1E88E5)) }
+    var globalPenColor by remember { mutableStateOf(SharkSemantic.accentBlue) }
     var globalStrokeWidth by remember { mutableFloatStateOf(4.5f) }
     var globalAlpha by remember { mutableFloatStateOf(1.0f) }
 
@@ -1628,7 +1630,7 @@ fun PdfReaderScreen(
     Column(
         modifier = Modifier
             .fillMaxSize()
-            .background(Color(0xFF1E293B))
+            .background(SharkSemantic.slate800)
             .navigationBarsPadding()
             .onPreviewKeyEvent { keyEvent ->
                 if (keyEvent.type == KeyEventType.KeyDown && keyEvent.isCtrlPressed && keyEvent.key == Key.S) {
@@ -1663,10 +1665,10 @@ fun PdfReaderScreen(
             },
             navigationIcon = {
                 IconButton(
-                    onClick = {
+                    onClick = sharkHapticClick({
                         flushAllPageAnnotationsToLibrary(showToast = false)
                         onBackClick()
-                    }
+                    })
                 ) {
                     Icon(
                         imageVector = Icons.AutoMirrored.Filled.ArrowBack,
@@ -1717,7 +1719,7 @@ fun PdfReaderScreen(
                 // Music button right to the LEFT of the AI icon
                 if (pdfMusicEnabled) {
                     IconButton(
-                        onClick = { com.example.sharkmentor.core.audio.MusicPlayerHub.toggleFloatingMini() },
+                        onClick = sharkHapticClick({ com.example.sharkmentor.core.audio.MusicPlayerHub.toggleFloatingMini() }),
                         modifier = Modifier.size(32.dp)
                     ) {
                         Icon(
@@ -1732,7 +1734,7 @@ fun PdfReaderScreen(
                 // AI Note Assistant button (controlled by Notes AI toggle in Settings)
                 if (notesAiEnabled) {
                     IconButton(
-                        onClick = { showAiSheet = true },
+                        onClick = sharkHapticClick({ showAiSheet = true }),
                         modifier = Modifier.size(32.dp)
                     ) {
                         Icon(
@@ -1746,7 +1748,7 @@ fun PdfReaderScreen(
 
                 // Search magnifying glass button right to the RIGHT of the AI icon
                 IconButton(
-                    onClick = { showPdfSearchDialog = true },
+                    onClick = sharkHapticClick({ showPdfSearchDialog = true }),
                     modifier = Modifier.size(32.dp)
                 ) {
                     Icon(
@@ -1759,7 +1761,7 @@ fun PdfReaderScreen(
 
                 // Apple PDF Options Bottom Sheet trigger
                 IconButton(
-                    onClick = { showMoreMenu = true },
+                    onClick = sharkHapticClick({ showMoreMenu = true }),
                     modifier = Modifier.size(32.dp)
                 ) {
                     Icon(
@@ -1800,7 +1802,7 @@ fun PdfReaderScreen(
             modifier = Modifier
                 .weight(1f)
                 .fillMaxWidth()
-                .background(Color(0xFF0F172A))
+                .background(SharkSemantic.slate900)
         ) {
             val density = LocalDensity.current
             val viewportWidthPx = constraints.maxWidth.toFloat().coerceAtLeast(1f)
@@ -2125,11 +2127,11 @@ fun PdfReaderScreen(
                         horizontalArrangement = Arrangement.spacedBy(2.dp)
                     ) {
                         IconButton(
-                            onClick = {
+                            onClick = sharkHapticClick({
                                 val next = PdfViewportZoomMath.stepZoomOut(zoomScale)
                                 zoomScale = next
                                 if (!PdfViewportZoomMath.isZoomedIn(next)) panOffset = Offset.Zero
-                            },
+                            }),
                             enabled = zoomScale > PdfViewportZoomMath.MIN_ZOOM + 0.01f,
                             modifier = Modifier.size(28.dp)
                         ) {
@@ -2150,9 +2152,9 @@ fun PdfReaderScreen(
                                 .padding(horizontal = 6.dp, vertical = 4.dp)
                         )
                         IconButton(
-                            onClick = {
+                            onClick = sharkHapticClick({
                                 zoomScale = PdfViewportZoomMath.stepZoomIn(zoomScale)
-                            },
+                            }),
                             enabled = zoomScale < PdfViewportZoomMath.MAX_ZOOM - 0.01f,
                             modifier = Modifier.size(28.dp)
                         ) {
@@ -2237,13 +2239,13 @@ fun PdfReaderScreen(
                         horizontalArrangement = Arrangement.spacedBy(10.dp)
                     ) {
                         TextButton(
-                            onClick = {
+                            onClick = sharkHapticClick({
                                 if (currentPageIndex > 0) {
                                     coroutineScope.launch {
                                         listState.scrollToItem(currentPageIndex - 1)
                                     }
                                 }
-                            },
+                            }),
                             enabled = currentPageIndex > 0,
                             contentPadding = PaddingValues(horizontal = 8.dp, vertical = 2.dp)
                         ) {
@@ -2277,13 +2279,13 @@ fun PdfReaderScreen(
                         )
 
                         TextButton(
-                            onClick = {
+                            onClick = sharkHapticClick({
                                 if (currentPageIndex < totalPages - 1) {
                                     coroutineScope.launch {
                                         listState.scrollToItem(currentPageIndex + 1)
                                     }
                                 }
-                            },
+                            }),
                             enabled = currentPageIndex < totalPages - 1,
                             contentPadding = PaddingValues(horizontal = 8.dp, vertical = 2.dp)
                         ) {
@@ -2441,7 +2443,7 @@ fun PdfReaderScreen(
                         fontWeight = FontWeight.Bold,
                         color = onSurfaceColor
                     )
-                    TextButton(onClick = { showPdfSearchDialog = false }) {
+                    TextButton(onClick = sharkHapticClick({ showPdfSearchDialog = false })) {
                         Text(stringResource(R.string.hig_bitti_52b3), fontWeight = FontWeight.SemiBold, color = primaryColor)
                     }
                 }
@@ -2524,7 +2526,7 @@ fun PdfReaderScreen(
                                         color = primaryColor.copy(alpha = 0.12f),
                                     ) {
                                         Text(
-                                            text = "S.${pageIdx + 1}",
+                                            text = stringResource(R.string.hig_f_s_4bb3, pageIdx + 1),
                                             style = MaterialTheme.typography.labelSmall.copy(fontFeatureSettings = "tnum"),
                                             fontWeight = FontWeight.SemiBold,
                                             color = primaryColor,
@@ -2584,7 +2586,7 @@ fun PdfReaderScreen(
                         tint = primaryColor
                     )
                     Text(
-                        text = "SharkAI • PDF S.${currentPageIndex + 1}/$totalPages",
+                        text = stringResource(R.string.hig_f_sharkai_pdf_s_1da7, currentPageIndex + 1, totalPages),
                         style = MaterialTheme.typography.titleMedium,
                         fontWeight = FontWeight.Bold,
                         color = onSurfaceColor
@@ -2659,7 +2661,7 @@ fun PdfReaderScreen(
                         )
                     )
                     if (isAiLoading) {
-                        IconButton(onClick = { cancelPdfAiAnalysis() }) {
+                        IconButton(onClick = sharkHapticClick({ cancelPdfAiAnalysis() })) {
                             Icon(
                                 imageVector = Icons.Default.Stop,
                                 contentDescription = "Durdur",
@@ -2667,7 +2669,7 @@ fun PdfReaderScreen(
                             )
                         }
                     } else {
-                        IconButton(onClick = { runPdfAiAnalysis(aiQueryText, aiScope) }) {
+                        IconButton(onClick = sharkHapticClick({ runPdfAiAnalysis(aiQueryText, aiScope) })) {
                             Icon(
                                 imageVector = Icons.AutoMirrored.Filled.Send,
                                 contentDescription = "Analiz Et",
@@ -2764,7 +2766,7 @@ fun PdfReaderScreen(
                                 horizontalArrangement = Arrangement.End
                             ) {
                                 Button(
-                                    onClick = { saveAiResultToNotes(formatMathAsPlainText(aiResult ?: "")) },
+                                    onClick = sharkHapticClick({ saveAiResultToNotes(formatMathAsPlainText(aiResult ?: "")) }),
                                     enabled = !aiSavedAsNote,
                                     colors = ButtonDefaults.buttonColors(
                                         containerColor = primaryColor,
@@ -2900,9 +2902,9 @@ private fun LazyPdfPageCard(
                     contentAlignment = Alignment.Center
                 ) {
                     Text(
-                        text = "Sayfa ${pageIndex + 1} yüklenemedi (Bellek koruma aktif)",
+                        text = stringResource(R.string.hig_f_sayfa_yuklenemedi_bellek_korum_ccbf, pageIndex + 1),
                         style = MaterialTheme.typography.bodySmall,
-                        color = Color(0xFF475569),
+                        color = SharkSemantic.slate600,
                         textAlign = TextAlign.Center
                     )
                 }
@@ -2933,7 +2935,7 @@ private fun LazyPdfPageCard(
             // Subtle page number corner badge
             Surface(
                 shape = RoundedCornerShape(bottomStart = 8.dp),
-                color = Color(0xFF0F172A).copy(alpha = 0.65f),
+                color = SharkSemantic.slate900.copy(alpha = 0.65f),
                 modifier = Modifier.align(Alignment.TopEnd)
             ) {
                 Text(

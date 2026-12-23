@@ -1,5 +1,6 @@
 package com.example.sharkmentor.ui.screens
 
+import com.example.sharkmentor.ui.theme.sharkHapticClick
 import com.example.sharkmentor.R
 import androidx.compose.ui.res.stringResource
 import com.example.sharkmentor.ui.theme.SharkScale
@@ -503,7 +504,7 @@ internal fun FullMusicPlayerWidgetCard(
                                 }
                             }
                             IconButton(
-                                onClick = { MusicPlayerHub.skipNext(context) },
+                                onClick = sharkHapticClick({ MusicPlayerHub.skipNext(context) }),
                                 modifier = Modifier.size(24.dp)
                             ) {
                                 Icon(Icons.Rounded.SkipNext, null, tint = colorScheme.onSurfaceVariant, modifier = Modifier.size(16.dp))
@@ -566,7 +567,7 @@ internal fun FullMusicPlayerWidgetCard(
                         }
                         if (widthDp >= 220f) {
                             IconButton(
-                                onClick = { MusicPlayerHub.skipPrevious(context) },
+                                onClick = sharkHapticClick({ MusicPlayerHub.skipPrevious(context) }),
                                 modifier = Modifier.size(30.dp)
                             ) {
                                 Icon(Icons.Rounded.SkipPrevious, null, tint = colorScheme.onSurface, modifier = Modifier.size(18.dp))
@@ -592,7 +593,7 @@ internal fun FullMusicPlayerWidgetCard(
                         }
                         if (widthDp >= 220f) {
                             IconButton(
-                                onClick = { MusicPlayerHub.skipNext(context) },
+                                onClick = sharkHapticClick({ MusicPlayerHub.skipNext(context) }),
                                 modifier = Modifier.size(30.dp)
                             ) {
                                 Icon(Icons.Rounded.SkipNext, null, tint = colorScheme.onSurface, modifier = Modifier.size(18.dp))
@@ -704,7 +705,7 @@ internal fun FullMusicPlayerWidgetCard(
                                 horizontalArrangement = Arrangement.spacedBy(4.dp)
                             ) {
                                 IconButton(
-                                    onClick = { MusicPlayerHub.skipPrevious(context) },
+                                    onClick = sharkHapticClick({ MusicPlayerHub.skipPrevious(context) }),
                                     modifier = Modifier.size(30.dp)
                                 ) {
                                     Icon(Icons.Rounded.SkipPrevious, null, tint = colorScheme.onSurface, modifier = Modifier.size(19.dp))
@@ -728,7 +729,7 @@ internal fun FullMusicPlayerWidgetCard(
                                     }
                                 }
                                 IconButton(
-                                    onClick = { MusicPlayerHub.skipNext(context) },
+                                    onClick = sharkHapticClick({ MusicPlayerHub.skipNext(context) }),
                                     modifier = Modifier.size(30.dp)
                                 ) {
                                     Icon(Icons.Rounded.SkipNext, null, tint = colorScheme.onSurface, modifier = Modifier.size(19.dp))
@@ -946,7 +947,7 @@ internal fun MotivationQuoteWidgetCard(
                             modifier = Modifier.weight(1f)
                         )
                         IconButton(
-                            onClick = { showTopicDialog = true },
+                            onClick = sharkHapticClick({ showTopicDialog = true }),
                             modifier = Modifier.size(28.dp)
                         ) {
                             Icon(Icons.Rounded.AutoAwesome, contentDescription = "Konu Seç", tint = colorScheme.tertiary, modifier = Modifier.size(16.dp))
@@ -996,13 +997,13 @@ internal fun MotivationQuoteWidgetCard(
                             }
                             Row(horizontalArrangement = Arrangement.spacedBy(2.dp)) {
                                 IconButton(
-                                    onClick = { quoteIndex = (quoteIndex + 1) % quotePool.size },
+                                    onClick = sharkHapticClick({ quoteIndex = (quoteIndex + 1) % quotePool.size }),
                                     modifier = Modifier.size(28.dp)
                                 ) {
                                     Icon(Icons.Rounded.Refresh, contentDescription = "Sonraki Söz", tint = colorScheme.onSurfaceVariant, modifier = Modifier.size(16.dp))
                                 }
                                 IconButton(
-                                    onClick = { showTopicDialog = true },
+                                    onClick = sharkHapticClick({ showTopicDialog = true }),
                                     modifier = Modifier.size(28.dp)
                                 ) {
                                     Icon(Icons.Rounded.AutoAwesome, contentDescription = "Konu Seç", tint = colorScheme.tertiary, modifier = Modifier.size(16.dp))
@@ -1235,7 +1236,7 @@ internal fun PanelCalendarSpotlightBanner(
                         color = colorScheme.primary.copy(alpha = 0.16f)
                     ) {
                         Text(
-                            text = "${todayEvents.size} iş",
+                            text = stringResource(R.string.hig_f_is_7ef2, todayEvents.size),
                             fontSize = 12.sp,
                             fontWeight = FontWeight.ExtraBold,
                             color = colorScheme.primary,

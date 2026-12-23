@@ -1,5 +1,6 @@
 package com.example.sharkmentor.ui.screens.leaguechat
 
+import com.example.sharkmentor.ui.theme.sharkHapticClick
 import com.example.sharkmentor.R
 import androidx.compose.ui.res.stringResource
 import com.example.sharkmentor.ui.theme.SharkSemantic
@@ -251,27 +252,27 @@ fun QuestionSolveScreen(
                 Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
                     Text(
                         text = stringResource(R.string.hig_ai_cozumunu_gorursen_bu_c3e9),
-                        color = Color(0xFFFDE68A),
+                        color = SharkSemantic.warningSoft,
                         fontWeight = FontWeight.Bold,
                         fontSize = 14.sp
                     )
                     Text(
                         text = stringResource(R.string.hig_onayladiginda_shark_ai_adim_67de),
-                        color = Color(0xFF94A3B8),
+                        color = SharkSemantic.slate400,
                         fontSize = 12.5.sp
                     )
                 }
             },
             confirmButton = {
                 Button(
-                    onClick = {
+                    onClick = sharkHapticClick({
                         showSharkAiConfirmDialog = false
                         viewModel.confirmAiLock()
                         viewModel.selectTool(SolveWorkspaceTool.SHARK_AI)
                         isBottomPanelExpanded = true
                         onAiLockConfirmed()
                         viewModel.requestSharkAiSolution(context, questionNote)
-                    },
+                    }),
                     colors = ButtonDefaults.buttonColors(
                         containerColor = SharkSemantic.danger,
                         contentColor = Color.White
@@ -287,7 +288,7 @@ fun QuestionSolveScreen(
             },
             dismissButton = {
                 TextButton(
-                    onClick = { showSharkAiConfirmDialog = false }
+                    onClick = sharkHapticClick({ showSharkAiConfirmDialog = false })
                 ) {
                     Text(
                         text = stringResource(R.string.hig_vazgec_kendim_cozecegim_24ee),
@@ -397,7 +398,7 @@ fun QuestionSolveScreen(
                             if (topic.isNotBlank()) {
                                 Text(
                                     text = topic,
-                                    color = Color(0xFF94A3B8),
+                                    color = SharkSemantic.slate400,
                                     fontSize = 12.sp,
                                     maxLines = 1,
                                     overflow = TextOverflow.Ellipsis
@@ -568,7 +569,7 @@ fun QuestionSolveScreen(
                     ) {
                         Text(
                             text = if (isBottomPanelExpanded) "Gizle" else "Göster",
-                            color = Color(0xFF94A3B8),
+                            color = SharkSemantic.slate400,
                             fontSize = 12.sp
                         )
                         Icon(
@@ -578,7 +579,7 @@ fun QuestionSolveScreen(
                                 Icons.Default.ExpandLess
                             },
                             contentDescription = if (isBottomPanelExpanded) "Paneli Küçült" else "Paneli Genişlet",
-                            tint = Color(0xFF94A3B8),
+                            tint = SharkSemantic.slate400,
                             modifier = Modifier.size(18.dp)
                         )
                     }
@@ -621,7 +622,7 @@ fun QuestionSolveScreen(
                                         )
                                     }
                                     TextButton(
-                                        onClick = { viewModel.selectTool(SolveWorkspaceTool.TEXT_BOX) }
+                                        onClick = sharkHapticClick({ viewModel.selectTool(SolveWorkspaceTool.TEXT_BOX) })
                                     ) {
                                         Text(
                                             text = stringResource(R.string.hig_aciklama_yaz_b517),
@@ -643,7 +644,7 @@ fun QuestionSolveScreen(
                                     ) {
                                         Text(
                                             text = stringResource(R.string.hig_adim_adim_cozumunuzu_aciklayin_52bb),
-                                            color = Color(0xFF94A3B8),
+                                            color = SharkSemantic.slate400,
                                             fontSize = 11.5.sp
                                         )
                                         Text(
@@ -707,7 +708,7 @@ fun QuestionSolveScreen(
                                         horizontalArrangement = Arrangement.spacedBy(8.dp)
                                     ) {
                                         OutlinedButton(
-                                            onClick = { cameraLauncher.launch(null) },
+                                            onClick = sharkHapticClick({ cameraLauncher.launch(null) }),
                                             enabled = !isAiLocked && !isSubmitting,
                                             shape = RoundedCornerShape(SharkScale.RadiusMD),
                                             border = androidx.compose.foundation.BorderStroke(
@@ -732,7 +733,7 @@ fun QuestionSolveScreen(
                                         }
 
                                         OutlinedButton(
-                                            onClick = { galleryLauncher.launch("image/*") },
+                                            onClick = sharkHapticClick({ galleryLauncher.launch("image/*") }),
                                             enabled = !isAiLocked && !isSubmitting,
                                             shape = RoundedCornerShape(SharkScale.RadiusMD),
                                             border = androidx.compose.foundation.BorderStroke(
@@ -791,7 +792,7 @@ fun QuestionSolveScreen(
                                                 )
                                                 Text(
                                                     text = stringResource(R.string.hig_i_stersen_tuvale_yukleyip_01a8),
-                                                    color = Color(0xFF94A3B8),
+                                                    color = SharkSemantic.slate400,
                                                     fontSize = 10.5.sp
                                                 )
                                             }
@@ -811,7 +812,7 @@ fun QuestionSolveScreen(
                                             }
 
                                             IconButton(
-                                                onClick = { viewModel.setPaperSolutionBitmap(null) },
+                                                onClick = sharkHapticClick({ viewModel.setPaperSolutionBitmap(null) }),
                                                 modifier = Modifier.size(28.dp)
                                             ) {
                                                 Icon(
@@ -825,7 +826,7 @@ fun QuestionSolveScreen(
                                     } else {
                                         Text(
                                             text = stringResource(R.string.hig_soruyu_defterde_kagitta_cozduy_6aa0),
-                                            color = Color(0xFF94A3B8),
+                                            color = SharkSemantic.slate400,
                                             fontSize = 12.sp
                                         )
                                     }
@@ -857,7 +858,7 @@ fun QuestionSolveScreen(
                                         )
                                         Text(
                                             text = stringResource(R.string.hig_shark_ai_cozumu_goruntulendigi_e61e),
-                                            color = Color(0xFFFECACA),
+                                            color = SharkSemantic.dangerBorder,
                                             fontSize = 11.5.sp,
                                             fontWeight = FontWeight.SemiBold,
                                             modifier = Modifier.weight(1f)
@@ -890,7 +891,7 @@ fun QuestionSolveScreen(
                                                     )
                                                     Text(
                                                         text = stringResource(R.string.hig_shark_ai_soruyu_cozuyor_8496),
-                                                        color = Color(0xFFFDE68A),
+                                                        color = SharkSemantic.warningSoft,
                                                         fontSize = 12.sp,
                                                         fontWeight = FontWeight.Medium
                                                     )
@@ -1046,7 +1047,7 @@ fun QuestionSolveScreen(
                         containerColor = tierAccentColor,
                         contentColor = Color(0xFF090D16),
                         disabledContainerColor = Color(0xFF334155),
-                        disabledContentColor = Color(0xFF94A3B8)
+                        disabledContentColor = SharkSemantic.slate400
                     ),
                     modifier = Modifier
                         .fillMaxWidth()
@@ -1188,7 +1189,7 @@ private fun SolveToolChip(
                     SolveWorkspaceTool.SHARK_AI -> Icons.Default.AutoAwesome
                 },
                 contentDescription = null,
-                tint = if (isSelected) accentColor else Color(0xFF94A3B8),
+                tint = if (isSelected) accentColor else SharkSemantic.slate400,
                 modifier = Modifier.size(13.dp)
             )
             Spacer(modifier = Modifier.width(4.dp))
@@ -1267,7 +1268,7 @@ private fun RewardTierBanner(
 
             Text(
                 text = stringResource(R.string.hig_105_dk_penceresi_b868),
-                color = Color(0xFF94A3B8),
+                color = SharkSemantic.slate400,
                 fontSize = 12.sp,
                 fontWeight = FontWeight.SemiBold
             )
@@ -1341,7 +1342,7 @@ private fun TierStagePill(
         }
         Text(
             text = "${tier.shortLabel} (${tier.timeRangeLabel})",
-            color = if (isActive) Color.White else Color(0xFF94A3B8),
+            color = if (isActive) Color.White else SharkSemantic.slate400,
             fontSize = 9.5.sp,
             fontWeight = if (isActive) FontWeight.Bold else FontWeight.Medium,
             maxLines = 1,
