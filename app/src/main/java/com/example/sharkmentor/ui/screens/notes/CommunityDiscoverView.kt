@@ -1,5 +1,8 @@
 package com.example.sharkmentor.ui.screens.notes
 
+import com.example.sharkmentor.R
+import androidx.compose.ui.res.stringResource
+import com.example.sharkmentor.ui.theme.SharkScale
 import android.widget.Toast
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.horizontalScroll
@@ -147,14 +150,14 @@ internal fun PublicPublishConfirmDialog(
         text = {
             Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
                 Surface(
-                    shape = RoundedCornerShape(12.dp),
+                    shape = RoundedCornerShape(SharkScale.RadiusMD),
                     color = colorScheme.primaryContainer.copy(alpha = 0.45f),
                     modifier = Modifier.fillMaxWidth()
                 ) {
                     Column(modifier = Modifier.padding(10.dp), verticalArrangement = Arrangement.spacedBy(2.dp)) {
                         Text(
                             text = target.type.label.uppercase(),
-                            fontSize = 10.sp,
+                            fontSize = 12.sp,
                             fontWeight = FontWeight.Bold,
                             color = colorScheme.primary
                         )
@@ -169,14 +172,14 @@ internal fun PublicPublishConfirmDialog(
                     }
                 }
                 Text(
-                    text = "Bu içerik tüm Shark Mentor kullanıcılarına açık olarak Keşfet'te yayınlanacak. Kişisel bilgi içermediğinden emin ol. İstediğin zaman kendi paylaşımlarını düzenleyebilir veya silebilirsin.",
+                    text = stringResource(R.string.hig_bu_icerik_tum_shark_3913),
                     style = MaterialTheme.typography.bodySmall,
                     color = colorScheme.onSurfaceVariant
                 )
                 OutlinedTextField(
                     value = subjectText,
                     onValueChange = { subjectText = it },
-                    label = { Text("Ders") },
+                    label = { Text(stringResource(R.string.hig_ders_db3c)) },
                     singleLine = true,
                     enabled = !isPublishing,
                     modifier = Modifier.fillMaxWidth()
@@ -184,7 +187,7 @@ internal fun PublicPublishConfirmDialog(
                 OutlinedTextField(
                     value = topicText,
                     onValueChange = { topicText = it },
-                    label = { Text("Konu (İsteğe Bağlı)") },
+                    label = { Text(stringResource(R.string.hig_konu_i_stege_bagli_0890)) },
                     singleLine = true,
                     enabled = !isPublishing,
                     modifier = Modifier.fillMaxWidth()
@@ -195,7 +198,7 @@ internal fun PublicPublishConfirmDialog(
                         horizontalArrangement = Arrangement.spacedBy(8.dp)
                     ) {
                         CircularProgressIndicator(modifier = Modifier.size(18.dp), strokeWidth = 2.dp)
-                        Text("Keşfet'e yayınlanıyor...", style = MaterialTheme.typography.labelSmall)
+                        Text(stringResource(R.string.hig_kesfet_e_yayinlaniyor_ecf6), style = MaterialTheme.typography.labelSmall)
                     }
                 }
             }
@@ -205,12 +208,12 @@ internal fun PublicPublishConfirmDialog(
                 enabled = !isPublishing,
                 onClick = { onConfirm(subjectText.trim().ifBlank { "Genel" }, topicText.trim()) }
             ) {
-                Text("Evet, Yayınla", fontWeight = FontWeight.Bold)
+                Text(stringResource(R.string.hig_evet_yayinla_db40), fontWeight = FontWeight.Bold)
             }
         },
         dismissButton = {
             TextButton(enabled = !isPublishing, onClick = onDismiss) {
-                Text("Vazgeç")
+                Text(stringResource(R.string.hig_vazgec_bf81))
             }
         }
     )
@@ -374,7 +377,7 @@ fun CommunityDiscoverView(
 
         AlertDialog(
             onDismissRequest = { if (!isSavingEdit) itemToEdit = null },
-            title = { Text("Paylaşımını Düzenle", fontWeight = FontWeight.Bold) },
+            title = { Text(stringResource(R.string.hig_paylasimini_duzenle_9599), fontWeight = FontWeight.Bold) },
             text = {
                 Column(
                     modifier = Modifier.verticalScroll(rememberScrollState()),
@@ -383,21 +386,21 @@ fun CommunityDiscoverView(
                     OutlinedTextField(
                         value = editTitle,
                         onValueChange = { editTitle = it },
-                        label = { Text("Başlık") },
+                        label = { Text(stringResource(R.string.hig_baslik_0266)) },
                         singleLine = true,
                         modifier = Modifier.fillMaxWidth()
                     )
                     OutlinedTextField(
                         value = editSubject,
                         onValueChange = { editSubject = it },
-                        label = { Text("Ders") },
+                        label = { Text(stringResource(R.string.hig_ders_db3c)) },
                         singleLine = true,
                         modifier = Modifier.fillMaxWidth()
                     )
                     OutlinedTextField(
                         value = editTopic,
                         onValueChange = { editTopic = it },
-                        label = { Text("Konu") },
+                        label = { Text(stringResource(R.string.hig_konu_128e)) },
                         singleLine = true,
                         modifier = Modifier.fillMaxWidth()
                     )
@@ -405,7 +408,7 @@ fun CommunityDiscoverView(
                         OutlinedTextField(
                             value = editContent,
                             onValueChange = { editContent = it },
-                            label = { Text("Not İçeriği") },
+                            label = { Text(stringResource(R.string.hig_not_i_cerigi_18d8)) },
                             minLines = 4,
                             maxLines = 8,
                             modifier = Modifier.fillMaxWidth()
@@ -414,7 +417,7 @@ fun CommunityDiscoverView(
                         OutlinedTextField(
                             value = editPreview,
                             onValueChange = { editPreview = it },
-                            label = { Text("Kısa Açıklama") },
+                            label = { Text(stringResource(R.string.hig_kisa_aciklama_3f1a)) },
                             minLines = 2,
                             maxLines = 4,
                             modifier = Modifier.fillMaxWidth()
@@ -452,7 +455,7 @@ fun CommunityDiscoverView(
             },
             dismissButton = {
                 TextButton(enabled = !isSavingEdit, onClick = { itemToEdit = null }) {
-                    Text("Vazgeç")
+                    Text(stringResource(R.string.hig_vazgec_bf81))
                 }
             }
         )
@@ -463,7 +466,7 @@ fun CommunityDiscoverView(
         var isDeletingNow by remember { mutableStateOf(false) }
         AlertDialog(
             onDismissRequest = { if (!isDeletingNow) itemToDelete = null },
-            title = { Text("Paylaşımı Sil", fontWeight = FontWeight.Bold) },
+            title = { Text(stringResource(R.string.hig_paylasimi_sil_b9a5), fontWeight = FontWeight.Bold) },
             text = {
                 Text("\"${deleting.title}\" paylaşımını Keşfet'ten kalıcı olarak silmek istediğine emin misin?")
             },
@@ -490,7 +493,7 @@ fun CommunityDiscoverView(
             },
             dismissButton = {
                 TextButton(enabled = !isDeletingNow, onClick = { itemToDelete = null }) {
-                    Text("Vazgeç")
+                    Text(stringResource(R.string.hig_vazgec_bf81))
                 }
             }
         )
@@ -535,11 +538,11 @@ fun CommunityDiscoverView(
                         readerNoteItem = null
                     }
                 }) {
-                    Text("Stüdyoma Kopyala")
+                    Text(stringResource(R.string.hig_studyoma_kopyala_f5ae))
                 }
             },
             dismissButton = {
-                TextButton(onClick = { readerNoteItem = null }) { Text("Kapat") }
+                TextButton(onClick = { readerNoteItem = null }) { Text(stringResource(R.string.hig_kapat_4336)) }
             }
         )
     }
@@ -560,13 +563,13 @@ fun CommunityDiscoverView(
             },
             text = {
                 if (previewCards.isEmpty()) {
-                    Text("Önizlenecek kart bulunamadı.")
+                    Text(stringResource(R.string.hig_onizlenecek_kart_bulunamadi_d771))
                 } else {
                     val c = previewCards[cardIdx % previewCards.size]
                     Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
                         Surface(
                             onClick = { flipped = !flipped },
-                            shape = RoundedCornerShape(16.dp),
+                            shape = RoundedCornerShape(SharkScale.RadiusLG),
                             color = if (flipped) colorScheme.secondaryContainer.copy(alpha = 0.55f) else colorScheme.primaryContainer.copy(alpha = 0.45f),
                             border = BorderStroke(0.8.dp, colorScheme.primary.copy(alpha = 0.3f)),
                             modifier = Modifier.fillMaxWidth()
@@ -577,7 +580,7 @@ fun CommunityDiscoverView(
                             ) {
                                 Text(
                                     text = if (flipped) "CEVAP (Ön yüze dönmek için dokun)" else "SORU (Cevabı görmek için dokun)",
-                                    fontSize = 10.sp,
+                                    fontSize = 12.sp,
                                     fontWeight = FontWeight.Bold,
                                     color = colorScheme.primary
                                 )
@@ -596,12 +599,12 @@ fun CommunityDiscoverView(
                             TextButton(onClick = {
                                 cardIdx = if (cardIdx <= 0) previewCards.lastIndex else cardIdx - 1
                                 flipped = false
-                            }) { Text("← Önceki") }
+                            }) { Text(stringResource(R.string.hig_onceki_ffd4)) }
                             Text("${(cardIdx % previewCards.size) + 1} / ${previewCards.size}", style = MaterialTheme.typography.labelSmall)
                             TextButton(onClick = {
                                 cardIdx = (cardIdx + 1) % previewCards.size
                                 flipped = false
-                            }) { Text("Sonraki →") }
+                            }) { Text(stringResource(R.string.hig_sonraki_62a9)) }
                         }
                     }
                 }
@@ -615,11 +618,11 @@ fun CommunityDiscoverView(
                         previewDeckItem = null
                     }
                 }) {
-                    Text("Kartlarıma Ekle")
+                    Text(stringResource(R.string.hig_kartlarima_ekle_45ab))
                 }
             },
             dismissButton = {
-                TextButton(onClick = { previewDeckItem = null }) { Text("Kapat") }
+                TextButton(onClick = { previewDeckItem = null }) { Text(stringResource(R.string.hig_kapat_4336)) }
             }
         )
     }
@@ -663,11 +666,11 @@ fun CommunityDiscoverView(
                 }) {
                     Icon(Icons.Rounded.Download, null, modifier = Modifier.size(16.dp))
                     Spacer(Modifier.width(4.dp))
-                    Text("PDF'lerime İndir")
+                    Text(stringResource(R.string.hig_pdf_lerime_i_ndir_a7ca))
                 }
             },
             dismissButton = {
-                TextButton(onClick = { previewPdfItem = null }) { Text("Kapat") }
+                TextButton(onClick = { previewPdfItem = null }) { Text(stringResource(R.string.hig_kapat_4336)) }
             }
         )
     }
@@ -688,9 +691,9 @@ fun CommunityDiscoverView(
                     .navigationBarsPadding(),
                 verticalArrangement = Arrangement.spacedBy(12.dp)
             ) {
-                Text("Keşfet'te Paylaş", style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
+                Text(stringResource(R.string.hig_kesfet_te_paylas_284b), style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
                 Text(
-                    text = "Kendi özgün notlarını, PDF'lerini, çalışma kartı destelerini veya simülasyonlarını paylaş. Her yıldız +25 Puan, +2.500 AI Token ve her 5 yıldız +1 Seri Dondurma Hakkı kazandırır.",
+                    text = stringResource(R.string.hig_kendi_ozgun_notlarini_pdf_bebc),
                     style = MaterialTheme.typography.bodySmall,
                     color = colorScheme.onSurfaceVariant
                 )
@@ -784,7 +787,7 @@ fun CommunityDiscoverView(
 
                 if (myNotes.isEmpty() && myPdfs.isEmpty() && myDecks.isEmpty() && mySimulations.isEmpty()) {
                     Text(
-                        text = "Önce Stüdyo'da bir not, PDF, çalışma kartı destesi veya simülasyon oluştur — ardından buradan paylaşabilirsin.",
+                        text = stringResource(R.string.hig_once_studyo_da_bir_d7b3),
                         style = MaterialTheme.typography.bodySmall,
                         color = colorScheme.onSurfaceVariant
                     )
@@ -818,7 +821,7 @@ fun CommunityDiscoverView(
         // ── SECTION 2: Compact Keşfet Reward Wallet & Publish CTA ──
         item(key = "discover_wallet_banner") {
             Surface(
-                shape = RoundedCornerShape(20.dp),
+                shape = RoundedCornerShape(SharkScale.RadiusXL),
                 color = colorScheme.primaryContainer.copy(alpha = 0.36f),
                 border = BorderStroke(0.7.dp, colorScheme.primary.copy(alpha = 0.28f)),
                 modifier = Modifier.fillMaxWidth()
@@ -834,7 +837,7 @@ fun CommunityDiscoverView(
                     ) {
                         Column(modifier = Modifier.weight(1f)) {
                             Text(
-                                text = "Keşfet",
+                                text = stringResource(R.string.hig_kesfet_b349),
                                 style = MaterialTheme.typography.titleMedium,
                                 fontWeight = FontWeight.Bold,
                                 color = colorScheme.onSurface
@@ -860,12 +863,12 @@ fun CommunityDiscoverView(
                             }
                             Button(
                                 onClick = { showPublishSheet = true },
-                                shape = RoundedCornerShape(12.dp),
+                                shape = RoundedCornerShape(SharkScale.RadiusMD),
                                 contentPadding = PaddingValues(horizontal = 12.dp, vertical = 6.dp)
                             ) {
                                 Icon(Icons.Rounded.CloudUpload, null, modifier = Modifier.size(15.dp))
                                 Spacer(Modifier.width(4.dp))
-                                Text("Paylaş", fontSize = 12.sp, fontWeight = FontWeight.Bold)
+                                Text(stringResource(R.string.hig_paylas_b4be), fontSize = 12.sp, fontWeight = FontWeight.Bold)
                             }
                         }
                     }
@@ -885,7 +888,7 @@ fun CommunityDiscoverView(
                         )
                         Surface(
                             onClick = { showFreezeDialog = true },
-                            shape = RoundedCornerShape(999.dp),
+                            shape = RoundedCornerShape(SharkScale.RadiusPill),
                             color = colorScheme.surface.copy(alpha = 0.92f),
                             border = BorderStroke(0.6.dp, colorScheme.primary.copy(alpha = 0.35f))
                         ) {
@@ -914,7 +917,7 @@ fun CommunityDiscoverView(
             item(key = "quick_discover_carousel") {
                 Column(verticalArrangement = Arrangement.spacedBy(7.dp)) {
                     Text(
-                        text = "Hızlı Keşfet",
+                        text = stringResource(R.string.hig_hizli_kesfet_282d),
                         style = MaterialTheme.typography.titleSmall,
                         fontWeight = FontWeight.Bold,
                         color = colorScheme.onSurface,
@@ -941,7 +944,7 @@ fun CommunityDiscoverView(
                                         )
                                     }
                                 },
-                                shape = RoundedCornerShape(16.dp),
+                                shape = RoundedCornerShape(SharkScale.RadiusLG),
                                 color = colorScheme.surfaceContainerLow,
                                 border = BorderStroke(0.6.dp, colorScheme.outlineVariant.copy(alpha = 0.32f)),
                                 modifier = Modifier.width(196.dp)
@@ -956,7 +959,7 @@ fun CommunityDiscoverView(
                                         verticalAlignment = Alignment.CenterVertically
                                     ) {
                                         Surface(
-                                            shape = RoundedCornerShape(999.dp),
+                                            shape = RoundedCornerShape(SharkScale.RadiusPill),
                                             color = colorScheme.primary.copy(alpha = 0.13f)
                                         ) {
                                             Text(
@@ -979,7 +982,7 @@ fun CommunityDiscoverView(
                                         style = MaterialTheme.typography.titleSmall,
                                         fontWeight = FontWeight.Bold,
                                         color = colorScheme.onSurface,
-                                        maxLines = 1,
+                                        maxLines = 2,
                                         overflow = TextOverflow.Ellipsis
                                     )
                                     Text(
@@ -1016,7 +1019,7 @@ fun CommunityDiscoverView(
                         val selected = selectedFilter == filter
                         Surface(
                             onClick = { selectedFilter = filter },
-                            shape = RoundedCornerShape(999.dp),
+                            shape = RoundedCornerShape(SharkScale.RadiusPill),
                             color = if (selected) colorScheme.primary else colorScheme.surfaceContainerHigh
                         ) {
                             Text(
@@ -1036,7 +1039,7 @@ fun CommunityDiscoverView(
         if (filteredItems.isEmpty()) {
             item(key = "empty_discover") {
                 Surface(
-                    shape = RoundedCornerShape(20.dp),
+                    shape = RoundedCornerShape(SharkScale.RadiusXL),
                     color = colorScheme.surfaceContainerLow,
                     border = BorderStroke(0.5.dp, colorScheme.outlineVariant.copy(alpha = 0.28f)),
                     modifier = Modifier.fillMaxWidth()
@@ -1063,14 +1066,14 @@ fun CommunityDiscoverView(
                             color = colorScheme.onSurface
                         )
                         Text(
-                            text = "İlk notunu, PDF'ini, çalışma kartı desteni veya simülasyonunu paylaş; yıldızlandıkça puan, AI token ve seri dondurma hakkı kazan.",
+                            text = stringResource(R.string.hig_i_lk_notunu_pdf_1cb1),
                             style = MaterialTheme.typography.bodySmall,
                             color = colorScheme.onSurfaceVariant
                         )
-                        FilledTonalButton(onClick = { showPublishSheet = true }, shape = RoundedCornerShape(12.dp)) {
+                        FilledTonalButton(onClick = { showPublishSheet = true }, shape = RoundedCornerShape(SharkScale.RadiusMD)) {
                             Icon(Icons.Rounded.CloudUpload, null, modifier = Modifier.size(16.dp))
                             Spacer(Modifier.width(5.dp))
-                            Text("İlk Paylaşımı Yap")
+                            Text(stringResource(R.string.hig_i_lk_paylasimi_yap_5d72))
                         }
                     }
                 }
@@ -1160,7 +1163,7 @@ private fun StudioMiniShowcaseStrip(
             verticalAlignment = Alignment.CenterVertically
         ) {
             Text(
-                text = "Stüdyo Vitrini • Kaldığın Yer",
+                text = stringResource(R.string.hig_studyo_vitrini_kaldigin_yer_4191),
                 style = MaterialTheme.typography.titleSmall,
                 fontWeight = FontWeight.Bold,
                 color = colorScheme.onSurface
@@ -1168,7 +1171,7 @@ private fun StudioMiniShowcaseStrip(
             // Compact 1-3-7 Error Bank quick pill
             Surface(
                 onClick = onOpenErrorBank,
-                shape = RoundedCornerShape(999.dp),
+                shape = RoundedCornerShape(SharkScale.RadiusPill),
                 color = if (dueErrorCount > 0) colorScheme.tertiaryContainer else colorScheme.surfaceContainerHigh
             ) {
                 Row(
@@ -1231,7 +1234,7 @@ private fun StudioMiniShowcaseStrip(
                     val pageHint = if (pdf.pageCount > 0) "S. ${pdf.lastReadPage + 1}/${pdf.pageCount}" else "PDF"
                     Surface(
                         onClick = { onOpenPdf(pdf) },
-                        shape = RoundedCornerShape(16.dp),
+                        shape = RoundedCornerShape(SharkScale.RadiusLG),
                         color = colorScheme.surfaceContainerLow,
                         border = BorderStroke(0.6.dp, colorScheme.primary.copy(alpha = 0.22f)),
                         modifier = Modifier.width(172.dp)
@@ -1248,11 +1251,11 @@ private fun StudioMiniShowcaseStrip(
                                     contentScale = ContentScale.Crop,
                                     modifier = Modifier
                                         .size(width = 38.dp, height = 50.dp)
-                                        .clip(RoundedCornerShape(8.dp))
+                                        .clip(RoundedCornerShape(SharkScale.RadiusSM))
                                 )
                             } else {
                                 Surface(
-                                    shape = RoundedCornerShape(10.dp),
+                                    shape = RoundedCornerShape(SharkScale.RadiusMD),
                                     color = colorScheme.primary.copy(alpha = 0.14f),
                                     modifier = Modifier.size(38.dp)
                                 ) {
@@ -1262,7 +1265,7 @@ private fun StudioMiniShowcaseStrip(
                                 }
                             }
                             Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                                Text("SON PDF", fontSize = 9.sp, fontWeight = FontWeight.Bold, color = colorScheme.primary)
+                                Text(stringResource(R.string.hig_son_pdf_e4cc), fontSize = 12.sp, fontWeight = FontWeight.Bold, color = colorScheme.primary)
                                 Text(
                                     text = pdf.title.ifBlank { pdf.displayName },
                                     style = MaterialTheme.typography.labelMedium,
@@ -1271,7 +1274,7 @@ private fun StudioMiniShowcaseStrip(
                                     maxLines = 1,
                                     overflow = TextOverflow.Ellipsis
                                 )
-                                Text(pageHint, fontSize = 10.sp, color = colorScheme.onSurfaceVariant, maxLines = 1)
+                                Text(pageHint, fontSize = 12.sp, color = colorScheme.onSurfaceVariant, maxLines = 1)
                             }
                         }
                     }
@@ -1344,7 +1347,7 @@ private fun ShowcaseShortcutCard(
     val colorScheme = MaterialTheme.colorScheme
     Surface(
         onClick = onClick,
-        shape = RoundedCornerShape(16.dp),
+        shape = RoundedCornerShape(SharkScale.RadiusLG),
         color = colorScheme.surfaceContainerLow,
         border = BorderStroke(0.6.dp, accent.copy(alpha = 0.24f)),
         modifier = Modifier.width(168.dp)
@@ -1355,7 +1358,7 @@ private fun ShowcaseShortcutCard(
             horizontalArrangement = Arrangement.spacedBy(9.dp)
         ) {
             Surface(
-                shape = RoundedCornerShape(10.dp),
+                shape = RoundedCornerShape(SharkScale.RadiusMD),
                 color = accent.copy(alpha = 0.14f),
                 modifier = Modifier.size(36.dp)
             ) {
@@ -1364,7 +1367,7 @@ private fun ShowcaseShortcutCard(
                 }
             }
             Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(1.dp)) {
-                Text(tag, fontSize = 9.sp, fontWeight = FontWeight.Bold, color = accent, maxLines = 1)
+                Text(tag, fontSize = 12.sp, fontWeight = FontWeight.Bold, color = accent, maxLines = 1)
                 Text(
                     text = title,
                     style = MaterialTheme.typography.labelMedium,
@@ -1375,7 +1378,7 @@ private fun ShowcaseShortcutCard(
                 )
                 Text(
                     text = subtitle,
-                    fontSize = 10.sp,
+                    fontSize = 12.sp,
                     color = colorScheme.onSurfaceVariant,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis
@@ -1396,7 +1399,7 @@ private fun PublishPickerRow(
     val colorScheme = MaterialTheme.colorScheme
     Surface(
         onClick = { if (!isForkedBlocked) onSelect() },
-        shape = RoundedCornerShape(14.dp),
+        shape = RoundedCornerShape(SharkScale.RadiusMD),
         color = if (isForkedBlocked) colorScheme.surfaceContainerLow.copy(alpha = 0.55f) else colorScheme.surfaceContainerLow,
         border = BorderStroke(0.5.dp, colorScheme.outlineVariant.copy(alpha = 0.3f)),
         modifier = Modifier.fillMaxWidth()
@@ -1420,19 +1423,19 @@ private fun PublishPickerRow(
                     style = MaterialTheme.typography.titleSmall,
                     fontWeight = FontWeight.SemiBold,
                     color = if (isForkedBlocked) colorScheme.onSurfaceVariant else colorScheme.onSurface,
-                    maxLines = 1,
+                    maxLines = 2,
                     overflow = TextOverflow.Ellipsis
                 )
                 Text(
                     text = if (isForkedBlocked) "Keşfet'ten kopyalandı • Kendi adına yayınlanamaz" else subtitle,
                     style = MaterialTheme.typography.bodySmall,
                     color = colorScheme.onSurfaceVariant,
-                    maxLines = 1,
+                    maxLines = 2,
                     overflow = TextOverflow.Ellipsis
                 )
             }
             if (!isForkedBlocked) {
-                Text("Seç", style = MaterialTheme.typography.labelMedium, fontWeight = FontWeight.Bold, color = colorScheme.primary)
+                Text(stringResource(R.string.hig_sec_66e5), style = MaterialTheme.typography.labelMedium, fontWeight = FontWeight.Bold, color = colorScheme.primary)
             }
         }
     }
@@ -1441,7 +1444,7 @@ private fun PublishPickerRow(
 @Composable
 private fun WalletPill(icon: ImageVector, text: String, accent: Color) {
     val colorScheme = MaterialTheme.colorScheme
-    Surface(shape = RoundedCornerShape(999.dp), color = colorScheme.surface.copy(alpha = 0.90f)) {
+    Surface(shape = RoundedCornerShape(SharkScale.RadiusPill), color = colorScheme.surface.copy(alpha = 0.90f)) {
         Row(
             modifier = Modifier.padding(horizontal = 9.dp, vertical = 4.dp),
             verticalAlignment = Alignment.CenterVertically,
@@ -1483,7 +1486,7 @@ private fun CommunityFeedCard(
 
     Surface(
         onClick = onPreview,
-        shape = RoundedCornerShape(20.dp),
+        shape = RoundedCornerShape(SharkScale.RadiusXL),
         color = colorScheme.surfaceContainerLow,
         border = BorderStroke(
             width = 0.7.dp,
@@ -1505,14 +1508,14 @@ private fun CommunityFeedCard(
                     verticalAlignment = Alignment.CenterVertically,
                     modifier = Modifier.weight(1f)
                 ) {
-                    Surface(shape = RoundedCornerShape(999.dp), color = typeAccent.copy(alpha = 0.14f)) {
+                    Surface(shape = RoundedCornerShape(SharkScale.RadiusPill), color = typeAccent.copy(alpha = 0.14f)) {
                         Row(
                             modifier = Modifier.padding(horizontal = 8.dp, vertical = 3.dp),
                             verticalAlignment = Alignment.CenterVertically,
                             horizontalArrangement = Arrangement.spacedBy(3.dp)
                         ) {
                             Icon(typeIcon, null, tint = typeAccent, modifier = Modifier.size(12.dp))
-                            Text(item.type.label, fontSize = 10.sp, fontWeight = FontWeight.Bold, color = typeAccent)
+                            Text(item.type.label, fontSize = 12.sp, fontWeight = FontWeight.Bold, color = typeAccent)
                         }
                     }
                     Text(
@@ -1523,9 +1526,9 @@ private fun CommunityFeedCard(
                         overflow = TextOverflow.Ellipsis
                     )
                     if (isOwn) {
-                        Surface(shape = RoundedCornerShape(999.dp), color = colorScheme.primary.copy(alpha = 0.14f)) {
+                        Surface(shape = RoundedCornerShape(SharkScale.RadiusPill), color = colorScheme.primary.copy(alpha = 0.14f)) {
                             Text(
-                                text = "Senin",
+                                text = stringResource(R.string.hig_senin_bf7d),
                                 fontSize = 9.5.sp,
                                 fontWeight = FontWeight.Bold,
                                 color = colorScheme.primary,
@@ -1537,15 +1540,15 @@ private fun CommunityFeedCard(
 
                 if (isOwn) {
                     Row(horizontalArrangement = Arrangement.spacedBy(2.dp), verticalAlignment = Alignment.CenterVertically) {
-                        IconButton(onClick = onEditOwn, modifier = Modifier.size(28.dp)) {
+                        IconButton(onClick = onEditOwn, modifier = Modifier.size(SharkScale.MinTouchTarget)) {
                             Icon(Icons.Rounded.Edit, contentDescription = "Düzenle", tint = colorScheme.primary, modifier = Modifier.size(16.dp))
                         }
-                        IconButton(onClick = onDeleteOwn, modifier = Modifier.size(28.dp)) {
+                        IconButton(onClick = onDeleteOwn, modifier = Modifier.size(SharkScale.MinTouchTarget)) {
                             Icon(Icons.Rounded.DeleteOutline, contentDescription = "Sil", tint = colorScheme.error, modifier = Modifier.size(17.dp))
                         }
                     }
                 } else {
-                    IconButton(onClick = onReport, modifier = Modifier.size(26.dp)) {
+                    IconButton(onClick = onReport, modifier = Modifier.size(SharkScale.MinTouchTarget)) {
                         Icon(
                             imageVector = Icons.Rounded.Flag,
                             contentDescription = "Bildir",
@@ -1582,7 +1585,7 @@ private fun CommunityFeedCard(
             ) {
                 Text(
                     text = "${item.authorName} • ${item.forkCount} kopya",
-                    fontSize = 11.sp,
+                    fontSize = 12.sp,
                     color = colorScheme.onSurfaceVariant
                 )
 
@@ -1590,7 +1593,7 @@ private fun CommunityFeedCard(
                     // Star Button
                     Surface(
                         onClick = { if (canStar) onStar() },
-                        shape = RoundedCornerShape(10.dp),
+                        shape = RoundedCornerShape(SharkScale.RadiusMD),
                         color = when {
                             hasStarred -> colorScheme.primary.copy(alpha = 0.16f)
                             isOwn -> colorScheme.surfaceContainerHigh
@@ -1622,7 +1625,7 @@ private fun CommunityFeedCard(
                     if (!isOwn) {
                         Surface(
                             onClick = { if (!isForking) onFork() },
-                            shape = RoundedCornerShape(10.dp),
+                            shape = RoundedCornerShape(SharkScale.RadiusMD),
                             color = colorScheme.surfaceContainerHigh
                         ) {
                             Row(
@@ -1642,7 +1645,7 @@ private fun CommunityFeedCard(
                                 }
                                 Text(
                                     text = if (item.type == CommunityItemType.PDF) "İndir" else "Ekle",
-                                    fontSize = 11.sp,
+                                    fontSize = 12.sp,
                                     fontWeight = FontWeight.SemiBold,
                                     color = colorScheme.onSurface
                                 )
@@ -1653,7 +1656,7 @@ private fun CommunityFeedCard(
                     // Primary Preview / Run button
                     Surface(
                         onClick = onPreview,
-                        shape = RoundedCornerShape(10.dp),
+                        shape = RoundedCornerShape(SharkScale.RadiusMD),
                         color = typeAccent
                     ) {
                         Text(
@@ -1663,7 +1666,7 @@ private fun CommunityFeedCard(
                                 CommunityItemType.PDF -> "İncele"
                                 CommunityItemType.NOTE -> "Oku"
                             },
-                            fontSize = 11.sp,
+                            fontSize = 12.sp,
                             fontWeight = FontWeight.Bold,
                             color = colorScheme.onPrimary,
                             modifier = Modifier.padding(horizontal = 10.dp, vertical = 6.dp)

@@ -1,5 +1,8 @@
 package com.example.sharkmentor.ui.zen
 
+import com.example.sharkmentor.R
+import androidx.compose.ui.res.stringResource
+import com.example.sharkmentor.ui.theme.SharkScale
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
@@ -60,7 +63,7 @@ fun AiZenCoachScreen(
                     com.example.sharkmentor.ui.components.SharkAiCoachAvatar(size = 40.dp)
                     Column {
                         Text(
-                            text = "AI Zen Koçu",
+                            text = stringResource(R.string.hig_ai_zen_kocu_9f8a),
                             fontWeight = FontWeight.Bold,
                             color = Color(0xFF2EC4B6),
                             fontSize = 18.sp
@@ -78,7 +81,7 @@ fun AiZenCoachScreen(
                     val seconds = remainingSeconds % 60
                     Surface(
                         color = Color(0x22FF5A5F),
-                        shape = RoundedCornerShape(20.dp),
+                        shape = RoundedCornerShape(SharkScale.RadiusXL),
                         border = BorderStroke(1.dp, Color(0xFFFF5A5F))
                     ) {
                         Text(
@@ -129,7 +132,7 @@ fun AiZenCoachScreen(
             if (isLoading) {
                 item {
                     Text(
-                        text = "Koç seni dinliyor...",
+                        text = stringResource(R.string.hig_koc_seni_dinliyor_b17b),
                         color = Color(0xFF2EC4B6),
                         fontSize = 12.sp,
                         modifier = Modifier.padding(start = 8.dp)
@@ -153,7 +156,7 @@ fun AiZenCoachScreen(
                     Text(
                         text = "Yeni seans için bekleme süresi: ${m} dk ${s} sn (Zihinsel dinlenme)",
                         color = Color(0xFFAAAAAA),
-                        fontSize = 11.sp,
+                        fontSize = 12.sp,
                         modifier = Modifier.padding(bottom = 8.dp)
                     )
                 }
@@ -175,7 +178,7 @@ fun AiZenCoachScreen(
                             disabledBorderColor = Color(0xFF223344)
                         ),
                         modifier = Modifier.weight(1f),
-                        shape = RoundedCornerShape(12.dp)
+                        shape = RoundedCornerShape(SharkScale.RadiusMD)
                     )
 
                     Button(
@@ -188,7 +191,7 @@ fun AiZenCoachScreen(
                             containerColor = Color(0xFF2EC4B6),
                             disabledContainerColor = Color(0xFF223344)
                         ),
-                        shape = RoundedCornerShape(12.dp)
+                        shape = RoundedCornerShape(SharkScale.RadiusMD)
                     ) {
                         Text(
                             text = if (remainingSeconds > 0) "Kilitli" else "Paylaş",

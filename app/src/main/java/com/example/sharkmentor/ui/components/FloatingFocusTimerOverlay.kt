@@ -1,5 +1,7 @@
 package com.example.sharkmentor.ui.components
 
+import com.example.sharkmentor.ui.theme.SharkSemantic
+import com.example.sharkmentor.ui.theme.SharkScale
 import android.content.Intent
 import androidx.compose.animation.animateContentSize
 import androidx.compose.foundation.BorderStroke
@@ -105,7 +107,7 @@ fun FloatingFocusTimerOverlay(
 
     val statusColor = when (timerState.timerPhase) {
         TimerPhase.FOCUSING -> primaryColor
-        TimerPhase.PAUSED -> Color(0xFFF59E0B)
+        TimerPhase.PAUSED -> SharkSemantic.warning
         TimerPhase.MANDATORY_BREAK -> colorScheme.tertiary
         TimerPhase.IDLE -> onSurfaceColor.copy(alpha = 0.4f)
     }
@@ -148,7 +150,7 @@ fun FloatingFocusTimerOverlay(
                 )
             }
             .animateContentSize(),
-        shape = if (isCompact) RoundedCornerShape(50) else RoundedCornerShape(16.dp),
+        shape = if (isCompact) RoundedCornerShape(50) else RoundedCornerShape(SharkScale.RadiusLG),
         color = colorScheme.surface.copy(alpha = 0.95f),
         tonalElevation = 8.dp,
         shadowElevation = 10.dp,
@@ -310,7 +312,7 @@ fun FloatingFocusTimerOverlay(
                                     })
                                 }
                             },
-                            shape = RoundedCornerShape(10.dp),
+                            shape = RoundedCornerShape(SharkScale.RadiusMD),
                             color = primaryColor.copy(alpha = 0.16f),
                             border = BorderStroke(1.dp, primaryColor.copy(alpha = 0.45f))
                         ) {
@@ -327,7 +329,7 @@ fun FloatingFocusTimerOverlay(
                                 )
                                 Text(
                                     text = if (isPaused) "Devam" else "Duraklat",
-                                    fontSize = 10.sp,
+                                    fontSize = 12.sp,
                                     fontWeight = FontWeight.Bold,
                                     color = primaryColor
                                 )

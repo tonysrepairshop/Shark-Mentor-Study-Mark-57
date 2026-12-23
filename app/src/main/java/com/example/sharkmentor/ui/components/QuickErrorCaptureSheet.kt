@@ -1,5 +1,7 @@
 package com.example.sharkmentor.ui.components
 
+import com.example.sharkmentor.R
+import androidx.compose.ui.res.stringResource
 import android.net.Uri
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
@@ -98,12 +100,12 @@ fun QuickErrorCaptureDialog(
                     )
                     Column {
                         Text(
-                            text = "Hata Ekle",
+                            text = stringResource(R.string.hig_hata_ekle_4fe2),
                             style = MaterialTheme.typography.titleMedium,
                             fontWeight = FontWeight.Bold,
                         )
                         Text(
-                            text = "Hata Kumbarası · FSRS",
+                            text = stringResource(R.string.hig_hata_kumbarasi_fsrs_e866),
                             style = MaterialTheme.typography.bodySmall,
                             color = MaterialTheme.colorScheme.onSurfaceVariant,
                         )
@@ -143,7 +145,7 @@ fun QuickErrorCaptureDialog(
                 OutlinedTextField(
                     value = topicText,
                     onValueChange = { topicText = it },
-                    label = { Text("Konu") },
+                    label = { Text(stringResource(R.string.hig_konu_128e)) },
                     singleLine = true,
                     modifier = Modifier.fillMaxWidth(),
                     shape = SharkDesignTokens.SubCardShape,
@@ -155,7 +157,7 @@ fun QuickErrorCaptureDialog(
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
                     TextButton(onClick = onDismiss) {
-                        Text("Vazgeç")
+                        Text(stringResource(R.string.hig_vazgec_bf81))
                     }
                     Spacer(Modifier.width(8.dp))
                     Button(

@@ -1,5 +1,6 @@
 package com.example.sharkmentor.ui.components
 
+import com.example.sharkmentor.ui.theme.SharkScale
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.expandVertically
 import androidx.compose.animation.fadeIn
@@ -193,7 +194,7 @@ fun MathSymbolKeyboardPanel(
     ) {
         Surface(
             modifier = Modifier.fillMaxWidth(),
-            shape = RoundedCornerShape(14.dp),
+            shape = RoundedCornerShape(SharkScale.RadiusMD),
             color = colorScheme.surfaceVariant.copy(alpha = 0.55f),
             border = BorderStroke(1.dp, colorScheme.primary.copy(alpha = 0.28f))
         ) {
@@ -215,7 +216,7 @@ fun MathSymbolKeyboardPanel(
                         val selected = idx == selectedCategoryIdx
                         Surface(
                             onClick = { selectedCategoryIdx = idx },
-                            shape = RoundedCornerShape(8.dp),
+                            shape = RoundedCornerShape(SharkScale.RadiusSM),
                             color = if (selected) colorScheme.primary else colorScheme.surface,
                             border = BorderStroke(
                                 1.dp,
@@ -225,7 +226,7 @@ fun MathSymbolKeyboardPanel(
                             Text(
                                 text = cat.title,
                                 style = MaterialTheme.typography.labelSmall,
-                                fontSize = 11.sp,
+                                fontSize = 12.sp,
                                 fontWeight = if (selected) FontWeight.Bold else FontWeight.Medium,
                                 color = if (selected) colorScheme.onPrimary else colorScheme.onSurfaceVariant,
                                 modifier = Modifier.padding(horizontal = 9.dp, vertical = 4.dp)
@@ -245,7 +246,7 @@ fun MathSymbolKeyboardPanel(
                     activeCategory.symbols.forEach { item ->
                         Surface(
                             onClick = { onInsertSymbol(item.insertText) },
-                            shape = RoundedCornerShape(8.dp),
+                            shape = RoundedCornerShape(SharkScale.RadiusSM),
                             color = colorScheme.surface,
                             border = BorderStroke(1.dp, colorScheme.outlineVariant.copy(alpha = 0.55f)),
                             modifier = Modifier.heightIn(min = 32.dp)

@@ -1,5 +1,8 @@
 package com.example.sharkmentor.ui.screens
 
+import com.example.sharkmentor.R
+import androidx.compose.ui.res.stringResource
+import com.example.sharkmentor.ui.theme.SharkScale
 import android.content.res.Configuration
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.foundation.background
@@ -117,7 +120,7 @@ fun SharkArenaContent(
                 color = colorScheme.onSurfaceVariant.copy(alpha = 0.75f)
             )
             Text(
-                text = "Shark Arena",
+                text = stringResource(R.string.hig_shark_arena_2185),
                 style = MaterialTheme.typography.headlineMedium,
                 color = colorScheme.onSurface
             )
@@ -128,7 +131,7 @@ fun SharkArenaContent(
             Surface(
                 modifier = Modifier.fillMaxWidth(),
                 color = colorScheme.surfaceContainerLow,
-                shape = RoundedCornerShape(24.dp)
+                shape = RoundedCornerShape(SharkScale.RadiusXXL)
             ) {
                 Row(
                     modifier = Modifier
@@ -139,12 +142,12 @@ fun SharkArenaContent(
                 ) {
                     Column(verticalArrangement = Arrangement.spacedBy(3.dp)) {
                         Text(
-                            text = "Genel Ustalık Puanı",
+                            text = stringResource(R.string.hig_genel_ustalik_puani_5dfd),
                             style = MaterialTheme.typography.titleMedium,
                             color = colorScheme.onSurface
                         )
                         Text(
-                            text = "Tüm kaynaklar ve hedefler",
+                            text = stringResource(R.string.hig_tum_kaynaklar_ve_hedefler_27f8),
                             style = MaterialTheme.typography.bodySmall,
                             color = colorScheme.onSurfaceVariant
                         )
@@ -171,7 +174,7 @@ fun SharkArenaContent(
             onClick = onNavigateToLeague,
             modifier = Modifier.fillMaxWidth(),
             color = colorScheme.surfaceContainerLow,
-            shape = RoundedCornerShape(24.dp)
+            shape = RoundedCornerShape(SharkScale.RadiusXXL)
         ) {
             Row(
                 modifier = Modifier
@@ -187,7 +190,7 @@ fun SharkArenaContent(
                         color = colorScheme.primary
                     )
                     Text(
-                        text = "Bireysel genel lig, kodlu çalışma grupları ve arkadaş rekabeti",
+                        text = stringResource(R.string.hig_bireysel_genel_lig_kodlu_3ee8),
                         style = MaterialTheme.typography.bodySmall,
                         color = colorScheme.onSurfaceVariant
                     )
@@ -206,7 +209,7 @@ fun SharkArenaContent(
             onClick = onNavigateToDetailed,
             modifier = Modifier.fillMaxWidth(),
             color = colorScheme.primary.copy(alpha = 0.11f),
-            shape = RoundedCornerShape(18.dp)
+            shape = RoundedCornerShape(SharkScale.RadiusLG)
         ) {
             Row(
                 modifier = Modifier
@@ -216,7 +219,7 @@ fun SharkArenaContent(
                 horizontalArrangement = Arrangement.SpaceBetween
             ) {
                 Text(
-                    text = "Tüm İstatistik ve Raporları Gör",
+                    text = stringResource(R.string.hig_tum_i_statistik_ve_a47a),
                     style = MaterialTheme.typography.labelLarge,
                     color = colorScheme.primary
                 )
@@ -241,7 +244,7 @@ fun SubjectCompetencyAccordion(subjects: List<SubjectMastery>) {
     Surface(
         modifier = Modifier.fillMaxWidth(),
         color = colorScheme.surfaceContainerLow,
-        shape = RoundedCornerShape(24.dp)
+        shape = RoundedCornerShape(SharkScale.RadiusXXL)
     ) {
         Column {
             Row(
@@ -253,7 +256,7 @@ fun SubjectCompetencyAccordion(subjects: List<SubjectMastery>) {
                 horizontalArrangement = Arrangement.SpaceBetween
             ) {
                 Text(
-                    text = "Ders Bazlı Yetkinlik",
+                    text = stringResource(R.string.hig_ders_bazli_yetkinlik_05fb),
                     style = MaterialTheme.typography.titleMedium,
                     color = colorScheme.onSurface
                 )
@@ -290,7 +293,7 @@ fun SubjectCompetencyAccordion(subjects: List<SubjectMastery>) {
                                 modifier = Modifier
                                     .fillMaxWidth()
                                     .height(6.dp)
-                                    .clip(RoundedCornerShape(999.dp)),
+                                    .clip(RoundedCornerShape(SharkScale.RadiusPill)),
                                 color = colorScheme.primary,
                                 trackColor = colorScheme.outlineVariant.copy(alpha = 0.25f),
                             )

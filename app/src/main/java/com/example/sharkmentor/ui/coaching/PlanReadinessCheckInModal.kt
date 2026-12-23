@@ -1,5 +1,8 @@
 package com.example.sharkmentor.ui.coaching
 
+import com.example.sharkmentor.R
+import androidx.compose.ui.res.stringResource
+import com.example.sharkmentor.ui.theme.SharkScale
 import android.content.Context
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.layout.Arrangement
@@ -144,7 +147,7 @@ fun PlanReadinessCheckInDialog(
         }
         AlertDialog(
             onDismissRequest = { editingBook = null },
-            shape = RoundedCornerShape(18.dp),
+            shape = RoundedCornerShape(SharkScale.RadiusLG),
             containerColor = colorScheme.surface,
             title = {
                 Text(
@@ -172,7 +175,7 @@ fun PlanReadinessCheckInDialog(
                         label = { Text("Çözülen ${book.unitType}") },
                         singleLine = true,
                         keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
-                        shape = RoundedCornerShape(10.dp),
+                        shape = RoundedCornerShape(SharkScale.RadiusMD),
                         modifier = Modifier.fillMaxWidth()
                     )
                 }
@@ -187,14 +190,14 @@ fun PlanReadinessCheckInDialog(
                             persistBookProgressUpdate(context, db, book, clamped)
                         }
                     },
-                    shape = RoundedCornerShape(10.dp)
+                    shape = RoundedCornerShape(SharkScale.RadiusMD)
                 ) {
-                    Text("Kaydet")
+                    Text(stringResource(R.string.hig_kaydet_a927))
                 }
             },
             dismissButton = {
                 TextButton(onClick = { editingBook = null }) {
-                    Text("İptal")
+                    Text(stringResource(R.string.hig_i_ptal_2517))
                 }
             }
         )
@@ -212,7 +215,7 @@ fun PlanReadinessCheckInDialog(
                 .fillMaxWidth(0.94f)
                 .widthIn(max = 540.dp)
                 .imePadding(),
-            shape = RoundedCornerShape(22.dp),
+            shape = RoundedCornerShape(SharkScale.RadiusXXL),
             color = colorScheme.surface,
             border = BorderStroke(1.dp, colorScheme.primary.copy(alpha = 0.35f)),
             tonalElevation = 4.dp
@@ -262,7 +265,7 @@ fun PlanReadinessCheckInDialog(
                             )
                         }
                     }
-                    IconButton(onClick = onDismiss, modifier = Modifier.size(30.dp)) {
+                    IconButton(onClick = onDismiss, modifier = Modifier.size(SharkScale.MinTouchTarget)) {
                         Icon(
                             imageVector = Icons.Default.Close,
                             contentDescription = "Kapat",
@@ -275,7 +278,7 @@ fun PlanReadinessCheckInDialog(
                 // Live Plan Completion Audit Pill (shows Completed vs. Carry-Over tasks)
                 if (auditSnapshot.hasAnyTasks) {
                     Surface(
-                        shape = RoundedCornerShape(12.dp),
+                        shape = RoundedCornerShape(SharkScale.RadiusMD),
                         color = colorScheme.primaryContainer.copy(alpha = 0.42f),
                         border = BorderStroke(1.dp, colorScheme.primary.copy(alpha = 0.25f)),
                         modifier = Modifier.fillMaxWidth()
@@ -312,7 +315,7 @@ fun PlanReadinessCheckInDialog(
 
                 // 3-Tab Selector: Konular | Kitaplar | Deneme
                 Surface(
-                    shape = RoundedCornerShape(12.dp),
+                    shape = RoundedCornerShape(SharkScale.RadiusMD),
                     color = colorScheme.surfaceVariant.copy(alpha = 0.55f),
                     modifier = Modifier.fillMaxWidth()
                 ) {
@@ -353,9 +356,9 @@ fun PlanReadinessCheckInDialog(
                             OutlinedTextField(
                                 value = topicFilter,
                                 onValueChange = { topicFilter = it },
-                                placeholder = { Text("Ders veya konu ara...", style = MaterialTheme.typography.bodySmall) },
+                                placeholder = { Text(stringResource(R.string.hig_ders_veya_konu_ara_255e), style = MaterialTheme.typography.bodySmall) },
                                 singleLine = true,
-                                shape = RoundedCornerShape(10.dp),
+                                shape = RoundedCornerShape(SharkScale.RadiusMD),
                                 textStyle = MaterialTheme.typography.bodySmall,
                                 modifier = Modifier.fillMaxWidth()
                             )
@@ -439,7 +442,7 @@ fun PlanReadinessCheckInDialog(
                             ) {
                                 Surface(
                                     onClick = { enteredMockThisWeek = true },
-                                    shape = RoundedCornerShape(10.dp),
+                                    shape = RoundedCornerShape(SharkScale.RadiusMD),
                                     color = if (enteredMockThisWeek) colorScheme.primary.copy(alpha = 0.14f) else colorScheme.surfaceVariant.copy(alpha = 0.45f),
                                     border = BorderStroke(
                                         1.dp,
@@ -449,7 +452,7 @@ fun PlanReadinessCheckInDialog(
                                 ) {
                                     Box(modifier = Modifier.padding(vertical = 9.dp), contentAlignment = Alignment.Center) {
                                         Text(
-                                            text = "Denemeye Girdim",
+                                            text = stringResource(R.string.hig_denemeye_girdim_c295),
                                             style = MaterialTheme.typography.labelMedium,
                                             fontWeight = FontWeight.Bold,
                                             color = if (enteredMockThisWeek) colorScheme.primary else colorScheme.onSurfaceVariant
@@ -458,7 +461,7 @@ fun PlanReadinessCheckInDialog(
                                 }
                                 Surface(
                                     onClick = { enteredMockThisWeek = false },
-                                    shape = RoundedCornerShape(10.dp),
+                                    shape = RoundedCornerShape(SharkScale.RadiusMD),
                                     color = if (!enteredMockThisWeek) colorScheme.primary.copy(alpha = 0.14f) else colorScheme.surfaceVariant.copy(alpha = 0.45f),
                                     border = BorderStroke(
                                         1.dp,
@@ -468,7 +471,7 @@ fun PlanReadinessCheckInDialog(
                                 ) {
                                     Box(modifier = Modifier.padding(vertical = 9.dp), contentAlignment = Alignment.Center) {
                                         Text(
-                                            text = "Girmedim",
+                                            text = stringResource(R.string.hig_girmedim_1644),
                                             style = MaterialTheme.typography.labelMedium,
                                             fontWeight = FontWeight.Bold,
                                             color = if (!enteredMockThisWeek) colorScheme.primary else colorScheme.onSurfaceVariant
@@ -481,20 +484,20 @@ fun PlanReadinessCheckInDialog(
                                 OutlinedTextField(
                                     value = mockNetsInput,
                                     onValueChange = { mockNetsInput = it },
-                                    label = { Text("Deneme Netleri", fontSize = 12.sp) },
-                                    placeholder = { Text("Örn: TYT 84.5 / AYT 56.25", fontSize = 12.sp) },
+                                    label = { Text(stringResource(R.string.hig_deneme_netleri_0f5e), fontSize = 12.sp) },
+                                    placeholder = { Text(stringResource(R.string.hig_orn_tyt_84_5_2536), fontSize = 12.sp) },
                                     singleLine = true,
-                                    shape = RoundedCornerShape(10.dp),
+                                    shape = RoundedCornerShape(SharkScale.RadiusMD),
                                     textStyle = MaterialTheme.typography.bodySmall,
                                     modifier = Modifier.fillMaxWidth()
                                 )
                                 OutlinedTextField(
                                     value = mockAnalysisInput,
                                     onValueChange = { mockAnalysisInput = it },
-                                    label = { Text("Kısa Analiz (Opsiyonel)", fontSize = 12.sp) },
-                                    placeholder = { Text("Örn: Matematik süre sıkıştı, Fizik optik eksik", fontSize = 12.sp) },
+                                    label = { Text(stringResource(R.string.hig_kisa_analiz_opsiyonel_c223), fontSize = 12.sp) },
+                                    placeholder = { Text(stringResource(R.string.hig_orn_matematik_sure_sikisti_2050), fontSize = 12.sp) },
                                     maxLines = 2,
-                                    shape = RoundedCornerShape(10.dp),
+                                    shape = RoundedCornerShape(SharkScale.RadiusMD),
                                     textStyle = MaterialTheme.typography.bodySmall,
                                     modifier = Modifier.fillMaxWidth()
                                 )
@@ -535,7 +538,7 @@ fun PlanReadinessCheckInDialog(
                             }
                         },
                         enabled = !isFinalizing,
-                        shape = RoundedCornerShape(12.dp),
+                        shape = RoundedCornerShape(SharkScale.RadiusMD),
                         modifier = Modifier.fillMaxWidth()
                     ) {
                         Text(
@@ -550,7 +553,7 @@ fun PlanReadinessCheckInDialog(
                         verticalAlignment = Alignment.CenterVertically
                     ) {
                         TextButton(onClick = onDismiss) {
-                            Text("Vazgeç", color = colorScheme.onSurfaceVariant)
+                            Text(stringResource(R.string.hig_vazgec_bf81), color = colorScheme.onSurfaceVariant)
                         }
                         Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                             if (onOpenGoalsOrLibrary != null) {
@@ -558,7 +561,7 @@ fun PlanReadinessCheckInDialog(
                                     onDismiss()
                                     onOpenGoalsOrLibrary()
                                 }) {
-                                    Text("Detaylı Düzenle", fontSize = 12.sp)
+                                    Text(stringResource(R.string.hig_detayli_duzenle_8301), fontSize = 12.sp)
                                 }
                             }
                             if (secondarySaveOnlyLabel != null && onSaveOnly != null) {
@@ -579,7 +582,7 @@ fun PlanReadinessCheckInDialog(
                                             onSaveOnly()
                                         }
                                     },
-                                    shape = RoundedCornerShape(10.dp),
+                                    shape = RoundedCornerShape(SharkScale.RadiusMD),
                                     contentPadding = PaddingValues(horizontal = 12.dp, vertical = 6.dp)
                                 ) {
                                     Text(secondarySaveOnlyLabel, fontSize = 12.sp)
@@ -605,7 +608,7 @@ private fun CheckInTabChip(
     Surface(
         onClick = onClick,
         modifier = modifier,
-        shape = RoundedCornerShape(9.dp),
+        shape = RoundedCornerShape(SharkScale.RadiusSM),
         color = if (selected) colorScheme.primary else colorScheme.surface.copy(alpha = 0f)
     ) {
         Row(
@@ -639,7 +642,7 @@ private fun QuickTopicMasteryRow(
 ) {
     val colorScheme = MaterialTheme.colorScheme
     Surface(
-        shape = RoundedCornerShape(12.dp),
+        shape = RoundedCornerShape(SharkScale.RadiusMD),
         color = colorScheme.surfaceVariant.copy(alpha = 0.42f),
         border = BorderStroke(1.dp, colorScheme.outlineVariant.copy(alpha = 0.35f)),
         modifier = Modifier.fillMaxWidth()
@@ -669,7 +672,7 @@ private fun QuickTopicMasteryRow(
                         style = MaterialTheme.typography.bodySmall,
                         fontWeight = FontWeight.SemiBold,
                         color = colorScheme.onSurface,
-                        maxLines = 1,
+                        maxLines = 2,
                         overflow = TextOverflow.Ellipsis
                     )
                 }
@@ -728,7 +731,7 @@ private fun QuickBookProgressRow(
     }
     Surface(
         onClick = onEditExact,
-        shape = RoundedCornerShape(12.dp),
+        shape = RoundedCornerShape(SharkScale.RadiusMD),
         color = colorScheme.surfaceVariant.copy(alpha = 0.42f),
         border = BorderStroke(1.dp, colorScheme.outlineVariant.copy(alpha = 0.35f)),
         modifier = Modifier.fillMaxWidth()
@@ -754,7 +757,7 @@ private fun QuickBookProgressRow(
                     style = MaterialTheme.typography.bodySmall,
                     fontWeight = FontWeight.SemiBold,
                     color = colorScheme.onSurface,
-                    maxLines = 1,
+                    maxLines = 2,
                     overflow = TextOverflow.Ellipsis
                 )
                 Text(
@@ -802,7 +805,7 @@ private fun QuickBookProgressRow(
                 }
                 Surface(
                     onClick = { onDelta(5) },
-                    shape = RoundedCornerShape(8.dp),
+                    shape = RoundedCornerShape(SharkScale.RadiusSM),
                     color = colorScheme.primary.copy(alpha = 0.14f),
                     border = BorderStroke(1.dp, colorScheme.primary.copy(alpha = 0.35f))
                 ) {
@@ -827,7 +830,7 @@ private fun EmptyCheckInSection(
 ) {
     val colorScheme = MaterialTheme.colorScheme
     Surface(
-        shape = RoundedCornerShape(12.dp),
+        shape = RoundedCornerShape(SharkScale.RadiusMD),
         color = colorScheme.surfaceVariant.copy(alpha = 0.35f),
         modifier = Modifier.fillMaxWidth()
     ) {
@@ -846,7 +849,7 @@ private fun EmptyCheckInSection(
             if (actionLabel != null && onAction != null) {
                 OutlinedButton(
                     onClick = onAction,
-                    shape = RoundedCornerShape(10.dp),
+                    shape = RoundedCornerShape(SharkScale.RadiusMD),
                     contentPadding = PaddingValues(horizontal = 14.dp, vertical = 6.dp)
                 ) {
                     Text(actionLabel, fontSize = 12.sp, fontWeight = FontWeight.SemiBold)

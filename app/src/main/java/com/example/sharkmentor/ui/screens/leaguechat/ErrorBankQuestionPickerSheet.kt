@@ -1,5 +1,8 @@
 package com.example.sharkmentor.ui.screens.leaguechat
 
+import com.example.sharkmentor.R
+import androidx.compose.ui.res.stringResource
+import com.example.sharkmentor.ui.theme.SharkScale
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -128,12 +131,12 @@ fun ErrorBankQuestionPickerSheet(
             ) {
                 Column(modifier = Modifier.weight(1f)) {
                     Text(
-                        text = "Hata Kumbarası'ndan Soru Seç",
+                        text = stringResource(R.string.hig_hata_kumbarasi_ndan_soru_654c),
                         style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold),
                         color = MaterialTheme.colorScheme.onSurface
                     )
                     Text(
-                        text = "Tek dokunuşla grupta paylaş, 105 dakikalık ödül süresini başlat",
+                        text = stringResource(R.string.hig_tek_dokunusla_grupta_paylas_5622),
                         style = MaterialTheme.typography.labelSmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
@@ -150,7 +153,7 @@ fun ErrorBankQuestionPickerSheet(
             OutlinedTextField(
                 value = searchQuery,
                 onValueChange = { searchQuery = it },
-                placeholder = { Text("Ders veya konu ara...") },
+                placeholder = { Text(stringResource(R.string.hig_ders_veya_konu_ara_255e)) },
                 leadingIcon = {
                     Icon(
                         imageVector = Icons.Default.Search,
@@ -166,7 +169,7 @@ fun ErrorBankQuestionPickerSheet(
                     }
                 },
                 singleLine = true,
-                shape = RoundedCornerShape(14.dp),
+                shape = RoundedCornerShape(SharkScale.RadiusMD),
                 modifier = Modifier.fillMaxWidth()
             )
 
@@ -207,7 +210,7 @@ fun ErrorBankQuestionPickerSheet(
                 filteredQuestions.isEmpty() -> {
                     Surface(
                         modifier = Modifier.fillMaxWidth(),
-                        shape = RoundedCornerShape(16.dp),
+                        shape = RoundedCornerShape(SharkScale.RadiusLG),
                         color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.45f)
                     ) {
                         Column(
@@ -280,7 +283,7 @@ private fun ErrorBankPickerCard(
         modifier = Modifier
             .fillMaxWidth()
             .clickable { onShareClick() },
-        shape = RoundedCornerShape(16.dp),
+        shape = RoundedCornerShape(SharkScale.RadiusLG),
         color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.42f),
         border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.35f))
     ) {
@@ -301,14 +304,14 @@ private fun ErrorBankPickerCard(
                     contentScale = ContentScale.Crop,
                     modifier = Modifier
                         .size(68.dp)
-                        .clip(RoundedCornerShape(12.dp))
+                        .clip(RoundedCornerShape(SharkScale.RadiusMD))
                         .background(MaterialTheme.colorScheme.surface)
                 )
             } else {
                 Box(
                     modifier = Modifier
                         .size(68.dp)
-                        .clip(RoundedCornerShape(12.dp))
+                        .clip(RoundedCornerShape(SharkScale.RadiusMD))
                         .background(MaterialTheme.colorScheme.surfaceVariant),
                     contentAlignment = Alignment.Center
                 ) {
@@ -330,7 +333,7 @@ private fun ErrorBankPickerCard(
                 ) {
                     Surface(
                         color = MaterialTheme.colorScheme.primaryContainer,
-                        shape = RoundedCornerShape(6.dp)
+                        shape = RoundedCornerShape(SharkScale.RadiusXS)
                     ) {
                         Text(
                             text = question.subject.ifBlank { "Ders" },
@@ -356,7 +359,7 @@ private fun ErrorBankPickerCard(
 
             Surface(
                 color = MaterialTheme.colorScheme.primary,
-                shape = RoundedCornerShape(12.dp),
+                shape = RoundedCornerShape(SharkScale.RadiusMD),
                 modifier = Modifier.clickable { onShareClick() }
             ) {
                 Row(
@@ -372,7 +375,7 @@ private fun ErrorBankPickerCard(
                     )
                     Spacer(Modifier.width(2.dp))
                     Text(
-                        text = "Paylaş",
+                        text = stringResource(R.string.hig_paylas_b4be),
                         style = MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight.Bold),
                         color = MaterialTheme.colorScheme.onPrimary
                     )

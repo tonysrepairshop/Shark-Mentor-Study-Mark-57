@@ -1,5 +1,9 @@
 package com.example.sharkmentor.ui.components
 
+import com.example.sharkmentor.R
+import androidx.compose.ui.res.stringResource
+import com.example.sharkmentor.ui.theme.sharkInfiniteRepeatable
+import com.example.sharkmentor.ui.theme.SharkScale
 import android.content.Context
 import android.content.SharedPreferences
 import androidx.compose.animation.core.FastOutSlowInEasing
@@ -242,7 +246,7 @@ fun FirstTimeTutorialOverlay(
                     verticalAlignment = Alignment.CenterVertically
                 ) {
                     Surface(
-                        shape = RoundedCornerShape(999.dp),
+                        shape = RoundedCornerShape(SharkScale.RadiusPill),
                         color = colorScheme.primaryContainer.copy(alpha = 0.7f)
                     ) {
                         Text(
@@ -256,7 +260,7 @@ fun FirstTimeTutorialOverlay(
 
                     TextButton(onClick = finishAndDismiss) {
                         Text(
-                            text = "Atla",
+                            text = stringResource(R.string.hig_atla_b7c5),
                             style = MaterialTheme.typography.labelMedium,
                             color = colorScheme.onSurfaceVariant
                         )
@@ -320,7 +324,7 @@ fun FirstTimeTutorialOverlay(
                                 finishAndDismiss()
                             }
                         },
-                        shape = RoundedCornerShape(14.dp)
+                        shape = RoundedCornerShape(SharkScale.RadiusMD)
                     ) {
                         Text(
                             text = currentSlide.primaryActionLabel,
@@ -355,7 +359,7 @@ private fun SuperpowerSlideContent(
     ) {
         // Interactive Mini Canvas Visual Showcase
         Surface(
-            shape = RoundedCornerShape(18.dp),
+            shape = RoundedCornerShape(SharkScale.RadiusLG),
             color = colorScheme.surfaceVariant.copy(alpha = 0.45f),
             border = BorderStroke(1.dp, colorScheme.outlineVariant.copy(alpha = 0.55f)),
             modifier = Modifier
@@ -378,12 +382,12 @@ private fun SuperpowerSlideContent(
 
         // Feature Badge Pill
         Surface(
-            shape = RoundedCornerShape(8.dp),
+            shape = RoundedCornerShape(SharkScale.RadiusSM),
             color = colorScheme.secondaryContainer.copy(alpha = 0.72f)
         ) {
             Text(
                 text = slide.badge,
-                fontSize = 11.sp,
+                fontSize = 12.sp,
                 fontFamily = FontFamily.Monospace,
                 fontWeight = FontWeight.SemiBold,
                 color = colorScheme.onSecondaryContainer,
@@ -409,7 +413,7 @@ private fun SuperpowerSlideContent(
         // Secondary "Try This Feature" Action
         OutlinedButton(
             onClick = onTryFeature,
-            shape = RoundedCornerShape(12.dp),
+            shape = RoundedCornerShape(SharkScale.RadiusMD),
             border = BorderStroke(1.dp, colorScheme.primary.copy(alpha = 0.5f)),
             modifier = Modifier.fillMaxWidth()
         ) {
@@ -488,12 +492,12 @@ private fun VisualAiSolverPreview() {
             horizontalArrangement = Arrangement.spacedBy(6.dp)
         ) {
             Surface(
-                shape = RoundedCornerShape(8.dp),
+                shape = RoundedCornerShape(SharkScale.RadiusSM),
                 color = colorScheme.primary.copy(alpha = 0.16f)
             ) {
                 Text(
-                    text = "/detayli",
-                    fontSize = 10.sp,
+                    text = stringResource(R.string.hig_detayli_7f72),
+                    fontSize = 12.sp,
                     fontFamily = FontFamily.Monospace,
                     fontWeight = FontWeight.Bold,
                     color = colorScheme.primary,
@@ -501,7 +505,7 @@ private fun VisualAiSolverPreview() {
                 )
             }
             Surface(
-                shape = RoundedCornerShape(8.dp),
+                shape = RoundedCornerShape(SharkScale.RadiusSM),
                 color = colorScheme.tertiary.copy(alpha = 0.18f)
             ) {
                 Row(
@@ -511,8 +515,8 @@ private fun VisualAiSolverPreview() {
                 ) {
                     Icon(Icons.Default.Science, contentDescription = null, tint = colorScheme.tertiary, modifier = Modifier.size(11.dp))
                     Text(
-                        text = "/simulasyon",
-                        fontSize = 10.sp,
+                        text = stringResource(R.string.hig_simulasyon_9500),
+                        fontSize = 12.sp,
                         fontFamily = FontFamily.Monospace,
                         fontWeight = FontWeight.Bold,
                         color = colorScheme.tertiary
@@ -530,7 +534,7 @@ private fun SharkStudioLassoPreview() {
     val pulse by transition.animateFloat(
         initialValue = 0f,
         targetValue = 28f,
-        animationSpec = infiniteRepeatable(
+        animationSpec = sharkInfiniteRepeatable(
             animation = tween(durationMillis = 1600, easing = FastOutSlowInEasing),
             repeatMode = RepeatMode.Restart
         ),
@@ -582,15 +586,15 @@ private fun SharkStudioLassoPreview() {
         }
 
         Surface(
-            shape = RoundedCornerShape(10.dp),
+            shape = RoundedCornerShape(SharkScale.RadiusMD),
             color = colorScheme.primary,
             modifier = Modifier
                 .align(Alignment.BottomEnd)
                 .padding(6.dp)
         ) {
             Text(
-                text = "Kementle Çözdür",
-                fontSize = 10.sp,
+                text = stringResource(R.string.hig_kementle_cozdur_4755),
+                fontSize = 12.sp,
                 fontWeight = FontWeight.Bold,
                 color = colorScheme.onPrimary,
                 modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp)
@@ -647,12 +651,12 @@ private fun FsrsErrorBankPreview() {
         ) {
             listOf("1. Gün", "3. Gün", "7. Gün").forEach { tag ->
                 Surface(
-                    shape = RoundedCornerShape(999.dp),
+                    shape = RoundedCornerShape(SharkScale.RadiusPill),
                     color = colorScheme.primaryContainer.copy(alpha = 0.85f)
                 ) {
                     Text(
                         text = tag,
-                        fontSize = 10.sp,
+                        fontSize = 12.sp,
                         fontWeight = FontWeight.Bold,
                         color = colorScheme.onPrimaryContainer,
                         modifier = Modifier.padding(horizontal = 9.dp, vertical = 3.dp)
@@ -704,7 +708,7 @@ private fun CoachingFocusLibraryPreview() {
 
         // Mini Book Progress Card
         Surface(
-            shape = RoundedCornerShape(14.dp),
+            shape = RoundedCornerShape(SharkScale.RadiusMD),
             color = colorScheme.surface,
             border = BorderStroke(1.dp, colorScheme.outlineVariant.copy(alpha = 0.6f)),
             modifier = Modifier.weight(1f)
@@ -719,7 +723,7 @@ private fun CoachingFocusLibraryPreview() {
                 ) {
                     Icon(Icons.Default.MenuBook, contentDescription = null, tint = primary, modifier = Modifier.size(16.dp))
                     Text(
-                        text = "AYT Matematik",
+                        text = stringResource(R.string.hig_ayt_matematik_ba19),
                         fontSize = 12.sp,
                         fontWeight = FontWeight.Bold,
                         color = colorScheme.onSurface,
@@ -729,7 +733,7 @@ private fun CoachingFocusLibraryPreview() {
                 }
                 Text(
                     text = "İlerleme #1 • %74",
-                    fontSize = 10.sp,
+                    fontSize = 12.sp,
                     color = colorScheme.onSurfaceVariant
                 )
                 Box(

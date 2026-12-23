@@ -1,5 +1,8 @@
 package com.example.sharkmentor.ui.screens
 
+import com.example.sharkmentor.R
+import androidx.compose.ui.res.stringResource
+import com.example.sharkmentor.ui.theme.SharkScale
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
@@ -67,7 +70,7 @@ fun LoginScreen(
             Spacer(modifier = Modifier.height(12.dp))
 
             Text(
-                text = "SharkMentor",
+                text = stringResource(R.string.hig_sharkmentor_0dde),
                 style = MaterialTheme.typography.headlineLarge.copy(
                     fontWeight = FontWeight.Bold,
                     letterSpacing = 1.sp
@@ -95,7 +98,7 @@ fun LoginScreen(
                     },
                     shape = SegmentedButtonDefaults.itemShape(index = 0, count = 2)
                 ) {
-                    Text("Giriş Yap")
+                    Text(stringResource(R.string.hig_giris_yap_aa9b))
                 }
 
                 SegmentedButton(
@@ -106,7 +109,7 @@ fun LoginScreen(
                     },
                     shape = SegmentedButtonDefaults.itemShape(index = 1, count = 2)
                 ) {
-                    Text("Kayıt Ol")
+                    Text(stringResource(R.string.hig_kayit_ol_8d15))
                 }
             }
 
@@ -119,7 +122,7 @@ fun LoginScreen(
                     email = it
                     if (authState is AuthResultState.Error) authViewModel.resetAuthState()
                 },
-                label = { Text("E-posta Adresi") },
+                label = { Text(stringResource(R.string.hig_e_posta_adresi_3fed)) },
                 leadingIcon = {
                     Icon(Icons.Default.Email, contentDescription = "E-posta")
                 },
@@ -129,7 +132,7 @@ fun LoginScreen(
                     imeAction = ImeAction.Next
                 ),
                 modifier = Modifier.fillMaxWidth(),
-                shape = RoundedCornerShape(12.dp)
+                shape = RoundedCornerShape(SharkScale.RadiusMD)
             )
 
             // Password Field
@@ -139,7 +142,7 @@ fun LoginScreen(
                     password = it
                     if (authState is AuthResultState.Error) authViewModel.resetAuthState()
                 },
-                label = { Text("Şifre") },
+                label = { Text(stringResource(R.string.hig_sifre_d179)) },
                 leadingIcon = {
                     Icon(Icons.Default.Lock, contentDescription = "Şifre")
                 },
@@ -168,7 +171,7 @@ fun LoginScreen(
                     }
                 ),
                 modifier = Modifier.fillMaxWidth(),
-                shape = RoundedCornerShape(12.dp)
+                shape = RoundedCornerShape(SharkScale.RadiusMD)
             )
 
             // Error Message Card
@@ -183,7 +186,7 @@ fun LoginScreen(
                             containerColor = MaterialTheme.colorScheme.errorContainer,
                             contentColor = MaterialTheme.colorScheme.onErrorContainer
                         ),
-                        shape = RoundedCornerShape(12.dp),
+                        shape = RoundedCornerShape(SharkScale.RadiusMD),
                         modifier = Modifier.fillMaxWidth()
                     ) {
                         Row(
@@ -224,7 +227,7 @@ fun LoginScreen(
                 modifier = Modifier
                     .fillMaxWidth()
                     .height(52.dp),
-                shape = RoundedCornerShape(14.dp)
+                shape = RoundedCornerShape(SharkScale.RadiusMD)
             ) {
                 if (authState is AuthResultState.Loading) {
                     CircularProgressIndicator(
@@ -251,7 +254,7 @@ fun LoginScreen(
                 modifier = Modifier.fillMaxWidth()
             ) {
                 Text(
-                    text = "Misafir Olarak Devam Et",
+                    text = stringResource(R.string.hig_misafir_olarak_devam_et_1519),
                     style = MaterialTheme.typography.bodyLarge,
                     color = MaterialTheme.colorScheme.primary
                 )

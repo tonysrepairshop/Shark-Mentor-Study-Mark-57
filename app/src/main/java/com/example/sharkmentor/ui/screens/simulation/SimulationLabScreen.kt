@@ -1,5 +1,6 @@
 package com.example.sharkmentor.ui.screens.simulation
 
+import com.example.sharkmentor.ui.theme.SharkScale
 import android.annotation.SuppressLint
 import android.view.ViewGroup
 import android.webkit.WebResourceRequest
@@ -133,7 +134,7 @@ fun SimulationViewerDialog(
                                 style = MaterialTheme.typography.titleSmall,
                                 fontWeight = FontWeight.Bold,
                                 color = colorScheme.onSurface,
-                                maxLines = 1,
+                                maxLines = 2,
                                 overflow = TextOverflow.Ellipsis,
                                 modifier = Modifier.weight(1f, fill = false)
                             )
@@ -196,7 +197,7 @@ fun SimulationViewerDialog(
                                 Toast.makeText(context, "Notlar sekmesine kaydedildi", Toast.LENGTH_SHORT).show()
                             }
                         },
-                        shape = RoundedCornerShape(10.dp),
+                        shape = RoundedCornerShape(SharkScale.RadiusMD),
                         colors = ButtonDefaults.buttonColors(
                             containerColor = if (isAlreadySaved) colorScheme.secondaryContainer else colorScheme.primary,
                             contentColor = if (isAlreadySaved) colorScheme.onSecondaryContainer else colorScheme.onPrimary
@@ -211,7 +212,7 @@ fun SimulationViewerDialog(
                         Spacer(modifier = Modifier.width(4.dp))
                         Text(
                             text = if (isAlreadySaved) "Kaydedildi" else "Simülasyonu Kaydet",
-                            fontSize = 11.sp,
+                            fontSize = 12.sp,
                             fontWeight = FontWeight.Bold
                         )
                     }

@@ -1,5 +1,7 @@
 package com.example.sharkmentor.ui.screens.wrapped
 
+import androidx.compose.ui.res.stringResource
+import com.example.sharkmentor.ui.theme.SharkSemantic
 import android.widget.Toast
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.Crossfade
@@ -95,8 +97,8 @@ private val WrappedTeal = Color(0xFF5EEAD4)
 private val WrappedGold = Color(0xFFFDE68A)
 private val WrappedCoral = Color(0xFFFB7185)
 private val WrappedViolet = Color(0xFFA78BFA)
-private val WrappedSky = Color(0xFF38BDF8)
-private val WrappedEmerald = Color(0xFF34D399)
+private val WrappedSky = SharkSemantic.info
+private val WrappedEmerald = SharkSemantic.successSoft
 private val WrappedGlassBg = Color(0xFF071324).copy(alpha = 0.68f)
 private val WrappedGlassBorder = Color.White.copy(alpha = 0.16f)
 
@@ -393,9 +395,9 @@ fun SharkWrappedScreen(
                                 border = BorderStroke(0.5.dp, activeAccent.copy(alpha = 0.45f)),
                             ) {
                                 Text(
-                                    text = "Lig Senkron",
+                                    text = stringResource(R.string.hig_lig_senkron_117a),
                                     color = activeAccent,
-                                    fontSize = 10.sp,
+                                    fontSize = 12.sp,
                                     fontWeight = FontWeight.SemiBold,
                                     modifier = Modifier.padding(horizontal = 7.dp, vertical = 2.dp),
                                 )
@@ -452,7 +454,7 @@ fun SharkWrappedScreen(
                     ) {
                         CircularProgressIndicator(color = WrappedTeal, strokeWidth = 2.5.dp)
                         Text(
-                            text = "Yıllık hikâyen hazırlanıyor",
+                            text = stringResource(R.string.hig_yillik_hikayen_hazirlaniyor_cd2a),
                             color = Color.White.copy(alpha = 0.80f),
                             style = MaterialTheme.typography.bodySmall,
                         )
@@ -558,7 +560,7 @@ private fun SlideOpeningScene(data: SharkWrappedSummary, accent: Color) {
             fontWeight = FontWeight.ExtraBold,
         )
         Text(
-            text = "Her odak seansı, her çözülen hata ve her deneme bu yılın ritmini yazdı.",
+            text = stringResource(R.string.hig_her_odak_seansi_her_8279),
             color = Color.White.copy(alpha = 0.80f),
             style = MaterialTheme.typography.bodyLarge,
         )
@@ -684,7 +686,7 @@ private fun SlideMonthlyRhythmAndGoldenDay(data: SharkWrappedSummary, accent: Co
                         Text(
                             text = SharkWrappedEngine.MONTH_SHORT_TR[idx].take(1),
                             color = if (isPeak) accent else Color.White.copy(alpha = 0.65f),
-                            fontSize = 11.sp,
+                            fontSize = 12.sp,
                             fontWeight = if (isPeak) FontWeight.Bold else FontWeight.Normal,
                         )
                     }
@@ -703,7 +705,7 @@ private fun SlideMonthlyRhythmAndGoldenDay(data: SharkWrappedSummary, accent: Co
                         Text(
                             text = "ALTIN GÜNÜN · ${gd.dateLabel}",
                             color = accent,
-                            fontSize = 11.sp,
+                            fontSize = 12.sp,
                             letterSpacing = 0.9.sp,
                             fontWeight = FontWeight.Bold,
                         )
@@ -712,7 +714,7 @@ private fun SlideMonthlyRhythmAndGoldenDay(data: SharkWrappedSummary, accent: Co
                             color = Color.White,
                             style = MaterialTheme.typography.titleMedium,
                             fontWeight = FontWeight.Bold,
-                            maxLines = 1,
+                            maxLines = 2,
                             overflow = TextOverflow.Ellipsis,
                         )
                     }
@@ -805,7 +807,7 @@ private fun SlideSubjectQuiz(
                             style = MaterialTheme.typography.titleSmall,
                             fontWeight = FontWeight.SemiBold,
                             modifier = Modifier.weight(1f),
-                            maxLines = 1,
+                            maxLines = 2,
                             overflow = TextOverflow.Ellipsis,
                         )
                         if (isAnswered && isThisCorrect) {
@@ -836,7 +838,7 @@ private fun SlideSubjectQuiz(
                             fontWeight = FontWeight.Bold,
                         )
                         Text(
-                            text = "Sıralamanın tamamını görmek için ilerle",
+                            text = stringResource(R.string.hig_siralamanin_tamamini_gormek_ic_c49e),
                             color = Color.White.copy(alpha = 0.78f),
                             style = MaterialTheme.typography.labelMedium,
                         )
@@ -847,7 +849,7 @@ private fun SlideSubjectQuiz(
                         color = accent,
                     ) {
                         Text(
-                            text = "Podyumu Gör ›",
+                            text = stringResource(R.string.hig_podyumu_gor_bcd9),
                             color = Color(0xFF06111F),
                             style = MaterialTheme.typography.labelMedium,
                             fontWeight = FontWeight.Bold,
@@ -904,7 +906,7 @@ private fun SlideTopSubjectsPodium(data: SharkWrappedSummary, accent: Color) {
                                     color = Color.White,
                                     style = MaterialTheme.typography.bodyMedium,
                                     fontWeight = if (idx == 0) FontWeight.Bold else FontWeight.Medium,
-                                    maxLines = 1,
+                                    maxLines = 2,
                                     overflow = TextOverflow.Ellipsis,
                                     modifier = Modifier.weight(1f),
                                 )
@@ -955,7 +957,7 @@ private fun SlideStudyEras(data: SharkWrappedSummary, accent: Color) {
     Column(verticalArrangement = Arrangement.spacedBy(14.dp)) {
         WrappedEyebrowPill(text = "ÇALIŞMA EVRELERİN", accent = accent)
         Text(
-            text = "Yıl boyunca ritmin böyle dönüştü.",
+            text = stringResource(R.string.hig_yil_boyunca_ritmin_boyle_469f),
             color = Color.White,
             fontSize = 36.sp,
             lineHeight = 40.sp,
@@ -990,7 +992,7 @@ private fun SlideStudyEras(data: SharkWrappedSummary, accent: Color) {
                                 Text(
                                     text = era.periodLabel.uppercase(Locale("tr")),
                                     color = dotColor,
-                                    fontSize = 10.sp,
+                                    fontSize = 12.sp,
                                     letterSpacing = 0.8.sp,
                                     fontWeight = FontWeight.Bold,
                                 )
@@ -999,7 +1001,7 @@ private fun SlideStudyEras(data: SharkWrappedSummary, accent: Color) {
                                     color = Color.White,
                                     style = MaterialTheme.typography.titleSmall,
                                     fontWeight = FontWeight.Bold,
-                                    maxLines = 1,
+                                    maxLines = 2,
                                     overflow = TextOverflow.Ellipsis,
                                 )
                                 Text(
@@ -1139,7 +1141,7 @@ private fun SlideSharkTwinAndStanding(data: SharkWrappedSummary, accent: Color) 
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
                     Text(
-                        text = "Çalışma Uyumu",
+                        text = stringResource(R.string.hig_calisma_uyumu_0a2a),
                         color = Color.White.copy(alpha = 0.76f),
                         style = MaterialTheme.typography.bodyMedium,
                     )
@@ -1171,7 +1173,7 @@ private fun SlideSharkTwinAndStanding(data: SharkWrappedSummary, accent: Color) 
                     )
                 }
                 Text(
-                    text = "Anonim eşleşme · Kişisel veri paylaşılmaz",
+                    text = stringResource(R.string.hig_anonim_eslesme_kisisel_veri_e9d7),
                     color = Color.White.copy(alpha = 0.58f),
                     style = MaterialTheme.typography.labelSmall,
                 )
@@ -1224,7 +1226,7 @@ private fun SlideShareStudioFinale(
                     Text(
                         text = "SHARK ÖZETİ ${data.year}",
                         color = previewAccent,
-                        fontSize = 11.sp,
+                        fontSize = 12.sp,
                         letterSpacing = 1.sp,
                         fontWeight = FontWeight.Bold,
                     )
@@ -1250,15 +1252,15 @@ private fun SlideShareStudioFinale(
                 ) {
                     Column {
                         Text(data.topSubject, color = previewText, fontWeight = FontWeight.Bold, fontSize = 14.sp, maxLines = 1)
-                        Text("Lider Ders", color = previewMuted, fontSize = 11.sp)
+                        Text(stringResource(R.string.hig_lider_ders_f84d), color = previewMuted, fontSize = 12.sp)
                     }
                     Column(horizontalAlignment = Alignment.CenterHorizontally) {
                         Text("${data.bestStreakDays} gün", color = previewText, fontWeight = FontWeight.Bold, fontSize = 14.sp)
-                        Text("En Uzun Seri", color = previewMuted, fontSize = 11.sp)
+                        Text(stringResource(R.string.hig_en_uzun_seri_2fa8), color = previewMuted, fontSize = 12.sp)
                     }
                     Column(horizontalAlignment = Alignment.End) {
                         Text(data.peakMonthName, color = previewText, fontWeight = FontWeight.Bold, fontSize = 14.sp)
-                        Text("Zirve Ay", color = previewMuted, fontSize = 11.sp)
+                        Text(stringResource(R.string.hig_zirve_ay_6fde), color = previewMuted, fontSize = 12.sp)
                     }
                 }
             }
@@ -1285,7 +1287,7 @@ private fun SlideShareStudioFinale(
                     Text(
                         text = theme.title,
                         color = if (active) Color.White else Color.White.copy(alpha = 0.72f),
-                        fontSize = 11.sp,
+                        fontSize = 12.sp,
                         fontWeight = if (active) FontWeight.Bold else FontWeight.Medium,
                         textAlign = androidx.compose.ui.text.style.TextAlign.Center,
                         maxLines = 1,
@@ -1349,7 +1351,7 @@ private fun WrappedEyebrowPill(text: String, accent: Color) {
         Text(
             text = text,
             color = accent,
-            fontSize = 11.sp,
+            fontSize = 12.sp,
             letterSpacing = 1.sp,
             fontWeight = FontWeight.Bold,
             modifier = Modifier.padding(horizontal = 11.dp, vertical = 4.dp),
@@ -1384,7 +1386,7 @@ private fun WrappedMetricCell(
             color = Color.White,
             style = MaterialTheme.typography.titleMedium.copy(fontFeatureSettings = "tnum"),
             fontWeight = FontWeight.Bold,
-            maxLines = 1,
+            maxLines = 2,
             overflow = TextOverflow.Ellipsis,
         )
         Text(

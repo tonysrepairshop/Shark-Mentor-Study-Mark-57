@@ -1,5 +1,7 @@
 package com.example.sharkmentor.ui.components
 
+import com.example.sharkmentor.R
+import androidx.compose.ui.res.stringResource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
@@ -103,7 +105,7 @@ fun SimpleModeHeroCard(
             ) {
                 Column(modifier = Modifier.weight(1f)) {
                     Text(
-                        text = "Bugün",
+                        text = stringResource(R.string.hig_bugun_0147),
                         style = MaterialTheme.typography.titleMedium,
                         fontFamily = headingFont,
                         fontWeight = FontWeight.Bold,
@@ -121,7 +123,7 @@ fun SimpleModeHeroCard(
                         modifier = Modifier.size(16.dp),
                     )
                     Spacer(Modifier.width(4.dp))
-                    Text("Pro Panel", style = MaterialTheme.typography.labelMedium)
+                    Text(stringResource(R.string.hig_pro_panel_b19a), style = MaterialTheme.typography.labelMedium)
                 }
             }
 
@@ -142,7 +144,7 @@ fun SimpleModeHeroCard(
             }
             Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
                 Text(
-                    text = "Bugünkü 3 Öncelik",
+                    text = stringResource(R.string.hig_bugunku_3_oncelik_e7e8),
                     style = MaterialTheme.typography.labelMedium,
                     fontWeight = FontWeight.SemiBold,
                     color = MaterialTheme.colorScheme.primary,
@@ -161,7 +163,7 @@ fun SimpleModeHeroCard(
                         Text(
                             text = task.title,
                             style = MaterialTheme.typography.bodyMedium,
-                            maxLines = 1,
+                            maxLines = 2,
                             overflow = TextOverflow.Ellipsis,
                         )
                     }
@@ -174,7 +176,7 @@ fun SimpleModeHeroCard(
             ) {
                 Icon(Icons.Rounded.PlayArrow, contentDescription = null, tint = androidx.compose.ui.graphics.Color.White)
                 Spacer(Modifier.width(6.dp))
-                Text("Odak Başlat · 25 dk", fontWeight = FontWeight.SemiBold, color = androidx.compose.ui.graphics.Color.White)
+                Text(stringResource(R.string.hig_odak_baslat_25_dk_ed73), fontWeight = FontWeight.SemiBold, color = androidx.compose.ui.graphics.Color.White)
             }
 
             Row(
@@ -192,7 +194,7 @@ fun SimpleModeHeroCard(
                         modifier = Modifier.size(16.dp),
                     )
                     Spacer(Modifier.width(6.dp))
-                    Text("Hata Ekle", maxLines = 1, overflow = TextOverflow.Ellipsis)
+                    Text(stringResource(R.string.hig_hata_ekle_4fe2), maxLines = 1, overflow = TextOverflow.Ellipsis)
                 }
                 OutlinedButton(
                     onClick = onOpenExamAnalytics,
@@ -208,7 +210,7 @@ fun SimpleModeHeroCard(
                         modifier = Modifier.size(16.dp),
                     )
                     Spacer(Modifier.width(6.dp))
-                    Text("Deneme", maxLines = 1, overflow = TextOverflow.Ellipsis)
+                    Text(stringResource(R.string.hig_deneme_a9d2), maxLines = 1, overflow = TextOverflow.Ellipsis)
                 }
             }
         }
@@ -262,7 +264,7 @@ fun QuickSixtySecondSetupDialog(
                     )
                     Column {
                         Text(
-                            text = "Hızlı Kurulum",
+                            text = stringResource(R.string.hig_hizli_kurulum_e09b),
                             style = MaterialTheme.typography.titleMedium,
                             fontWeight = FontWeight.Bold,
                         )
@@ -281,7 +283,7 @@ fun QuickSixtySecondSetupDialog(
 
                 when (step) {
                     0 -> {
-                        Text("Hedef sınav", style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.SemiBold)
+                        Text(stringResource(R.string.hig_hedef_sinav_65f0), style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.SemiBold)
                         FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
                             examOptions.forEach { exam ->
                                 FilterChip(
@@ -293,7 +295,7 @@ fun QuickSixtySecondSetupDialog(
                         }
                     }
                     1 -> {
-                        Text("Günlük hedef", style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.SemiBold)
+                        Text(stringResource(R.string.hig_gunluk_hedef_9c9b), style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.SemiBold)
                         FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
                             goalOptions.forEach { (mins, label) ->
                                 FilterChip(
@@ -305,7 +307,7 @@ fun QuickSixtySecondSetupDialog(
                         }
                     }
                     else -> {
-                        Text("İlk ders", style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.SemiBold)
+                        Text(stringResource(R.string.hig_i_lk_ders_d7af), style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.SemiBold)
                         FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
                             subjectOptions.forEach { subj ->
                                 FilterChip(

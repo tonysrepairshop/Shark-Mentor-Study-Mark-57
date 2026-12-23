@@ -1,5 +1,6 @@
 package com.example.sharkmentor.ui.screens
 
+import com.example.sharkmentor.ui.theme.SharkScale
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -91,7 +92,7 @@ fun DetailedAnalyticsScreen(
             androidx.compose.material3.TopAppBar(
                 expandedHeight = 50.dp,
                 colors = com.example.sharkmentor.ui.theme.SharkDesignTokens.topBarColors(analyticsPalette),
-                title = { Text("Analiz", fontWeight = FontWeight.SemiBold) },
+                title = { Text(stringResource(R.string.hig_analiz_b06d), fontWeight = FontWeight.SemiBold) },
                 navigationIcon = {
                     IconButton(onClick = onBackClick) {
                         Icon(
@@ -190,7 +191,7 @@ fun AnalyticsDashboardContent(viewModel: AnalyticsViewModel) {
 fun ActivityHeatmapCard() {
     Card(
         modifier = Modifier.fillMaxWidth(),
-        shape = RoundedCornerShape(16.dp),
+        shape = RoundedCornerShape(SharkScale.RadiusLG),
         colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainer)
     ) {
         Column(
@@ -201,7 +202,7 @@ fun ActivityHeatmapCard() {
         ) {
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 Icon(Icons.Default.History, contentDescription = null, tint = MaterialTheme.colorScheme.primary, modifier = Modifier.size(20.dp))
-                Text("30 Günlük Çalışma Isı Haritası (Heatmap)", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
+                Text(stringResource(R.string.hig_30_gunluk_calisma_isi_81b2), style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
             }
 
             val cellCount = 35
@@ -241,7 +242,7 @@ fun ActivityHeatmapCard() {
                 horizontalArrangement = Arrangement.End,
                 verticalAlignment = Alignment.CenterVertically
             ) {
-                Text("0d", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                Text(stringResource(R.string.hig_0d_23a3), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                 Spacer(modifier = Modifier.width(4.dp))
                 Box(modifier = Modifier.size(12.dp).background(MaterialTheme.colorScheme.surfaceContainerHighest, RoundedCornerShape(2.dp)))
                 Spacer(modifier = Modifier.width(4.dp))
@@ -251,7 +252,7 @@ fun ActivityHeatmapCard() {
                 Spacer(modifier = Modifier.width(4.dp))
                 Box(modifier = Modifier.size(12.dp).background(MaterialTheme.colorScheme.primary, RoundedCornerShape(2.dp)))
                 Spacer(modifier = Modifier.width(4.dp))
-                Text("180d+", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                Text(stringResource(R.string.hig_180d_15fb), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
             }
         }
     }
@@ -261,7 +262,7 @@ fun ActivityHeatmapCard() {
 fun SubjectBreakdownCard(subjects: List<SubjectTimeStat>) {
     Card(
         modifier = Modifier.fillMaxWidth(),
-        shape = RoundedCornerShape(16.dp),
+        shape = RoundedCornerShape(SharkScale.RadiusLG),
         colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainer)
     ) {
         Column(
@@ -272,12 +273,12 @@ fun SubjectBreakdownCard(subjects: List<SubjectTimeStat>) {
         ) {
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 Icon(Icons.Default.PieChart, contentDescription = null, tint = MaterialTheme.colorScheme.primary, modifier = Modifier.size(20.dp))
-                Text("Ders Bazlı Süre Dağılımı", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
+                Text(stringResource(R.string.hig_ders_bazli_sure_dagilimi_cf12), style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
             }
 
             if (subjects.isEmpty()) {
                 Text(
-                    text = "Henüz ders bazlı çalışma kaydı bulunmuyor.",
+                    text = stringResource(R.string.hig_henuz_ders_bazli_calisma_e68d),
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
@@ -317,7 +318,7 @@ fun OverallMasteryCard(
         modifier = Modifier
             .fillMaxWidth()
             .padding(vertical = 8.dp),
-        shape = RoundedCornerShape(20.dp),
+        shape = RoundedCornerShape(SharkScale.RadiusXL),
         colors = CardDefaults.cardColors(
             containerColor = MaterialTheme.colorScheme.surfaceContainer
         )
@@ -344,7 +345,7 @@ fun OverallMasteryCard(
                         modifier = Modifier.size(20.dp)
                     )
                     Text(
-                        text = "Genel Ustalık Puanı",
+                        text = stringResource(R.string.hig_genel_ustalik_puani_5dfd),
                         style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold),
                         color = MaterialTheme.colorScheme.onSurface
                     )
@@ -408,7 +409,7 @@ fun OverallMasteryCard(
 fun AiProjectionCard(state: AiAdviceState, onRefresh: () -> Unit) {
     Card(
         modifier = Modifier.fillMaxWidth(),
-        shape = RoundedCornerShape(16.dp),
+        shape = RoundedCornerShape(SharkScale.RadiusLG),
         colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.primaryContainer),
         elevation = CardDefaults.cardElevation(defaultElevation = 2.dp),
     ) {
@@ -426,13 +427,13 @@ fun AiProjectionCard(state: AiAdviceState, onRefresh: () -> Unit) {
                     )
                     Spacer(Modifier.width(8.dp))
                     Text(
-                        text = "Shark Hedef Projeksiyonu",
+                        text = stringResource(R.string.hig_shark_hedef_projeksiyonu_acd4),
                         color = MaterialTheme.colorScheme.onPrimaryContainer,
                         fontWeight = FontWeight.Bold,
                         style = MaterialTheme.typography.titleMedium
                     )
                 }
-                IconButton(onClick = onRefresh, modifier = Modifier.size(24.dp)) {
+                IconButton(onClick = onRefresh, modifier = Modifier.size(SharkScale.MinTouchTarget)) {
                     Icon(
                         imageVector = Icons.Default.Refresh,
                         contentDescription = "Yenile",
@@ -446,7 +447,7 @@ fun AiProjectionCard(state: AiAdviceState, onRefresh: () -> Unit) {
             when (state) {
                 is AiAdviceState.Idle -> {
                     Text(
-                        text = "Mevcut verilerine göre stratejik tavsiye almak için yenile ikonuna tıkla.",
+                        text = stringResource(R.string.hig_mevcut_verilerine_gore_stratej_c83a),
                         color = MaterialTheme.colorScheme.onPrimaryContainer.copy(alpha = 0.8f),
                         style = MaterialTheme.typography.bodyMedium
                     )
@@ -484,7 +485,7 @@ fun AiProjectionCard(state: AiAdviceState, onRefresh: () -> Unit) {
 fun SubjectMasteryCard(subject: SubjectMastery) {
     Card(
         modifier = Modifier.fillMaxWidth(),
-        shape = RoundedCornerShape(12.dp),
+        shape = RoundedCornerShape(SharkScale.RadiusMD),
         colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
         border = androidx.compose.foundation.BorderStroke(1.dp, MaterialTheme.colorScheme.surfaceVariant),
         elevation = CardDefaults.cardElevation(defaultElevation = 0.dp),
@@ -507,7 +508,7 @@ fun SubjectMasteryCard(subject: SubjectMastery) {
                     fontWeight = FontWeight.SemiBold,
                     color = MaterialTheme.colorScheme.primary,
                     modifier = Modifier
-                        .background(MaterialTheme.colorScheme.primaryContainer, RoundedCornerShape(8.dp))
+                        .background(MaterialTheme.colorScheme.primaryContainer, RoundedCornerShape(SharkScale.RadiusSM))
                         .padding(horizontal = 8.dp, vertical = 4.dp)
                 )
             }
@@ -542,7 +543,7 @@ private fun MetricTile(
 ) {
     Card(
         modifier = modifier.height(130.dp),
-        shape = RoundedCornerShape(16.dp),
+        shape = RoundedCornerShape(SharkScale.RadiusLG),
         colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceVariant),
         elevation = CardDefaults.cardElevation(defaultElevation = 2.dp),
     ) {
@@ -562,7 +563,7 @@ private fun MetricTile(
                 Text(
                     text = title,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    fontSize = 11.sp,
+                    fontSize = 12.sp,
                 )
                 Text(
                     text = value,
@@ -573,7 +574,7 @@ private fun MetricTile(
                 Text(
                     text = unit,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    fontSize = 11.sp,
+                    fontSize = 12.sp,
                 )
             }
         }
@@ -584,7 +585,7 @@ private fun MetricTile(
 private fun WeeklyChartCard(weeklyData: Map<Int, Int>) {
     Card(
         modifier = Modifier.fillMaxWidth().height(220.dp),
-        shape = RoundedCornerShape(16.dp),
+        shape = RoundedCornerShape(SharkScale.RadiusLG),
         colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceVariant),
         elevation = CardDefaults.cardElevation(defaultElevation = 2.dp),
     ) {
@@ -654,7 +655,7 @@ private fun WeeklyChartCard(weeklyData: Map<Int, Int>) {
 private fun ModeBreakdownCard(modeBreakdown: Map<String, Int>) {
     Card(
         modifier = Modifier.fillMaxWidth(),
-        shape = RoundedCornerShape(16.dp),
+        shape = RoundedCornerShape(SharkScale.RadiusLG),
         colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceVariant),
         elevation = CardDefaults.cardElevation(defaultElevation = 2.dp),
     ) {

@@ -1,5 +1,8 @@
 package com.example.sharkmentor.ui.auth
 
+import com.example.sharkmentor.R
+import androidx.compose.ui.res.stringResource
+import com.example.sharkmentor.ui.theme.SharkScale
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.expandVertically
 import androidx.compose.animation.fadeIn
@@ -100,7 +103,7 @@ fun AuthScreen(
         // ── Brand Header ─────────────────────────────────────────────
         Surface(
             modifier = Modifier.size(72.dp),
-            shape = RoundedCornerShape(18.dp),
+            shape = RoundedCornerShape(SharkScale.RadiusLG),
             color = MaterialTheme.colorScheme.surfaceContainerHigh,
             border = BorderStroke(0.5.dp, MaterialTheme.colorScheme.primary.copy(alpha = 0.35f)),
             shadowElevation = 3.dp
@@ -111,14 +114,14 @@ fun AuthScreen(
                 contentScale = ContentScale.Crop,
                 modifier = Modifier
                     .fillMaxSize()
-                    .clip(RoundedCornerShape(18.dp))
+                    .clip(RoundedCornerShape(SharkScale.RadiusLG))
             )
         }
 
         Spacer(modifier = Modifier.height(16.dp))
 
         Text(
-            text = "SharkMentor",
+            text = stringResource(R.string.hig_sharkmentor_0dde),
             style = MaterialTheme.typography.headlineMedium,
             fontWeight = FontWeight.Bold,
             color = MaterialTheme.colorScheme.primary
@@ -145,13 +148,13 @@ fun AuthScreen(
                         fullName = it
                         errorMessage = null
                     },
-                    label = { Text("Ad Soyad") },
+                    label = { Text(stringResource(R.string.hig_ad_soyad_3723)) },
                     leadingIcon = {
                         Icon(Icons.Outlined.Person, contentDescription = null, modifier = Modifier.size(20.dp))
                     },
                     isError = nameHasError,
                     singleLine = true,
-                    shape = RoundedCornerShape(16.dp),
+                    shape = RoundedCornerShape(SharkScale.RadiusLG),
                     keyboardOptions = KeyboardOptions(imeAction = ImeAction.Next),
                     modifier = Modifier.fillMaxWidth()
                 )
@@ -165,13 +168,13 @@ fun AuthScreen(
                 email = it
                 errorMessage = null
             },
-            label = { Text("E-posta") },
+            label = { Text(stringResource(R.string.hig_e_posta_628f)) },
             leadingIcon = {
                 Icon(Icons.Outlined.Email, contentDescription = null, modifier = Modifier.size(20.dp))
             },
             isError = emailHasError,
             singleLine = true,
-            shape = RoundedCornerShape(16.dp),
+            shape = RoundedCornerShape(SharkScale.RadiusLG),
             keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Email, imeAction = ImeAction.Next),
             modifier = Modifier.fillMaxWidth()
         )
@@ -184,7 +187,7 @@ fun AuthScreen(
                 password = it
                 errorMessage = null
             },
-            label = { Text("Şifre") },
+            label = { Text(stringResource(R.string.hig_sifre_d179)) },
             leadingIcon = {
                 Icon(Icons.Outlined.Lock, contentDescription = null, modifier = Modifier.size(20.dp))
             },
@@ -200,7 +203,7 @@ fun AuthScreen(
             visualTransformation = if (isPasswordVisible) VisualTransformation.None else PasswordVisualTransformation(),
             isError = passwordHasError,
             singleLine = true,
-            shape = RoundedCornerShape(16.dp),
+            shape = RoundedCornerShape(SharkScale.RadiusLG),
             keyboardOptions = KeyboardOptions(
                 keyboardType = KeyboardType.Password,
                 imeAction = if (isRegisterMode) ImeAction.Next else ImeAction.Done
@@ -225,13 +228,13 @@ fun AuthScreen(
                         grade = it
                         errorMessage = null
                     },
-                    label = { Text("Sınıf / Seviye (İsteğe Bağlı)") },
-                    placeholder = { Text("Örn: 12. Sınıf, Mezun") },
+                    label = { Text(stringResource(R.string.hig_sinif_seviye_i_stege_f184)) },
+                    placeholder = { Text(stringResource(R.string.hig_orn_12_sinif_mezun_f5ab)) },
                     leadingIcon = {
                         Icon(Icons.Outlined.School, contentDescription = null, modifier = Modifier.size(20.dp))
                     },
                     singleLine = true,
-                    shape = RoundedCornerShape(16.dp),
+                    shape = RoundedCornerShape(SharkScale.RadiusLG),
                     keyboardOptions = KeyboardOptions(imeAction = ImeAction.Next),
                     modifier = Modifier.fillMaxWidth()
                 )
@@ -244,13 +247,13 @@ fun AuthScreen(
                         targetExam = it
                         errorMessage = null
                     },
-                    label = { Text("Hedef Sınav (İsteğe Bağlı)") },
-                    placeholder = { Text("Örn: YKS Sayısal, LGS") },
+                    label = { Text(stringResource(R.string.hig_hedef_sinav_i_stege_2fed)) },
+                    placeholder = { Text(stringResource(R.string.hig_orn_yks_sayisal_lgs_5820)) },
                     leadingIcon = {
                         Icon(Icons.Outlined.Flag, contentDescription = null, modifier = Modifier.size(20.dp))
                     },
                     singleLine = true,
-                    shape = RoundedCornerShape(16.dp),
+                    shape = RoundedCornerShape(SharkScale.RadiusLG),
                     keyboardOptions = KeyboardOptions(imeAction = ImeAction.Done),
                     keyboardActions = KeyboardActions(
                         onDone = { focusManager.clearFocus() }
@@ -269,7 +272,7 @@ fun AuthScreen(
             errorMessage?.let { msg ->
                 Card(
                     colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.errorContainer),
-                    shape = RoundedCornerShape(12.dp),
+                    shape = RoundedCornerShape(SharkScale.RadiusMD),
                     modifier = Modifier
                         .fillMaxWidth()
                         .padding(top = 16.dp)
@@ -400,7 +403,7 @@ fun AuthScreen(
             modifier = Modifier
                 .fillMaxWidth()
                 .height(52.dp),
-            shape = RoundedCornerShape(16.dp),
+            shape = RoundedCornerShape(SharkScale.RadiusLG),
             enabled = !isLoading
         ) {
             if (isLoading) {
@@ -443,7 +446,7 @@ fun AuthScreen(
             ) {
                 HorizontalDivider(modifier = Modifier.weight(1f), color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f))
                 Text(
-                    text = "veya",
+                    text = stringResource(R.string.hig_veya_f1d5),
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onBackground.copy(alpha = 0.5f),
                     modifier = Modifier.padding(horizontal = 12.dp)
@@ -458,7 +461,7 @@ fun AuthScreen(
                 modifier = Modifier
                     .fillMaxWidth()
                     .height(50.dp),
-                shape = RoundedCornerShape(16.dp),
+                shape = RoundedCornerShape(SharkScale.RadiusLG),
                 colors = ButtonDefaults.outlinedButtonColors(
                     contentColor = MaterialTheme.colorScheme.onSurface
                 )
@@ -471,7 +474,7 @@ fun AuthScreen(
                 )
                 Spacer(modifier = Modifier.width(8.dp))
                 Text(
-                    text = "Giriş Yapmadan Odaklan (Misafir Modu)",
+                    text = stringResource(R.string.hig_giris_yapmadan_odaklan_misafir_6f24),
                     fontWeight = FontWeight.Medium,
                     fontSize = 14.sp
                 )

@@ -1,5 +1,8 @@
 package com.example.sharkmentor.ui.screens
 
+import com.example.sharkmentor.R
+import androidx.compose.ui.res.stringResource
+import com.example.sharkmentor.ui.theme.SharkScale
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -246,7 +249,7 @@ fun AiSettingsScreen(
                     TextButton(onClick = { persistAll(showFeedback = true) }) {
                         Icon(Icons.Default.Check, contentDescription = null, modifier = Modifier.size(18.dp))
                         Spacer(modifier = Modifier.width(4.dp))
-                        Text("Kaydet", fontWeight = FontWeight.SemiBold, fontSize = 14.sp)
+                        Text(stringResource(R.string.hig_kaydet_a927), fontWeight = FontWeight.SemiBold, fontSize = 14.sp)
                     }
                 }
             )
@@ -279,7 +282,7 @@ fun AiSettingsScreen(
                 // Compact Unified Active Status & Transparent Policy Banner
                 Surface(
                     color = MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.42f),
-                    shape = RoundedCornerShape(16.dp),
+                    shape = RoundedCornerShape(SharkScale.RadiusLG),
                     border = BorderStroke(com.example.sharkmentor.ui.theme.SharkDesignTokens.HairlineWidth, MaterialTheme.colorScheme.primary.copy(alpha = 0.25f)),
                     modifier = Modifier.fillMaxWidth()
                 ) {
@@ -326,7 +329,7 @@ fun AiSettingsScreen(
                 // Video Studio Controls
                 Surface(
                     color = MaterialTheme.colorScheme.surfaceContainerLow,
-                    shape = RoundedCornerShape(16.dp),
+                    shape = RoundedCornerShape(SharkScale.RadiusLG),
                     border = BorderStroke(com.example.sharkmentor.ui.theme.SharkDesignTokens.HairlineWidth, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f)),
                     modifier = Modifier.fillMaxWidth()
                 ) {
@@ -335,7 +338,7 @@ fun AiSettingsScreen(
                         verticalArrangement = Arrangement.spacedBy(8.dp)
                     ) {
                         Text(
-                            text = "SharkPlayer • Video Stüdyosu",
+                            text = stringResource(R.string.hig_sharkplayer_video_studyosu_9536),
                             style = MaterialTheme.typography.labelLarge,
                             fontWeight = FontWeight.Bold,
                             color = MaterialTheme.colorScheme.primary
@@ -367,7 +370,7 @@ fun AiSettingsScreen(
                 if (hasAnyCustomKeyInput) {
                     Surface(
                         color = MaterialTheme.colorScheme.surfaceContainerLow,
-                        shape = RoundedCornerShape(16.dp),
+                        shape = RoundedCornerShape(SharkScale.RadiusLG),
                         border = BorderStroke(com.example.sharkmentor.ui.theme.SharkDesignTokens.HairlineWidth, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f)),
                         modifier = Modifier.fillMaxWidth()
                     ) {
@@ -376,7 +379,7 @@ fun AiSettingsScreen(
                             verticalArrangement = Arrangement.spacedBy(8.dp)
                         ) {
                             Text(
-                                text = "Birincil Sağlayıcı",
+                                text = stringResource(R.string.hig_birincil_saglayici_3352),
                                 style = MaterialTheme.typography.labelLarge,
                                 fontWeight = FontWeight.Bold,
                                 color = MaterialTheme.colorScheme.primary
@@ -400,7 +403,7 @@ fun AiSettingsScreen(
                                                 fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Medium
                                             )
                                         },
-                                        shape = RoundedCornerShape(10.dp),
+                                        shape = RoundedCornerShape(SharkScale.RadiusMD),
                                         colors = FilterChipDefaults.filterChipColors(
                                             selectedContainerColor = MaterialTheme.colorScheme.primaryContainer,
                                             selectedLabelColor = MaterialTheme.colorScheme.onPrimaryContainer
@@ -413,7 +416,7 @@ fun AiSettingsScreen(
                 }
 
                 Text(
-                    text = "Özel API Anahtarları (İsteğe Bağlı)",
+                    text = stringResource(R.string.hig_ozel_api_anahtarlari_i_c516),
                     style = MaterialTheme.typography.labelMedium,
                     fontWeight = FontWeight.Bold,
                     color = MaterialTheme.colorScheme.primary,
@@ -744,7 +747,7 @@ fun AiSettingsScreen(
                 // Save Button
                 Button(
                     onClick = { persistAll(showFeedback = true) },
-                    shape = RoundedCornerShape(14.dp),
+                    shape = RoundedCornerShape(SharkScale.RadiusMD),
                     colors = ButtonDefaults.buttonColors(
                         containerColor = MaterialTheme.colorScheme.primary,
                         contentColor = MaterialTheme.colorScheme.onPrimary
@@ -755,7 +758,7 @@ fun AiSettingsScreen(
                 ) {
                     Icon(Icons.Default.Check, contentDescription = null, modifier = Modifier.size(20.dp))
                     Spacer(modifier = Modifier.width(8.dp))
-                    Text("Ayarları Kaydet", fontSize = 15.sp, fontWeight = FontWeight.Bold)
+                    Text(stringResource(R.string.hig_ayarlari_kaydet_a805), fontSize = 15.sp, fontWeight = FontWeight.Bold)
                 }
 
                 Spacer(modifier = Modifier.height(24.dp))
@@ -835,7 +838,7 @@ private fun ProviderConfigCard(
 
     Surface(
         color = MaterialTheme.colorScheme.surfaceContainerLow,
-        shape = RoundedCornerShape(16.dp),
+        shape = RoundedCornerShape(SharkScale.RadiusLG),
         border = BorderStroke(
             width = if (isPreferred) 1.dp else com.example.sharkmentor.ui.theme.SharkDesignTokens.HairlineWidth,
             color = if (isPreferred) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f)
@@ -871,7 +874,7 @@ private fun ProviderConfigCard(
                             style = MaterialTheme.typography.titleSmall,
                             fontSize = 15.sp,
                             fontWeight = FontWeight.SemiBold,
-                            maxLines = 1,
+                            maxLines = 2,
                             overflow = TextOverflow.Ellipsis
                         )
                         Text(
@@ -884,7 +887,7 @@ private fun ProviderConfigCard(
                             style = MaterialTheme.typography.bodySmall,
                             fontSize = 12.sp,
                             color = if (hasConfiguredKey) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant,
-                            maxLines = 1,
+                            maxLines = 2,
                             overflow = TextOverflow.Ellipsis
                         )
                     }
@@ -905,7 +908,7 @@ private fun ProviderConfigCard(
                                     fontWeight = FontWeight.SemiBold
                                 )
                             },
-                            shape = RoundedCornerShape(10.dp),
+                            shape = RoundedCornerShape(SharkScale.RadiusMD),
                             colors = FilterChipDefaults.filterChipColors(
                                 selectedContainerColor = MaterialTheme.colorScheme.primary,
                                 selectedLabelColor = MaterialTheme.colorScheme.onPrimary
@@ -965,7 +968,7 @@ private fun ProviderConfigCard(
                             }
                         },
                         enabled = !isDiscovering && (hasConfiguredKey || (provider != AiProviderChoice.GEMINI && allowTestWithoutUserKey)),
-                        shape = RoundedCornerShape(12.dp),
+                        shape = RoundedCornerShape(SharkScale.RadiusMD),
                         contentPadding = PaddingValues(horizontal = 12.dp, vertical = 10.dp),
                         modifier = Modifier
                             .weight(1f)
@@ -974,11 +977,11 @@ private fun ProviderConfigCard(
                         if (isDiscovering) {
                             CircularProgressIndicator(modifier = Modifier.size(16.dp), strokeWidth = 2.dp)
                             Spacer(modifier = Modifier.width(6.dp))
-                            Text("Taranıyor...", fontSize = 13.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                            Text(stringResource(R.string.hig_taraniyor_c232), fontSize = 13.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
                         } else {
                             Icon(Icons.Default.Search, contentDescription = null, modifier = Modifier.size(17.dp))
                             Spacer(modifier = Modifier.width(6.dp))
-                            Text("Modelleri Getir", fontSize = 13.sp, fontWeight = FontWeight.SemiBold, maxLines = 1)
+                            Text(stringResource(R.string.hig_modelleri_getir_1c0b), fontSize = 13.sp, fontWeight = FontWeight.SemiBold, maxLines = 1)
                         }
                     }
 
@@ -994,7 +997,7 @@ private fun ProviderConfigCard(
                             }
                         },
                         enabled = !isTesting && (hasConfiguredKey || allowTestWithoutUserKey),
-                        shape = RoundedCornerShape(12.dp),
+                        shape = RoundedCornerShape(SharkScale.RadiusMD),
                         contentPadding = PaddingValues(horizontal = 12.dp, vertical = 10.dp),
                         modifier = Modifier
                             .weight(1f)
@@ -1003,11 +1006,11 @@ private fun ProviderConfigCard(
                         if (isTesting) {
                             CircularProgressIndicator(modifier = Modifier.size(16.dp), strokeWidth = 2.dp)
                             Spacer(modifier = Modifier.width(6.dp))
-                            Text("Test Ediliyor...", fontSize = 13.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                            Text(stringResource(R.string.hig_test_ediliyor_dc5a), fontSize = 13.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
                         } else {
                             Icon(Icons.Default.Refresh, contentDescription = null, modifier = Modifier.size(17.dp))
                             Spacer(modifier = Modifier.width(6.dp))
-                            Text("Bağlantıyı Test Et", fontSize = 13.sp, fontWeight = FontWeight.SemiBold, maxLines = 1)
+                            Text(stringResource(R.string.hig_baglantiyi_test_et_527e), fontSize = 13.sp, fontWeight = FontWeight.SemiBold, maxLines = 1)
                         }
                     }
                 }
@@ -1016,7 +1019,7 @@ private fun ProviderConfigCard(
                 discoveryError?.let { errText ->
                     Surface(
                         color = MaterialTheme.colorScheme.errorContainer.copy(alpha = 0.65f),
-                        shape = RoundedCornerShape(10.dp),
+                        shape = RoundedCornerShape(SharkScale.RadiusMD),
                         modifier = Modifier.fillMaxWidth()
                     ) {
                         Text(
@@ -1044,7 +1047,7 @@ private fun ProviderConfigCard(
                     }
                     Surface(
                         color = containerColor,
-                        shape = RoundedCornerShape(12.dp),
+                        shape = RoundedCornerShape(SharkScale.RadiusMD),
                         modifier = Modifier.fillMaxWidth()
                     ) {
                         Column(
@@ -1110,7 +1113,7 @@ private fun ProviderConfigCard(
                                     }
                                 },
                                 singleLine = true,
-                                shape = RoundedCornerShape(12.dp),
+                                shape = RoundedCornerShape(SharkScale.RadiusMD),
                                 modifier = Modifier.fillMaxWidth()
                             )
                         }
@@ -1119,7 +1122,7 @@ private fun ProviderConfigCard(
                             filteredModels.forEach { modelOpt ->
                                 val isSelected = selectedModel == modelOpt.id
                                 Surface(
-                                    shape = RoundedCornerShape(12.dp),
+                                    shape = RoundedCornerShape(SharkScale.RadiusMD),
                                     color = if (isSelected) {
                                         MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.65f)
                                     } else {
@@ -1243,7 +1246,7 @@ private fun AiKeyField(
                 }
             }
         },
-        shape = RoundedCornerShape(12.dp),
+        shape = RoundedCornerShape(SharkScale.RadiusMD),
         modifier = Modifier.fillMaxWidth()
     )
 }

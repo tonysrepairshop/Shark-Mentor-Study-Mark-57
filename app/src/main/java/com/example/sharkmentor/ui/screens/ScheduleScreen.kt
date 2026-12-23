@@ -1,5 +1,8 @@
 package com.example.sharkmentor.ui.screens
 
+import com.example.sharkmentor.R
+import androidx.compose.ui.res.stringResource
+import com.example.sharkmentor.ui.theme.SharkSemantic
 import android.net.Uri
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
@@ -82,9 +85,9 @@ fun ScheduleScreen(
                 colors = com.example.sharkmentor.ui.theme.SharkDesignTokens.topBarColors(schedulePalette),
                 title = {
                     Column {
-                        Text("Haftalık Program", fontWeight = FontWeight.SemiBold)
+                        Text(stringResource(R.string.hig_haftalik_program_985c), fontWeight = FontWeight.SemiBold)
                         if (isReadOnly) {
-                            Text("Kurumsal Program (Salt Okunur)", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                            Text(stringResource(R.string.hig_kurumsal_program_salt_okunur_1515), style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                         }
                     }
                 },
@@ -113,14 +116,14 @@ fun ScheduleScreen(
                             onDismissRequest = { showMenu = false }
                         ) {
                             DropdownMenuItem(
-                                text = { Text("Bu Günü Temizle") },
+                                text = { Text(stringResource(R.string.hig_bu_gunu_temizle_5041)) },
                                 onClick = {
                                     showMenu = false
                                     showClearDayConfirm = true
                                 }
                             )
                             DropdownMenuItem(
-                                text = { Text("Tüm Programı Sıfırla", color = MaterialTheme.colorScheme.error) },
+                                text = { Text(stringResource(R.string.hig_tum_programi_sifirla_72bb), color = MaterialTheme.colorScheme.error) },
                                 onClick = {
                                     showMenu = false
                                     showClearAllConfirm = true
@@ -158,7 +161,7 @@ fun ScheduleScreen(
                         Text(state.message, color = MaterialTheme.colorScheme.error, textAlign = TextAlign.Center)
                         Spacer(modifier = Modifier.height(16.dp))
                         Button(onClick = { filePickerLauncher.launch("*/*") }) {
-                            Text("Tekrar Yükle")
+                            Text(stringResource(R.string.hig_tekrar_yukle_b76d))
                         }
                     }
                 }
@@ -171,14 +174,14 @@ fun ScheduleScreen(
                             ) {
                                 Column(modifier = Modifier.padding(14.dp)) {
                                     Text(
-                                        "Kurumsal Öğrenci",
+                                        stringResource(R.string.hig_kurumsal_ogrenci_4305),
                                         style = MaterialTheme.typography.titleMedium,
                                         fontWeight = FontWeight.Bold,
                                         color = MaterialTheme.colorScheme.onPrimaryContainer
                                     )
                                     Spacer(Modifier.height(4.dp))
                                     Text(
-                                        "Programınız kurumunuz tarafından yönetilmektedir.",
+                                        stringResource(R.string.hig_programiniz_kurumunuz_tarafind_9250),
                                         style = MaterialTheme.typography.bodySmall,
                                         color = MaterialTheme.colorScheme.onPrimaryContainer
                                     )
@@ -193,7 +196,7 @@ fun ScheduleScreen(
                                     colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.secondaryContainer)
                                 ) {
                                     Text(
-                                        "Koçunuz bu programı sizin için oluşturdu.",
+                                        stringResource(R.string.hig_kocunuz_bu_programi_sizin_c176),
                                         modifier = Modifier.padding(horizontal = 16.dp, vertical = 10.dp),
                                         style = MaterialTheme.typography.bodyMedium,
                                         color = MaterialTheme.colorScheme.onSecondaryContainer
@@ -207,7 +210,7 @@ fun ScheduleScreen(
                                 ) {
                                     Icon(Icons.Default.DocumentScanner, contentDescription = null, tint = MaterialTheme.colorScheme.onPrimary)
                                     Spacer(modifier = Modifier.width(8.dp))
-                                    Text("Belge / Fotoğraf Tara", textAlign = TextAlign.Center)
+                                    Text(stringResource(R.string.hig_belge_fotograf_tara_55c3), textAlign = TextAlign.Center)
                                 }
                                 Spacer(Modifier.height(16.dp))
                             }
@@ -217,7 +220,7 @@ fun ScheduleScreen(
                             if (state.webScheduleText.isNullOrBlank()) {
                                 Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
                                     Text(
-                                        "Kurumunuz henüz güncel bir ders programı yüklemedi.",
+                                        stringResource(R.string.hig_kurumunuz_henuz_guncel_bir_fe83),
                                         textAlign = TextAlign.Center,
                                         color = MaterialTheme.colorScheme.onSurfaceVariant
                                     )
@@ -282,7 +285,7 @@ fun ScheduleScreen(
 
                                 if (daySchedules.isEmpty()) {
                                     Text(
-                                        "Bu güne ait program bulunmuyor.",
+                                        stringResource(R.string.hig_bu_gune_ait_program_4357),
                                         modifier = Modifier.fillMaxWidth().padding(top = 32.dp),
                                         textAlign = TextAlign.Center,
                                         color = MaterialTheme.colorScheme.onSurfaceVariant
@@ -313,7 +316,7 @@ fun ScheduleScreen(
     if (showClearDayConfirm) {
         AlertDialog(
             onDismissRequest = { showClearDayConfirm = false },
-            title = { Text("Günü Temizle") },
+            title = { Text(stringResource(R.string.hig_gunu_temizle_c174)) },
             text = { Text("$selectedDayName gününe ait tüm program silinsin mi?") },
             confirmButton = {
                 Button(
@@ -322,10 +325,10 @@ fun ScheduleScreen(
                         showClearDayConfirm = false
                     },
                     colors = ButtonDefaults.buttonColors(containerColor = MaterialTheme.colorScheme.error)
-                ) { Text("Sil") }
+                ) { Text(stringResource(R.string.hig_sil_491d)) }
             },
             dismissButton = {
-                TextButton(onClick = { showClearDayConfirm = false }) { Text("Vazgeç") }
+                TextButton(onClick = { showClearDayConfirm = false }) { Text(stringResource(R.string.hig_vazgec_bf81)) }
             }
         )
     }
@@ -333,7 +336,7 @@ fun ScheduleScreen(
     if (showClearAllConfirm) {
         AlertDialog(
             onDismissRequest = { showClearAllConfirm = false },
-            title = { Text("Tüm Programı Sıfırla") },
+            title = { Text(stringResource(R.string.hig_tum_programi_sifirla_72bb)) },
             text = { Text("Tüm program kayıtları silinecek. Bu işlem geri alınamaz. Emin misiniz?") },
             confirmButton = {
                 Button(
@@ -342,10 +345,10 @@ fun ScheduleScreen(
                         showClearAllConfirm = false
                     },
                     colors = ButtonDefaults.buttonColors(containerColor = MaterialTheme.colorScheme.error)
-                ) { Text("Sıfırla") }
+                ) { Text(stringResource(R.string.hig_sifirla_6012)) }
             },
             dismissButton = {
-                TextButton(onClick = { showClearAllConfirm = false }) { Text("Vazgeç") }
+                TextButton(onClick = { showClearAllConfirm = false }) { Text(stringResource(R.string.hig_vazgec_bf81)) }
             }
         )
     }
@@ -367,7 +370,7 @@ fun TimetableMatrixView(
 
     if (timeSlots.isEmpty()) {
         Text(
-            "Program bulunmuyor.",
+            stringResource(R.string.hig_program_bulunmuyor_e300),
             modifier = Modifier.fillMaxWidth().padding(top = 32.dp),
             textAlign = TextAlign.Center,
             color = MaterialTheme.colorScheme.onSurfaceVariant
@@ -514,7 +517,7 @@ fun TimetableMatrixView(
                         colors = ButtonDefaults.buttonColors(containerColor = MaterialTheme.colorScheme.error),
                         modifier = Modifier.fillMaxWidth()
                     ) {
-                        Text("Sil")
+                        Text(stringResource(R.string.hig_sil_491d))
                     }
                 }
                 Spacer(modifier = Modifier.height(32.dp))
@@ -526,8 +529,8 @@ fun TimetableMatrixView(
 fun getSubjectColor(subject: String): Color {
     val s = subject.lowercase()
     return when {
-        s.contains("mat") || s.contains("geo") -> Color(0xFF38BDF8) // Math
-        s.contains("fiz") || s.contains("kim") || s.contains("biy") || s.contains("fen") -> Color(0xFF34D399) // Science
+        s.contains("mat") || s.contains("geo") -> SharkSemantic.info // Math
+        s.contains("fiz") || s.contains("kim") || s.contains("biy") || s.contains("fen") -> SharkSemantic.successSoft // Science
         s.contains("tür") || s.contains("edeb") -> Color(0xFFF472B6) // Turkish
         else -> Color(0xFF94A3B8) // Slate 400
     }
@@ -571,7 +574,7 @@ private fun ScheduleItemCard(
     if (showDeleteConfirm) {
         AlertDialog(
             onDismissRequest = { showDeleteConfirm = false },
-            title = { Text("Dersi Sil") },
+            title = { Text(stringResource(R.string.hig_dersi_sil_203a)) },
             text = { Text("${schedule.subject} (${schedule.startTime} - ${schedule.endTime}) programdan silinsin mi?") },
             confirmButton = {
                 Button(
@@ -579,11 +582,11 @@ private fun ScheduleItemCard(
                         onDelete()
                         showDeleteConfirm = false
                     },
-                    colors = ButtonDefaults.buttonColors(containerColor = Color(0xFFEF4444)) // Red 500
-                ) { Text("Sil") }
+                    colors = ButtonDefaults.buttonColors(containerColor = SharkSemantic.danger) // Red 500
+                ) { Text(stringResource(R.string.hig_sil_491d)) }
             },
             dismissButton = {
-                TextButton(onClick = { showDeleteConfirm = false }) { Text("Vazgeç") }
+                TextButton(onClick = { showDeleteConfirm = false }) { Text(stringResource(R.string.hig_vazgec_bf81)) }
             }
         )
     }

@@ -1,5 +1,6 @@
 package com.example.sharkmentor.ui.screens
 
+import com.example.sharkmentor.ui.theme.SharkScale
 import android.graphics.Bitmap
 import android.graphics.ImageDecoder
 import android.net.Uri
@@ -261,7 +262,7 @@ fun PlansScreenContent(
                         val isSelected = currentModule == module
                         Surface(
                             onClick = { currentModule = module },
-                            shape = RoundedCornerShape(999.dp),
+                            shape = RoundedCornerShape(SharkScale.RadiusPill),
                             color = if (isSelected) MaterialTheme.colorScheme.primary
                                 else MaterialTheme.colorScheme.surfaceContainerHigh.copy(alpha = 0.72f)
                         ) {
@@ -384,7 +385,7 @@ private fun PlanToggleRow(
                 Button(
                     onClick = { onTabSelected(index) },
                     modifier = Modifier.weight(1f),
-                    shape = RoundedCornerShape(12.dp),
+                    shape = RoundedCornerShape(SharkScale.RadiusMD),
                     colors = ButtonDefaults.buttonColors(containerColor = MaterialTheme.colorScheme.primary, contentColor = MaterialTheme.colorScheme.onPrimary),
                 ) {
                     Text(label, fontSize = 13.sp, fontWeight = FontWeight.SemiBold)
@@ -393,7 +394,7 @@ private fun PlanToggleRow(
                 OutlinedButton(
                     onClick = { onTabSelected(index) },
                     modifier = Modifier.weight(1f),
-                    shape = RoundedCornerShape(12.dp),
+                    shape = RoundedCornerShape(SharkScale.RadiusMD),
                     colors = ButtonDefaults.outlinedButtonColors(contentColor = MaterialTheme.colorScheme.onSurfaceVariant),
                     border = androidx.compose.foundation.BorderStroke(1.dp, MaterialTheme.colorScheme.onSurfaceVariant),
                 ) {
@@ -410,7 +411,7 @@ private fun PlanListPlaceholder(title: String, subtitle: String) {
         modifier = Modifier
             .fillMaxWidth()
             .height(200.dp),
-        shape = RoundedCornerShape(16.dp),
+        shape = RoundedCornerShape(SharkScale.RadiusLG),
         colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceVariant),
     ) {
         Column(
@@ -445,7 +446,7 @@ private fun AiImportBanner(
         modifier = Modifier
             .fillMaxWidth()
             .clickable(enabled = !isLoading) { onPickFile() },
-        shape = RoundedCornerShape(16.dp),
+        shape = RoundedCornerShape(SharkScale.RadiusLG),
         colors = CardDefaults.cardColors(
             containerColor = MaterialTheme.colorScheme.surfaceVariant
         ),
@@ -460,7 +461,7 @@ private fun AiImportBanner(
             Box(
                 modifier = Modifier
                     .size(48.dp)
-                    .background(MaterialTheme.colorScheme.primary.copy(alpha = 0.1f), RoundedCornerShape(12.dp)),
+                    .background(MaterialTheme.colorScheme.primary.copy(alpha = 0.1f), RoundedCornerShape(SharkScale.RadiusMD)),
                 contentAlignment = Alignment.Center
             ) {
                 if (isLoading) {
@@ -487,7 +488,7 @@ private fun AiImportBanner(
                     fontSize = 14.sp
                 )
                 Text(
-                    text = "Hedefler: Haftalık kazanım dağılımı ve ders bazlı soru adetleri belirlendi.",
+                    text = stringResource(R.string.hig_hedefler_haftalik_kazanim_dagi_4eb4),
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                     fontSize = 12.sp,
                     lineHeight = 16.sp
@@ -598,7 +599,7 @@ private fun FlatChecklistItem(
     if (showDeleteConfirm) {
         AlertDialog(
             onDismissRequest = { showDeleteConfirm = false },
-            title = { Text("Görevi Sil") },
+            title = { Text(stringResource(R.string.hig_gorevi_sil_6172)) },
             text = { Text("Görevi silmek istediğinize emin misiniz?") },
             confirmButton = {
                 TextButton(
@@ -606,10 +607,10 @@ private fun FlatChecklistItem(
                         showDeleteConfirm = false
                         onDeleteTarget(parentTarget.id)
                     }
-                ) { Text("Sil", color = MaterialTheme.colorScheme.error) }
+                ) { Text(stringResource(R.string.hig_sil_491d), color = MaterialTheme.colorScheme.error) }
             },
             dismissButton = {
-                TextButton(onClick = { showDeleteConfirm = false }) { Text("Vazgeç") }
+                TextButton(onClick = { showDeleteConfirm = false }) { Text(stringResource(R.string.hig_vazgec_bf81)) }
             }
         )
     }
@@ -625,7 +626,7 @@ fun TargetTodoItem(
 
     Card(
         modifier = Modifier.fillMaxWidth(),
-        shape = RoundedCornerShape(12.dp),
+        shape = RoundedCornerShape(SharkScale.RadiusMD),
         colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceVariant),
         elevation = CardDefaults.cardElevation(defaultElevation = 2.dp)
     ) {
@@ -670,7 +671,7 @@ fun TargetTodoItem(
     if (showDeleteConfirm) {
         AlertDialog(
             onDismissRequest = { showDeleteConfirm = false },
-            title = { Text("Hedefi Sil") },
+            title = { Text(stringResource(R.string.hig_hedefi_sil_2a8f)) },
             text = { Text("Bu hedefi silmek istediğinize emin misiniz?") },
             confirmButton = {
                 TextButton(
@@ -678,10 +679,10 @@ fun TargetTodoItem(
                         showDeleteConfirm = false
                         onDelete()
                     }
-                ) { Text("Sil", color = MaterialTheme.colorScheme.error) }
+                ) { Text(stringResource(R.string.hig_sil_491d), color = MaterialTheme.colorScheme.error) }
             },
             dismissButton = {
-                TextButton(onClick = { showDeleteConfirm = false }) { Text("Vazgeç") }
+                TextButton(onClick = { showDeleteConfirm = false }) { Text(stringResource(R.string.hig_vazgec_bf81)) }
             }
         )
     }
@@ -709,7 +710,7 @@ private fun TargetCard(
         modifier = Modifier
             .fillMaxWidth()
             .clickable { expanded = !expanded },
-        shape = RoundedCornerShape(16.dp),
+        shape = RoundedCornerShape(SharkScale.RadiusLG),
         colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceVariant),
         elevation = CardDefaults.cardElevation(defaultElevation = 2.dp)
     ) {
@@ -751,13 +752,13 @@ private fun TargetCard(
                                         Color(0xFFFF9800)  // Orange 500
                                     )
                                 ),
-                                RoundedCornerShape(8.dp)
+                                RoundedCornerShape(SharkScale.RadiusSM)
                             )
                             .padding(horizontal = 8.dp, vertical = 4.dp)
                     ) {
                         Text(
-                            text = "Koç Görevi",
-                            fontSize = 10.sp,
+                            text = stringResource(R.string.hig_koc_gorevi_9394),
+                            fontSize = 12.sp,
                             fontWeight = FontWeight.Bold,
                             color = Color.White
                         )
@@ -765,13 +766,13 @@ private fun TargetCard(
                 } else {
                     Box(
                         modifier = Modifier
-                            .background(MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.2f), RoundedCornerShape(6.dp))
+                            .background(MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.2f), RoundedCornerShape(SharkScale.RadiusXS))
                             .padding(horizontal = 8.dp, vertical = 4.dp)
                     ) {
                         Text(
                             text = target.period.name,
                             color = MaterialTheme.colorScheme.onBackground,
-                            fontSize = 10.sp,
+                            fontSize = 12.sp,
                             fontWeight = FontWeight.Bold
                         )
                     }
@@ -788,7 +789,7 @@ private fun TargetCard(
             if (target.isAssignedByCoach && !target.coachNote.isNullOrBlank()) {
                 AnimatedVisibility(visible = expanded || true) {
                     Surface(
-                        shape = RoundedCornerShape(10.dp),
+                        shape = RoundedCornerShape(SharkScale.RadiusMD),
                         color = Color(0xFF0ea5e9).copy(alpha = 0.08f),
                         modifier = Modifier.fillMaxWidth()
                     ) {
@@ -871,7 +872,7 @@ private fun TargetCard(
     if (showDeleteConfirm) {
         AlertDialog(
             onDismissRequest = { showDeleteConfirm = false },
-            title = { Text("Hedefi Sil") },
+            title = { Text(stringResource(R.string.hig_hedefi_sil_2a8f)) },
             text = { Text("Bu planı silmek istediğinize emin misiniz?") },
             confirmButton = {
                 TextButton(
@@ -880,12 +881,12 @@ private fun TargetCard(
                         onDelete()
                     }
                 ) {
-                    Text("Sil", color = MaterialTheme.colorScheme.error)
+                    Text(stringResource(R.string.hig_sil_491d), color = MaterialTheme.colorScheme.error)
                 }
             },
             dismissButton = {
                 TextButton(onClick = { showDeleteConfirm = false }) {
-                    Text("Vazgeç")
+                    Text(stringResource(R.string.hig_vazgec_bf81))
                 }
             }
         )
@@ -921,14 +922,14 @@ private fun AddTargetBottomSheet(
                 .padding(bottom = 32.dp),
             verticalArrangement = Arrangement.spacedBy(16.dp)
         ) {
-            Text("Yeni Plan Ekle", color = MaterialTheme.colorScheme.onBackground, fontSize = 20.sp, fontWeight = FontWeight.Bold)
+            Text(stringResource(R.string.hig_yeni_plan_ekle_cf8c), color = MaterialTheme.colorScheme.onBackground, fontSize = 20.sp, fontWeight = FontWeight.Bold)
 
             OutlinedTextField(
                 value = title,
                 onValueChange = { title = it },
-                label = { Text("Plan Başlığı", fontSize = 13.sp) },
+                label = { Text(stringResource(R.string.hig_plan_basligi_5fcf), fontSize = 13.sp) },
                 modifier = Modifier.fillMaxWidth().heightIn(min = 54.dp),
-                shape = RoundedCornerShape(12.dp),
+                shape = RoundedCornerShape(SharkScale.RadiusMD),
                 textStyle = TextStyle(fontSize = 15.sp, color = MaterialTheme.colorScheme.onBackground),
                 colors = OutlinedTextFieldDefaults.colors(
                     focusedTextColor = MaterialTheme.colorScheme.onBackground,
@@ -968,7 +969,7 @@ private fun AddTargetBottomSheet(
                 }
             }
 
-            Text("Görevler", color = MaterialTheme.colorScheme.onBackground, fontSize = 16.sp, fontWeight = FontWeight.SemiBold)
+            Text(stringResource(R.string.hig_gorevler_d50a), color = MaterialTheme.colorScheme.onBackground, fontSize = 16.sp, fontWeight = FontWeight.SemiBold)
             
             Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 tasks.forEachIndexed { index, t ->
@@ -978,7 +979,7 @@ private fun AddTargetBottomSheet(
                         verticalAlignment = Alignment.CenterVertically
                     ) {
                         Text("${index + 1}. Görev: $t", color = MaterialTheme.colorScheme.onBackground, fontSize = 14.sp)
-                        IconButton(onClick = { tasks.removeAt(index) }, modifier = Modifier.size(24.dp)) {
+                        IconButton(onClick = { tasks.removeAt(index) }, modifier = Modifier.size(SharkScale.MinTouchTarget)) {
                             Icon(Icons.Default.Delete, contentDescription = "Sil", tint = MaterialTheme.colorScheme.onSurfaceVariant)
                         }
                     }
@@ -989,9 +990,9 @@ private fun AddTargetBottomSheet(
                 OutlinedTextField(
                     value = newTaskTitle,
                     onValueChange = { newTaskTitle = it },
-                    placeholder = { Text("Alt Görev Başlığı...", color = MaterialTheme.colorScheme.onSurfaceVariant, fontSize = 14.sp) },
+                    placeholder = { Text(stringResource(R.string.hig_alt_gorev_basligi_adbf), color = MaterialTheme.colorScheme.onSurfaceVariant, fontSize = 14.sp) },
                     modifier = Modifier.weight(1f).heightIn(min = 52.dp),
-                    shape = RoundedCornerShape(12.dp),
+                    shape = RoundedCornerShape(SharkScale.RadiusMD),
                     textStyle = TextStyle(fontSize = 14.sp, color = MaterialTheme.colorScheme.onBackground),
                     colors = OutlinedTextFieldDefaults.colors(
                         focusedTextColor = MaterialTheme.colorScheme.onBackground,
@@ -1009,7 +1010,7 @@ private fun AddTargetBottomSheet(
                         }
                     },
                     modifier = Modifier
-                        .background(MaterialTheme.colorScheme.primary, RoundedCornerShape(8.dp))
+                        .background(MaterialTheme.colorScheme.primary, RoundedCornerShape(SharkScale.RadiusSM))
                         .size(48.dp)
                 ) {
                     Icon(Icons.Default.Add, contentDescription = "Ekle", tint = MaterialTheme.colorScheme.onPrimary)
@@ -1032,7 +1033,7 @@ private fun AddTargetBottomSheet(
                 enabled = title.isNotBlank() && tasks.isNotEmpty(),
                 colors = ButtonDefaults.buttonColors(containerColor = MaterialTheme.colorScheme.primary, contentColor = MaterialTheme.colorScheme.onPrimary)
             ) {
-                Text("Kaydet", color = MaterialTheme.colorScheme.onPrimary, fontWeight = FontWeight.Bold, fontSize = 16.sp)
+                Text(stringResource(R.string.hig_kaydet_a927), color = MaterialTheme.colorScheme.onPrimary, fontWeight = FontWeight.Bold, fontSize = 16.sp)
             }
         }
     }
@@ -1063,12 +1064,12 @@ private fun AddGoalBottomSheet(
                 .padding(bottom = 32.dp),
             verticalArrangement = Arrangement.spacedBy(16.dp)
         ) {
-            Text("Yeni Hedef Ekle", color = MaterialTheme.colorScheme.onBackground, fontSize = 20.sp, fontWeight = FontWeight.Bold)
+            Text(stringResource(R.string.hig_yeni_hedef_ekle_062a), color = MaterialTheme.colorScheme.onBackground, fontSize = 20.sp, fontWeight = FontWeight.Bold)
 
             OutlinedTextField(
                 value = title,
                 onValueChange = { title = it },
-                label = { Text("Hedef Başlığı (Örn: TYT Matematik Bitiş)") },
+                label = { Text(stringResource(R.string.hig_hedef_basligi_orn_tyt_18c5)) },
                 modifier = Modifier.fillMaxWidth(),
                 singleLine = true
             )
@@ -1076,12 +1077,12 @@ private fun AddGoalBottomSheet(
             OutlinedTextField(
                 value = targetValue,
                 onValueChange = { targetValue = it },
-                label = { Text("Hedef Değeri (İsteğe bağlı, Örn: 30 Net)") },
+                label = { Text(stringResource(R.string.hig_hedef_degeri_i_stege_55f3)) },
                 modifier = Modifier.fillMaxWidth(),
                 singleLine = true
             )
 
-            Text("Öncelik", color = MaterialTheme.colorScheme.onBackground, fontSize = 16.sp, fontWeight = FontWeight.SemiBold)
+            Text(stringResource(R.string.hig_oncelik_5bd2), color = MaterialTheme.colorScheme.onBackground, fontSize = 16.sp, fontWeight = FontWeight.SemiBold)
             
             Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 val priorities = listOf("HIGH" to "Yüksek", "NORMAL" to "Normal", "LOW" to "Düşük")
@@ -1094,7 +1095,7 @@ private fun AddGoalBottomSheet(
                             containerColor = if (isSelected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.surfaceVariant,
                             contentColor = if (isSelected) MaterialTheme.colorScheme.onPrimary else MaterialTheme.colorScheme.onSurface
                         ),
-                        shape = RoundedCornerShape(12.dp)
+                        shape = RoundedCornerShape(SharkScale.RadiusMD)
                     ) {
                         Text(label, fontSize = 12.sp, maxLines = 1)
                     }
@@ -1113,7 +1114,7 @@ private fun AddGoalBottomSheet(
                 enabled = title.isNotBlank(),
                 colors = ButtonDefaults.buttonColors(containerColor = MaterialTheme.colorScheme.primary)
             ) {
-                Text("Kaydet", color = MaterialTheme.colorScheme.onPrimary, fontWeight = FontWeight.Bold, fontSize = 16.sp)
+                Text(stringResource(R.string.hig_kaydet_a927), color = MaterialTheme.colorScheme.onPrimary, fontWeight = FontWeight.Bold, fontSize = 16.sp)
             }
         }
     }
@@ -1161,7 +1162,7 @@ fun PlanImportSuccessDialog(
                     colors = CardDefaults.cardColors(
                         containerColor = MaterialTheme.colorScheme.surfaceContainerHighest
                     ),
-                    shape = RoundedCornerShape(12.dp)
+                    shape = RoundedCornerShape(SharkScale.RadiusMD)
                 ) {
                     Column(modifier = Modifier.padding(12.dp)) {
                         Text(
@@ -1188,7 +1189,7 @@ fun PlanImportSuccessDialog(
                 planResult.tasks.forEachIndexed { index, task ->
                     Surface(
                         color = MaterialTheme.colorScheme.surfaceContainer,
-                        shape = RoundedCornerShape(8.dp),
+                        shape = RoundedCornerShape(SharkScale.RadiusSM),
                         modifier = Modifier.fillMaxWidth()
                     ) {
                         Row(
@@ -1241,7 +1242,7 @@ fun PlanTaskItemCard(
 ) {
     Card(
         modifier = Modifier.fillMaxWidth(),
-        shape = RoundedCornerShape(12.dp),
+        shape = RoundedCornerShape(SharkScale.RadiusMD),
         colors = CardDefaults.cardColors(
             containerColor = if (task.isCompleted) 
                 MaterialTheme.colorScheme.surfaceContainerLow 
@@ -1276,7 +1277,7 @@ fun PlanTaskItemCard(
 
             // Durum Rozeti
             Surface(
-                shape = RoundedCornerShape(6.dp),
+                shape = RoundedCornerShape(SharkScale.RadiusXS),
                 color = if (task.isCompleted) 
                     MaterialTheme.colorScheme.primaryContainer 
                 else 

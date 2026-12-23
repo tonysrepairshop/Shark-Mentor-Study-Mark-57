@@ -1,5 +1,7 @@
 package com.example.sharkmentor.ui.components
 
+import com.example.sharkmentor.R
+import androidx.compose.ui.res.stringResource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -24,13 +26,13 @@ fun AboutAppSection() {
             verticalAlignment = Alignment.CenterVertically,
         ) {
             Text(
-                text = "SharkMentor Study",
+                text = stringResource(R.string.hig_sharkmentor_study_c5e0),
                 style = MaterialTheme.typography.bodyMedium,
                 fontWeight = FontWeight.SemiBold,
                 color = MaterialTheme.colorScheme.onSurface,
             )
             Text(
-                text = "Mark 91",
+                text = stringResource(R.string.hig_mark_91_e842),
                 style = MaterialTheme.typography.labelMedium.copy(fontFeatureSettings = "tnum"),
                 fontWeight = FontWeight.Medium,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,

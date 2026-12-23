@@ -1,5 +1,8 @@
 package com.example.sharkmentor.ui.screens
 
+import com.example.sharkmentor.R
+import androidx.compose.ui.res.stringResource
+import com.example.sharkmentor.ui.theme.SharkScale
 import android.content.ContentResolver
 import android.content.Context
 import android.graphics.BitmapFactory
@@ -379,7 +382,7 @@ fun SharkAiScreen(
                                     ) {
                                         Text(
                                             text = activeSubRunnerCmd,
-                                            fontSize = 11.sp,
+                                            fontSize = 12.sp,
                                             fontWeight = FontWeight.SemiBold,
                                             color = MaterialTheme.colorScheme.onPrimaryContainer
                                         )
@@ -407,7 +410,7 @@ fun SharkAiScreen(
                                             contentDescription = null,
                                         )
                                         Text(
-                                            text = "Asistan",
+                                            text = stringResource(R.string.hig_asistan_3396),
                                             style = MaterialTheme.typography.labelSmall,
                                             fontWeight = FontWeight.Medium,
                                             color = MaterialTheme.colorScheme.onSurfaceVariant,
@@ -477,8 +480,8 @@ fun SharkAiScreen(
                                         modifier = Modifier.size(14.dp)
                                     )
                                     Text(
-                                        text = "Yeni",
-                                        fontSize = 11.sp,
+                                        text = stringResource(R.string.hig_yeni_b41b),
+                                        fontSize = 12.sp,
                                         fontWeight = FontWeight.SemiBold,
                                         color = MaterialTheme.colorScheme.primary,
                                         maxLines = 1
@@ -506,7 +509,7 @@ fun SharkAiScreen(
 
                 Surface(
                     color = MaterialTheme.colorScheme.surface,
-                    shape = RoundedCornerShape(16.dp),
+                    shape = RoundedCornerShape(SharkScale.RadiusLG),
                     border = BorderStroke(com.example.sharkmentor.ui.theme.SharkDesignTokens.HairlineWidth, MaterialTheme.colorScheme.outline.copy(alpha = 0.3f)),
                     modifier = Modifier
                         .fillMaxWidth()
@@ -532,7 +535,7 @@ fun SharkAiScreen(
                                     modifier = Modifier.size(16.dp)
                                 )
                                 Text(
-                                    text = "Stratejik Net Projeksiyonu",
+                                    text = stringResource(R.string.hig_stratejik_net_projeksiyonu_5194),
                                     style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.Bold),
                                     color = MaterialTheme.colorScheme.primary
                                 )
@@ -589,7 +592,7 @@ fun SharkAiScreen(
                                         modifier = Modifier.fillMaxWidth()
                                     ) {
                                         Column(modifier = Modifier.padding(10.dp)) {
-                                            Text("TYT", fontSize = 12.sp, fontWeight = FontWeight.SemiBold, color = MaterialTheme.colorScheme.primary)
+                                            Text(stringResource(R.string.hig_tyt_da59), fontSize = 12.sp, fontWeight = FontWeight.SemiBold, color = MaterialTheme.colorScheme.primary)
                                             Row(
                                                 modifier = Modifier
                                                     .fillMaxWidth()
@@ -597,15 +600,15 @@ fun SharkAiScreen(
                                                 horizontalArrangement = Arrangement.SpaceBetween
                                             ) {
                                                 Column(horizontalAlignment = Alignment.Start) {
-                                                    Text("Mevcut Taban", fontSize = 10.sp, fontWeight = FontWeight.Medium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                                                    Text(stringResource(R.string.hig_mevcut_taban_7581), fontSize = 12.sp, fontWeight = FontWeight.Medium, color = MaterialTheme.colorScheme.onSurfaceVariant)
                                                     Text("${tyt?.currentAverageNet ?: 0f} Net", style = MaterialTheme.typography.labelLarge.copy(fontFeatureSettings = "tnum"), fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.onSurface)
                                                 }
                                                 Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                                                    Text("Sene Sonu Hedefi", fontSize = 10.sp, fontWeight = FontWeight.Medium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                                                    Text(stringResource(R.string.hig_sene_sonu_hedefi_f842), fontSize = 12.sp, fontWeight = FontWeight.Medium, color = MaterialTheme.colorScheme.onSurfaceVariant)
                                                     Text("${tyt?.targetNet ?: 0f} Net", style = MaterialTheme.typography.labelLarge.copy(fontFeatureSettings = "tnum"), fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.onSurface)
                                                 }
                                                 Column(horizontalAlignment = Alignment.End) {
-                                                    Text("Beklenen Projeksiyon", fontSize = 10.sp, fontWeight = FontWeight.Medium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                                                    Text(stringResource(R.string.hig_beklenen_projeksiyon_7ab4), fontSize = 12.sp, fontWeight = FontWeight.Medium, color = MaterialTheme.colorScheme.onSurfaceVariant)
                                                     Text("${tyt?.projectedNet ?: 0f} Net", style = MaterialTheme.typography.labelLarge.copy(fontFeatureSettings = "tnum"), fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.primary)
                                                 }
                                             }
@@ -619,7 +622,7 @@ fun SharkAiScreen(
                                         modifier = Modifier.fillMaxWidth()
                                     ) {
                                         Column(modifier = Modifier.padding(10.dp)) {
-                                            Text("AYT", fontSize = 12.sp, fontWeight = FontWeight.SemiBold, color = MaterialTheme.colorScheme.tertiary)
+                                            Text(stringResource(R.string.hig_ayt_4128), fontSize = 12.sp, fontWeight = FontWeight.SemiBold, color = MaterialTheme.colorScheme.tertiary)
                                             Row(
                                                 modifier = Modifier
                                                     .fillMaxWidth()
@@ -627,15 +630,15 @@ fun SharkAiScreen(
                                                 horizontalArrangement = Arrangement.SpaceBetween
                                             ) {
                                                 Column(horizontalAlignment = Alignment.Start) {
-                                                    Text("Mevcut Taban", fontSize = 10.sp, fontWeight = FontWeight.Medium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                                                    Text(stringResource(R.string.hig_mevcut_taban_7581), fontSize = 12.sp, fontWeight = FontWeight.Medium, color = MaterialTheme.colorScheme.onSurfaceVariant)
                                                     Text("${ayt?.currentAverageNet ?: 0f} Net", style = MaterialTheme.typography.labelLarge.copy(fontFeatureSettings = "tnum"), fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.onSurface)
                                                 }
                                                 Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                                                    Text("Sene Sonu Hedefi", fontSize = 10.sp, fontWeight = FontWeight.Medium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                                                    Text(stringResource(R.string.hig_sene_sonu_hedefi_f842), fontSize = 12.sp, fontWeight = FontWeight.Medium, color = MaterialTheme.colorScheme.onSurfaceVariant)
                                                     Text("${ayt?.targetNet ?: 0f} Net", style = MaterialTheme.typography.labelLarge.copy(fontFeatureSettings = "tnum"), fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.onSurface)
                                                 }
                                                 Column(horizontalAlignment = Alignment.End) {
-                                                    Text("Beklenen Projeksiyon", fontSize = 10.sp, fontWeight = FontWeight.Medium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                                                    Text(stringResource(R.string.hig_beklenen_projeksiyon_7ab4), fontSize = 12.sp, fontWeight = FontWeight.Medium, color = MaterialTheme.colorScheme.onSurfaceVariant)
                                                     Text("${ayt?.projectedNet ?: 0f} Net", style = MaterialTheme.typography.labelLarge.copy(fontFeatureSettings = "tnum"), fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.tertiary)
                                                 }
                                             }
@@ -653,7 +656,7 @@ fun SharkAiScreen(
                                             viewModel.sendMessage("Mevcut net projeksiyonuma göre açığı kapatmak için hangi konulara öncelik vermeliyim?")
                                         }
                                     ) {
-                                        Text("Net Açığı Analizi", fontSize = 12.sp, fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.primary)
+                                        Text(stringResource(R.string.hig_net_acigi_analizi_d68b), fontSize = 12.sp, fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.primary)
                                     }
                                 }
                             }
@@ -691,7 +694,7 @@ fun SharkAiScreen(
                                 Surface(
                                     color = MaterialTheme.colorScheme.surface,
                                     border = BorderStroke(com.example.sharkmentor.ui.theme.SharkDesignTokens.HairlineWidth, MaterialTheme.colorScheme.outline.copy(alpha = 0.3f)),
-                                    shape = RoundedCornerShape(12.dp)
+                                    shape = RoundedCornerShape(SharkScale.RadiusMD)
                                 ) {
                                     RichChatText(
                                         text = msg.text,
@@ -722,7 +725,7 @@ fun SharkAiScreen(
                                             Row(
                                                 verticalAlignment = Alignment.CenterVertically,
                                                 modifier = Modifier
-                                                    .clip(RoundedCornerShape(8.dp))
+                                                    .clip(RoundedCornerShape(SharkScale.RadiusSM))
                                                     .background(MaterialTheme.colorScheme.onPrimary.copy(alpha = 0.15f))
                                                     .padding(horizontal = 8.dp, vertical = 4.dp)
                                             ) {
@@ -813,7 +816,7 @@ fun SharkAiScreen(
                                                     horizontalArrangement = Arrangement.SpaceBetween
                                                 ) {
                                                     Text(
-                                                        text = "Shark AI",
+                                                        text = stringResource(R.string.hig_shark_ai_18e2),
                                                         fontSize = 12.sp,
                                                         fontWeight = FontWeight.Bold,
                                                         color = MaterialTheme.colorScheme.primary
@@ -843,12 +846,12 @@ fun SharkAiScreen(
                                                 if (msg.isPlanCard) {
                                                     Surface(
                                                         color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.6f),
-                                                        shape = RoundedCornerShape(8.dp),
+                                                        shape = RoundedCornerShape(SharkScale.RadiusSM),
                                                         modifier = Modifier.fillMaxWidth()
                                                     ) {
                                                         Column(modifier = Modifier.padding(12.dp)) {
                                                             Text(
-                                                                "Plan Takvime Eklendi",
+                                                                stringResource(R.string.hig_plan_takvime_eklendi_33ba),
                                                                 fontSize = 12.sp,
                                                                 fontWeight = FontWeight.Bold,
                                                                 color = MaterialTheme.colorScheme.onSurface
@@ -856,13 +859,13 @@ fun SharkAiScreen(
                                                             Spacer(modifier = Modifier.height(4.dp))
                                                             Text(
                                                                 cleanBubbleText,
-                                                                fontSize = 11.sp,
+                                                                fontSize = 12.sp,
                                                                 color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.85f)
                                                             )
                                                             Spacer(modifier = Modifier.height(8.dp))
                                                             Button(
                                                                 onClick = { onNavigateToPlans(msg.planFolderId ?: "plans") },
-                                                                shape = RoundedCornerShape(8.dp),
+                                                                shape = RoundedCornerShape(SharkScale.RadiusSM),
                                                                 colors = ButtonDefaults.buttonColors(
                                                                     containerColor = MaterialTheme.colorScheme.primary,
                                                                     contentColor = MaterialTheme.colorScheme.onPrimary
@@ -870,7 +873,7 @@ fun SharkAiScreen(
                                                                 contentPadding = PaddingValues(horizontal = 12.dp, vertical = 4.dp),
                                                                 modifier = Modifier.height(32.dp)
                                                             ) {
-                                                                Text("Planlara Git", fontSize = 11.sp, fontWeight = FontWeight.Bold)
+                                                                Text(stringResource(R.string.hig_planlara_git_e129), fontSize = 12.sp, fontWeight = FontWeight.Bold)
                                                             }
                                                         }
                                                     }
@@ -909,7 +912,7 @@ fun SharkAiScreen(
                                                                 ).show()
                                                             }
                                                         },
-                                                        shape = RoundedCornerShape(12.dp),
+                                                        shape = RoundedCornerShape(SharkScale.RadiusMD),
                                                         color = MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.72f),
                                                         border = BorderStroke(com.example.sharkmentor.ui.theme.SharkDesignTokens.HairlineWidth, MaterialTheme.colorScheme.primary.copy(alpha = 0.45f)),
                                                         modifier = Modifier.fillMaxWidth()
@@ -935,7 +938,7 @@ fun SharkAiScreen(
                                                                     overflow = TextOverflow.Ellipsis
                                                                 )
                                                                 Text(
-                                                                    text = "Simülasyonu Aç",
+                                                                    text = stringResource(R.string.hig_simulasyonu_ac_2297),
                                                                     style = MaterialTheme.typography.labelSmall,
                                                                     color = MaterialTheme.colorScheme.primary
                                                                 )
@@ -1096,7 +1099,7 @@ fun SharkAiScreen(
                                         viewModel.sendMessage(card.promptPayload)
                                     }
                                 },
-                                shape = RoundedCornerShape(20.dp),
+                                shape = RoundedCornerShape(SharkScale.RadiusXL),
                                 color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.85f),
                                 border = BorderStroke(com.example.sharkmentor.ui.theme.SharkDesignTokens.HairlineWidth, MaterialTheme.colorScheme.outline.copy(alpha = 0.2f))
                             ) {
@@ -1167,7 +1170,7 @@ fun SharkAiScreen(
                     ) {
                         Surface(
                             onClick = { forceOpenSlashPicker = !forceOpenSlashPicker },
-                            shape = RoundedCornerShape(12.dp),
+                            shape = RoundedCornerShape(SharkScale.RadiusMD),
                             color = MaterialTheme.colorScheme.tertiary,
                             contentColor = MaterialTheme.colorScheme.onTertiary,
                             shadowElevation = 2.dp
@@ -1203,7 +1206,7 @@ fun SharkAiScreen(
                             }
                         }
                         Text(
-                            text = "Değiştirmek için dokun",
+                            text = stringResource(R.string.hig_degistirmek_icin_dokun_babb),
                             style = MaterialTheme.typography.labelSmall,
                             color = MaterialTheme.colorScheme.onSurfaceVariant
                         )
@@ -1223,7 +1226,7 @@ fun SharkAiScreen(
                     modifier = Modifier
                         .fillMaxWidth()
                         .padding(horizontal = 16.dp, vertical = 4.dp),
-                    shape = RoundedCornerShape(16.dp),
+                    shape = RoundedCornerShape(SharkScale.RadiusLG),
                     color = MaterialTheme.colorScheme.surfaceContainerHigh,
                     border = BorderStroke(com.example.sharkmentor.ui.theme.SharkDesignTokens.HairlineWidth, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.65f)),
                     tonalElevation = 2.dp
@@ -1236,7 +1239,7 @@ fun SharkAiScreen(
                             .padding(vertical = 6.dp)
                     ) {
                         Text(
-                            text = "ALT ÇALIŞTIRICILAR (/)",
+                            text = stringResource(R.string.hig_alt_calistiricilar_b6a3),
                             style = MaterialTheme.typography.labelSmall,
                             fontWeight = FontWeight.Bold,
                             letterSpacing = 0.8.sp,
@@ -1278,7 +1281,7 @@ fun SharkAiScreen(
                                 horizontalArrangement = Arrangement.spacedBy(10.dp)
                             ) {
                                 Surface(
-                                    shape = RoundedCornerShape(10.dp),
+                                    shape = RoundedCornerShape(SharkScale.RadiusMD),
                                     color = if (isLocked) {
                                         MaterialTheme.colorScheme.surfaceVariant
                                     } else {
@@ -1327,12 +1330,12 @@ fun SharkAiScreen(
                                         )
                                         if (isLocked) {
                                             Surface(
-                                                shape = RoundedCornerShape(6.dp),
+                                                shape = RoundedCornerShape(SharkScale.RadiusXS),
                                                 color = MaterialTheme.colorScheme.errorContainer.copy(alpha = 0.65f)
                                             ) {
                                                 Text(
-                                                    text = "Kilitli",
-                                                    fontSize = 10.sp,
+                                                    text = stringResource(R.string.hig_kilitli_28eb),
+                                                    fontSize = 12.sp,
                                                     fontWeight = FontWeight.Bold,
                                                     color = MaterialTheme.colorScheme.onErrorContainer,
                                                     modifier = Modifier.padding(horizontal = 5.dp, vertical = 1.dp)
@@ -1342,7 +1345,7 @@ fun SharkAiScreen(
                                     }
                                     Text(
                                         text = if (isLocked && !lockReason.isNullOrBlank()) lockReason else cmd.subtitle,
-                                        fontSize = 11.sp,
+                                        fontSize = 12.sp,
                                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                                         maxLines = 1,
                                         overflow = TextOverflow.Ellipsis
@@ -1382,7 +1385,7 @@ fun SharkAiScreen(
                         top = 4.dp,
                         bottom = if (isImeOpen) 4.dp else 8.dp
                     ),
-                shape = RoundedCornerShape(22.dp),
+                shape = RoundedCornerShape(SharkScale.RadiusXXL),
                 color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.62f),
                 border = BorderStroke(com.example.sharkmentor.ui.theme.SharkDesignTokens.HairlineWidth, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.55f))
             ) {
@@ -1425,7 +1428,7 @@ fun SharkAiScreen(
                         decorationBox = { innerTextField ->
                             if (inputText.isEmpty()) {
                                 Text(
-                                    text = "Mesaj yaz veya araçlar için / kullan...",
+                                    text = stringResource(R.string.hig_mesaj_yaz_veya_araclar_2dd4),
                                     color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.58f),
                                     fontSize = 14.sp
                                 )
@@ -1469,7 +1472,7 @@ fun SharkAiScreen(
                             if (hasAnyCustomApiKey) {
                                 Surface(
                                     onClick = { showCustomModelSheet = true },
-                                    shape = RoundedCornerShape(10.dp),
+                                    shape = RoundedCornerShape(SharkScale.RadiusMD),
                                     color = MaterialTheme.colorScheme.surface.copy(alpha = 0.55f),
                                     border = BorderStroke(
                                         0.75.dp,
@@ -1484,7 +1487,7 @@ fun SharkAiScreen(
                                     ) {
                                         Text(
                                             text = activeModelDisplay,
-                                            fontSize = 11.sp,
+                                            fontSize = 12.sp,
                                             fontWeight = FontWeight.Medium,
                                             color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.82f),
                                             maxLines = 1,
@@ -1502,7 +1505,7 @@ fun SharkAiScreen(
                             } else {
                                 Surface(
                                     onClick = { showQuotaLimitsDialog = true },
-                                    shape = RoundedCornerShape(10.dp),
+                                    shape = RoundedCornerShape(SharkScale.RadiusMD),
                                     color = MaterialTheme.colorScheme.surface.copy(alpha = 0.55f),
                                     border = BorderStroke(
                                         0.75.dp,
@@ -1516,7 +1519,7 @@ fun SharkAiScreen(
                                         horizontalArrangement = Arrangement.spacedBy(4.dp)
                                     ) {
                                         Text(
-                                            text = "Sabit Model • Kullanım Sınırları",
+                                            text = stringResource(R.string.hig_sabit_model_kullanim_sinirlari_7f21),
                                             fontSize = 10.5.sp,
                                             fontWeight = FontWeight.SemiBold,
                                             color = MaterialTheme.colorScheme.primary,
@@ -1608,13 +1611,13 @@ fun SharkAiScreen(
                     ) {
                         Column {
                             Text(
-                                text = "Model Seç",
+                                text = stringResource(R.string.hig_model_sec_3ba6),
                                 style = MaterialTheme.typography.titleMedium,
                                 fontWeight = FontWeight.Bold,
                                 color = MaterialTheme.colorScheme.onSurface
                             )
                             Text(
-                                text = "Yalnızca API anahtarı eklediğin sağlayıcılar listelenir",
+                                text = stringResource(R.string.hig_yalnizca_api_anahtari_ekledigi_2dbe),
                                 style = MaterialTheme.typography.labelSmall,
                                 color = MaterialTheme.colorScheme.onSurfaceVariant
                             )
@@ -1705,13 +1708,13 @@ fun SharkAiScreen(
                                                     } else {
                                                         MaterialTheme.colorScheme.onSurface
                                                     },
-                                                    maxLines = 1,
+                                                    maxLines = 2,
                                                     overflow = TextOverflow.Ellipsis
                                                 )
                                                 if (option.displayName.isNotBlank() && !option.displayName.equals(option.id, ignoreCase = true)) {
                                                     Text(
                                                         text = option.id,
-                                                        fontSize = 11.sp,
+                                                        fontSize = 12.sp,
                                                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                                                         maxLines = 1,
                                                         overflow = TextOverflow.Ellipsis
@@ -1756,13 +1759,13 @@ fun SharkAiScreen(
                         verticalAlignment = Alignment.CenterVertically
                     ) {
                         Text(
-                            text = "Dosya Ekle",
+                            text = stringResource(R.string.hig_dosya_ekle_c8d4),
                             style = MaterialTheme.typography.titleMedium,
                             fontWeight = FontWeight.Bold,
                             color = MaterialTheme.colorScheme.onSurface
                         )
                         TextButton(onClick = { showAttachmentSheet = false }) {
-                            Text("Vazgeç", fontWeight = FontWeight.Medium)
+                            Text(stringResource(R.string.hig_vazgec_bf81), fontWeight = FontWeight.Medium)
                         }
                     }
 
@@ -1839,7 +1842,7 @@ fun SharkAiScreen(
                     ) {
                         Column {
                             Text(
-                                text = "Sohbetler",
+                                text = stringResource(R.string.hig_sohbetler_4007),
                                 style = MaterialTheme.typography.titleMedium,
                                 fontWeight = FontWeight.Bold,
                                 color = MaterialTheme.colorScheme.onSurface
@@ -1858,7 +1861,7 @@ fun SharkAiScreen(
                                 showChatHistorySheet = false
                                 Toast.makeText(context, "Yeni sohbet", Toast.LENGTH_SHORT).show()
                             },
-                            shape = RoundedCornerShape(14.dp),
+                            shape = RoundedCornerShape(SharkScale.RadiusMD),
                             colors = ButtonDefaults.buttonColors(
                                 containerColor = MaterialTheme.colorScheme.primary,
                                 contentColor = MaterialTheme.colorScheme.onPrimary
@@ -1872,7 +1875,7 @@ fun SharkAiScreen(
                             )
                             Spacer(modifier = Modifier.width(6.dp))
                             Text(
-                                text = "Yeni Sohbet",
+                                text = stringResource(R.string.hig_yeni_sohbet_2ff7),
                                 fontSize = 12.sp,
                                 fontWeight = FontWeight.Bold
                             )
@@ -1909,7 +1912,7 @@ fun SharkAiScreen(
                                     viewModel.selectChatSession(session.id)
                                     showChatHistorySheet = false
                                 },
-                                shape = RoundedCornerShape(16.dp),
+                                shape = RoundedCornerShape(SharkScale.RadiusLG),
                                 color = if (isSelected) {
                                     MaterialTheme.colorScheme.primary.copy(alpha = 0.12f)
                                 } else {
@@ -1970,18 +1973,18 @@ fun SharkAiScreen(
                                                 style = MaterialTheme.typography.bodyMedium,
                                                 fontWeight = FontWeight.Bold,
                                                 color = MaterialTheme.colorScheme.onSurface,
-                                                maxLines = 1,
+                                                maxLines = 2,
                                                 overflow = TextOverflow.Ellipsis,
                                                 modifier = Modifier.weight(1f, fill = false)
                                             )
                                             if (isSelected) {
                                                 Surface(
                                                     color = MaterialTheme.colorScheme.primary,
-                                                    shape = RoundedCornerShape(8.dp)
+                                                    shape = RoundedCornerShape(SharkScale.RadiusSM)
                                                 ) {
                                                     Text(
-                                                        text = "Aktif",
-                                                        fontSize = 10.sp,
+                                                        text = stringResource(R.string.hig_aktif_81c3),
+                                                        fontSize = 12.sp,
                                                         fontWeight = FontWeight.Bold,
                                                         color = MaterialTheme.colorScheme.onPrimary,
                                                         modifier = Modifier.padding(horizontal = 6.dp, vertical = 2.dp)
@@ -2004,11 +2007,11 @@ fun SharkAiScreen(
                                         ) {
                                             Surface(
                                                 color = MaterialTheme.colorScheme.secondary.copy(alpha = 0.14f),
-                                                shape = RoundedCornerShape(6.dp)
+                                                shape = RoundedCornerShape(SharkScale.RadiusXS)
                                             ) {
                                                 Text(
                                                     text = session.currentPersona.title,
-                                                    fontSize = 10.sp,
+                                                    fontSize = 12.sp,
                                                     fontWeight = FontWeight.SemiBold,
                                                     color = MaterialTheme.colorScheme.secondary,
                                                     modifier = Modifier.padding(horizontal = 6.dp, vertical = 2.dp)
@@ -2016,13 +2019,13 @@ fun SharkAiScreen(
                                             }
                                             Text(
                                                 text = "${nonSystemMessages.size} mesaj",
-                                                fontSize = 11.sp,
+                                                fontSize = 12.sp,
                                                 color = MaterialTheme.colorScheme.onSurfaceVariant
                                             )
                                             if (formattedDate.isNotBlank()) {
                                                 Text(
                                                     text = "• $formattedDate",
-                                                    fontSize = 11.sp,
+                                                    fontSize = 12.sp,
                                                     color = MaterialTheme.colorScheme.onSurfaceVariant
                                                 )
                                             }
@@ -2085,7 +2088,7 @@ fun SharkAiScreen(
                             .fillMaxWidth()
                             .height(48.dp)
                     ) {
-                        Text("Onayla", fontWeight = FontWeight.SemiBold)
+                        Text(stringResource(R.string.hig_onayla_42c0), fontWeight = FontWeight.SemiBold)
                     }
                     OutlinedButton(
                         onClick = { viewModel.cancelPendingDossierAction() },
@@ -2094,7 +2097,7 @@ fun SharkAiScreen(
                             .fillMaxWidth()
                             .height(46.dp)
                     ) {
-                        Text("İptal", fontWeight = FontWeight.Medium)
+                        Text(stringResource(R.string.hig_i_ptal_2517), fontWeight = FontWeight.Medium)
                     }
                 }
             }
@@ -2156,7 +2159,7 @@ private fun StudentDossierInterviewDialog(
                 .fillMaxWidth(0.94f)
                 .widthIn(max = 520.dp)
                 .imePadding(),
-            shape = RoundedCornerShape(24.dp),
+            shape = RoundedCornerShape(SharkScale.RadiusXXL),
             color = MaterialTheme.colorScheme.surface,
             border = BorderStroke(com.example.sharkmentor.ui.theme.SharkDesignTokens.HairlineWidth, MaterialTheme.colorScheme.outline.copy(alpha = 0.2f)),
             tonalElevation = 4.dp
@@ -2180,13 +2183,13 @@ private fun StudentDossierInterviewDialog(
                             color = MaterialTheme.colorScheme.primary
                         )
                         Text(
-                            text = "Koçluk Profilini Oluştur",
+                            text = stringResource(R.string.hig_kocluk_profilini_olustur_b628),
                             style = MaterialTheme.typography.titleMedium,
                             fontWeight = FontWeight.Bold,
                             color = MaterialTheme.colorScheme.onSurface
                         )
                     }
-                    IconButton(onClick = onDismiss, modifier = Modifier.size(32.dp)) {
+                    IconButton(onClick = onDismiss, modifier = Modifier.size(SharkScale.MinTouchTarget)) {
                         Icon(
                             imageVector = Icons.Default.Close,
                             contentDescription = "Kapat",
@@ -2206,11 +2209,11 @@ private fun StudentDossierInterviewDialog(
                 )
 
                 Surface(
-                    shape = RoundedCornerShape(10.dp),
+                    shape = RoundedCornerShape(SharkScale.RadiusMD),
                     color = MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.35f)
                 ) {
                     Text(
-                        text = "Yanıtların cihazında şifreli saklanır; yapay zeka koçuna adın ve kimlik bilgilerin olmadan anonim aktarılır.",
+                        text = stringResource(R.string.hig_yanitlarin_cihazinda_sifreli_s_00fc),
                         style = MaterialTheme.typography.labelSmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                         modifier = Modifier.padding(horizontal = 10.dp, vertical = 6.dp)
@@ -2233,7 +2236,7 @@ private fun StudentDossierInterviewDialog(
                             val isSelected = currentAnswer.equals(opt, ignoreCase = true)
                             Surface(
                                 onClick = { answersMap[q.id] = opt },
-                                shape = RoundedCornerShape(12.dp),
+                                shape = RoundedCornerShape(SharkScale.RadiusMD),
                                 color = if (isSelected) {
                                     MaterialTheme.colorScheme.primary
                                 } else {
@@ -2268,7 +2271,7 @@ private fun StudentDossierInterviewDialog(
                     },
                     minLines = 2,
                     maxLines = 4,
-                    shape = RoundedCornerShape(14.dp),
+                    shape = RoundedCornerShape(SharkScale.RadiusMD),
                     modifier = Modifier.fillMaxWidth()
                 )
 
@@ -2279,7 +2282,7 @@ private fun StudentDossierInterviewDialog(
                 ) {
                     if (currentIndex > 0) {
                         TextButton(onClick = { currentIndex-- }) {
-                            Text("Geri")
+                            Text(stringResource(R.string.hig_geri_4373))
                         }
                     } else {
                         Spacer(modifier = Modifier.width(8.dp))
@@ -2288,20 +2291,20 @@ private fun StudentDossierInterviewDialog(
                     Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                         if (currentIndex < questions.lastIndex) {
                             TextButton(onClick = { currentIndex++ }) {
-                                Text("Atla")
+                                Text(stringResource(R.string.hig_atla_b7c5))
                             }
                             Button(
                                 onClick = { currentIndex++ },
-                                shape = RoundedCornerShape(12.dp)
+                                shape = RoundedCornerShape(SharkScale.RadiusMD)
                             ) {
-                                Text("İleri")
+                                Text(stringResource(R.string.hig_i_leri_c235))
                             }
                         } else {
                             Button(
                                 onClick = { onComplete(answersMap.toMap()) },
-                                shape = RoundedCornerShape(12.dp)
+                                shape = RoundedCornerShape(SharkScale.RadiusMD)
                             ) {
-                                Text("Dosyamı Tamamla")
+                                Text(stringResource(R.string.hig_dosyami_tamamla_b6e1))
                             }
                         }
                     }
@@ -2319,7 +2322,7 @@ private fun AttachmentThumbnailStrip(
 ) {
     Surface(
         modifier = modifier,
-        shape = RoundedCornerShape(16.dp),
+        shape = RoundedCornerShape(SharkScale.RadiusLG),
         color = MaterialTheme.colorScheme.surfaceContainerHigh,
         border = BorderStroke(com.example.sharkmentor.ui.theme.SharkDesignTokens.HairlineWidth, MaterialTheme.colorScheme.outline.copy(alpha = 0.25f)),
         tonalElevation = 3.dp
@@ -2338,13 +2341,13 @@ private fun AttachmentThumbnailStrip(
                     contentScale = ContentScale.Crop,
                     modifier = Modifier
                         .size(44.dp)
-                        .clip(RoundedCornerShape(8.dp))
+                        .clip(RoundedCornerShape(SharkScale.RadiusSM))
                 )
             } else {
                 Box(
                     modifier = Modifier
                         .size(44.dp)
-                        .clip(RoundedCornerShape(8.dp))
+                        .clip(RoundedCornerShape(SharkScale.RadiusSM))
                         .background(MaterialTheme.colorScheme.primaryContainer),
                     contentAlignment = Alignment.Center
                 ) {
@@ -2366,7 +2369,7 @@ private fun AttachmentThumbnailStrip(
                     style = MaterialTheme.typography.bodyMedium,
                     fontWeight = FontWeight.SemiBold,
                     color = MaterialTheme.colorScheme.onSurface,
-                    maxLines = 1,
+                    maxLines = 2,
                     overflow = TextOverflow.Ellipsis
                 )
                 Text(
@@ -2459,7 +2462,7 @@ private fun ModeSelectorCard(
     onClick: () -> Unit
 ) {
     Surface(
-        shape = RoundedCornerShape(14.dp),
+        shape = RoundedCornerShape(SharkScale.RadiusMD),
         color = when {
             isSelected -> MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.5f)
             !isAvailable -> MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.3f)
@@ -2491,7 +2494,7 @@ private fun ModeSelectorCard(
                 modifier = Modifier.weight(1f)
             ) {
                 Surface(
-                    shape = RoundedCornerShape(10.dp),
+                    shape = RoundedCornerShape(SharkScale.RadiusMD),
                     color = if (isSelected) {
                         MaterialTheme.colorScheme.primary
                     } else {
@@ -2523,9 +2526,9 @@ private fun ModeSelectorCard(
                     Text(
                         text = subtitle,
                         style = MaterialTheme.typography.bodySmall,
-                        fontSize = 11.sp,
+                        fontSize = 12.sp,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        maxLines = 1,
+                        maxLines = 2,
                         overflow = TextOverflow.Ellipsis
                     )
                 }
@@ -2589,13 +2592,13 @@ private fun AiMessageActionSheet(
                 verticalAlignment = Alignment.CenterVertically,
             ) {
                 Text(
-                    text = "Mesaj İşlemleri",
+                    text = stringResource(R.string.hig_mesaj_i_slemleri_4aff),
                     style = MaterialTheme.typography.titleMedium,
                     fontWeight = FontWeight.Bold,
                     color = MaterialTheme.colorScheme.onSurface,
                 )
                 TextButton(onClick = onDismiss) {
-                    Text("Kapat", fontWeight = FontWeight.SemiBold)
+                    Text(stringResource(R.string.hig_kapat_4336), fontWeight = FontWeight.SemiBold)
                 }
             }
             AppleGroupedCard {

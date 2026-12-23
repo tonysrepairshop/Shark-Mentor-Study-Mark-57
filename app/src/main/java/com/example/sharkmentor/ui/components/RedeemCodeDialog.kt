@@ -1,5 +1,8 @@
 package com.example.sharkmentor.ui.components
 
+import com.example.sharkmentor.R
+import androidx.compose.ui.res.stringResource
+import com.example.sharkmentor.ui.theme.SharkScale
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.*
@@ -22,27 +25,27 @@ fun RedeemCodeDialog(
         text = {
             Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
                 Text(
-                    text = "Koçunuzun sizi tanıyabilmesi için bilgilerinizi eksiksiz girin:",
+                    text = stringResource(R.string.hig_kocunuzun_sizi_taniyabilmesi_i_4e43),
                     style = MaterialTheme.typography.bodySmall
                 )
                 
                 OutlinedTextField(
                     value = studentName,
                     onValueChange = { studentName = it },
-                    label = { Text("Adınız Soyadınız *") },
-                    placeholder = { Text("Örn: Ahmet Yılmaz") },
+                    label = { Text(stringResource(R.string.hig_adiniz_soyadiniz_1927)) },
+                    placeholder = { Text(stringResource(R.string.hig_orn_ahmet_yilmaz_0929)) },
                     singleLine = true,
-                    shape = RoundedCornerShape(10.dp),
+                    shape = RoundedCornerShape(SharkScale.RadiusMD),
                     modifier = Modifier.fillMaxWidth()
                 )
 
                 OutlinedTextField(
                     value = branchCode,
                     onValueChange = { branchCode = it.uppercase() },
-                    label = { Text("Kurum / Koç Kodu *") },
-                    placeholder = { Text("Örn: SHK-102") },
+                    label = { Text(stringResource(R.string.hig_kurum_koc_kodu_5e07)) },
+                    placeholder = { Text(stringResource(R.string.hig_orn_shk_102_86dd)) },
                     singleLine = true,
-                    shape = RoundedCornerShape(10.dp),
+                    shape = RoundedCornerShape(SharkScale.RadiusMD),
                     modifier = Modifier.fillMaxWidth()
                 )
             }
@@ -56,11 +59,11 @@ fun RedeemCodeDialog(
                 },
                 enabled = studentName.isNotBlank() && branchCode.isNotBlank()
             ) {
-                Text("Bağlan ve Kaydet")
+                Text(stringResource(R.string.hig_baglan_ve_kaydet_0c0d))
             }
         },
         dismissButton = {
-            TextButton(onClick = onDismiss) { Text("Vazgeç") }
+            TextButton(onClick = onDismiss) { Text(stringResource(R.string.hig_vazgec_bf81)) }
         }
     )
 }

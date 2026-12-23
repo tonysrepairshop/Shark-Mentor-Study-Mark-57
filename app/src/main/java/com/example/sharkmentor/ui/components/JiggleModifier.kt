@@ -1,5 +1,6 @@
 package com.example.sharkmentor.ui.components
 
+import com.example.sharkmentor.ui.theme.sharkInfiniteRepeatable
 import androidx.compose.animation.core.*
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
@@ -15,7 +16,7 @@ fun Modifier.jiggle(enabled: Boolean): Modifier = composed {
     val rotation by infiniteTransition.animateFloat(
         initialValue = -0.75f,
         targetValue = 0.75f,
-        animationSpec = infiniteRepeatable(
+        animationSpec = sharkInfiniteRepeatable(
             animation = tween(durationMillis = 260, easing = FastOutSlowInEasing),
             repeatMode = RepeatMode.Reverse
         ),

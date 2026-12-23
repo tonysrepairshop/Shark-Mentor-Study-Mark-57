@@ -1,5 +1,7 @@
 package com.example.sharkmentor.ui.screens.exam
 
+import com.example.sharkmentor.R
+import androidx.compose.ui.res.stringResource
 import android.content.Intent
 import android.net.Uri
 import android.widget.Toast
@@ -167,7 +169,7 @@ fun ExamAnalyticsScreen(
                 colors = com.example.sharkmentor.ui.theme.SharkDesignTokens.topBarColors(examPalette),
                 title = {
                     Column {
-                        Text("Deneme Analizi", fontWeight = FontWeight.SemiBold)
+                        Text(stringResource(R.string.hig_deneme_analizi_466d), fontWeight = FontWeight.SemiBold)
                         Text(
                             "Okulizyon & Net Takibi",
                             style = MaterialTheme.typography.labelSmall,
@@ -255,7 +257,7 @@ fun ExamAnalyticsScreen(
                             color = SharkDesignTokens.OkulizyonTeal,
                         )
                         Text(
-                            text = "PDF veya karne metnini tek tıkla aktar.",
+                            text = stringResource(R.string.hig_pdf_veya_karne_metnini_b31f),
                             style = MaterialTheme.typography.bodySmall,
                             color = MaterialTheme.colorScheme.onSurfaceVariant,
                         )
@@ -271,7 +273,7 @@ fun ExamAnalyticsScreen(
                             ) {
                                 Icon(Icons.Rounded.Description, contentDescription = null, modifier = Modifier.size(16.dp))
                                 Spacer(Modifier.width(6.dp))
-                                Text("Okulizyon Aktar")
+                                Text(stringResource(R.string.hig_okulizyon_aktar_ce29))
                             }
                             OutlinedButton(
                                 onClick = {
@@ -287,7 +289,7 @@ fun ExamAnalyticsScreen(
                             ) {
                                 Icon(Icons.Rounded.OpenInBrowser, contentDescription = null, modifier = Modifier.size(16.dp))
                                 Spacer(Modifier.width(4.dp))
-                                Text("Siteyi Aç")
+                                Text(stringResource(R.string.hig_siteyi_ac_3103))
                             }
                         }
                         Row(
@@ -301,14 +303,14 @@ fun ExamAnalyticsScreen(
                             ) {
                                 Icon(Icons.Rounded.Add, contentDescription = null, modifier = Modifier.size(16.dp))
                                 Spacer(Modifier.width(4.dp))
-                                Text("Hızlı Ekle")
+                                Text(stringResource(R.string.hig_hizli_ekle_078e))
                             }
                             OutlinedButton(
                                 onClick = { showTimedExamDialog = true },
                                 modifier = Modifier.weight(1f),
                                 shape = SharkDesignTokens.ButtonShape,
                             ) {
-                                Text("Süreli Deneme")
+                                Text(stringResource(R.string.hig_sureli_deneme_1ccf))
                             }
                         }
                     }
@@ -346,7 +348,7 @@ fun ExamAnalyticsScreen(
                                     tint = SharkDesignTokens.WarningAmber,
                                 )
                                 Text(
-                                    text = "En Çok Puan Kaybettiren 3 Konu",
+                                    text = stringResource(R.string.hig_en_cok_puan_kaybettiren_b636),
                                     style = MaterialTheme.typography.titleSmall,
                                     fontWeight = FontWeight.Bold,
                                 )
@@ -358,7 +360,7 @@ fun ExamAnalyticsScreen(
                                 )
                             }
                             TextButton(onClick = onOpenErrorBank) {
-                                Text("Hata Kumbarasında Çalış →")
+                                Text(stringResource(R.string.hig_hata_kumbarasinda_calis_7370))
                             }
                         }
                     }
@@ -386,9 +388,9 @@ fun ExamAnalyticsScreen(
                                 tint = MaterialTheme.colorScheme.primary,
                                 modifier = Modifier.size(36.dp),
                             )
-                            Text("Henüz deneme kaydı yok", fontWeight = FontWeight.SemiBold)
+                            Text(stringResource(R.string.hig_henuz_deneme_kaydi_yok_d4d4), fontWeight = FontWeight.SemiBold)
                             Text(
-                                "İlk denemeni ekleyerek net grafiğini başlat.",
+                                stringResource(R.string.hig_i_lk_denemeni_ekleyerek_6504),
                                 style = MaterialTheme.typography.bodySmall,
                                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                             )
@@ -471,7 +473,7 @@ private fun NetProgressionChartCard(exams: List<MockExamRecord>) {
                 modifier = Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.SpaceBetween,
             ) {
-                Text("Net Gelişim Grafiği", style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Bold)
+                Text(stringResource(R.string.hig_net_gelisim_grafigi_d198), style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Bold)
                 val delta = exams.last().totalNet - exams.first().totalNet
                 val sign = if (delta >= 0) "+" else ""
                 Text(
@@ -595,9 +597,9 @@ private fun OkulizyonTextImportDialog(
                     .padding(20.dp),
                 verticalArrangement = Arrangement.spacedBy(12.dp),
             ) {
-                Text("Okulizyon Karne Metni Yapıştır", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
+                Text(stringResource(R.string.hig_okulizyon_karne_metni_yapistir_55dd), style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
                 Text(
-                    "Karne metnini yapıştır.",
+                    stringResource(R.string.hig_karne_metnini_yapistir_786c),
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
@@ -613,7 +615,7 @@ private fun OkulizyonTextImportDialog(
                     shape = SharkDesignTokens.SubCardShape,
                 )
                 Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End) {
-                    TextButton(onClick = onDismiss) { Text("Vazgeç") }
+                    TextButton(onClick = onDismiss) { Text(stringResource(R.string.hig_vazgec_bf81)) }
                     Spacer(Modifier.width(8.dp))
                     Button(
                         enabled = rawText.isNotBlank(),
@@ -655,7 +657,7 @@ private fun ManualQuickExamDialog(
                     .padding(20.dp),
                 verticalArrangement = Arrangement.spacedBy(10.dp),
             ) {
-                Text("15 sn Hızlı Deneme Kaydı", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
+                Text(stringResource(R.string.hig_15_sn_hizli_deneme_0fde), style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
                 FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                     ExamCategory.entries.forEach { cat ->
                         FilterChip(
@@ -668,7 +670,7 @@ private fun ManualQuickExamDialog(
                 OutlinedTextField(
                     value = title,
                     onValueChange = { title = it },
-                    label = { Text("Deneme Adı (ör. Özdebir TYT-3)") },
+                    label = { Text(stringResource(R.string.hig_deneme_adi_or_ozdebir_78e5)) },
                     singleLine = true,
                     modifier = Modifier.fillMaxWidth(),
                 )
@@ -676,14 +678,14 @@ private fun ManualQuickExamDialog(
                     OutlinedTextField(
                         value = correctInput,
                         onValueChange = { correctInput = it.filter(Char::isDigit) },
-                        label = { Text("Toplam Doğru") },
+                        label = { Text(stringResource(R.string.hig_toplam_dogru_f4d2)) },
                         singleLine = true,
                         modifier = Modifier.weight(1f),
                     )
                     OutlinedTextField(
                         value = wrongInput,
                         onValueChange = { wrongInput = it.filter(Char::isDigit) },
-                        label = { Text("Toplam Yanlış") },
+                        label = { Text(stringResource(R.string.hig_toplam_yanlis_7882)) },
                         singleLine = true,
                         modifier = Modifier.weight(1f),
                     )
@@ -691,13 +693,13 @@ private fun ManualQuickExamDialog(
                 OutlinedTextField(
                     value = weakTopicsInput,
                     onValueChange = { weakTopicsInput = it },
-                    label = { Text("Yanlış Konular (virgülle ayır)") },
-                    placeholder = { Text("Örn: Türev, Paragraf, Optik") },
+                    label = { Text(stringResource(R.string.hig_yanlis_konular_virgulle_ayir_aa8f)) },
+                    placeholder = { Text(stringResource(R.string.hig_orn_turev_paragraf_optik_f5a4)) },
                     singleLine = true,
                     modifier = Modifier.fillMaxWidth(),
                 )
                 Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End) {
-                    TextButton(onClick = onDismiss) { Text("Vazgeç") }
+                    TextButton(onClick = onDismiss) { Text(stringResource(R.string.hig_vazgec_bf81)) }
                     Spacer(Modifier.width(8.dp))
                     Button(
                         onClick = {
@@ -729,7 +731,7 @@ private fun ManualQuickExamDialog(
                         },
                         shape = SharkDesignTokens.ButtonShape,
                     ) {
-                        Text("Kaydet")
+                        Text(stringResource(R.string.hig_kaydet_a927))
                     }
                 }
             }
@@ -780,7 +782,7 @@ private fun TimedExamCountdownDialog(
                 verticalArrangement = Arrangement.spacedBy(12.dp),
                 horizontalAlignment = Alignment.CenterHorizontally,
             ) {
-                Text("Deneme Çözüm Modu", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
+                Text(stringResource(R.string.hig_deneme_cozum_modu_79ce), style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
                 if (!isRunning) {
                     FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                         presets.forEach { (label, mins) ->

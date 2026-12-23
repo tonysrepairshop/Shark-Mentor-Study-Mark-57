@@ -1,5 +1,8 @@
 package com.example.sharkmentor.ui.screens
 
+import com.example.sharkmentor.R
+import androidx.compose.ui.res.stringResource
+import com.example.sharkmentor.ui.theme.SharkScale
 import android.content.res.Configuration
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
@@ -89,12 +92,12 @@ fun StudentCoachChatScreen(
                         Spacer(Modifier.width(10.dp))
                         Column {
                             Text(
-                                "Koç İletişim Hattı",
+                                stringResource(R.string.hig_koc_i_letisim_hatti_6d53),
                                 style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.Bold),
                                 color = MaterialTheme.colorScheme.onSurface
                             )
                             Text(
-                                "Birebir Danışmanlık",
+                                stringResource(R.string.hig_birebir_danismanlik_4df7),
                                 style = MaterialTheme.typography.labelSmall,
                                 color = MaterialTheme.colorScheme.primary
                             )
@@ -128,7 +131,7 @@ fun StudentCoachChatScreen(
                             verticalAlignment = Alignment.CenterVertically
                         ) {
                             Text(
-                                "Düzenleme modu",
+                                stringResource(R.string.hig_duzenleme_modu_4927),
                                 style = MaterialTheme.typography.labelSmall,
                                 color = MaterialTheme.colorScheme.primary,
                                 fontWeight = FontWeight.SemiBold
@@ -137,7 +140,7 @@ fun StudentCoachChatScreen(
                                 editingMsg = null
                                 inputText  = ""
                             }) {
-                                Text("İptal", fontSize = 12.sp, color = MaterialTheme.colorScheme.error)
+                                Text(stringResource(R.string.hig_i_ptal_2517), fontSize = 12.sp, color = MaterialTheme.colorScheme.error)
                             }
                         }
                     }
@@ -170,7 +173,7 @@ fun StudentCoachChatScreen(
         ) {
             Surface(
                 color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.6f),
-                shape = RoundedCornerShape(10.dp),
+                shape = RoundedCornerShape(SharkScale.RadiusMD),
                 modifier = Modifier
                     .fillMaxWidth()
                     .padding(horizontal = 16.dp, vertical = 8.dp)
@@ -188,7 +191,7 @@ fun StudentCoachChatScreen(
                     )
                     Spacer(Modifier.width(6.dp))
                     Text(
-                        "Koç çalışma saatleri: Hafta içi 09:00 – 18:00",
+                        stringResource(R.string.hig_koc_calisma_saatleri_hafta_5982),
                         style = MaterialTheme.typography.labelSmall.copy(lineHeight = 16.sp),
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                         textAlign = TextAlign.Center
@@ -237,7 +240,7 @@ fun StudentCoachChatScreen(
             onDismissRequest = { actionTarget = null },
             containerColor = MaterialTheme.colorScheme.surface,
             title = {
-                Text("Mesaj İşlemleri", color = MaterialTheme.colorScheme.onSurface, fontWeight = FontWeight.Bold)
+                Text(stringResource(R.string.hig_mesaj_i_slemleri_4aff), color = MaterialTheme.colorScheme.onSurface, fontWeight = FontWeight.Bold)
             },
             text = {
                 Text("Bu mesajı düzenlemek veya silmek istiyor musun?", color = MaterialTheme.colorScheme.onSurfaceVariant)
@@ -248,7 +251,7 @@ fun StudentCoachChatScreen(
                     inputText    = msg.text
                     actionTarget = null
                 }) {
-                    Text("Düzenle", color = MaterialTheme.colorScheme.primary, fontWeight = FontWeight.Bold)
+                    Text(stringResource(R.string.hig_duzenle_cc6f), color = MaterialTheme.colorScheme.primary, fontWeight = FontWeight.Bold)
                 }
             },
             dismissButton = {
@@ -256,7 +259,7 @@ fun StudentCoachChatScreen(
                     chatViewModel.deleteMessage(msg.id)
                     actionTarget = null
                 }) {
-                    Text("Sil", color = MaterialTheme.colorScheme.error, fontWeight = FontWeight.Bold)
+                    Text(stringResource(R.string.hig_sil_491d), color = MaterialTheme.colorScheme.error, fontWeight = FontWeight.Bold)
                 }
             }
         )
@@ -314,7 +317,7 @@ private fun ChatBubbleRow(
             Column {
                 if (message.isDeleted) {
                     Text(
-                        "(Bu mesaj silindi)",
+                        stringResource(R.string.hig_bu_mesaj_silindi_e60c),
                         style = MaterialTheme.typography.bodyMedium.copy(
                             fontStyle = FontStyle.Italic
                         ),
@@ -336,11 +339,11 @@ private fun ChatBubbleRow(
                     ) {
                         if (message.isEdited) {
                             Text(
-                                "(düzenlendi)",
+                                stringResource(R.string.hig_duzenlendi_f931),
                                 style = MaterialTheme.typography.labelSmall.copy(
                                     fontStyle = FontStyle.Italic
                                 ),
-                                fontSize = 10.sp,
+                                fontSize = 12.sp,
                                 color = textColor.copy(alpha = 0.7f)
                             )
                         }
@@ -348,7 +351,7 @@ private fun ChatBubbleRow(
                             Text(
                                 timeStr,
                                 style = MaterialTheme.typography.labelSmall,
-                                fontSize = 10.sp,
+                                fontSize = 12.sp,
                                 color = textColor.copy(alpha = 0.7f)
                             )
                         }
@@ -389,7 +392,7 @@ private fun ChatInputBar(
                         style = MaterialTheme.typography.bodyMedium
                     )
                 },
-                shape = RoundedCornerShape(24.dp),
+                shape = RoundedCornerShape(SharkScale.RadiusXXL),
                 colors = OutlinedTextFieldDefaults.colors(
                     focusedBorderColor   = MaterialTheme.colorScheme.primary,
                     unfocusedBorderColor = MaterialTheme.colorScheme.outline.copy(alpha = 0.4f),
@@ -452,7 +455,7 @@ private fun EmptyChatPlaceholder(modifier: Modifier = Modifier) {
             )
             Spacer(Modifier.height(14.dp))
             Text(
-                "Henüz mesaj yok",
+                stringResource(R.string.hig_henuz_mesaj_yok_c435),
                 style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.SemiBold),
                 color = MaterialTheme.colorScheme.onSurface
             )

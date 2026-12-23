@@ -1,5 +1,8 @@
 package com.example.sharkmentor.ui.zen
 
+import com.example.sharkmentor.R
+import androidx.compose.ui.res.stringResource
+import com.example.sharkmentor.ui.theme.SharkScale
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.LinearEasing
 import androidx.compose.animation.core.tween
@@ -100,7 +103,7 @@ fun ZenRoomScreen(
             TopAppBar(
                 expandedHeight = 50.dp,
                 colors = com.example.sharkmentor.ui.theme.SharkDesignTokens.topBarColors(),
-                title = { Text("Zen Odası", fontWeight = FontWeight.SemiBold) },
+                title = { Text(stringResource(R.string.hig_zen_odasi_43af), fontWeight = FontWeight.SemiBold) },
                 navigationIcon = {
                     IconButton(onClick = onBackClick) {
                         Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Geri")
@@ -139,7 +142,7 @@ fun ZenRoomScreen(
                     verticalArrangement = Arrangement.spacedBy(14.dp)
                 ) {
                     Text(
-                        text = "Derin Odaklanma",
+                        text = stringResource(R.string.hig_derin_odaklanma_a574),
                         style = MaterialTheme.typography.titleMedium,
                         fontWeight = FontWeight.SemiBold,
                         color = MaterialTheme.colorScheme.primary,
@@ -191,7 +194,7 @@ fun ZenRoomScreen(
                                         Text(
                                             text = pattern.subtitle,
                                             style = MaterialTheme.typography.bodySmall,
-                                            fontSize = 11.sp,
+                                            fontSize = 12.sp,
                                             color = if (isSelected) MaterialTheme.colorScheme.onPrimaryContainer.copy(alpha = 0.85f) else MaterialTheme.colorScheme.onSurfaceVariant,
                                             textAlign = TextAlign.Center
                                         )
@@ -221,7 +224,7 @@ fun ZenRoomScreen(
                         modifier = Modifier
                             .fillMaxWidth()
                             .height(48.dp),
-                        shape = RoundedCornerShape(12.dp),
+                        shape = RoundedCornerShape(SharkScale.RadiusMD),
                         colors = ButtonDefaults.buttonColors(
                             containerColor = if (isBreathingActive) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.primary
                         )
@@ -247,7 +250,7 @@ fun ZenRoomScreen(
 
             Card(
                 modifier = Modifier.fillMaxWidth(),
-                shape = RoundedCornerShape(16.dp),
+                shape = RoundedCornerShape(SharkScale.RadiusLG),
                 colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.5f))
             ) {
                 Column(
@@ -260,7 +263,7 @@ fun ZenRoomScreen(
                         verticalAlignment = Alignment.CenterVertically
                     ) {
                         Text(
-                            text = "Ambiyans Ses Koleksiyonu",
+                            text = stringResource(R.string.hig_ambiyans_ses_koleksiyonu_5d9c),
                             style = MaterialTheme.typography.titleMedium,
                             fontWeight = FontWeight.Bold,
                             color = MaterialTheme.colorScheme.primary
@@ -293,11 +296,11 @@ fun ZenRoomScreen(
                                             .border(
                                                 width = if (isSelected) 1.5.dp else 1.dp,
                                                 color = if (isSelected) Color(0xFF2EC4B6) else MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.4f),
-                                                shape = RoundedCornerShape(10.dp)
+                                                shape = RoundedCornerShape(SharkScale.RadiusMD)
                                             )
                                             .background(
                                                 color = if (isSelected) Color(0x1F2EC4B6) else MaterialTheme.colorScheme.surface,
-                                                shape = RoundedCornerShape(10.dp)
+                                                shape = RoundedCornerShape(SharkScale.RadiusMD)
                                             )
                                             .clickable { ZenAudioManager.toggleSound(context, sound) }
                                             .padding(vertical = 10.dp, horizontal = 4.dp),
@@ -306,7 +309,7 @@ fun ZenRoomScreen(
                                         Text(
                                             text = sound.displayName,
                                             style = MaterialTheme.typography.labelSmall,
-                                            fontSize = 11.sp,
+                                            fontSize = 12.sp,
                                             fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Medium,
                                             color = if (isSelected) Color(0xFF2EC4B6) else MaterialTheme.colorScheme.onSurface,
                                             textAlign = TextAlign.Center,

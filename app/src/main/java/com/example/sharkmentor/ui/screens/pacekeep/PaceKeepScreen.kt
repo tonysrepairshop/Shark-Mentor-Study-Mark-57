@@ -1,5 +1,8 @@
 package com.example.sharkmentor.ui.screens.pacekeep
 
+import com.example.sharkmentor.R
+import androidx.compose.ui.res.stringResource
+import com.example.sharkmentor.ui.theme.SharkScale
 import android.annotation.SuppressLint
 import android.app.Activity
 import android.content.Context
@@ -239,9 +242,9 @@ fun PaceKeepScreen(
         ) {
             Row(
                 modifier = Modifier
-                    .clip(RoundedCornerShape(10.dp))
+                    .clip(RoundedCornerShape(SharkScale.RadiusMD))
                     .background(PaceCardBg)
-                    .border(1.dp, PaceBorderOffWhite, RoundedCornerShape(10.dp))
+                    .border(1.dp, PaceBorderOffWhite, RoundedCornerShape(SharkScale.RadiusMD))
                     .clickable(onClick = flushAndExit)
                     .padding(horizontal = 12.dp, vertical = 7.dp),
                 verticalAlignment = Alignment.CenterVertically
@@ -254,7 +257,7 @@ fun PaceKeepScreen(
                 )
                 Spacer(modifier = Modifier.width(6.dp))
                 Text(
-                    text = "Geri",
+                    text = stringResource(R.string.hig_geri_4373),
                     color = PaceOffWhite,
                     fontSize = 12.sp,
                     fontWeight = FontWeight.SemiBold
@@ -263,15 +266,15 @@ fun PaceKeepScreen(
 
             Box(
                 modifier = Modifier
-                    .clip(RoundedCornerShape(8.dp))
+                    .clip(RoundedCornerShape(SharkScale.RadiusSM))
                     .background(PaceCardBg)
-                    .border(1.dp, PaceBorderOffWhite, RoundedCornerShape(8.dp))
+                    .border(1.dp, PaceBorderOffWhite, RoundedCornerShape(SharkScale.RadiusSM))
                     .padding(horizontal = 10.dp, vertical = 5.dp)
             ) {
                 Text(
-                    text = "PACE / KEEP",
+                    text = stringResource(R.string.hig_pace_keep_148a),
                     color = PaceSecondaryText,
-                    fontSize = 10.sp,
+                    fontSize = 12.sp,
                     fontWeight = FontWeight.Bold,
                     letterSpacing = 1.0.sp
                 )

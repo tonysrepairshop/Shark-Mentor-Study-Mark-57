@@ -1,5 +1,6 @@
 package com.example.sharkmentor.ui.components
 
+import com.example.sharkmentor.ui.theme.sharkInfiniteRepeatable
 import androidx.compose.animation.core.*
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
@@ -29,7 +30,7 @@ fun ScanningOverlay(isScanning: Boolean) {
     val sweepOffsetY by infiniteTransition.animateFloat(
         initialValue = -40f,
         targetValue = 140f,
-        animationSpec = infiniteRepeatable(
+        animationSpec = sharkInfiniteRepeatable(
             animation = tween(1200, easing = FastOutSlowInEasing),
             repeatMode = RepeatMode.Reverse
         ),

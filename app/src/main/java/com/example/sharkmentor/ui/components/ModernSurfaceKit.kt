@@ -1,5 +1,6 @@
 package com.example.sharkmentor.ui.components
 
+import com.example.sharkmentor.ui.theme.SharkScale
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.BorderStroke
@@ -69,7 +70,7 @@ fun <T> ModernSegmentedBar(
     val useScrollableRow = options.size >= 6 || options.any { !it.badgeText.isNullOrBlank() }
     Surface(
         modifier = modifier,
-        shape = RoundedCornerShape(16.dp),
+        shape = RoundedCornerShape(SharkScale.RadiusLG),
         color = colorScheme.surfaceContainerHigh.copy(alpha = 0.75f),
         border = BorderStroke(0.5.dp, colorScheme.outlineVariant.copy(alpha = 0.25f))
     ) {
@@ -102,7 +103,7 @@ fun <T> ModernSegmentedBar(
                 )
                 Surface(
                     onClick = { onSelect(option.value) },
-                    shape = RoundedCornerShape(12.dp),
+                    shape = RoundedCornerShape(SharkScale.RadiusMD),
                     color = containerColor,
                     shadowElevation = if (isSelected) 1.5.dp else 0.dp,
                     modifier = if (useScrollableRow) {
@@ -146,17 +147,17 @@ fun <T> ModernSegmentedBar(
                             Box(
                                 modifier = Modifier
                                     .padding(start = 5.dp)
-                                    .clip(RoundedCornerShape(6.dp))
+                                    .clip(RoundedCornerShape(SharkScale.RadiusXS))
                                     .background(colorScheme.tertiaryContainer)
                                     .padding(horizontal = 5.dp, vertical = 1.dp),
                                 contentAlignment = Alignment.Center
                             ) {
                                 Text(
                                     text = option.badgeText,
-                                    fontSize = 8.sp,
+                                    fontSize = 12.sp,
                                     fontWeight = FontWeight.ExtraBold,
                                     color = colorScheme.onTertiaryContainer,
-                                    lineHeight = 10.sp
+                                    lineHeight = 14.sp
                                 )
                             }
                         } else if (option.badgeCount > 0) {
@@ -170,10 +171,10 @@ fun <T> ModernSegmentedBar(
                             ) {
                                 Text(
                                     text = if (option.badgeCount > 99) "99+" else option.badgeCount.toString(),
-                                    fontSize = 9.sp,
+                                    fontSize = 12.sp,
                                     fontWeight = FontWeight.Bold,
                                     color = colorScheme.onPrimary,
-                                    lineHeight = 11.sp
+                                    lineHeight = 14.sp
                                 )
                             }
                         }
@@ -224,7 +225,7 @@ fun ModernSearchBar(
                         text = placeholder,
                         style = MaterialTheme.typography.bodyMedium,
                         color = colorScheme.onSurfaceVariant.copy(alpha = 0.7f),
-                        maxLines = 1,
+                        maxLines = 2,
                         overflow = TextOverflow.Ellipsis
                     )
                 }
@@ -244,7 +245,7 @@ fun ModernSearchBar(
             if (query.isNotEmpty()) {
                 Box(
                     modifier = Modifier
-                        .size(24.dp)
+                        .size(SharkScale.MinTouchTarget)
                         .clip(CircleShape)
                         .background(colorScheme.surfaceContainerHighest)
                         .clickable(

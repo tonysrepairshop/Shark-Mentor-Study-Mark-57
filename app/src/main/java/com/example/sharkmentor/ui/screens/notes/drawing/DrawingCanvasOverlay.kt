@@ -1,5 +1,9 @@
 package com.example.sharkmentor.ui.screens.notes.drawing
 
+import com.example.sharkmentor.R
+import androidx.compose.ui.res.stringResource
+import com.example.sharkmentor.ui.theme.SharkSemantic
+import com.example.sharkmentor.ui.theme.SharkScale
 import android.Manifest
 import android.content.pm.PackageManager
 import android.graphics.Bitmap
@@ -1198,12 +1202,12 @@ fun DrawingCanvasOverlay(
             eraserCursorPos?.let { cursor ->
                 val r = controller.eraserRadius
                 drawCircle(
-                    color = Color(0xFFEF4444).copy(alpha = 0.18f),
+                    color = SharkSemantic.danger.copy(alpha = 0.18f),
                     radius = r,
                     center = cursor
                 )
                 drawCircle(
-                    color = Color(0xFFEF4444).copy(alpha = 0.75f),
+                    color = SharkSemantic.danger.copy(alpha = 0.75f),
                     radius = r,
                     center = cursor,
                     style = Stroke(width = 1.5.dp.toPx())
@@ -1246,7 +1250,7 @@ fun DrawingCanvasOverlay(
                             .zIndex(14f)
                             .offset { IntOffset(offsetX, offsetY) }
                             .width(boxWidthDp),
-                        shape = RoundedCornerShape(14.dp),
+                        shape = RoundedCornerShape(SharkScale.RadiusMD),
                         color = surfaceColor.copy(alpha = 0.96f),
                         shadowElevation = 8.dp,
                         border = BorderStroke(1.dp, primaryColor.copy(alpha = 0.65f))
@@ -1283,8 +1287,8 @@ fun DrawingCanvasOverlay(
                                         modifier = Modifier.size(16.dp)
                                     )
                                     Text(
-                                        text = "Taşı",
-                                        fontSize = 10.sp,
+                                        text = stringResource(R.string.hig_tasi_98a1),
+                                        fontSize = 12.sp,
                                         fontWeight = FontWeight.SemiBold,
                                         color = primaryColor.copy(alpha = 0.85f)
                                     )
@@ -1297,13 +1301,13 @@ fun DrawingCanvasOverlay(
                                     // Quick Font Size Stepper (A- / A+)
                                     Surface(
                                         onClick = { controller.stepTextBoxFontSize(-2f) },
-                                        shape = RoundedCornerShape(6.dp),
+                                        shape = RoundedCornerShape(SharkScale.RadiusXS),
                                         color = surfaceColor.copy(alpha = 0.9f),
                                         border = BorderStroke(0.8.dp, colorScheme.outlineVariant)
                                     ) {
                                         Text(
-                                            text = "A−",
-                                            fontSize = 10.sp,
+                                            text = stringResource(R.string.hig_a_d55e),
+                                            fontSize = 12.sp,
                                             fontWeight = FontWeight.Bold,
                                             color = colorScheme.onSurface,
                                             modifier = Modifier.padding(horizontal = 5.dp, vertical = 2.dp)
@@ -1311,13 +1315,13 @@ fun DrawingCanvasOverlay(
                                     }
                                     Surface(
                                         onClick = { controller.stepTextBoxFontSize(2f) },
-                                        shape = RoundedCornerShape(6.dp),
+                                        shape = RoundedCornerShape(SharkScale.RadiusXS),
                                         color = surfaceColor.copy(alpha = 0.9f),
                                         border = BorderStroke(0.8.dp, colorScheme.outlineVariant)
                                     ) {
                                         Text(
-                                            text = "A+",
-                                            fontSize = 10.sp,
+                                            text = stringResource(R.string.hig_a_13fe),
+                                            fontSize = 12.sp,
                                             fontWeight = FontWeight.Bold,
                                             color = colorScheme.onSurface,
                                             modifier = Modifier.padding(horizontal = 5.dp, vertical = 2.dp)
@@ -1327,7 +1331,7 @@ fun DrawingCanvasOverlay(
                                     // Explicit Trash button (ONLY this deletes the box — never confused with Close!)
                                     Surface(
                                         onClick = { controller.deleteTextBox(box.id) },
-                                        shape = RoundedCornerShape(6.dp),
+                                        shape = RoundedCornerShape(SharkScale.RadiusXS),
                                         color = colorScheme.errorContainer.copy(alpha = 0.85f)
                                     ) {
                                         Box(
@@ -1346,7 +1350,7 @@ fun DrawingCanvasOverlay(
                                     // Explicit Save & Close pill ("Tamam") — commits & preserves text cleanly
                                     Surface(
                                         onClick = { controller.closeActiveTextBox() },
-                                        shape = RoundedCornerShape(8.dp),
+                                        shape = RoundedCornerShape(SharkScale.RadiusSM),
                                         color = primaryColor
                                     ) {
                                         Row(
@@ -1361,8 +1365,8 @@ fun DrawingCanvasOverlay(
                                                 modifier = Modifier.size(12.dp)
                                             )
                                             Text(
-                                                text = "Tamam",
-                                                fontSize = 10.sp,
+                                                text = stringResource(R.string.hig_tamam_4dfd),
+                                                fontSize = 12.sp,
                                                 fontWeight = FontWeight.Bold,
                                                 color = colorScheme.onPrimary
                                             )
@@ -1394,7 +1398,7 @@ fun DrawingCanvasOverlay(
                                         Box(modifier = Modifier.fillMaxWidth()) {
                                             if (controller.activeTextBoxFieldValue.text.isEmpty()) {
                                                 Text(
-                                                    text = "Notunuzu yazın...",
+                                                    text = stringResource(R.string.hig_notunuzu_yazin_b359),
                                                     color = baseTextColor.copy(alpha = 0.42f),
                                                     fontSize = baseSizeSp,
                                                     fontFamily = baseFont
@@ -1416,14 +1420,14 @@ fun DrawingCanvasOverlay(
                             ) {
                                 Text(
                                     text = "${box.baseFontSizeSp.roundToInt()} pt",
-                                    fontSize = 9.sp,
+                                    fontSize = 12.sp,
                                     color = colorScheme.onSurfaceVariant.copy(alpha = 0.7f)
                                 )
                                 Box(
                                     modifier = Modifier
-                                        .clip(RoundedCornerShape(6.dp))
+                                        .clip(RoundedCornerShape(SharkScale.RadiusXS))
                                         .background(primaryColor.copy(alpha = 0.16f))
-                                        .border(0.8.dp, primaryColor.copy(alpha = 0.4f), RoundedCornerShape(6.dp))
+                                        .border(0.8.dp, primaryColor.copy(alpha = 0.4f), RoundedCornerShape(SharkScale.RadiusXS))
                                         .pointerInput(box.id, canvasW) {
                                             detectDragGestures { change, dragAmount ->
                                                 change.consume()
@@ -1439,7 +1443,7 @@ fun DrawingCanvasOverlay(
                                 ) {
                                     Text(
                                         text = "↔",
-                                        fontSize = 10.sp,
+                                        fontSize = 12.sp,
                                         fontWeight = FontWeight.Bold,
                                         color = primaryColor
                                     )
@@ -1458,12 +1462,12 @@ fun DrawingCanvasOverlay(
                         .then(
                             if (isTextBoxToolActive) {
                                 Modifier
-                                    .clip(RoundedCornerShape(10.dp))
+                                    .clip(RoundedCornerShape(SharkScale.RadiusMD))
                                     .background(surfaceColor.copy(alpha = 0.72f))
                                     .border(
                                         1.dp,
                                         primaryColor.copy(alpha = 0.48f),
-                                        RoundedCornerShape(10.dp)
+                                        RoundedCornerShape(SharkScale.RadiusMD)
                                     )
                                     .pointerInput(box.id, canvasW, canvasH) {
                                         detectDragGestures { change, dragAmount ->
@@ -1486,7 +1490,7 @@ fun DrawingCanvasOverlay(
                     Box(modifier = boxModifier) {
                         if (parsed.text.isEmpty() && isTextBoxToolActive) {
                             Text(
-                                text = "Dokun ve yaz...",
+                                text = stringResource(R.string.hig_dokun_ve_yaz_cb7e),
                                 color = baseTextColor.copy(alpha = 0.45f),
                                 fontSize = baseSizeSp,
                                 fontFamily = baseFont
@@ -1534,7 +1538,7 @@ fun DrawingCanvasOverlay(
                         interactionSource = remember { MutableInteractionSource() },
                         indication = null
                     ) {},
-                shape = RoundedCornerShape(14.dp),
+                shape = RoundedCornerShape(SharkScale.RadiusMD),
                 color = MaterialTheme.colorScheme.surface,
                 tonalElevation = 8.dp,
                 shadowElevation = 10.dp,
@@ -1668,7 +1672,7 @@ fun DrawingCanvasOverlay(
         ) {
             feedbackMessage?.let { msg ->
                 Surface(
-                    shape = RoundedCornerShape(20.dp),
+                    shape = RoundedCornerShape(SharkScale.RadiusXL),
                     color = MaterialTheme.colorScheme.inverseSurface,
                     shadowElevation = 6.dp
                 ) {
@@ -1709,7 +1713,7 @@ fun DrawingCanvasOverlay(
 
             Dialog(onDismissRequest = { if (!isSavingCrop) dismissPreview() }) {
                 Surface(
-                    shape = RoundedCornerShape(18.dp),
+                    shape = RoundedCornerShape(SharkScale.RadiusLG),
                     color = MaterialTheme.colorScheme.surface,
                     tonalElevation = 8.dp,
                     shadowElevation = 14.dp,
@@ -1728,7 +1732,7 @@ fun DrawingCanvasOverlay(
                         ) {
                             Column {
                                 Text(
-                                    text = "Kırpılan Alan",
+                                    text = stringResource(R.string.hig_kirpilan_alan_b0f8),
                                     style = MaterialTheme.typography.titleMedium,
                                     fontWeight = FontWeight.Bold
                                 )
@@ -1757,12 +1761,12 @@ fun DrawingCanvasOverlay(
                                 FilterChip(
                                     selected = usePolygonCrop,
                                     onClick = { usePolygonCrop = true },
-                                    label = { Text("Serbest Kement", fontSize = 12.sp) }
+                                    label = { Text(stringResource(R.string.hig_serbest_kement_1849), fontSize = 12.sp) }
                                 )
                                 FilterChip(
                                     selected = !usePolygonCrop,
                                     onClick = { usePolygonCrop = false },
-                                    label = { Text("Dikdörtgen", fontSize = 12.sp) }
+                                    label = { Text(stringResource(R.string.hig_dikdortgen_a0dd), fontSize = 12.sp) }
                                 )
                             }
                         }
@@ -1771,12 +1775,12 @@ fun DrawingCanvasOverlay(
                             modifier = Modifier
                                 .fillMaxWidth()
                                 .heightIn(min = 120.dp, max = 280.dp)
-                                .clip(RoundedCornerShape(12.dp))
+                                .clip(RoundedCornerShape(SharkScale.RadiusMD))
                                 .background(MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.55f))
                                 .border(
                                     1.dp,
                                     MaterialTheme.colorScheme.outlineVariant,
-                                    RoundedCornerShape(12.dp)
+                                    RoundedCornerShape(SharkScale.RadiusMD)
                                 )
                                 .padding(8.dp),
                             contentAlignment = Alignment.Center
@@ -1814,7 +1818,7 @@ fun DrawingCanvasOverlay(
                                     }
                                 },
                                 enabled = !isSavingCrop,
-                                shape = RoundedCornerShape(12.dp),
+                                shape = RoundedCornerShape(SharkScale.RadiusMD),
                                 modifier = Modifier.fillMaxWidth()
                             ) {
                                 Icon(
@@ -1823,7 +1827,7 @@ fun DrawingCanvasOverlay(
                                     modifier = Modifier.size(18.dp)
                                 )
                                 Spacer(modifier = Modifier.width(8.dp))
-                                Text("AI'ya Sor (Galeriye Kaydetmeden)", fontWeight = FontWeight.SemiBold)
+                                Text(stringResource(R.string.hig_ai_ya_sor_galeriye_cafb), fontWeight = FontWeight.SemiBold)
                             }
                         }
 
@@ -1844,7 +1848,7 @@ fun DrawingCanvasOverlay(
                                 }
                             },
                             enabled = !isSavingCrop,
-                            shape = RoundedCornerShape(12.dp),
+                            shape = RoundedCornerShape(SharkScale.RadiusMD),
                             modifier = Modifier.fillMaxWidth()
                         ) {
                             if (isSavingCrop) {
@@ -1862,7 +1866,7 @@ fun DrawingCanvasOverlay(
                                 )
                                 Spacer(modifier = Modifier.width(8.dp))
                             }
-                            Text("Notlara Ekle", fontWeight = FontWeight.SemiBold)
+                            Text(stringResource(R.string.hig_notlara_ekle_7f92), fontWeight = FontWeight.SemiBold)
                         }
 
                         Row(
@@ -1885,7 +1889,7 @@ fun DrawingCanvasOverlay(
                                     }
                                 },
                                 enabled = !isSavingCrop,
-                                shape = RoundedCornerShape(12.dp),
+                                shape = RoundedCornerShape(SharkScale.RadiusMD),
                                 contentPadding = PaddingValues(horizontal = 10.dp, vertical = 8.dp),
                                 modifier = Modifier.weight(1f)
                             ) {
@@ -1895,7 +1899,7 @@ fun DrawingCanvasOverlay(
                                     modifier = Modifier.size(16.dp)
                                 )
                                 Spacer(modifier = Modifier.width(6.dp))
-                                Text("Galeriye Kaydet", fontSize = 12.sp)
+                                Text(stringResource(R.string.hig_galeriye_kaydet_f060), fontSize = 12.sp)
                             }
 
                             OutlinedButton(
@@ -1909,7 +1913,7 @@ fun DrawingCanvasOverlay(
                                     }
                                 },
                                 enabled = !isSavingCrop,
-                                shape = RoundedCornerShape(12.dp),
+                                shape = RoundedCornerShape(SharkScale.RadiusMD),
                                 contentPadding = PaddingValues(horizontal = 10.dp, vertical = 8.dp),
                                 modifier = Modifier.weight(1f)
                             ) {
@@ -1919,7 +1923,7 @@ fun DrawingCanvasOverlay(
                                     modifier = Modifier.size(16.dp)
                                 )
                                 Spacer(modifier = Modifier.width(6.dp))
-                                Text("Paylaş", fontSize = 12.sp)
+                                Text(stringResource(R.string.hig_paylas_b4be), fontSize = 12.sp)
                             }
                         }
 
@@ -1931,7 +1935,7 @@ fun DrawingCanvasOverlay(
                                 onClick = { if (!isSavingCrop) dismissPreview() },
                                 enabled = !isSavingCrop
                             ) {
-                                Text("Kapat")
+                                Text(stringResource(R.string.hig_kapat_4336))
                             }
                         }
                     }
@@ -2008,7 +2012,7 @@ private fun LassoActionChip(
     }
     Surface(
         onClick = onClick,
-        shape = RoundedCornerShape(8.dp),
+        shape = RoundedCornerShape(SharkScale.RadiusSM),
         color = bgColor
     ) {
         Row(
@@ -2026,7 +2030,7 @@ private fun LassoActionChip(
             }
             Text(
                 text = label,
-                fontSize = 11.sp,
+                fontSize = 12.sp,
                 fontWeight = FontWeight.SemiBold,
                 color = fgColor
             )

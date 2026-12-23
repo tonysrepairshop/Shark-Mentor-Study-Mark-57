@@ -1,5 +1,8 @@
 package com.example.sharkmentor.ui.components
 
+import com.example.sharkmentor.R
+import androidx.compose.ui.res.stringResource
+import com.example.sharkmentor.ui.theme.SharkScale
 import android.widget.Toast
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
@@ -206,7 +209,7 @@ private fun ClassicControlPanelContent(
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.SpaceBetween
         ) {
-            Text("Menü", color = MaterialTheme.colorScheme.onSurface, fontSize = 16.sp, fontWeight = FontWeight.Bold)
+            Text(stringResource(R.string.hig_menu_539e), color = MaterialTheme.colorScheme.onSurface, fontSize = 16.sp, fontWeight = FontWeight.Bold)
             IconButton(onClick = onDismiss) {
                 Icon(Icons.Default.Close, contentDescription = "Kapat", tint = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.size(20.dp))
             }
@@ -219,7 +222,7 @@ private fun ClassicControlPanelContent(
             verticalAlignment = Alignment.CenterVertically,
             modifier = Modifier
                 .fillMaxWidth()
-                .clip(RoundedCornerShape(14.dp))
+                .clip(RoundedCornerShape(SharkScale.RadiusMD))
                 .clickable { onNavigate(Screen.Profile.route) }
                 .padding(vertical = 4.dp)
         ) {
@@ -236,7 +239,7 @@ private fun ClassicControlPanelContent(
                     style = MaterialTheme.typography.titleMedium,
                     fontWeight = FontWeight.Bold,
                     color = MaterialTheme.colorScheme.onSurface,
-                    maxLines = 1,
+                    maxLines = 2,
                     overflow = TextOverflow.Ellipsis
                 )
                 Text(
@@ -398,17 +401,17 @@ fun DrawerZenControlsSection(
         ) {
             Column(modifier = Modifier.weight(1f)) {
                 Text(
-                    text = "Zen Modu",
+                    text = stringResource(R.string.hig_zen_modu_f40f),
                     style = MaterialTheme.typography.titleSmall,
                     fontWeight = FontWeight.Medium,
                     color = colorScheme.onSurface,
                     letterSpacing = 0.5.sp
                 )
                 Text(
-                    text = "Monokrom ve sıfır gecikme",
+                    text = stringResource(R.string.hig_monokrom_ve_sifir_gecikme_d2e0),
                     style = MaterialTheme.typography.bodySmall,
                     color = colorScheme.onSurfaceVariant,
-                    fontSize = 11.sp
+                    fontSize = 12.sp
                 )
             }
 
@@ -432,12 +435,12 @@ fun DrawerZenControlsSection(
 
         // AMBIENCE SOUND SELECTOR
         Text(
-            text = "Ambiyans Sesleri",
+            text = stringResource(R.string.hig_ambiyans_sesleri_ce66),
             style = MaterialTheme.typography.labelSmall,
             fontWeight = FontWeight.SemiBold,
             color = colorScheme.onSurfaceVariant,
             letterSpacing = 1.sp,
-            fontSize = 11.sp
+            fontSize = 12.sp
         )
 
         Spacer(modifier = Modifier.height(10.dp))
@@ -460,15 +463,15 @@ fun DrawerZenControlsSection(
                         Box(
                             modifier = Modifier
                                 .weight(1f)
-                                .clip(RoundedCornerShape(8.dp))
+                                .clip(RoundedCornerShape(SharkScale.RadiusSM))
                                 .border(
                                     width = 1.dp,
                                     color = if (isSelected) colorScheme.primary else colorScheme.outlineVariant.copy(alpha = 0.6f),
-                                    shape = RoundedCornerShape(8.dp)
+                                    shape = RoundedCornerShape(SharkScale.RadiusSM)
                                 )
                                 .background(
                                     color = if (isSelected) colorScheme.primary else colorScheme.surfaceVariant.copy(alpha = 0.55f),
-                                    shape = RoundedCornerShape(8.dp)
+                                    shape = RoundedCornerShape(SharkScale.RadiusSM)
                                 )
                                 .clickable { ZenAudioManager.toggleSound(context, sound) }
                                 .padding(vertical = 10.dp),
@@ -477,7 +480,7 @@ fun DrawerZenControlsSection(
                             Text(
                                 text = sound.displayName,
                                 style = MaterialTheme.typography.labelSmall,
-                                fontSize = 11.sp,
+                                fontSize = 12.sp,
                                 fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Medium,
                                 color = if (isSelected) colorScheme.onPrimary else colorScheme.onSurfaceVariant,
                                 maxLines = 1
@@ -524,12 +527,12 @@ private fun DrawerActionRow(
         ) {
             if (!badge.isNullOrBlank()) {
                 Surface(
-                    shape = RoundedCornerShape(999.dp),
+                    shape = RoundedCornerShape(SharkScale.RadiusPill),
                     color = colorScheme.primary.copy(alpha = 0.16f)
                 ) {
                     Text(
                         text = badge,
-                        fontSize = 10.sp,
+                        fontSize = 12.sp,
                         fontWeight = FontWeight.Bold,
                         color = colorScheme.primary,
                         modifier = Modifier.padding(horizontal = 7.dp, vertical = 2.dp)

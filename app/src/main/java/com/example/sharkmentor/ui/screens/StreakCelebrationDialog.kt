@@ -1,5 +1,9 @@
 package com.example.sharkmentor.ui.screens
 
+import com.example.sharkmentor.R
+import androidx.compose.ui.res.stringResource
+import com.example.sharkmentor.ui.theme.sharkInfiniteRepeatable
+import com.example.sharkmentor.ui.theme.SharkScale
 import androidx.compose.animation.core.*
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
@@ -39,7 +43,7 @@ fun StreakCelebrationDialog(
     val scale by infiniteTransition.animateFloat(
         initialValue = 1f,
         targetValue = 1.2f,
-        animationSpec = infiniteRepeatable(
+        animationSpec = sharkInfiniteRepeatable(
             animation = tween(600, easing = FastOutSlowInEasing),
             repeatMode = RepeatMode.Reverse
         ),
@@ -51,7 +55,7 @@ fun StreakCelebrationDialog(
         properties = DialogProperties(dismissOnBackPress = true, dismissOnClickOutside = true)
     ) {
         Surface(
-            shape = RoundedCornerShape(24.dp),
+            shape = RoundedCornerShape(SharkScale.RadiusXXL),
             color = MaterialTheme.colorScheme.surface,
             contentColor = MaterialTheme.colorScheme.onSurface,
             shadowElevation = 16.dp,
@@ -114,7 +118,7 @@ fun StreakCelebrationDialog(
                     )
                 ) {
                     Text(
-                        text = "Devam Et",
+                        text = stringResource(R.string.hig_devam_et_a5fc),
                         fontWeight = FontWeight.Bold,
                         modifier = Modifier.padding(vertical = 4.dp)
                     )
@@ -151,7 +155,7 @@ fun StreakGoalChallengeDialog(
         properties = DialogProperties(dismissOnBackPress = true, dismissOnClickOutside = true)
     ) {
         Surface(
-            shape = RoundedCornerShape(24.dp),
+            shape = RoundedCornerShape(SharkScale.RadiusXXL),
             color = colorScheme.surface,
             contentColor = colorScheme.onSurface,
             shadowElevation = 14.dp,
@@ -208,7 +212,7 @@ fun StreakGoalChallengeDialog(
                     }
 
                     Surface(
-                        shape = RoundedCornerShape(12.dp),
+                        shape = RoundedCornerShape(SharkScale.RadiusMD),
                         color = colorScheme.secondaryContainer,
                         border = BorderStroke(1.dp, colorScheme.secondary.copy(alpha = 0.35f))
                     ) {
@@ -235,7 +239,7 @@ fun StreakGoalChallengeDialog(
 
                 // Active Goal Progress Card
                 Surface(
-                    shape = RoundedCornerShape(16.dp),
+                    shape = RoundedCornerShape(SharkScale.RadiusLG),
                     color = colorScheme.primaryContainer.copy(alpha = 0.35f),
                     border = BorderStroke(1.dp, colorScheme.primary.copy(alpha = 0.3f)),
                     modifier = Modifier.fillMaxWidth()
@@ -296,7 +300,7 @@ fun StreakGoalChallengeDialog(
 
                 // Freeze Rights Wallet & Manual Activation Card
                 Surface(
-                    shape = RoundedCornerShape(16.dp),
+                    shape = RoundedCornerShape(SharkScale.RadiusLG),
                     color = colorScheme.secondaryContainer.copy(alpha = 0.42f),
                     border = BorderStroke(1.dp, colorScheme.secondary.copy(alpha = 0.28f)),
                     modifier = Modifier.fillMaxWidth()
@@ -321,7 +325,7 @@ fun StreakGoalChallengeDialog(
                                     modifier = Modifier.size(16.dp)
                                 )
                                 Text(
-                                    text = "Seri Dondurma Haklarım",
+                                    text = stringResource(R.string.hig_seri_dondurma_haklarim_8225),
                                     style = MaterialTheme.typography.labelLarge,
                                     fontWeight = FontWeight.Bold,
                                     color = colorScheme.onSurface
@@ -335,7 +339,7 @@ fun StreakGoalChallengeDialog(
                             )
                         }
                         Text(
-                            text = "Çalışamadığın bir günde serini otomatik korur. Not/simülasyon paylaşımından gelen yıldızlar ve seri hedefleriyle yeni dondurma hakları kazanırsın.",
+                            text = stringResource(R.string.hig_calisamadigin_bir_gunde_serini_a7f9),
                             style = MaterialTheme.typography.labelSmall,
                             color = colorScheme.onSurfaceVariant
                         )
@@ -349,7 +353,7 @@ fun StreakGoalChallengeDialog(
                                         "Dondurma uygulanamadı (bugün zaten korunuyor veya yeterli hak yok)."
                                     }
                                 },
-                                shape = RoundedCornerShape(12.dp),
+                                shape = RoundedCornerShape(SharkScale.RadiusMD),
                                 modifier = Modifier.fillMaxWidth()
                             ) {
                                 Icon(
@@ -358,7 +362,7 @@ fun StreakGoalChallengeDialog(
                                     modifier = Modifier.size(16.dp)
                                 )
                                 Spacer(modifier = Modifier.width(6.dp))
-                                Text("Bugün İçin 1 Dondurma Kullan", fontWeight = FontWeight.SemiBold)
+                                Text(stringResource(R.string.hig_bugun_i_cin_1_ebfe), fontWeight = FontWeight.SemiBold)
                             }
                         } else if (isTodayAlreadyProtected) {
                             Text(
@@ -386,7 +390,7 @@ fun StreakGoalChallengeDialog(
                 // Only show the 7/14/30/50 tier selector when NOT locked!
                 if (canPickGoal) {
                     Text(
-                        text = "Ardışık gün hedefini seç (seçtiğin hedef tamamlanana kadar kilitlenir):",
+                        text = stringResource(R.string.hig_ardisik_gun_hedefini_sec_e5f3),
                         style = MaterialTheme.typography.labelMedium,
                         color = colorScheme.onSurfaceVariant
                     )
@@ -397,7 +401,7 @@ fun StreakGoalChallengeDialog(
                             val isClaimed = tier.targetDays in streakState.claimedGoalMilestones
                             Surface(
                                 onClick = { onSelectGoalDays(tier.targetDays) },
-                                shape = RoundedCornerShape(14.dp),
+                                shape = RoundedCornerShape(SharkScale.RadiusMD),
                                 color = when {
                                     isSelected -> colorScheme.primaryContainer.copy(alpha = 0.65f)
                                     isClaimed -> colorScheme.tertiaryContainer.copy(alpha = 0.35f)
@@ -435,12 +439,12 @@ fun StreakGoalChallengeDialog(
                                                 color = colorScheme.onSurface
                                             )
                                             Surface(
-                                                shape = RoundedCornerShape(6.dp),
+                                                shape = RoundedCornerShape(SharkScale.RadiusXS),
                                                 color = if (isSelected) colorScheme.primary else colorScheme.surface
                                             ) {
                                                 Text(
                                                     text = tier.badgeTitle,
-                                                    fontSize = 10.sp,
+                                                    fontSize = 12.sp,
                                                     fontWeight = FontWeight.Bold,
                                                     color = if (isSelected) colorScheme.onPrimary else colorScheme.onSurfaceVariant,
                                                     modifier = Modifier.padding(horizontal = 6.dp, vertical = 2.dp)
@@ -462,12 +466,12 @@ fun StreakGoalChallengeDialog(
                                         )
                                     } else if (isSelected) {
                                         Surface(
-                                            shape = RoundedCornerShape(8.dp),
+                                            shape = RoundedCornerShape(SharkScale.RadiusSM),
                                             color = colorScheme.primary
                                         ) {
                                             Text(
-                                                text = "Seç",
-                                                fontSize = 10.sp,
+                                                text = stringResource(R.string.hig_sec_66e5),
+                                                fontSize = 12.sp,
                                                 fontWeight = FontWeight.Bold,
                                                 color = colorScheme.onPrimary,
                                                 modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp)
@@ -482,10 +486,10 @@ fun StreakGoalChallengeDialog(
 
                 Button(
                     onClick = onDismiss,
-                    shape = RoundedCornerShape(12.dp),
+                    shape = RoundedCornerShape(SharkScale.RadiusMD),
                     modifier = Modifier.fillMaxWidth()
                 ) {
-                    Text("Tamam", fontWeight = FontWeight.Bold)
+                    Text(stringResource(R.string.hig_tamam_4dfd), fontWeight = FontWeight.Bold)
                 }
             }
         }
@@ -507,7 +511,7 @@ fun StreakGoalRewardCelebrationDialog(
         properties = DialogProperties(dismissOnBackPress = true, dismissOnClickOutside = true)
     ) {
         Surface(
-            shape = RoundedCornerShape(24.dp),
+            shape = RoundedCornerShape(SharkScale.RadiusXXL),
             color = colorScheme.surface,
             contentColor = colorScheme.onSurface,
             shadowElevation = 16.dp,
@@ -553,7 +557,7 @@ fun StreakGoalRewardCelebrationDialog(
                 )
 
                 Surface(
-                    shape = RoundedCornerShape(14.dp),
+                    shape = RoundedCornerShape(SharkScale.RadiusMD),
                     color = colorScheme.primaryContainer.copy(alpha = 0.45f),
                     modifier = Modifier.fillMaxWidth()
                 ) {
@@ -589,10 +593,10 @@ fun StreakGoalRewardCelebrationDialog(
 
                 Button(
                     onClick = onDismiss,
-                    shape = RoundedCornerShape(12.dp),
+                    shape = RoundedCornerShape(SharkScale.RadiusMD),
                     modifier = Modifier.fillMaxWidth()
                 ) {
-                    Text("Harika, Devam Et!", fontWeight = FontWeight.Bold)
+                    Text(stringResource(R.string.hig_harika_devam_et_2f0f), fontWeight = FontWeight.Bold)
                 }
             }
         }

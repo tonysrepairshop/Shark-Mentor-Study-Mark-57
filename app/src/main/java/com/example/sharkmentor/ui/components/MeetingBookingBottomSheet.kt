@@ -1,5 +1,7 @@
 package com.example.sharkmentor.ui.components
 
+import com.example.sharkmentor.R
+import androidx.compose.ui.res.stringResource
 import androidx.compose.foundation.layout.*
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
@@ -29,13 +31,13 @@ fun MeetingBookingBottomSheet(
                 .padding(16.dp),
             verticalArrangement = Arrangement.spacedBy(16.dp)
         ) {
-            Text("Koçla Görüşme Talebi", style = MaterialTheme.typography.titleLarge)
+            Text(stringResource(R.string.hig_kocla_gorusme_talebi_cd84), style = MaterialTheme.typography.titleLarge)
             Text(text = "Eğitim Koçunuz: $coachName")
             
             OutlinedTextField(
                 value = topic,
                 onValueChange = { topic = it },
-                label = { Text("Görüşme Konusu (Örn: Haftalık Plan)") },
+                label = { Text(stringResource(R.string.hig_gorusme_konusu_orn_haftalik_5aa7)) },
                 modifier = Modifier.fillMaxWidth()
             )
             
@@ -50,7 +52,7 @@ fun MeetingBookingBottomSheet(
                 if (isSubmitting) {
                     CircularProgressIndicator(modifier = Modifier.size(24.dp))
                 } else {
-                    Text("Talebi Gönder (Otomatik Onay)")
+                    Text(stringResource(R.string.hig_talebi_gonder_otomatik_onay_d6b1))
                 }
             }
             

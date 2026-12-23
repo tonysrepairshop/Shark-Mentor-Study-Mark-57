@@ -1,5 +1,8 @@
 package com.example.sharkmentor.ui.screens.notes
 
+import com.example.sharkmentor.R
+import androidx.compose.ui.res.stringResource
+import com.example.sharkmentor.ui.theme.SharkScale
 import android.os.Bundle
 import android.speech.tts.TextToSpeech
 import android.speech.tts.UtteranceProgressListener
@@ -252,13 +255,13 @@ fun SmartFlashcardStudioView(
     deckToRename?.let { target ->
         AlertDialog(
             onDismissRequest = { deckToRename = null },
-            title = { Text("Seriyi Yeniden Adlandır", fontWeight = FontWeight.Bold) },
+            title = { Text(stringResource(R.string.hig_seriyi_yeniden_adlandir_bb6e), fontWeight = FontWeight.Bold) },
             text = {
                 OutlinedTextField(
                     value = deckRenameText,
                     onValueChange = { deckRenameText = it },
                     singleLine = true,
-                    label = { Text("Seri Adı") },
+                    label = { Text(stringResource(R.string.hig_seri_adi_371a)) },
                     modifier = Modifier.fillMaxWidth()
                 )
             },
@@ -268,10 +271,10 @@ fun SmartFlashcardStudioView(
                         SmartFlashcardManager.renameDeck(context, target.id, deckRenameText)
                         deckToRename = null
                     }
-                ) { Text("Kaydet", fontWeight = FontWeight.Bold) }
+                ) { Text(stringResource(R.string.hig_kaydet_a927), fontWeight = FontWeight.Bold) }
             },
             dismissButton = {
-                TextButton(onClick = { deckToRename = null }) { Text("İptal") }
+                TextButton(onClick = { deckToRename = null }) { Text(stringResource(R.string.hig_i_ptal_2517)) }
             }
         )
     }
@@ -279,7 +282,7 @@ fun SmartFlashcardStudioView(
     deckToDelete?.let { target ->
         AlertDialog(
             onDismissRequest = { deckToDelete = null },
-            title = { Text("Flashcard Serisini Sil", fontWeight = FontWeight.Bold) },
+            title = { Text(stringResource(R.string.hig_flashcard_serisini_sil_db36), fontWeight = FontWeight.Bold) },
             text = { Text("\"${target.name}\" serisi kalıcı olarak silinsin mi?") },
             confirmButton = {
                 TextButton(
@@ -287,10 +290,10 @@ fun SmartFlashcardStudioView(
                         SmartFlashcardManager.deleteDeck(context, target.id)
                         deckToDelete = null
                     }
-                ) { Text("Sil", color = colorScheme.error, fontWeight = FontWeight.Bold) }
+                ) { Text(stringResource(R.string.hig_sil_491d), color = colorScheme.error, fontWeight = FontWeight.Bold) }
             },
             dismissButton = {
-                TextButton(onClick = { deckToDelete = null }) { Text("Vazgeç") }
+                TextButton(onClick = { deckToDelete = null }) { Text(stringResource(R.string.hig_vazgec_bf81)) }
             }
         )
     }
@@ -376,7 +379,7 @@ fun SmartFlashcardStudioView(
                             showSourceSheet = true
                         }
                     },
-                    shape = RoundedCornerShape(10.dp),
+                    shape = RoundedCornerShape(SharkScale.RadiusMD),
                     color = colorScheme.surfaceVariant.copy(alpha = 0.55f),
                     border = BorderStroke(1.dp, colorScheme.outlineVariant.copy(alpha = 0.45f))
                 ) {
@@ -392,7 +395,7 @@ fun SmartFlashcardStudioView(
                             modifier = Modifier.size(16.dp)
                         )
                         Text(
-                            text = "+ Yeni Seri",
+                            text = stringResource(R.string.hig_yeni_seri_f62b),
                             style = MaterialTheme.typography.labelMedium,
                             fontWeight = FontWeight.SemiBold,
                             color = colorScheme.onSurface
@@ -403,7 +406,7 @@ fun SmartFlashcardStudioView(
                 if (availableNotes.isNotEmpty() || availablePdfs.isNotEmpty()) {
                     Surface(
                         onClick = { showPodcastSheet = true },
-                        shape = RoundedCornerShape(10.dp),
+                        shape = RoundedCornerShape(SharkScale.RadiusMD),
                         color = colorScheme.surfaceVariant.copy(alpha = 0.45f),
                         border = BorderStroke(1.dp, colorScheme.outlineVariant.copy(alpha = 0.45f))
                     ) {
@@ -419,7 +422,7 @@ fun SmartFlashcardStudioView(
                                 modifier = Modifier.size(15.dp)
                             )
                             Text(
-                                text = "Podcast Özeti",
+                                text = stringResource(R.string.hig_podcast_ozeti_973a),
                                 style = MaterialTheme.typography.labelMedium,
                                 fontWeight = FontWeight.SemiBold,
                                 color = colorScheme.onSurface
@@ -439,7 +442,7 @@ fun SmartFlashcardStudioView(
                         val isSel = deckItem.id == activeDeckId || (activeDeckId == null && deckItem == savedDecks.first())
                         Surface(
                             onClick = { SmartFlashcardManager.selectDeck(deckItem.id) },
-                            shape = RoundedCornerShape(12.dp),
+                            shape = RoundedCornerShape(SharkScale.RadiusMD),
                             color = if (isSel) colorScheme.primaryContainer else colorScheme.surfaceVariant.copy(alpha = 0.45f),
                             border = BorderStroke(
                                 1.dp,
@@ -462,7 +465,7 @@ fun SmartFlashcardStudioView(
                                     )
                                     Text(
                                         text = "${deckItem.cards.size} kart",
-                                        fontSize = 10.sp,
+                                        fontSize = 12.sp,
                                         color = colorScheme.onSurfaceVariant
                                     )
                                 }
@@ -540,7 +543,7 @@ fun SmartFlashcardStudioView(
                                 color = colorScheme.primary
                             )
                             Text(
-                                text = "Kartlar hazırlanıyor...",
+                                text = stringResource(R.string.hig_kartlar_hazirlaniyor_b00e),
                                 style = MaterialTheme.typography.bodyMedium,
                                 color = colorScheme.onSurfaceVariant
                             )
@@ -556,7 +559,7 @@ fun SmartFlashcardStudioView(
                         contentAlignment = Alignment.Center
                     ) {
                         Surface(
-                            shape = RoundedCornerShape(16.dp),
+                            shape = RoundedCornerShape(SharkScale.RadiusLG),
                             color = colorScheme.surface,
                             border = BorderStroke(1.dp, colorScheme.outlineVariant.copy(alpha = 0.45f)),
                             modifier = Modifier.fillMaxWidth()
@@ -567,13 +570,13 @@ fun SmartFlashcardStudioView(
                                 verticalArrangement = Arrangement.spacedBy(10.dp)
                             ) {
                                 Text(
-                                    text = "Akıllı Bilgi Kartları",
+                                    text = stringResource(R.string.hig_akilli_bilgi_kartlari_96c3),
                                     style = MaterialTheme.typography.titleMedium,
                                     fontWeight = FontWeight.Bold,
                                     color = colorScheme.onSurface
                                 )
                                 Text(
-                                    text = "Notlarından, PDF kaynaklarından ve Hata Bankandaki derslerden çalışma destesi oluştur. Zorlandığın konular sonraki oturumlarda otomatik öne alınır.",
+                                    text = stringResource(R.string.hig_notlarindan_pdf_kaynaklarindan_9c42),
                                     style = MaterialTheme.typography.bodySmall,
                                     color = colorScheme.onSurfaceVariant,
                                     textAlign = TextAlign.Center
@@ -581,9 +584,9 @@ fun SmartFlashcardStudioView(
                                 Spacer(modifier = Modifier.height(4.dp))
                                 Button(
                                     onClick = { showSourceSheet = true },
-                                    shape = RoundedCornerShape(10.dp)
+                                    shape = RoundedCornerShape(SharkScale.RadiusMD)
                                 ) {
-                                    Text("Kaynak Seç", fontWeight = FontWeight.SemiBold)
+                                    Text(stringResource(R.string.hig_kaynak_sec_e41a), fontWeight = FontWeight.SemiBold)
                                 }
                             }
                         }
@@ -601,7 +604,7 @@ fun SmartFlashcardStudioView(
                         contentAlignment = Alignment.Center
                     ) {
                         Surface(
-                            shape = RoundedCornerShape(16.dp),
+                            shape = RoundedCornerShape(SharkScale.RadiusLG),
                             color = colorScheme.surface,
                             border = BorderStroke(1.dp, colorScheme.outlineVariant.copy(alpha = 0.45f)),
                             modifier = Modifier.fillMaxWidth()
@@ -611,7 +614,7 @@ fun SmartFlashcardStudioView(
                                 verticalArrangement = Arrangement.spacedBy(12.dp)
                             ) {
                                 Text(
-                                    text = "Oturum Tamamlandı",
+                                    text = stringResource(R.string.hig_oturum_tamamlandi_a628),
                                     style = MaterialTheme.typography.titleMedium,
                                     fontWeight = FontWeight.Bold,
                                     color = colorScheme.onSurface
@@ -651,7 +654,7 @@ fun SmartFlashcardStudioView(
                                             isBackVisible = false
                                             sessionFinished = false
                                         },
-                                        shape = RoundedCornerShape(10.dp),
+                                        shape = RoundedCornerShape(SharkScale.RadiusMD),
                                         modifier = Modifier.fillMaxWidth()
                                     ) {
                                         Text("Yapamadıklarımı Tekrarla (${missedItems.size})", fontWeight = FontWeight.SemiBold)
@@ -662,10 +665,10 @@ fun SmartFlashcardStudioView(
                                     onClick = {
                                         launchDeckBuild(savedSelection, forceRegenerate = false)
                                     },
-                                    shape = RoundedCornerShape(10.dp),
+                                    shape = RoundedCornerShape(SharkScale.RadiusMD),
                                     modifier = Modifier.fillMaxWidth()
                                 ) {
-                                    Text("Tüm Desteyi Öncelik Sırasıyla Aç")
+                                    Text(stringResource(R.string.hig_tum_desteyi_oncelik_sirasiyla_da2b))
                                 }
                             }
                         }
@@ -701,12 +704,12 @@ fun SmartFlashcardStudioView(
                             ) {
                                 if (card.lastOutcomeKnown == false) {
                                     Surface(
-                                        shape = RoundedCornerShape(6.dp),
+                                        shape = RoundedCornerShape(SharkScale.RadiusXS),
                                         color = colorScheme.errorContainer.copy(alpha = 0.65f)
                                     ) {
                                         Text(
-                                            text = "Öncelikli",
-                                            fontSize = 10.sp,
+                                            text = stringResource(R.string.hig_oncelikli_7dda),
+                                            fontSize = 12.sp,
                                             fontWeight = FontWeight.SemiBold,
                                             color = colorScheme.onErrorContainer,
                                             modifier = Modifier.padding(horizontal = 7.dp, vertical = 2.dp)
@@ -728,7 +731,7 @@ fun SmartFlashcardStudioView(
                             modifier = Modifier
                                 .fillMaxWidth()
                                 .height(4.dp)
-                                .clip(RoundedCornerShape(999.dp)),
+                                .clip(RoundedCornerShape(SharkScale.RadiusPill)),
                             color = colorScheme.primary,
                             trackColor = colorScheme.surfaceVariant
                         )
@@ -736,7 +739,7 @@ fun SmartFlashcardStudioView(
                         // Minimalist Tap-to-Flip Study Card
                         Surface(
                             onClick = { isBackVisible = !isBackVisible },
-                            shape = RoundedCornerShape(18.dp),
+                            shape = RoundedCornerShape(SharkScale.RadiusLG),
                             color = colorScheme.surface,
                             border = BorderStroke(
                                 1.dp,
@@ -799,7 +802,7 @@ fun SmartFlashcardStudioView(
                                             modifier = Modifier
                                                 .fillMaxWidth()
                                                 .heightIn(max = 260.dp)
-                                                .clip(RoundedCornerShape(12.dp))
+                                                .clip(RoundedCornerShape(SharkScale.RadiusMD))
                                         )
                                     }
 
@@ -829,12 +832,12 @@ fun SmartFlashcardStudioView(
                         if (!isBackVisible) {
                             Button(
                                 onClick = { isBackVisible = true },
-                                shape = RoundedCornerShape(12.dp),
+                                shape = RoundedCornerShape(SharkScale.RadiusMD),
                                 modifier = Modifier
                                     .fillMaxWidth()
                                     .height(48.dp)
                             ) {
-                                Text("Cevabı Göster", fontWeight = FontWeight.SemiBold)
+                                Text(stringResource(R.string.hig_cevabi_goster_a966), fontWeight = FontWeight.SemiBold)
                             }
                         } else {
                             fun submitOutcome(known: Boolean) {
@@ -864,26 +867,26 @@ fun SmartFlashcardStudioView(
                             ) {
                                 OutlinedButton(
                                     onClick = { submitOutcome(known = false) },
-                                    shape = RoundedCornerShape(12.dp),
+                                    shape = RoundedCornerShape(SharkScale.RadiusMD),
                                     border = BorderStroke(1.dp, colorScheme.outline),
                                     modifier = Modifier
                                         .weight(1f)
                                         .height(48.dp)
                                 ) {
                                     Text(
-                                        text = "Yapamadım",
+                                        text = stringResource(R.string.hig_yapamadim_2e23),
                                         fontWeight = FontWeight.SemiBold,
                                         color = colorScheme.onSurface
                                     )
                                 }
                                 Button(
                                     onClick = { submitOutcome(known = true) },
-                                    shape = RoundedCornerShape(12.dp),
+                                    shape = RoundedCornerShape(SharkScale.RadiusMD),
                                     modifier = Modifier
                                         .weight(1f)
                                         .height(48.dp)
                                 ) {
-                                    Text("Yaptım", fontWeight = FontWeight.SemiBold)
+                                    Text(stringResource(R.string.hig_yaptim_ed60), fontWeight = FontWeight.SemiBold)
                                 }
                             }
                         }
@@ -902,7 +905,7 @@ private fun SummaryStatBox(
 ) {
     val colorScheme = MaterialTheme.colorScheme
     Surface(
-        shape = RoundedCornerShape(12.dp),
+        shape = RoundedCornerShape(SharkScale.RadiusMD),
         color = colorScheme.surfaceVariant.copy(alpha = 0.45f),
         border = BorderStroke(1.dp, colorScheme.outlineVariant.copy(alpha = 0.4f)),
         modifier = modifier
@@ -966,12 +969,12 @@ private fun FlashcardSourcePickerSheet(
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 Text(
-                    text = "Çalışma Kaynakları",
+                    text = stringResource(R.string.hig_calisma_kaynaklari_a218),
                     style = MaterialTheme.typography.titleMedium,
                     fontWeight = FontWeight.Bold,
                     color = colorScheme.onSurface
                 )
-                IconButton(onClick = onDismiss, modifier = Modifier.size(32.dp)) {
+                IconButton(onClick = onDismiss, modifier = Modifier.size(SharkScale.MinTouchTarget)) {
                     Icon(Icons.Default.Close, contentDescription = "Kapat", modifier = Modifier.size(18.dp))
                 }
             }
@@ -1036,7 +1039,7 @@ private fun FlashcardSourcePickerSheet(
                 if (availableNotes.isEmpty() && availablePdfs.isEmpty() && availableErrorSubjects.isEmpty()) {
                     item {
                         Text(
-                            text = "Henüz kayıtlı not, PDF veya hata bankası sorusu bulunmuyor.",
+                            text = stringResource(R.string.hig_henuz_kayitli_not_pdf_a1e1),
                             style = MaterialTheme.typography.bodySmall,
                             color = colorScheme.onSurfaceVariant,
                             modifier = Modifier.padding(vertical = 16.dp)
@@ -1053,7 +1056,7 @@ private fun FlashcardSourcePickerSheet(
                 verticalArrangement = Arrangement.spacedBy(6.dp)
             ) {
                 Text(
-                    text = "Soru Yoğunluğu",
+                    text = stringResource(R.string.hig_soru_yogunlugu_685a),
                     style = MaterialTheme.typography.labelMedium,
                     fontWeight = FontWeight.SemiBold,
                     color = colorScheme.onSurfaceVariant
@@ -1066,7 +1069,7 @@ private fun FlashcardSourcePickerSheet(
                         val active = selectedDensity == d
                         Surface(
                             onClick = { selectedDensity = d },
-                            shape = RoundedCornerShape(10.dp),
+                            shape = RoundedCornerShape(SharkScale.RadiusMD),
                             color = if (active) colorScheme.primary else colorScheme.surfaceVariant.copy(alpha = 0.5f),
                             border = BorderStroke(
                                 1.dp,
@@ -1112,7 +1115,7 @@ private fun FlashcardSourcePickerSheet(
                     ) {
                         Icon(Icons.Default.Refresh, contentDescription = null, modifier = Modifier.size(15.dp))
                         Spacer(modifier = Modifier.width(4.dp))
-                        Text("Yeniden Üret", fontSize = 12.sp)
+                        Text(stringResource(R.string.hig_yeniden_uret_d6d6), fontSize = 12.sp)
                     }
                 }
                 Button(
@@ -1128,7 +1131,7 @@ private fun FlashcardSourcePickerSheet(
                         )
                     },
                     enabled = totalSelected > 0,
-                    shape = RoundedCornerShape(10.dp),
+                    shape = RoundedCornerShape(SharkScale.RadiusMD),
                     modifier = Modifier.weight(1f)
                 ) {
                     Text(
@@ -1163,7 +1166,7 @@ private fun SelectableSourceRow(
     val colorScheme = MaterialTheme.colorScheme
     Surface(
         onClick = onClick,
-        shape = RoundedCornerShape(10.dp),
+        shape = RoundedCornerShape(SharkScale.RadiusMD),
         color = if (selected) colorScheme.primary.copy(alpha = 0.12f) else colorScheme.surfaceVariant.copy(alpha = 0.38f),
         border = BorderStroke(
             1.dp,
@@ -1184,7 +1187,7 @@ private fun SelectableSourceRow(
                     style = MaterialTheme.typography.bodySmall,
                     fontWeight = FontWeight.Medium,
                     color = colorScheme.onSurface,
-                    maxLines = 1,
+                    maxLines = 2,
                     overflow = TextOverflow.Ellipsis
                 )
                 if (!subtitle.isNullOrBlank()) {
@@ -1379,7 +1382,7 @@ private fun PodcastBetaBottomSheet(
                         style = MaterialTheme.typography.titleMedium,
                         fontWeight = FontWeight.Bold,
                         color = colorScheme.onSurface,
-                        maxLines = 1,
+                        maxLines = 2,
                         overflow = TextOverflow.Ellipsis
                     )
                     if (!episode?.sourceSummaryLabel.isNullOrBlank()) {
@@ -1392,7 +1395,7 @@ private fun PodcastBetaBottomSheet(
                         )
                     }
                     Text(
-                        text = "Sesli Özet",
+                        text = stringResource(R.string.hig_sesli_ozet_5973),
                         fontSize = 9.5.sp,
                         fontWeight = FontWeight.SemiBold,
                         color = colorScheme.primary.copy(alpha = 0.75f)
@@ -1418,7 +1421,7 @@ private fun PodcastBetaBottomSheet(
             when {
                 isGeneratingPodcast -> {
                     Surface(
-                        shape = RoundedCornerShape(14.dp),
+                        shape = RoundedCornerShape(SharkScale.RadiusMD),
                         color = colorScheme.surfaceVariant.copy(alpha = 0.4f),
                         modifier = Modifier.fillMaxWidth()
                     ) {
@@ -1433,7 +1436,7 @@ private fun PodcastBetaBottomSheet(
                                 color = colorScheme.primary
                             )
                             Text(
-                                text = "Seçili not ve PDF'lerden podcast özeti hazırlanıyor...",
+                                text = stringResource(R.string.hig_secili_not_ve_pdf_10b3),
                                 style = MaterialTheme.typography.bodySmall,
                                 color = colorScheme.onSurface
                             )
@@ -1443,7 +1446,7 @@ private fun PodcastBetaBottomSheet(
 
                 segments.isEmpty() -> {
                     Surface(
-                        shape = RoundedCornerShape(14.dp),
+                        shape = RoundedCornerShape(SharkScale.RadiusMD),
                         color = colorScheme.surfaceVariant.copy(alpha = 0.4f),
                         modifier = Modifier.fillMaxWidth()
                     ) {
@@ -1452,15 +1455,15 @@ private fun PodcastBetaBottomSheet(
                             verticalArrangement = Arrangement.spacedBy(10.dp)
                         ) {
                             Text(
-                                text = "Özetlenecek metin içeren bir ders notu veya PDF seçin.",
+                                text = stringResource(R.string.hig_ozetlenecek_metin_iceren_bir_de74),
                                 style = MaterialTheme.typography.bodySmall,
                                 color = colorScheme.onSurfaceVariant
                             )
                             OutlinedButton(
                                 onClick = onOpenSourcePicker,
-                                shape = RoundedCornerShape(10.dp)
+                                shape = RoundedCornerShape(SharkScale.RadiusMD)
                             ) {
-                                Text("Not / PDF Seç")
+                                Text(stringResource(R.string.hig_not_pdf_sec_873e))
                             }
                         }
                     }
@@ -1471,7 +1474,7 @@ private fun PodcastBetaBottomSheet(
                     val seg = segments[safeIdx]
 
                     Surface(
-                        shape = RoundedCornerShape(14.dp),
+                        shape = RoundedCornerShape(SharkScale.RadiusMD),
                         color = colorScheme.surfaceVariant.copy(alpha = 0.42f),
                         border = BorderStroke(1.dp, colorScheme.outlineVariant.copy(alpha = 0.4f)),
                         modifier = Modifier.fillMaxWidth()
@@ -1522,7 +1525,7 @@ private fun PodcastBetaBottomSheet(
                                         activeTrackIdx = idx
                                         if (isPlaying) speakSegment(idx, speechRate)
                                     },
-                                    shape = RoundedCornerShape(8.dp),
+                                    shape = RoundedCornerShape(SharkScale.RadiusSM),
                                     color = if (isCur) colorScheme.primary.copy(alpha = 0.14f) else colorScheme.surfaceVariant.copy(alpha = 0.25f)
                                 ) {
                                     Row(
@@ -1543,8 +1546,8 @@ private fun PodcastBetaBottomSheet(
                                         )
                                         if (isCur && isPlaying) {
                                             Text(
-                                                text = "Çalıyor",
-                                                fontSize = 10.sp,
+                                                text = stringResource(R.string.hig_caliyor_b359),
+                                                fontSize = 12.sp,
                                                 fontWeight = FontWeight.Bold,
                                                 color = colorScheme.primary
                                             )
@@ -1569,7 +1572,7 @@ private fun PodcastBetaBottomSheet(
                                         speechRate = rate
                                         if (isPlaying) speakSegment(activeTrackIdx, rate)
                                     },
-                                    shape = RoundedCornerShape(8.dp),
+                                    shape = RoundedCornerShape(SharkScale.RadiusSM),
                                     color = if (selected) colorScheme.primary.copy(alpha = 0.16f) else colorScheme.surfaceVariant.copy(alpha = 0.4f),
                                     border = BorderStroke(
                                         1.dp,
@@ -1578,7 +1581,7 @@ private fun PodcastBetaBottomSheet(
                                 ) {
                                     Text(
                                         text = label,
-                                        fontSize = 11.sp,
+                                        fontSize = 12.sp,
                                         fontWeight = FontWeight.SemiBold,
                                         color = if (selected) colorScheme.primary else colorScheme.onSurfaceVariant,
                                         modifier = Modifier.padding(horizontal = 9.dp, vertical = 5.dp)
@@ -1610,7 +1613,7 @@ private fun PodcastBetaBottomSheet(
                                         speakSegment(activeTrackIdx, speechRate)
                                     }
                                 },
-                                shape = RoundedCornerShape(12.dp),
+                                shape = RoundedCornerShape(SharkScale.RadiusMD),
                                 color = colorScheme.primary
                             ) {
                                 Box(

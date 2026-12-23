@@ -1,5 +1,8 @@
 package com.example.sharkmentor.ui.splash
 
+import com.example.sharkmentor.R
+import androidx.compose.ui.res.stringResource
+import com.example.sharkmentor.ui.theme.SharkScale
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
@@ -63,7 +66,7 @@ fun SplashScreen(onTimeout: () -> Unit) {
         ) {
             Surface(
                 modifier = Modifier.size(96.dp),
-                shape = RoundedCornerShape(24.dp),
+                shape = RoundedCornerShape(SharkScale.RadiusXXL),
                 color = MaterialTheme.colorScheme.surfaceContainerHigh,
                 border = BorderStroke(
                     width = 0.5.dp,
@@ -80,12 +83,12 @@ fun SplashScreen(onTimeout: () -> Unit) {
                     contentScale = ContentScale.Crop,
                     modifier = Modifier
                         .fillMaxSize()
-                        .clip(RoundedCornerShape(24.dp))
+                        .clip(RoundedCornerShape(SharkScale.RadiusXXL))
                 )
             }
             Spacer(modifier = Modifier.height(18.dp))
             Text(
-                text = "Shark Mentor",
+                text = stringResource(R.string.hig_shark_mentor_515e),
                 style = MaterialTheme.typography.headlineMedium.copy(
                     fontFamily = SharkProThemeAccess.headingFontFamily(activePalette),
                     fontWeight = FontWeight.Bold,

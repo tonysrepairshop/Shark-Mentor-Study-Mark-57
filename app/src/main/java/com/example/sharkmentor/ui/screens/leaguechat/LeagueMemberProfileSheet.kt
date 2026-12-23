@@ -1,5 +1,8 @@
 package com.example.sharkmentor.ui.screens.leaguechat
 
+import com.example.sharkmentor.R
+import androidx.compose.ui.res.stringResource
+import com.example.sharkmentor.ui.theme.SharkScale
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -168,7 +171,7 @@ fun LeagueMemberProfileSheet(
                             horizontalArrangement = Arrangement.spacedBy(6.dp)
                         ) {
                             Surface(
-                                shape = RoundedCornerShape(8.dp),
+                                shape = RoundedCornerShape(SharkScale.RadiusSM),
                                 color = MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.7f)
                             ) {
                                 Text(
@@ -180,7 +183,7 @@ fun LeagueMemberProfileSheet(
                             }
                             if (entry.isStudyingNow) {
                                 Surface(
-                                    shape = RoundedCornerShape(8.dp),
+                                    shape = RoundedCornerShape(SharkScale.RadiusSM),
                                     color = MaterialTheme.colorScheme.primary.copy(alpha = 0.14f)
                                 ) {
                                     val cleanActiveSubject = com.example.sharkmentor.core.coaching.CoachingEngine
@@ -232,7 +235,7 @@ fun LeagueMemberProfileSheet(
             if (cappedBonusMins > 0L) {
                 Surface(
                     modifier = Modifier.fillMaxWidth(),
-                    shape = RoundedCornerShape(10.dp),
+                    shape = RoundedCornerShape(SharkScale.RadiusMD),
                     color = MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.4f),
                     border = BorderStroke(1.dp, MaterialTheme.colorScheme.primary.copy(alpha = 0.25f))
                 ) {
@@ -248,12 +251,12 @@ fun LeagueMemberProfileSheet(
             if (isMemberCardPublic && memberSharkCard != null) {
                 OutlinedButton(
                     onClick = { showSharkCardModal = true },
-                    shape = RoundedCornerShape(12.dp),
+                    shape = RoundedCornerShape(SharkScale.RadiusMD),
                     border = BorderStroke(1.dp, MaterialTheme.colorScheme.primary.copy(alpha = 0.45f)),
                     modifier = Modifier.fillMaxWidth()
                 ) {
                     Text(
-                        text = "Shark Kartını Gör",
+                        text = stringResource(R.string.hig_shark_kartini_gor_5063),
                         fontWeight = FontWeight.SemiBold,
                         color = MaterialTheme.colorScheme.primary
                     )
@@ -269,7 +272,7 @@ fun LeagueMemberProfileSheet(
             }
             Surface(
                 modifier = Modifier.fillMaxWidth(),
-                shape = RoundedCornerShape(14.dp),
+                shape = RoundedCornerShape(SharkScale.RadiusMD),
                 color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.42f),
                 border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.35f))
             ) {
@@ -283,7 +286,7 @@ fun LeagueMemberProfileSheet(
                         verticalAlignment = Alignment.CenterVertically
                     ) {
                         Text(
-                            text = "5 ROZET VİTRİNİ",
+                            text = stringResource(R.string.hig_5_rozet_vi_tri_19c8),
                             style = MaterialTheme.typography.labelSmall.copy(
                                 fontWeight = FontWeight.Bold,
                                 letterSpacing = 1.sp
@@ -292,15 +295,15 @@ fun LeagueMemberProfileSheet(
                         )
                         if (validShowcaseBadges.isNotEmpty()) {
                             Text(
-                                text = "Detay için dokun",
-                                style = MaterialTheme.typography.labelSmall.copy(fontSize = 10.sp),
+                                text = stringResource(R.string.hig_detay_icin_dokun_7c49),
+                                style = MaterialTheme.typography.labelSmall.copy(fontSize = 12.sp),
                                 color = MaterialTheme.colorScheme.onSurfaceVariant
                             )
                         }
                     }
                     if (validShowcaseBadges.isEmpty()) {
                         Text(
-                            text = "Bu öğrenci henüz vitrin rozeti sergilemiyor.",
+                            text = stringResource(R.string.hig_bu_ogrenci_henuz_vitrin_77b2),
                             style = MaterialTheme.typography.bodySmall,
                             color = MaterialTheme.colorScheme.onSurfaceVariant
                         )
@@ -320,7 +323,7 @@ fun LeagueMemberProfileSheet(
                                     tier = progressInfo.unlockedTier ?: BadgeTier.BRONZE,
                                     compact = false,
                                     modifier = Modifier
-                                        .clip(RoundedCornerShape(12.dp))
+                                        .clip(RoundedCornerShape(SharkScale.RadiusMD))
                                         .clickable { inspectedBadge = badge }
                                 )
                             }
@@ -335,7 +338,7 @@ fun LeagueMemberProfileSheet(
                 if (isBlocked) {
                     Surface(
                         modifier = Modifier.fillMaxWidth(),
-                        shape = RoundedCornerShape(14.dp),
+                        shape = RoundedCornerShape(SharkScale.RadiusMD),
                         color = MaterialTheme.colorScheme.errorContainer.copy(alpha = 0.65f)
                     ) {
                         Row(
@@ -349,7 +352,7 @@ fun LeagueMemberProfileSheet(
                                 tint = MaterialTheme.colorScheme.onErrorContainer
                             )
                             Text(
-                                text = "Bu öğrenciyi engelledin. Mesajları, soru paylaşımları ve dürtmeleri gizleniyor.",
+                                text = stringResource(R.string.hig_bu_ogrenciyi_engelledin_mesajl_9048),
                                 style = MaterialTheme.typography.bodySmall.copy(fontWeight = FontWeight.SemiBold),
                                 color = MaterialTheme.colorScheme.onErrorContainer
                             )
@@ -366,7 +369,7 @@ fun LeagueMemberProfileSheet(
                                 modifier = Modifier
                                     .fillMaxWidth()
                                     .height(48.dp),
-                                shape = RoundedCornerShape(14.dp)
+                                shape = RoundedCornerShape(SharkScale.RadiusMD)
                             ) {
                                 Icon(
                                     imageVector = Icons.Default.Forum,
@@ -374,7 +377,7 @@ fun LeagueMemberProfileSheet(
                                     modifier = Modifier.size(18.dp)
                                 )
                                 Spacer(Modifier.width(8.dp))
-                                Text("Onaylı Direkt Sohbeti Aç", fontWeight = FontWeight.Bold)
+                                Text(stringResource(R.string.hig_onayli_direkt_sohbeti_ac_9de9), fontWeight = FontWeight.Bold)
                             }
                         }
 
@@ -387,20 +390,20 @@ fun LeagueMemberProfileSheet(
                                     Button(
                                         onClick = { onAcceptDmRequest(); onDismiss() },
                                         modifier = Modifier.weight(1f),
-                                        shape = RoundedCornerShape(12.dp),
+                                        shape = RoundedCornerShape(SharkScale.RadiusMD),
                                         colors = ButtonDefaults.buttonColors(containerColor = MaterialTheme.colorScheme.primary, contentColor = MaterialTheme.colorScheme.onPrimary)
-                                        ) { Text("İsteği Onayla", fontWeight = FontWeight.Bold) }
+                                        ) { Text(stringResource(R.string.hig_i_stegi_onayla_38f2), fontWeight = FontWeight.Bold) }
                                     OutlinedButton(
                                         onClick = { onRejectDmRequest(); onDismiss() },
                                         modifier = Modifier.weight(1f),
-                                        shape = RoundedCornerShape(12.dp),
+                                        shape = RoundedCornerShape(SharkScale.RadiusMD),
                                         border = BorderStroke(1.dp, MaterialTheme.colorScheme.error),
                                         colors = ButtonDefaults.outlinedButtonColors(contentColor = MaterialTheme.colorScheme.error)
-                                        ) { Text("Reddet", fontWeight = FontWeight.Bold) }
+                                        ) { Text(stringResource(R.string.hig_reddet_08b2), fontWeight = FontWeight.Bold) }
                                     } } else {
                             Surface(
                                 modifier = Modifier.fillMaxWidth(),
-                                shape = RoundedCornerShape(14.dp),
+                                shape = RoundedCornerShape(SharkScale.RadiusMD),
                                 color = MaterialTheme.colorScheme.secondaryContainer.copy(alpha = 0.65f)
                             ) {
                                 Row(
@@ -414,7 +417,7 @@ fun LeagueMemberProfileSheet(
                                         tint = MaterialTheme.colorScheme.onSecondaryContainer
                                     )
                                     Text(
-                                        text = "İstek gönderildi, onay bekleniyor.",
+                                        text = stringResource(R.string.hig_i_stek_gonderildi_onay_0346),
                                         style = MaterialTheme.typography.bodySmall.copy(fontWeight = FontWeight.SemiBold),
                                         color = MaterialTheme.colorScheme.onSecondaryContainer
                                     )
@@ -425,17 +428,17 @@ fun LeagueMemberProfileSheet(
                         else -> {
                             Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
                                 Text(
-                                    text = "İstek Onaylı Direkt Mesaj (DM)",
+                                    text = stringResource(R.string.hig_i_stek_onayli_direkt_4e5f),
                                     style = MaterialTheme.typography.labelLarge.copy(fontWeight = FontWeight.Bold),
                                     color = MaterialTheme.colorScheme.onSurface
                                 )
                                 OutlinedTextField(
                                     value = noteInput,
                                     onValueChange = { noteInput = it.take(140) },
-                                    label = { Text("Kısa not (isteğe bağlı)") },
+                                    label = { Text(stringResource(R.string.hig_kisa_not_istege_bagli_00da)) },
                                     placeholder = { Text("Örn: Merhaba, bir soru hakkında danışabilir miyim?") },
                                     singleLine = true,
-                                    shape = RoundedCornerShape(12.dp),
+                                    shape = RoundedCornerShape(SharkScale.RadiusMD),
                                     modifier = Modifier.fillMaxWidth()
                                 )
                                 Button(
@@ -449,7 +452,7 @@ fun LeagueMemberProfileSheet(
                                     modifier = Modifier
                                         .fillMaxWidth()
                                         .height(48.dp),
-                                    shape = RoundedCornerShape(14.dp),
+                                    shape = RoundedCornerShape(SharkScale.RadiusMD),
                                     colors = ButtonDefaults.buttonColors(
                                         containerColor = MaterialTheme.colorScheme.primary,
                                         contentColor = MaterialTheme.colorScheme.onPrimary
@@ -461,7 +464,7 @@ fun LeagueMemberProfileSheet(
                                         modifier = Modifier.size(18.dp)
                                     )
                                     Spacer(Modifier.width(8.dp))
-                                    Text("Soru / Mesaj İsteği Gönder", fontWeight = FontWeight.Bold)
+                                    Text(stringResource(R.string.hig_soru_mesaj_i_stegi_bc83), fontWeight = FontWeight.Bold)
                                 }
                             }
                         }
@@ -485,7 +488,7 @@ fun LeagueMemberProfileSheet(
                             }
                         },
                         modifier = Modifier.weight(1f),
-                        shape = RoundedCornerShape(12.dp),
+                        shape = RoundedCornerShape(SharkScale.RadiusMD),
                         border = BorderStroke(
                             1.dp,
                             if (isBlocked) MaterialTheme.colorScheme.primary.copy(alpha = 0.6f)
@@ -511,7 +514,7 @@ fun LeagueMemberProfileSheet(
                     OutlinedButton(
                         onClick = { showReportDialog = true },
                         modifier = Modifier.weight(1f),
-                        shape = RoundedCornerShape(12.dp),
+                        shape = RoundedCornerShape(SharkScale.RadiusMD),
                         border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant)
                     ) {
                         Icon(
@@ -522,7 +525,7 @@ fun LeagueMemberProfileSheet(
                         )
                         Spacer(Modifier.width(6.dp))
                         Text(
-                            text = "Şikayet Et",
+                            text = stringResource(R.string.hig_sikayet_et_39de),
                             color = MaterialTheme.colorScheme.onSurface,
                             fontWeight = FontWeight.Bold,
                             maxLines = 1,
@@ -534,9 +537,9 @@ fun LeagueMemberProfileSheet(
                 OutlinedButton(
                     onClick = onDismiss,
                     modifier = Modifier.fillMaxWidth(),
-                    shape = RoundedCornerShape(12.dp)
+                    shape = RoundedCornerShape(SharkScale.RadiusMD)
                 ) {
-                    Text("Kapat")
+                    Text(stringResource(R.string.hig_kapat_4336))
                 }
             }
         }
@@ -555,7 +558,7 @@ fun LeagueMemberProfileSheet(
             },
             text = {
                 Text(
-                    text = "Engellediğinizde bu kullanıcının mesajları, paylaştığı sorular ve çalışma dürtmeleri gizlenir. Engeli istediğiniz zaman kaldırabilirsiniz.",
+                    text = stringResource(R.string.hig_engellediginizde_bu_kullanicin_5320),
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
@@ -572,12 +575,12 @@ fun LeagueMemberProfileSheet(
                         contentColor = MaterialTheme.colorScheme.onError
                     )
                 ) {
-                    Text("Engelle", fontWeight = FontWeight.Bold)
+                    Text(stringResource(R.string.hig_engelle_5430), fontWeight = FontWeight.Bold)
                 }
             },
             dismissButton = {
                 TextButton(onClick = { showBlockConfirmDialog = false }) {
-                    Text("Vazgeç")
+                    Text(stringResource(R.string.hig_vazgec_bf81))
                 }
             }
         )
@@ -645,7 +648,7 @@ private fun ReportMemberDialog(
         text = {
             Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 Text(
-                    text = "Lütfen şikayet nedenini seç:",
+                    text = stringResource(R.string.hig_lutfen_sikayet_nedenini_sec_08d2),
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
@@ -672,9 +675,9 @@ private fun ReportMemberDialog(
                 OutlinedTextField(
                     value = details,
                     onValueChange = { details = it.take(240) },
-                    label = { Text("Ek açıklama (isteğe bağlı)") },
+                    label = { Text(stringResource(R.string.hig_ek_aciklama_istege_bagli_db28)) },
                     maxLines = 3,
-                    shape = RoundedCornerShape(12.dp),
+                    shape = RoundedCornerShape(SharkScale.RadiusMD),
                     modifier = Modifier.fillMaxWidth()
                 )
             }
@@ -683,12 +686,12 @@ private fun ReportMemberDialog(
             Button(
                 onClick = { onSubmit(selectedReason, details) }
             ) {
-                Text("Şikayeti Gönder", fontWeight = FontWeight.Bold)
+                Text(stringResource(R.string.hig_sikayeti_gonder_f838), fontWeight = FontWeight.Bold)
             }
         },
         dismissButton = {
             TextButton(onClick = onDismiss) {
-                Text("İptal")
+                Text(stringResource(R.string.hig_i_ptal_2517))
             }
         }
     )
@@ -703,7 +706,7 @@ private fun MemberStatTile(
 ) {
     Surface(
         modifier = modifier,
-        shape = RoundedCornerShape(12.dp),
+        shape = RoundedCornerShape(SharkScale.RadiusMD),
         color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.55f),
         border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.3f))
     ) {
@@ -728,13 +731,13 @@ private fun MemberStatTile(
                     text = value,
                     style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.Bold),
                     color = MaterialTheme.colorScheme.onSurface,
-                    maxLines = 1,
+                    maxLines = 2,
                     overflow = TextOverflow.Ellipsis
                 )
             }
             Text(
                 text = label,
-                style = MaterialTheme.typography.labelSmall.copy(fontSize = 10.sp),
+                style = MaterialTheme.typography.labelSmall.copy(fontSize = 12.sp),
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis

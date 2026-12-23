@@ -1,5 +1,8 @@
 package com.example.sharkmentor.ui.screens.pdf
 
+import com.example.sharkmentor.R
+import androidx.compose.ui.res.stringResource
+import com.example.sharkmentor.ui.theme.SharkScale
 import android.content.Context
 import android.content.Intent
 import android.graphics.Bitmap
@@ -329,7 +332,7 @@ class PdfReaderActivity : ComponentActivity() {
                                         textAlign = TextAlign.Center
                                     )
                                     Button(onClick = { finish() }) {
-                                        Text("Kapat")
+                                        Text(stringResource(R.string.hig_kapat_4336))
                                     }
                                 }
                             }
@@ -572,7 +575,7 @@ fun PdfOpenChoiceDialog(
     val colorScheme = MaterialTheme.colorScheme
     Dialog(onDismissRequest = onDismiss) {
         Surface(
-            shape = RoundedCornerShape(24.dp),
+            shape = RoundedCornerShape(SharkScale.RadiusXXL),
             color = colorScheme.surfaceContainerLow,
             tonalElevation = 2.dp,
             shadowElevation = 3.dp,
@@ -590,7 +593,7 @@ fun PdfOpenChoiceDialog(
                     horizontalArrangement = Arrangement.spacedBy(12.dp)
                 ) {
                     Surface(
-                        shape = RoundedCornerShape(14.dp),
+                        shape = RoundedCornerShape(SharkScale.RadiusMD),
                         color = colorScheme.primaryContainer,
                         modifier = Modifier.size(46.dp)
                     ) {
@@ -625,7 +628,7 @@ fun PdfOpenChoiceDialog(
                 // Option 1: PDF Olarak Aç
                 Surface(
                     onClick = onOpenAsPdfReader,
-                    shape = RoundedCornerShape(16.dp),
+                    shape = RoundedCornerShape(SharkScale.RadiusLG),
                     color = colorScheme.primaryContainer.copy(alpha = 0.55f),
                     border = BorderStroke(1.dp, colorScheme.primary.copy(alpha = 0.65f))
                 ) {
@@ -652,13 +655,13 @@ fun PdfOpenChoiceDialog(
                         }
                         Column(modifier = Modifier.weight(1f)) {
                             Text(
-                                text = "PDF Olarak Aç",
+                                text = stringResource(R.string.hig_pdf_olarak_ac_dde8),
                                 style = MaterialTheme.typography.titleSmall,
                                 fontWeight = FontWeight.Bold,
                                 color = colorScheme.onSurface
                             )
                             Text(
-                                text = "Yakınlaştırma, çizim ve vurgu",
+                                text = stringResource(R.string.hig_yakinlastirma_cizim_ve_vurgu_742d),
                                 style = MaterialTheme.typography.bodySmall,
                                 color = colorScheme.onSurface.copy(alpha = 0.72f),
                                 lineHeight = 16.sp
@@ -670,7 +673,7 @@ fun PdfOpenChoiceDialog(
                 // Option 2: Not Olarak Aç (Düzenlenebilir)
                 Surface(
                     onClick = onOpenAsEditableNote,
-                    shape = RoundedCornerShape(16.dp),
+                    shape = RoundedCornerShape(SharkScale.RadiusLG),
                     color = colorScheme.surfaceVariant.copy(alpha = 0.5f),
                     border = BorderStroke(1.dp, colorScheme.onSurface.copy(alpha = 0.18f))
                 ) {
@@ -697,13 +700,13 @@ fun PdfOpenChoiceDialog(
                         }
                         Column(modifier = Modifier.weight(1f)) {
                             Text(
-                                text = "Not Olarak Aç (Düzenlenebilir)",
+                                text = stringResource(R.string.hig_not_olarak_ac_duzenlenebilir_9aee),
                                 style = MaterialTheme.typography.titleSmall,
                                 fontWeight = FontWeight.Bold,
                                 color = colorScheme.onSurface
                             )
                             Text(
-                                text = "Metni düzenlenebilir nota aktar",
+                                text = stringResource(R.string.hig_metni_duzenlenebilir_nota_akta_584a),
                                 style = MaterialTheme.typography.bodySmall,
                                 color = colorScheme.onSurface.copy(alpha = 0.72f),
                                 lineHeight = 16.sp
@@ -717,7 +720,7 @@ fun PdfOpenChoiceDialog(
                     horizontalArrangement = Arrangement.End
                 ) {
                     TextButton(onClick = onDismiss) {
-                        Text("İptal")
+                        Text(stringResource(R.string.hig_i_ptal_2517))
                     }
                 }
             }
@@ -1646,7 +1649,7 @@ fun PdfReaderScreen(
                         style = MaterialTheme.typography.titleSmall,
                         fontWeight = FontWeight.Bold,
                         color = onSurfaceColor,
-                        maxLines = 1,
+                        maxLines = 2,
                         overflow = TextOverflow.Ellipsis
                     )
                     Text(
@@ -1703,7 +1706,7 @@ fun PdfReaderScreen(
                         }
                         Text(
                             text = if (isFlushingDrawings) "Kaydediliyor" else "Kaydedildi",
-                            fontSize = 11.sp,
+                            fontSize = 12.sp,
                             fontWeight = FontWeight.SemiBold,
                             color = primaryColor,
                             maxLines = 1
@@ -2244,7 +2247,7 @@ fun PdfReaderScreen(
                             enabled = currentPageIndex > 0,
                             contentPadding = PaddingValues(horizontal = 8.dp, vertical = 2.dp)
                         ) {
-                            Text("Önceki", fontSize = 12.sp, fontWeight = FontWeight.SemiBold)
+                            Text(stringResource(R.string.hig_onceki_dce1), fontSize = 12.sp, fontWeight = FontWeight.SemiBold)
                         }
 
                         var sliderPage by remember(currentPageIndex) {
@@ -2284,7 +2287,7 @@ fun PdfReaderScreen(
                             enabled = currentPageIndex < totalPages - 1,
                             contentPadding = PaddingValues(horizontal = 8.dp, vertical = 2.dp)
                         ) {
-                            Text("Sonraki", fontSize = 12.sp, fontWeight = FontWeight.SemiBold)
+                            Text(stringResource(R.string.hig_sonraki_599e), fontSize = 12.sp, fontWeight = FontWeight.SemiBold)
                         }
                     }
                 }
@@ -2433,13 +2436,13 @@ fun PdfReaderScreen(
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
                     Text(
-                        text = "PDF İçinde Ara",
+                        text = stringResource(R.string.hig_pdf_i_cinde_ara_8ccd),
                         style = MaterialTheme.typography.titleMedium,
                         fontWeight = FontWeight.Bold,
                         color = onSurfaceColor
                     )
                     TextButton(onClick = { showPdfSearchDialog = false }) {
-                        Text("Bitti", fontWeight = FontWeight.SemiBold, color = primaryColor)
+                        Text(stringResource(R.string.hig_bitti_52b3), fontWeight = FontWeight.SemiBold, color = primaryColor)
                     }
                 }
                 Row(
@@ -2449,7 +2452,7 @@ fun PdfReaderScreen(
                     OutlinedTextField(
                         value = pdfSearchQuery,
                         onValueChange = { pdfSearchQuery = it },
-                        placeholder = { Text("Kelime yaz...") },
+                        placeholder = { Text(stringResource(R.string.hig_kelime_yaz_36b1)) },
                         singleLine = true,
                         shape = SharkDesignTokens.SubCardShape,
                         modifier = Modifier.weight(1f)
@@ -2545,7 +2548,7 @@ fun PdfReaderScreen(
                     }
                 } else if (!isSearchingPdf && pdfSearchQuery.isNotBlank()) {
                     Text(
-                        text = "Sonuç görmek için Ara'ya dokun.",
+                        text = stringResource(R.string.hig_sonuc_gormek_icin_ara_df78),
                         style = MaterialTheme.typography.labelSmall,
                         color = onSurfaceColor.copy(alpha = 0.65f)
                     )
@@ -2643,10 +2646,10 @@ fun PdfReaderScreen(
                         value = aiQueryText,
                         onValueChange = { aiQueryText = it },
                         placeholder = {
-                            Text("Soru sor...", color = textMutedColor)
+                            Text(stringResource(R.string.hig_soru_sor_8912), color = textMutedColor)
                         },
                         modifier = Modifier.weight(1f),
-                        shape = RoundedCornerShape(14.dp),
+                        shape = RoundedCornerShape(SharkScale.RadiusMD),
                         colors = OutlinedTextFieldDefaults.colors(
                             focusedBorderColor = primaryColor,
                             unfocusedBorderColor = onSurfaceColor.copy(alpha = 0.3f),
@@ -2693,7 +2696,7 @@ fun PdfReaderScreen(
                             strokeWidth = 2.dp
                         )
                         Text(
-                            text = "Sayfa inceleniyor...",
+                            text = stringResource(R.string.hig_sayfa_inceleniyor_c2a2),
                             style = MaterialTheme.typography.bodySmall,
                             color = textMutedColor
                         )
@@ -2712,7 +2715,7 @@ fun PdfReaderScreen(
                     if (aiSavedAsNote) {
                         Surface(
                             color = primaryColor.copy(alpha = 0.10f),
-                            shape = RoundedCornerShape(8.dp),
+                            shape = RoundedCornerShape(SharkScale.RadiusSM),
                             modifier = Modifier.fillMaxWidth()
                         ) {
                             Row(
@@ -2727,7 +2730,7 @@ fun PdfReaderScreen(
                                     modifier = Modifier.size(15.dp)
                                 )
                                 Text(
-                                    text = "Notlara kaydedildi",
+                                    text = stringResource(R.string.hig_notlara_kaydedildi_3446),
                                     style = MaterialTheme.typography.labelSmall,
                                     fontWeight = FontWeight.Medium,
                                     color = primaryColor
@@ -2738,7 +2741,7 @@ fun PdfReaderScreen(
 
                     Surface(
                         color = colorScheme.background,
-                        shape = RoundedCornerShape(12.dp),
+                        shape = RoundedCornerShape(SharkScale.RadiusMD),
                         modifier = Modifier
                             .fillMaxWidth()
                             .heightIn(max = 360.dp)
@@ -2767,7 +2770,7 @@ fun PdfReaderScreen(
                                         containerColor = primaryColor,
                                         contentColor = colorScheme.onPrimary
                                     ),
-                                    shape = RoundedCornerShape(8.dp)
+                                    shape = RoundedCornerShape(SharkScale.RadiusSM)
                                 ) {
                                     Text(
                                         text = if (aiSavedAsNote) "Kaydedildi" else "Notlara Kaydet",
@@ -2870,14 +2873,14 @@ private fun LazyPdfPageCard(
     }
 
     Surface(
-        shape = RoundedCornerShape(8.dp),
+        shape = RoundedCornerShape(SharkScale.RadiusSM),
         color = Color.White,
         shadowElevation = 2.dp,
         modifier = Modifier
             .fillMaxWidth(fraction = pageWidthFraction.coerceIn(PdfViewportZoomMath.MIN_ZOOM, 1f))
             .widthIn(max = 860.dp)
             .aspectRatio(pageAspectRatio)
-            .clip(RoundedCornerShape(8.dp))
+            .clip(RoundedCornerShape(SharkScale.RadiusSM))
     ) {
         Box(modifier = Modifier.fillMaxSize()) {
             val currentBmp = pageBitmap
@@ -2936,7 +2939,7 @@ private fun LazyPdfPageCard(
                 Text(
                     text = "${pageIndex + 1} / $totalPages",
                     style = MaterialTheme.typography.labelSmall.copy(
-                        fontSize = 10.sp,
+                        fontSize = 12.sp,
                         fontWeight = FontWeight.SemiBold,
                         fontFeatureSettings = "tnum"
                     ),
@@ -3008,7 +3011,7 @@ private fun PdfOptionsBottomSheet(
             ) {
                 Column(modifier = Modifier.weight(1f)) {
                     Text(
-                        text = "PDF Ayarları",
+                        text = stringResource(R.string.hig_pdf_ayarlari_50d7),
                         style = MaterialTheme.typography.titleMedium,
                         fontWeight = FontWeight.Bold,
                         color = colorScheme.onSurface,
@@ -3023,7 +3026,7 @@ private fun PdfOptionsBottomSheet(
                 }
                 TextButton(onClick = onDismiss) {
                     Text(
-                        text = "Bitti",
+                        text = stringResource(R.string.hig_bitti_52b3),
                         fontWeight = FontWeight.SemiBold,
                         color = colorScheme.primary,
                     )
@@ -3261,7 +3264,7 @@ private fun PdfQuickActionTile(
             Box(
                 modifier = Modifier
                     .size(34.dp)
-                    .clip(RoundedCornerShape(10.dp))
+                    .clip(RoundedCornerShape(SharkScale.RadiusMD))
                     .background(tint.copy(alpha = if (enabled) 0.14f else 0.06f)),
                 contentAlignment = Alignment.Center,
             ) {

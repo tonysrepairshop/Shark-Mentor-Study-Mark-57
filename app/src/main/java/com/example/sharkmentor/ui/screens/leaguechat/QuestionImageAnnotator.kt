@@ -1,5 +1,9 @@
 package com.example.sharkmentor.ui.screens.leaguechat
 
+import com.example.sharkmentor.R
+import androidx.compose.ui.res.stringResource
+import com.example.sharkmentor.ui.theme.SharkSemantic
+import com.example.sharkmentor.ui.theme.SharkScale
 import android.graphics.Bitmap
 import android.graphics.Canvas as AndroidCanvas
 import android.graphics.Color as AndroidColor
@@ -463,9 +467,9 @@ fun QuestionImageAnnotator(
     BoxWithConstraints(
         modifier = modifier
             .fillMaxWidth()
-            .clip(RoundedCornerShape(16.dp))
+            .clip(RoundedCornerShape(SharkScale.RadiusLG))
             .background(Color.White)
-            .border(1.dp, onSurfaceColor.copy(alpha = 0.16f), RoundedCornerShape(16.dp))
+            .border(1.dp, onSurfaceColor.copy(alpha = 0.16f), RoundedCornerShape(SharkScale.RadiusLG))
     ) {
         val viewportWidthPx = constraints.maxWidth.toFloat().coerceAtLeast(1f)
         val viewportHeightPx = constraints.maxHeight.toFloat().coerceAtLeast(1f)
@@ -540,7 +544,7 @@ fun QuestionImageAnnotator(
                         CircularProgressIndicator(modifier = Modifier.size(32.dp), strokeWidth = 2.5.dp)
                         Spacer(modifier = Modifier.height(8.dp))
                         Text(
-                            text = "Soru görseli yükleniyor...",
+                            text = stringResource(R.string.hig_soru_gorseli_yukleniyor_c9b4),
                             style = MaterialTheme.typography.bodySmall,
                             color = Color(0xFF475569)
                         )
@@ -572,7 +576,7 @@ fun QuestionImageAnnotator(
 
         // Quick Zoom Controls Pill (Top-End)
         Surface(
-            shape = RoundedCornerShape(18.dp),
+            shape = RoundedCornerShape(SharkScale.RadiusLG),
             color = surfaceColor.copy(alpha = 0.92f),
             tonalElevation = 4.dp,
             shadowElevation = 6.dp,
@@ -637,7 +641,7 @@ fun QuestionImageAnnotator(
 
         if (isToolbarCollapsed) {
             Surface(
-                shape = RoundedCornerShape(22.dp),
+                shape = RoundedCornerShape(SharkScale.RadiusXXL),
                 color = surfaceColor.copy(alpha = 0.95f),
                 tonalElevation = 6.dp,
                 shadowElevation = 8.dp,
@@ -667,7 +671,7 @@ fun QuestionImageAnnotator(
                             .background(controller.penColor)
                     )
                     Text(
-                        text = "Kalem Araçları",
+                        text = stringResource(R.string.hig_kalem_araclari_6cd6),
                         style = MaterialTheme.typography.labelSmall,
                         fontWeight = FontWeight.Bold,
                         color = onSurfaceColor
@@ -679,7 +683,7 @@ fun QuestionImageAnnotator(
                 (QUESTION_ANNOTATOR_COLORS + controller.customPenColors).distinctBy { it.toArgb() }
             }
             Surface(
-                shape = RoundedCornerShape(16.dp),
+                shape = RoundedCornerShape(SharkScale.RadiusLG),
                 color = surfaceColor.copy(alpha = 0.96f),
                 tonalElevation = 8.dp,
                 shadowElevation = 10.dp,
@@ -720,7 +724,7 @@ fun QuestionImageAnnotator(
                         // Inspect / Pan & Pinch Zoom Mode
                         val isInspectMode = controller.activeTool == DrawingTool.NONE
                         Surface(
-                            shape = RoundedCornerShape(8.dp),
+                            shape = RoundedCornerShape(SharkScale.RadiusSM),
                             color = if (isInspectMode) primaryColor.copy(alpha = 0.18f) else Color.Transparent,
                             border = if (isInspectMode) BorderStroke(1.dp, primaryColor) else null,
                             modifier = Modifier.clickable {
@@ -743,7 +747,7 @@ fun QuestionImageAnnotator(
                                     modifier = Modifier.size(15.dp)
                                 )
                                 Text(
-                                    text = "İncele",
+                                    text = stringResource(R.string.hig_i_ncele_1d4a),
                                     style = MaterialTheme.typography.labelSmall,
                                     fontWeight = FontWeight.SemiBold,
                                     color = if (isInspectMode) primaryColor else onSurfaceColor
@@ -754,7 +758,7 @@ fun QuestionImageAnnotator(
                         // Fountain Pen
                         val isPenSelected = controller.activeTool == DrawingTool.FOUNTAIN_PEN
                         Surface(
-                            shape = RoundedCornerShape(8.dp),
+                            shape = RoundedCornerShape(SharkScale.RadiusSM),
                             color = if (isPenSelected) primaryColor.copy(alpha = 0.18f) else Color.Transparent,
                             border = if (isPenSelected) BorderStroke(1.dp, primaryColor) else null,
                             modifier = Modifier.clickable {
@@ -773,7 +777,7 @@ fun QuestionImageAnnotator(
                                     modifier = Modifier.size(15.dp)
                                 )
                                 Text(
-                                    text = "Kalem",
+                                    text = stringResource(R.string.hig_kalem_1b6c),
                                     style = MaterialTheme.typography.labelSmall,
                                     fontWeight = FontWeight.SemiBold,
                                     color = if (isPenSelected) primaryColor else onSurfaceColor
@@ -784,9 +788,9 @@ fun QuestionImageAnnotator(
                         // Yellow Highlighter
                         val isHighlighterSelected = controller.activeTool == DrawingTool.HIGHLIGHTER
                         Surface(
-                            shape = RoundedCornerShape(8.dp),
-                            color = if (isHighlighterSelected) Color(0xFFF59E0B).copy(alpha = 0.22f) else Color.Transparent,
-                            border = if (isHighlighterSelected) BorderStroke(1.dp, Color(0xFFF59E0B)) else null,
+                            shape = RoundedCornerShape(SharkScale.RadiusSM),
+                            color = if (isHighlighterSelected) SharkSemantic.warning.copy(alpha = 0.22f) else Color.Transparent,
+                            border = if (isHighlighterSelected) BorderStroke(1.dp, SharkSemantic.warning) else null,
                             modifier = Modifier.clickable {
                                 controller.selectTool(DrawingTool.HIGHLIGHTER)
                                 controller.updatePenColor(Color(0xFFFFEB3B))
@@ -804,7 +808,7 @@ fun QuestionImageAnnotator(
                                     modifier = Modifier.size(15.dp)
                                 )
                                 Text(
-                                    text = "Fosforlu",
+                                    text = stringResource(R.string.hig_fosforlu_ea59),
                                     style = MaterialTheme.typography.labelSmall,
                                     fontWeight = FontWeight.SemiBold,
                                     color = if (isHighlighterSelected) Color(0xFFD97706) else onSurfaceColor
@@ -815,7 +819,7 @@ fun QuestionImageAnnotator(
                         // Stroke Eraser
                         val isEraserSelected = controller.activeTool.isEraserTool
                         Surface(
-                            shape = RoundedCornerShape(8.dp),
+                            shape = RoundedCornerShape(SharkScale.RadiusSM),
                             color = if (isEraserSelected) colorScheme.error.copy(alpha = 0.16f) else Color.Transparent,
                             border = if (isEraserSelected) BorderStroke(1.dp, colorScheme.error) else null,
                             modifier = Modifier.clickable {
@@ -823,7 +827,7 @@ fun QuestionImageAnnotator(
                             }
                         ) {
                             Text(
-                                text = "Silgi",
+                                text = stringResource(R.string.hig_silgi_10f9),
                                 style = MaterialTheme.typography.labelSmall,
                                 fontWeight = FontWeight.SemiBold,
                                 color = if (isEraserSelected) colorScheme.error else onSurfaceColor,
@@ -858,7 +862,7 @@ fun QuestionImageAnnotator(
                             color = primaryColor.copy(alpha = 0.14f),
                             border = BorderStroke(1.dp, primaryColor.copy(alpha = 0.45f)),
                             modifier = Modifier
-                                .size(22.dp)
+                                .size(SharkScale.MinTouchTarget)
                                 .clickable { showCustomColorDialog = true }
                         ) {
                             Box(contentAlignment = Alignment.Center) {
@@ -878,7 +882,7 @@ fun QuestionImageAnnotator(
                             contentPadding = PaddingValues(horizontal = 6.dp, vertical = 0.dp),
                             modifier = Modifier.height(26.dp)
                         ) {
-                            Text("Geri", fontSize = 11.sp, fontWeight = FontWeight.Bold)
+                            Text(stringResource(R.string.hig_geri_4373), fontSize = 12.sp, fontWeight = FontWeight.Bold)
                         }
 
                         TextButton(
@@ -887,7 +891,7 @@ fun QuestionImageAnnotator(
                             contentPadding = PaddingValues(horizontal = 6.dp, vertical = 0.dp),
                             modifier = Modifier.height(26.dp)
                         ) {
-                            Text("İleri", fontSize = 11.sp, fontWeight = FontWeight.Bold)
+                            Text(stringResource(R.string.hig_i_leri_c235), fontSize = 12.sp, fontWeight = FontWeight.Bold)
                         }
 
                         IconButton(
@@ -937,7 +941,7 @@ fun QuestionImageAnnotator(
                             horizontalArrangement = Arrangement.spacedBy(10.dp)
                         ) {
                             Text(
-                                text = "Basınç Hassasiyeti:",
+                                text = stringResource(R.string.hig_basinc_hassasiyeti_7871),
                                 style = MaterialTheme.typography.labelSmall,
                                 fontWeight = FontWeight.SemiBold,
                                 color = onSurfaceColor

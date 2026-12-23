@@ -288,6 +288,8 @@ class Mark87CoStudyCardAndWidgetTest {
         assertTrue(coStudySrc.contains("remainingMusicThrottleMs()"))
 
         val leagueSrc = File("src/main/java/com/example/sharkmentor/ui/screens/SharkLeagueScreen.kt").readText()
-        assertTrue(leagueSrc.contains("Haftalık Shark Kartın Hazır!"))
+        // Mark 92.1: UI literals now live in string resources (HIG localization); banner text must still ship.
+        val higStrings = File("src/main/res/values/strings_hig_ui.xml").readText()
+        assertTrue(leagueSrc.contains("Haftalık Shark Kartın Hazır!") || higStrings.contains("Haftalık Shark Kartın Hazır!"))
     }
 }

@@ -1,5 +1,6 @@
 package com.example.sharkmentor.ui.components
 
+import com.example.sharkmentor.ui.theme.sharkInfiniteRepeatable
 import androidx.compose.animation.core.*
 import androidx.compose.foundation.background
 import androidx.compose.material3.MaterialTheme
@@ -16,7 +17,7 @@ fun Modifier.shimmerEffect(): Modifier = composed {
     val translateAnim by transition.animateFloat(
         initialValue = 0f,
         targetValue = 1000f,
-        animationSpec = infiniteRepeatable(
+        animationSpec = sharkInfiniteRepeatable(
             animation = tween(durationMillis = 1200, easing = FastOutSlowInEasing),
             repeatMode = RepeatMode.Restart
         ),

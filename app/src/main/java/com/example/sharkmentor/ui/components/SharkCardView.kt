@@ -1,5 +1,8 @@
 package com.example.sharkmentor.ui.components
 
+import com.example.sharkmentor.R
+import androidx.compose.ui.res.stringResource
+import com.example.sharkmentor.ui.theme.SharkScale
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -55,7 +58,7 @@ fun SharkStatsCardView(
 
     Surface(
         modifier = modifier.fillMaxWidth(),
-        shape = RoundedCornerShape(16.dp),
+        shape = RoundedCornerShape(SharkScale.RadiusLG),
         color = colorScheme.surface,
         border = BorderStroke(1.dp, colorScheme.primary.copy(alpha = 0.32f))
     ) {
@@ -76,19 +79,19 @@ fun SharkStatsCardView(
                     horizontalArrangement = Arrangement.spacedBy(8.dp)
                 ) {
                     Text(
-                        text = "SHARK KARTI",
+                        text = stringResource(R.string.hig_shark_karti_f81c),
                         style = MaterialTheme.typography.labelSmall,
                         fontWeight = FontWeight.Bold,
                         letterSpacing = 1.2.sp,
                         color = colorScheme.primary
                     )
                     Surface(
-                        shape = RoundedCornerShape(6.dp),
+                        shape = RoundedCornerShape(SharkScale.RadiusXS),
                         color = colorScheme.primary.copy(alpha = 0.12f)
                     ) {
                         Text(
                             text = card.tierLabel,
-                            fontSize = 10.sp,
+                            fontSize = 12.sp,
                             fontWeight = FontWeight.Bold,
                             color = colorScheme.primary,
                             modifier = Modifier.padding(horizontal = 7.dp, vertical = 2.dp)
@@ -99,7 +102,7 @@ fun SharkStatsCardView(
                 if (showOwnerControls && onRefreshClick != null) {
                     Surface(
                         onClick = { if (!isRefreshing) onRefreshClick() },
-                        shape = RoundedCornerShape(8.dp),
+                        shape = RoundedCornerShape(SharkScale.RadiusSM),
                         color = colorScheme.surfaceVariant.copy(alpha = 0.5f),
                         border = BorderStroke(1.dp, colorScheme.outlineVariant.copy(alpha = 0.4f))
                     ) {
@@ -116,7 +119,7 @@ fun SharkStatsCardView(
                             )
                             Text(
                                 text = if (isRefreshing) "Yenileniyor" else "Yenile",
-                                fontSize = 11.sp,
+                                fontSize = 12.sp,
                                 fontWeight = FontWeight.SemiBold,
                                 color = colorScheme.onSurface
                             )
@@ -143,7 +146,7 @@ fun SharkStatsCardView(
                         style = MaterialTheme.typography.titleMedium,
                         fontWeight = FontWeight.Bold,
                         color = colorScheme.onSurface,
-                        maxLines = 1,
+                        maxLines = 2,
                         overflow = TextOverflow.Ellipsis
                     )
                     val metaParts = listOfNotNull(
@@ -232,7 +235,7 @@ fun SharkStatsCardView(
                 ) {
                     Column(modifier = Modifier.weight(1f)) {
                         Text(
-                            text = "Ligde Herkese Açık",
+                            text = stringResource(R.string.hig_ligde_herkese_acik_3aa2),
                             style = MaterialTheme.typography.bodySmall,
                             fontWeight = FontWeight.SemiBold,
                             color = colorScheme.onSurface
@@ -269,7 +272,7 @@ private fun SharkCardMetricTile(
 ) {
     val colorScheme = MaterialTheme.colorScheme
     Surface(
-        shape = RoundedCornerShape(10.dp),
+        shape = RoundedCornerShape(SharkScale.RadiusMD),
         color = colorScheme.surfaceVariant.copy(alpha = 0.42f),
         border = BorderStroke(1.dp, colorScheme.outlineVariant.copy(alpha = 0.32f)),
         modifier = modifier
@@ -309,7 +312,7 @@ fun SharkCardPreviewDialog(
             modifier = Modifier
                 .fillMaxWidth(0.92f)
                 .widthIn(max = 420.dp),
-            shape = RoundedCornerShape(20.dp),
+            shape = RoundedCornerShape(SharkScale.RadiusXL),
             color = colorScheme.background,
             border = BorderStroke(1.dp, colorScheme.outlineVariant.copy(alpha = 0.5f))
         ) {

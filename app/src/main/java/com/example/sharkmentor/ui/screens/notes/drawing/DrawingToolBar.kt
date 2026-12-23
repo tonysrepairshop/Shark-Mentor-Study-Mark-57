@@ -1,5 +1,9 @@
 package com.example.sharkmentor.ui.screens.notes.drawing
 
+import com.example.sharkmentor.R
+import androidx.compose.ui.res.stringResource
+import com.example.sharkmentor.ui.theme.SharkSemantic
+import com.example.sharkmentor.ui.theme.SharkScale
 import android.graphics.Color as AndroidColor
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.expandVertically
@@ -127,7 +131,7 @@ fun DrawingStudioBar(
     modifier: Modifier = Modifier,
     isCompactMode: Boolean = false,
     showNavigationButton: Boolean = true,
-    shape: Shape = RoundedCornerShape(16.dp),
+    shape: Shape = RoundedCornerShape(SharkScale.RadiusLG),
     onCloseStudio: (() -> Unit)? = null
 ) {
     val colorScheme = MaterialTheme.colorScheme
@@ -209,7 +213,7 @@ fun DrawingStudioBar(
                 StudioToolButton(
                     label = null,
                     isSelected = activeTool.isEraserTool || showEraserPackages,
-                    accentColor = Color(0xFFEF4444),
+                    accentColor = SharkSemantic.danger,
                     onClick = {
                         showShapesRow = false
                         showPenPackages = false
@@ -456,7 +460,7 @@ fun EraserPackagePickerPanel(
     val activeTool = controller.activeTool
     val currentEraser = if (activeTool.isEraserTool) activeTool else controller.lastSelectedEraserTool
     val isZenMonochrome = colorScheme.primary == Color.White && colorScheme.background == Color.Black
-    val accent = if (isZenMonochrome) colorScheme.primary else Color(0xFFEF4444)
+    val accent = if (isZenMonochrome) colorScheme.primary else SharkSemantic.danger
 
     Column(
         modifier = modifier
@@ -470,13 +474,13 @@ fun EraserPackagePickerPanel(
             verticalAlignment = Alignment.CenterVertically
         ) {
             Text(
-                text = "Silgi Türleri",
+                text = stringResource(R.string.hig_silgi_turleri_eb04),
                 style = MaterialTheme.typography.labelMedium,
                 fontWeight = FontWeight.Bold,
                 color = onSurfaceColor
             )
             if (onDismiss != null) {
-                IconButton(onClick = onDismiss, modifier = Modifier.size(24.dp)) {
+                IconButton(onClick = onDismiss, modifier = Modifier.size(SharkScale.MinTouchTarget)) {
                     Icon(
                         imageVector = Icons.Default.Close,
                         contentDescription = "Kapat",
@@ -502,7 +506,7 @@ fun EraserPackagePickerPanel(
                         controller.selectTool(pkg)
                         onDismiss?.invoke()
                     },
-                    shape = RoundedCornerShape(10.dp),
+                    shape = RoundedCornerShape(SharkScale.RadiusMD),
                     color = if (isSelected) accent.copy(alpha = 0.16f) else onSurfaceColor.copy(alpha = 0.04f),
                     border = BorderStroke(
                         width = if (isSelected) 1.5.dp else 1.dp,
@@ -594,7 +598,7 @@ fun DrawingTextBoxFormattingPanel(
             // Add new Text Box button
             Surface(
                 onClick = { controller.addTextBox() },
-                shape = RoundedCornerShape(8.dp),
+                shape = RoundedCornerShape(SharkScale.RadiusSM),
                 color = primaryColor.copy(alpha = 0.14f),
                 border = BorderStroke(1.dp, primaryColor.copy(alpha = 0.45f))
             ) {
@@ -610,8 +614,8 @@ fun DrawingTextBoxFormattingPanel(
                         modifier = Modifier.size(14.dp)
                     )
                     Text(
-                        text = "Kutu",
-                        fontSize = 11.sp,
+                        text = stringResource(R.string.hig_kutu_6430),
+                        fontSize = 12.sp,
                         fontWeight = FontWeight.Bold,
                         color = primaryColor
                     )
@@ -626,7 +630,7 @@ fun DrawingTextBoxFormattingPanel(
                 onClick = {
                     activeSubPanel = if (activeSubPanel == TextBoxSubPanel.TEXT_COLOR) TextBoxSubPanel.NONE else TextBoxSubPanel.TEXT_COLOR
                 },
-                shape = RoundedCornerShape(8.dp),
+                shape = RoundedCornerShape(SharkScale.RadiusSM),
                 color = if (activeSubPanel == TextBoxSubPanel.TEXT_COLOR) primaryColor.copy(alpha = 0.14f) else Color.Transparent,
                 border = BorderStroke(
                     1.dp,
@@ -638,7 +642,7 @@ fun DrawingTextBoxFormattingPanel(
                     contentAlignment = Alignment.Center
                 ) {
                     Text(
-                        text = "T",
+                        text = stringResource(R.string.hig_t_b9ec),
                         fontSize = 16.sp,
                         fontWeight = FontWeight.ExtraBold,
                         fontFamily = FontFamily.Serif,
@@ -653,7 +657,7 @@ fun DrawingTextBoxFormattingPanel(
                 onClick = {
                     activeSubPanel = if (activeSubPanel == TextBoxSubPanel.HIGHLIGHT) TextBoxSubPanel.NONE else TextBoxSubPanel.HIGHLIGHT
                 },
-                shape = RoundedCornerShape(8.dp),
+                shape = RoundedCornerShape(SharkScale.RadiusSM),
                 color = if (activeSubPanel == TextBoxSubPanel.HIGHLIGHT || controller.textBoxHighlightColor != null) {
                     (controller.textBoxHighlightColor ?: primaryColor).copy(alpha = 0.18f)
                 } else {
@@ -682,7 +686,7 @@ fun DrawingTextBoxFormattingPanel(
                 onClick = {
                     activeSubPanel = if (activeSubPanel == TextBoxSubPanel.FONT) TextBoxSubPanel.NONE else TextBoxSubPanel.FONT
                 },
-                shape = RoundedCornerShape(8.dp),
+                shape = RoundedCornerShape(SharkScale.RadiusSM),
                 color = if (activeSubPanel == TextBoxSubPanel.FONT) primaryColor.copy(alpha = 0.14f) else Color.Transparent,
                 border = BorderStroke(
                     1.dp,
@@ -691,7 +695,7 @@ fun DrawingTextBoxFormattingPanel(
             ) {
                 Text(
                     text = controller.textBoxFontOption.shortLabel,
-                    fontSize = 11.sp,
+                    fontSize = 12.sp,
                     fontWeight = FontWeight.SemiBold,
                     fontFamily = controller.textBoxFontOption.resolveFontFamily(),
                     color = if (activeSubPanel == TextBoxSubPanel.FONT) primaryColor else onSurfaceColor,
@@ -704,7 +708,7 @@ fun DrawingTextBoxFormattingPanel(
                 onClick = {
                     activeSubPanel = if (activeSubPanel == TextBoxSubPanel.FONT_SIZE) TextBoxSubPanel.NONE else TextBoxSubPanel.FONT_SIZE
                 },
-                shape = RoundedCornerShape(8.dp),
+                shape = RoundedCornerShape(SharkScale.RadiusSM),
                 color = if (activeSubPanel == TextBoxSubPanel.FONT_SIZE) primaryColor.copy(alpha = 0.14f) else Color.Transparent,
                 border = BorderStroke(
                     1.dp,
@@ -713,7 +717,7 @@ fun DrawingTextBoxFormattingPanel(
             ) {
                 Text(
                     text = "${controller.textBoxFontSizeSp.roundToInt()}pt",
-                    fontSize = 11.sp,
+                    fontSize = 12.sp,
                     fontWeight = FontWeight.Bold,
                     color = if (activeSubPanel == TextBoxSubPanel.FONT_SIZE) primaryColor else onSurfaceColor,
                     modifier = Modifier.padding(horizontal = 7.dp, vertical = 5.dp)
@@ -807,12 +811,12 @@ fun DrawingTextBoxFormattingPanel(
                 ) {
                     Surface(
                         onClick = { controller.applyTextBoxColor(null) },
-                        shape = RoundedCornerShape(12.dp),
+                        shape = RoundedCornerShape(SharkScale.RadiusMD),
                         color = if (controller.textBoxTextColor == null) primaryColor.copy(alpha = 0.15f) else Color.Transparent,
                         border = BorderStroke(1.dp, onSurfaceColor.copy(alpha = 0.25f))
                     ) {
                         Text(
-                            text = "Oto",
+                            text = stringResource(R.string.hig_oto_30c6),
                             fontSize = 10.5.sp,
                             fontWeight = FontWeight.SemiBold,
                             color = onSurfaceColor,
@@ -839,12 +843,12 @@ fun DrawingTextBoxFormattingPanel(
                             customColorIsHighlight = false
                             showCustomColorDialog = true
                         },
-                        shape = RoundedCornerShape(12.dp),
+                        shape = RoundedCornerShape(SharkScale.RadiusMD),
                         color = primaryColor.copy(alpha = 0.12f),
                         border = BorderStroke(1.dp, primaryColor.copy(alpha = 0.4f))
                     ) {
                         Text(
-                            text = "+ Renk",
+                            text = stringResource(R.string.hig_renk_3a66),
                             fontSize = 10.5.sp,
                             fontWeight = FontWeight.Bold,
                             color = primaryColor,
@@ -864,12 +868,12 @@ fun DrawingTextBoxFormattingPanel(
                     ) {
                         Surface(
                             onClick = { controller.applyTextBoxHighlight(null) },
-                            shape = RoundedCornerShape(12.dp),
+                            shape = RoundedCornerShape(SharkScale.RadiusMD),
                             color = if (controller.textBoxHighlightColor == null) primaryColor.copy(alpha = 0.15f) else Color.Transparent,
                             border = BorderStroke(1.dp, onSurfaceColor.copy(alpha = 0.25f))
                         ) {
                             Text(
-                                text = "Yok",
+                                text = stringResource(R.string.hig_yok_f77d),
                                 fontSize = 10.5.sp,
                                 fontWeight = FontWeight.SemiBold,
                                 color = onSurfaceColor,
@@ -896,12 +900,12 @@ fun DrawingTextBoxFormattingPanel(
                                 customColorIsHighlight = true
                                 showCustomColorDialog = true
                             },
-                            shape = RoundedCornerShape(12.dp),
+                            shape = RoundedCornerShape(SharkScale.RadiusMD),
                             color = primaryColor.copy(alpha = 0.12f),
                             border = BorderStroke(1.dp, primaryColor.copy(alpha = 0.4f))
                         ) {
                             Text(
-                                text = "+ Renk",
+                                text = stringResource(R.string.hig_renk_3a66),
                                 fontSize = 10.5.sp,
                                 fontWeight = FontWeight.Bold,
                                 color = primaryColor,
@@ -915,7 +919,7 @@ fun DrawingTextBoxFormattingPanel(
                         horizontalArrangement = Arrangement.spacedBy(6.dp)
                     ) {
                         Text(
-                            text = "Yoğunluk",
+                            text = stringResource(R.string.hig_yogunluk_db40),
                             fontSize = 10.5.sp,
                             color = onSurfaceColor.copy(alpha = 0.7f)
                         )
@@ -949,7 +953,7 @@ fun DrawingTextBoxFormattingPanel(
                         val isSel = controller.textBoxFontOption == fontOpt
                         Surface(
                             onClick = { controller.applyTextBoxFont(fontOpt) },
-                            shape = RoundedCornerShape(8.dp),
+                            shape = RoundedCornerShape(SharkScale.RadiusSM),
                             color = if (isSel) primaryColor.copy(alpha = 0.16f) else onSurfaceColor.copy(alpha = 0.04f),
                             border = BorderStroke(1.dp, if (isSel) primaryColor else onSurfaceColor.copy(alpha = 0.16f))
                         ) {
@@ -977,7 +981,7 @@ fun DrawingTextBoxFormattingPanel(
                         val isSel = controller.textBoxFontSizeSp.roundToInt() == pt
                         Surface(
                             onClick = { controller.applyTextBoxFontSize(pt.toFloat()) },
-                            shape = RoundedCornerShape(8.dp),
+                            shape = RoundedCornerShape(SharkScale.RadiusSM),
                             color = if (isSel) primaryColor.copy(alpha = 0.16f) else onSurfaceColor.copy(alpha = 0.04f),
                             border = BorderStroke(1.dp, if (isSel) primaryColor else onSurfaceColor.copy(alpha = 0.16f))
                         ) {
@@ -1021,13 +1025,13 @@ fun PenPackagePickerPanel(
             verticalAlignment = Alignment.CenterVertically
         ) {
             Text(
-                text = "Kalem Paketleri",
+                text = stringResource(R.string.hig_kalem_paketleri_8452),
                 style = MaterialTheme.typography.labelMedium,
                 fontWeight = FontWeight.Bold,
                 color = onSurfaceColor
             )
             if (onDismiss != null) {
-                IconButton(onClick = onDismiss, modifier = Modifier.size(24.dp)) {
+                IconButton(onClick = onDismiss, modifier = Modifier.size(SharkScale.MinTouchTarget)) {
                     Icon(
                         imageVector = Icons.Default.Close,
                         contentDescription = "Kapat",
@@ -1059,7 +1063,7 @@ fun PenPackagePickerPanel(
                         controller.selectTool(pkg)
                         onDismiss?.invoke()
                     },
-                    shape = RoundedCornerShape(10.dp),
+                    shape = RoundedCornerShape(SharkScale.RadiusMD),
                     color = if (isSelected) accent.copy(alpha = 0.16f) else onSurfaceColor.copy(alpha = 0.04f),
                     border = BorderStroke(
                         width = if (isSelected) 1.5.dp else 1.dp,
@@ -1113,7 +1117,7 @@ fun PenShapePickerPanel(
         verticalAlignment = Alignment.CenterVertically
     ) {
         Text(
-            text = "Şekil",
+            text = stringResource(R.string.hig_sekil_88a4),
             style = MaterialTheme.typography.labelSmall,
             fontWeight = FontWeight.Bold,
             color = onSurfaceColor.copy(alpha = 0.7f)
@@ -1149,7 +1153,7 @@ fun PenShapePickerPanel(
             onClick = { controller.selectTool(DrawingTool.SHAPE_TRIANGLE) }
         )
         if (onDismiss != null) {
-            IconButton(onClick = onDismiss, modifier = Modifier.size(24.dp)) {
+            IconButton(onClick = onDismiss, modifier = Modifier.size(SharkScale.MinTouchTarget)) {
                 Icon(
                     imageVector = Icons.Default.Close,
                     contentDescription = "Kapat",
@@ -1238,7 +1242,7 @@ fun PenLassoActionsPanel(
             }
         }
         if (onDismiss != null) {
-            IconButton(onClick = onDismiss, modifier = Modifier.size(24.dp)) {
+            IconButton(onClick = onDismiss, modifier = Modifier.size(SharkScale.MinTouchTarget)) {
                 Icon(
                     imageVector = Icons.Default.Close,
                     contentDescription = "Kapat",
@@ -1298,12 +1302,12 @@ fun PenStrokeSettingsPanel(
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 Text(
-                    text = "Kalem Ayarları",
+                    text = stringResource(R.string.hig_kalem_ayarlari_b85b),
                     style = MaterialTheme.typography.labelMedium,
                     fontWeight = FontWeight.Bold,
                     color = onSurfaceColor
                 )
-                IconButton(onClick = onDismiss, modifier = Modifier.size(24.dp)) {
+                IconButton(onClick = onDismiss, modifier = Modifier.size(SharkScale.MinTouchTarget)) {
                     Icon(
                         imageVector = Icons.Default.Close,
                         contentDescription = "Kapat",
@@ -1349,7 +1353,7 @@ fun PenStrokeSettingsPanel(
             }
 
             Surface(
-                shape = RoundedCornerShape(14.dp),
+                shape = RoundedCornerShape(SharkScale.RadiusMD),
                 color = primaryColor.copy(alpha = 0.12f),
                 border = BorderStroke(1.dp, primaryColor.copy(alpha = 0.4f)),
                 modifier = Modifier.clickable { showCustomColorDialog = true }
@@ -1366,7 +1370,7 @@ fun PenStrokeSettingsPanel(
                         modifier = Modifier.size(14.dp)
                     )
                     Text(
-                        text = "Renk",
+                        text = stringResource(R.string.hig_renk_986b),
                         style = MaterialTheme.typography.labelSmall,
                         fontWeight = FontWeight.Bold,
                         color = primaryColor
@@ -1415,7 +1419,7 @@ fun PenStrokeSettingsPanel(
                 horizontalArrangement = Arrangement.spacedBy(8.dp)
             ) {
                 Text(
-                    text = "Opaklık",
+                    text = stringResource(R.string.hig_opaklik_a98f),
                     style = MaterialTheme.typography.labelSmall,
                     color = onSurfaceColor.copy(alpha = 0.75f),
                     modifier = Modifier.width(64.dp)
@@ -1621,8 +1625,8 @@ fun PenCustomColorDialog(
 
     val presets = remember {
         listOf(
-            Color(0xFF0F172A), Color(0xFF1E88E5), Color(0xFFE53935), Color(0xFF10B981),
-            Color(0xFFF59E0B), Color(0xFF8B5CF6), Color(0xFFEC4899), Color(0xFF06B6D4)
+            Color(0xFF0F172A), Color(0xFF1E88E5), Color(0xFFE53935), SharkSemantic.success,
+            SharkSemantic.warning, Color(0xFF8B5CF6), Color(0xFFEC4899), Color(0xFF06B6D4)
         )
     }
 
@@ -1640,13 +1644,13 @@ fun PenCustomColorDialog(
                     fontSize = 17.sp
                 )
                 Surface(
-                    shape = RoundedCornerShape(10.dp),
+                    shape = RoundedCornerShape(SharkScale.RadiusMD),
                     color = previewDisplayColor,
                     border = BorderStroke(1.dp, MaterialTheme.colorScheme.onSurface.copy(alpha = 0.22f))
                 ) {
                     Text(
                         text = hexInput,
-                        fontSize = 11.sp,
+                        fontSize = 12.sp,
                         fontWeight = FontWeight.Bold,
                         color = if (isHighlightMode || solidColor.luminance() > 0.52f) Color(0xFF0F172A) else Color.White,
                         modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp)
@@ -1683,7 +1687,7 @@ fun PenCustomColorDialog(
                         verticalAlignment = Alignment.CenterVertically
                     ) {
                         Text(
-                            text = "Parlaklık",
+                            text = stringResource(R.string.hig_parlaklik_3a87),
                             style = MaterialTheme.typography.labelSmall,
                             color = MaterialTheme.colorScheme.onSurfaceVariant
                         )
@@ -1783,10 +1787,10 @@ fun PenCustomColorDialog(
                             }
                         }
                     },
-                    label = { Text("HEX Kodu (#1E88E5)", fontSize = 12.sp) },
+                    label = { Text(stringResource(R.string.hig_hex_kodu_1e88e5_1bc7), fontSize = 12.sp) },
                     singleLine = true,
                     modifier = Modifier.fillMaxWidth(),
-                    shape = RoundedCornerShape(10.dp)
+                    shape = RoundedCornerShape(SharkScale.RadiusMD)
                 )
             }
         },
@@ -1797,7 +1801,7 @@ fun PenCustomColorDialog(
         },
         dismissButton = {
             TextButton(onClick = onDismiss) {
-                Text("İptal")
+                Text(stringResource(R.string.hig_i_ptal_2517))
             }
         }
     )
@@ -2132,11 +2136,11 @@ fun StudioToolButton(
     val contentTint = if (isSelected) effectiveAccent else onSurface.copy(alpha = 0.8f)
 
     Surface(
-        shape = RoundedCornerShape(10.dp),
+        shape = RoundedCornerShape(SharkScale.RadiusMD),
         color = bgColor,
         border = BorderStroke(1.dp, borderColor),
         modifier = Modifier
-            .clip(RoundedCornerShape(10.dp))
+            .clip(RoundedCornerShape(SharkScale.RadiusMD))
             .combinedClickable(
                 onClick = onClick,
                 onLongClick = onLongClick
@@ -2154,7 +2158,7 @@ fun StudioToolButton(
             if (!label.isNullOrBlank()) {
                 Text(
                     text = label,
-                    fontSize = 11.sp,
+                    fontSize = 12.sp,
                     fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Medium,
                     color = contentTint
                 )
@@ -2182,7 +2186,7 @@ private fun ShapeToolChip(
     val onSurface = MaterialTheme.colorScheme.onSurface
     Surface(
         onClick = onClick,
-        shape = RoundedCornerShape(8.dp),
+        shape = RoundedCornerShape(SharkScale.RadiusSM),
         color = if (isSelected) primary.copy(alpha = 0.16f) else Color.Transparent,
         border = BorderStroke(1.dp, if (isSelected) primary else onSurface.copy(alpha = 0.2f))
     ) {
@@ -2222,7 +2226,7 @@ private fun ShapeToolChip(
             }
             Text(
                 text = label,
-                fontSize = 11.sp,
+                fontSize = 12.sp,
                 fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Normal,
                 color = tint
             )
@@ -2250,12 +2254,12 @@ private fun MiniActionPill(
     }
     Surface(
         onClick = onClick,
-        shape = RoundedCornerShape(8.dp),
+        shape = RoundedCornerShape(SharkScale.RadiusSM),
         color = bg
     ) {
         Text(
             text = label,
-            fontSize = 11.sp,
+            fontSize = 12.sp,
             fontWeight = FontWeight.SemiBold,
             color = fg,
             modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp)

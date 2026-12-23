@@ -1,5 +1,9 @@
 package com.example.sharkmentor.ui.components
 
+import com.example.sharkmentor.R
+import androidx.compose.ui.res.stringResource
+import com.example.sharkmentor.ui.theme.SharkSemantic
+import com.example.sharkmentor.ui.theme.SharkScale
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
@@ -58,7 +62,7 @@ fun SharkQuotaUsageCard(
     val colorScheme = MaterialTheme.colorScheme
 
     Surface(
-        shape = RoundedCornerShape(16.dp),
+        shape = RoundedCornerShape(SharkScale.RadiusLG),
         color = colorScheme.surfaceVariant.copy(alpha = 0.36f),
         border = BorderStroke(1.dp, colorScheme.outlineVariant.copy(alpha = 0.55f)),
         modifier = modifier.fillMaxWidth()
@@ -96,7 +100,7 @@ fun SharkQuotaUsageCard(
                     )
                 }
                 Surface(
-                    shape = RoundedCornerShape(999.dp),
+                    shape = RoundedCornerShape(SharkScale.RadiusPill),
                     color = colorScheme.primary.copy(alpha = 0.13f)
                 ) {
                     Text(
@@ -171,7 +175,7 @@ fun SharkQuotaLimitsDialog(
     val colorScheme = MaterialTheme.colorScheme
     Dialog(onDismissRequest = onDismiss) {
         Surface(
-            shape = RoundedCornerShape(20.dp),
+            shape = RoundedCornerShape(SharkScale.RadiusXL),
             color = colorScheme.surface,
             border = BorderStroke(1.dp, colorScheme.outlineVariant.copy(alpha = 0.6f)),
             tonalElevation = 6.dp,
@@ -187,12 +191,12 @@ fun SharkQuotaLimitsDialog(
                     verticalAlignment = Alignment.CenterVertically
                 ) {
                     Text(
-                        text = "Kullanım Sınırları",
+                        text = stringResource(R.string.hig_kullanim_sinirlari_f67e),
                         style = MaterialTheme.typography.titleMedium,
                         fontWeight = FontWeight.Bold,
                         color = colorScheme.onSurface
                     )
-                    IconButton(onClick = onDismiss, modifier = Modifier.size(28.dp)) {
+                    IconButton(onClick = onDismiss, modifier = Modifier.size(SharkScale.MinTouchTarget)) {
                         Icon(
                             imageVector = Icons.Default.Close,
                             contentDescription = "Kapat",
@@ -216,8 +220,8 @@ private fun QuotaProgressRow(
 ) {
     val colorScheme = MaterialTheme.colorScheme
     val barColor = when {
-        progress >= 0.9f -> Color(0xFFEF4444)
-        progress >= 0.7f -> Color(0xFFF59E0B)
+        progress >= 0.9f -> SharkSemantic.danger
+        progress >= 0.7f -> SharkSemantic.warning
         else -> colorScheme.primary
     }
 
@@ -235,7 +239,7 @@ private fun QuotaProgressRow(
             )
             Text(
                 text = valueLabel,
-                fontSize = 11.sp,
+                fontSize = 12.sp,
                 fontFamily = FontFamily.Monospace,
                 fontWeight = FontWeight.Bold,
                 color = barColor
@@ -262,7 +266,7 @@ private fun QuotaProgressRow(
         }
         Text(
             text = resetLabel,
-            fontSize = 10.sp,
+            fontSize = 12.sp,
             color = colorScheme.onSurfaceVariant
         )
     }
@@ -278,9 +282,9 @@ private fun HourlySlotPill(
 ) {
     val colorScheme = MaterialTheme.colorScheme
     val remaining = (limit - used).coerceAtLeast(0)
-    val accent = if (remaining == 0) Color(0xFFEF4444) else colorScheme.primary
+    val accent = if (remaining == 0) SharkSemantic.danger else colorScheme.primary
     Surface(
-        shape = RoundedCornerShape(10.dp),
+        shape = RoundedCornerShape(SharkScale.RadiusMD),
         color = colorScheme.surface.copy(alpha = 0.85f),
         border = BorderStroke(1.dp, accent.copy(alpha = 0.35f)),
         modifier = modifier
@@ -305,7 +309,7 @@ private fun HourlySlotPill(
             if (used > 0 && resetMs > 0L) {
                 Text(
                     text = SharkTokenQuotaManager.formatRemainingDuration(resetMs),
-                    fontSize = 9.sp,
+                    fontSize = 12.sp,
                     color = colorScheme.onSurfaceVariant
                 )
             }

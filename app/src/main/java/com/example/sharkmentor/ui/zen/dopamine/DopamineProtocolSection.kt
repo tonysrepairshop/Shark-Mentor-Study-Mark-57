@@ -1,5 +1,8 @@
 package com.example.sharkmentor.ui.zen.dopamine
 
+import com.example.sharkmentor.R
+import androidx.compose.ui.res.stringResource
+import com.example.sharkmentor.ui.theme.SharkScale
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
@@ -60,7 +63,7 @@ fun DopamineProtocolSection(
     // ── Main toggle card ─────────────────────────────────────────────────────
     Card(
         colors = CardDefaults.cardColors(containerColor = surfaceVariantColor),
-        shape = RoundedCornerShape(16.dp),
+        shape = RoundedCornerShape(SharkScale.RadiusLG),
         modifier = Modifier.fillMaxWidth()
     ) {
         Column(modifier = Modifier.padding(16.dp)) {
@@ -72,7 +75,7 @@ fun DopamineProtocolSection(
             ) {
                 Column(modifier = Modifier.weight(1f)) {
                     Text(
-                        text = "Dopamin Orucu",
+                        text = stringResource(R.string.hig_dopamin_orucu_ed55),
                         style = MaterialTheme.typography.titleMedium,
                         fontWeight = FontWeight.Bold,
                         color = primaryColor
@@ -110,7 +113,7 @@ fun DopamineProtocolSection(
 
                 Surface(
                     color = MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.35f),
-                    shape = RoundedCornerShape(12.dp),
+                    shape = RoundedCornerShape(SharkScale.RadiusMD),
                     modifier = Modifier.fillMaxWidth()
                 ) {
                     Column(modifier = Modifier.padding(12.dp)) {
@@ -122,8 +125,8 @@ fun DopamineProtocolSection(
                         )
                         Spacer(modifier = Modifier.height(4.dp))
                         Text(
-                            text = "Dopamin orucu protokolü devrede. Odak disiplininizi koruyarak çalışmaya devam edin.",
-                            fontSize = 11.sp,
+                            text = stringResource(R.string.hig_dopamin_orucu_protokolu_devred_dcdf),
+                            fontSize = 12.sp,
                             fontWeight = FontWeight.SemiBold,
                             color = onSurfaceColor
                         )
@@ -135,7 +138,7 @@ fun DopamineProtocolSection(
                 if (state.is24hCoolingOff) {
                     Surface(
                         color = errorContainerColor,
-                        shape = RoundedCornerShape(8.dp),
+                        shape = RoundedCornerShape(SharkScale.RadiusSM),
                         modifier = Modifier.fillMaxWidth()
                     ) {
                         Row(
@@ -151,7 +154,7 @@ fun DopamineProtocolSection(
                                 modifier = Modifier.weight(1f)
                             )
                             TextButton(onClick = { viewModel.cancelUnlockRequest() }) {
-                                Text("İptal Et", color = primaryColor, fontSize = 12.sp)
+                                Text(stringResource(R.string.hig_i_ptal_et_0215), color = primaryColor, fontSize = 12.sp)
                             }
                         }
                     }
@@ -170,7 +173,7 @@ fun DopamineProtocolSection(
             containerColor = surfaceColor,
             title = {
                 Text(
-                    "Dopamin Orucu",
+                    stringResource(R.string.hig_dopamin_orucu_ed55),
                     color = onSurfaceColor,
                     fontWeight = FontWeight.Bold
                 )
@@ -199,7 +202,7 @@ fun DopamineProtocolSection(
                             colors = CheckboxDefaults.colors(checkedColor = primaryColor)
                         )
                         Text(
-                            text = "Şartları ve KVKK aydınlatma metnini onaylıyorum.",
+                            text = stringResource(R.string.hig_sartlari_ve_kvkk_aydinlatma_b7a2),
                             color = onSurfaceColor,
                             fontSize = 12.sp
                         )
@@ -218,12 +221,12 @@ fun DopamineProtocolSection(
                         contentColor = onPrimaryColor
                     )
                 ) {
-                    Text("Devam Et", fontWeight = FontWeight.Bold)
+                    Text(stringResource(R.string.hig_devam_et_a5fc), fontWeight = FontWeight.Bold)
                 }
             },
             dismissButton = {
                 TextButton(onClick = { showTermsDialog = false }) {
-                    Text("Vazgeç", color = onSurfaceVariantColor)
+                    Text(stringResource(R.string.hig_vazgec_bf81), color = onSurfaceVariantColor)
                 }
             }
         )
@@ -238,7 +241,7 @@ fun DopamineProtocolSection(
         AlertDialog(
             onDismissRequest = { showPinSetupDialog = false },
             containerColor = surfaceColor,
-            title = { Text("6 Haneli Güvenlik Kodu", color = onSurfaceColor) },
+            title = { Text(stringResource(R.string.hig_6_haneli_guvenlik_kodu_e11c), color = onSurfaceColor) },
             text = {
                 Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
                     Text(
@@ -250,7 +253,7 @@ fun DopamineProtocolSection(
                     OutlinedTextField(
                         value = pin,
                         onValueChange = { if (it.length <= 6) pin = it },
-                        label = { Text("6 Haneli PIN") },
+                        label = { Text(stringResource(R.string.hig_6_haneli_pin_6999)) },
                         keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.NumberPassword),
                         visualTransformation = PasswordVisualTransformation(),
                         singleLine = true,
@@ -264,7 +267,7 @@ fun DopamineProtocolSection(
                     OutlinedTextField(
                         value = confirmPin,
                         onValueChange = { if (it.length <= 6) confirmPin = it },
-                        label = { Text("PIN Tekrar") },
+                        label = { Text(stringResource(R.string.hig_pin_tekrar_135f)) },
                         keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.NumberPassword),
                         visualTransformation = PasswordVisualTransformation(),
                         singleLine = true,
@@ -276,7 +279,7 @@ fun DopamineProtocolSection(
                         )
                     )
                     if (errorText.isNotEmpty()) {
-                        Text(errorText, color = errorColor, fontSize = 11.sp)
+                        Text(errorText, color = errorColor, fontSize = 12.sp)
                     }
                 }
             },
@@ -304,12 +307,12 @@ fun DopamineProtocolSection(
                         contentColor = onPrimaryColor
                     )
                 ) {
-                    Text("Dopamin Orucunu Başlat", fontWeight = FontWeight.Bold)
+                    Text(stringResource(R.string.hig_dopamin_orucunu_baslat_2fc8), fontWeight = FontWeight.Bold)
                 }
             },
             dismissButton = {
                 TextButton(onClick = { showPinSetupDialog = false }) {
-                    Text("Vazgeç", color = onSurfaceVariantColor)
+                    Text(stringResource(R.string.hig_vazgec_bf81), color = onSurfaceVariantColor)
                 }
             }
         )
@@ -324,7 +327,7 @@ fun DopamineProtocolSection(
         AlertDialog(
             onDismissRequest = { showUnlockDialog = false },
             containerColor = surfaceColor,
-            title = { Text("Dopamin Orucunu Sonlandır", color = onSurfaceColor) },
+            title = { Text(stringResource(R.string.hig_dopamin_orucunu_sonlandir_ab31), color = onSurfaceColor) },
             text = {
                 Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     Text(
@@ -336,7 +339,7 @@ fun DopamineProtocolSection(
                     OutlinedTextField(
                         value = inputPin,
                         onValueChange = { if (it.length <= 6) inputPin = it },
-                        label = { Text("PIN Kodunuz") },
+                        label = { Text(stringResource(R.string.hig_pin_kodunuz_0bee)) },
                         keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.NumberPassword),
                         visualTransformation = PasswordVisualTransformation(),
                         singleLine = true,
@@ -348,7 +351,7 @@ fun DopamineProtocolSection(
                         )
                     )
                     if (errorMessage.isNotEmpty()) {
-                        Text(errorMessage, color = errorColor, fontSize = 11.sp)
+                        Text(errorMessage, color = errorColor, fontSize = 12.sp)
                     }
                 }
             },
@@ -364,12 +367,12 @@ fun DopamineProtocolSection(
                         contentColor = MaterialTheme.colorScheme.onError
                     )
                 ) {
-                    Text("Talebi Başlat", fontWeight = FontWeight.Bold)
+                    Text(stringResource(R.string.hig_talebi_baslat_8b64), fontWeight = FontWeight.Bold)
                 }
             },
             dismissButton = {
                 TextButton(onClick = { showUnlockDialog = false }) {
-                    Text("Vazgeç", color = onSurfaceVariantColor)
+                    Text(stringResource(R.string.hig_vazgec_bf81), color = onSurfaceVariantColor)
                 }
             }
         )
@@ -379,19 +382,19 @@ fun DopamineProtocolSection(
         val context = LocalContext.current
         AlertDialog(
             onDismissRequest = { showUsagePermissionDialog = false },
-            title = { Text("İzin Gerekli", color = onSurfaceColor) },
-            text = { Text("Dopamin kalkanının çalışabilmesi için Kullanım Verilerine Erişim izni vermelisiniz.", color = onSurfaceVariantColor) },
+            title = { Text(stringResource(R.string.hig_i_zin_gerekli_58ca), color = onSurfaceColor) },
+            text = { Text(stringResource(R.string.hig_dopamin_kalkaninin_calisabilme_c32c), color = onSurfaceVariantColor) },
             confirmButton = {
                 Button(onClick = {
                     DopaminePermissionHelper.openUsageAccessSettings(context)
                     showUsagePermissionDialog = false
                 }) {
-                    Text("Ayarlara Git")
+                    Text(stringResource(R.string.hig_ayarlara_git_77f3))
                 }
             },
             dismissButton = {
                 TextButton(onClick = { showUsagePermissionDialog = false }) {
-                    Text("Vazgeç", color = onSurfaceVariantColor)
+                    Text(stringResource(R.string.hig_vazgec_bf81), color = onSurfaceVariantColor)
                 }
             },
             containerColor = surfaceColor
@@ -402,19 +405,19 @@ fun DopamineProtocolSection(
         val context = LocalContext.current
         AlertDialog(
             onDismissRequest = { showOverlayPermissionDialog = false },
-            title = { Text("İzin Gerekli", color = onSurfaceColor) },
-            text = { Text("Kilit ekranının devreye girebilmesi için Diğer Uygulamaların Üzerinde Görüntüleme izni vermelisiniz.", color = onSurfaceVariantColor) },
+            title = { Text(stringResource(R.string.hig_i_zin_gerekli_58ca), color = onSurfaceColor) },
+            text = { Text(stringResource(R.string.hig_kilit_ekraninin_devreye_girebi_fe69), color = onSurfaceVariantColor) },
             confirmButton = {
                 Button(onClick = {
                     DopaminePermissionHelper.openOverlaySettings(context)
                     showOverlayPermissionDialog = false
                 }) {
-                    Text("Ayarlara Git")
+                    Text(stringResource(R.string.hig_ayarlara_git_77f3))
                 }
             },
             dismissButton = {
                 TextButton(onClick = { showOverlayPermissionDialog = false }) {
-                    Text("Vazgeç", color = onSurfaceVariantColor)
+                    Text(stringResource(R.string.hig_vazgec_bf81), color = onSurfaceVariantColor)
                 }
             },
             containerColor = surfaceColor

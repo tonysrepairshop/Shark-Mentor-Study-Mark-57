@@ -1,5 +1,8 @@
 package com.example.sharkmentor.ui.screens.sharecard
 
+import com.example.sharkmentor.R
+import androidx.compose.ui.res.stringResource
+import com.example.sharkmentor.ui.theme.SharkScale
 import android.graphics.Bitmap
 import android.widget.Toast
 import androidx.compose.foundation.BorderStroke
@@ -82,11 +85,11 @@ fun WeeklySharkCardSheet(
         ) {
             Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
                 Text(
-                    text = "Haftalık Shark Kartım",
+                    text = stringResource(R.string.hig_haftalik_shark_kartim_3e1a),
                     style = MaterialTheme.typography.titleLarge.copy(fontWeight = FontWeight.Black)
                 )
                 Text(
-                    text = "Instagram Story veya WhatsApp Durum için tek tıkla yüksek çözünürlüklü paylaşım kartı",
+                    text = stringResource(R.string.hig_instagram_story_veya_whatsapp_91cd),
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
@@ -123,7 +126,7 @@ fun WeeklySharkCardSheet(
 
             // Live Card Preview
             Surface(
-                shape = RoundedCornerShape(18.dp),
+                shape = RoundedCornerShape(SharkScale.RadiusLG),
                 border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f)),
                 tonalElevation = 3.dp,
                 modifier = Modifier
@@ -151,7 +154,7 @@ fun WeeklySharkCardSheet(
                             contentScale = ContentScale.Fit,
                             modifier = Modifier
                                 .fillMaxHeight()
-                                .clip(RoundedCornerShape(14.dp))
+                                .clip(RoundedCornerShape(SharkScale.RadiusMD))
                         )
                     }
                 }
@@ -178,11 +181,11 @@ fun WeeklySharkCardSheet(
                     },
                     enabled = previewBitmap != null && !isSaving,
                     modifier = Modifier.weight(1f),
-                    shape = RoundedCornerShape(12.dp)
+                    shape = RoundedCornerShape(SharkScale.RadiusMD)
                 ) {
                     Icon(Icons.Default.Download, contentDescription = null, modifier = Modifier.size(18.dp))
                     Spacer(Modifier.width(6.dp))
-                    Text("Galeriye Kaydet", fontWeight = FontWeight.Bold, fontSize = 13.sp)
+                    Text(stringResource(R.string.hig_galeriye_kaydet_f060), fontWeight = FontWeight.Bold, fontSize = 13.sp)
                 }
 
                 Button(
@@ -195,11 +198,11 @@ fun WeeklySharkCardSheet(
                     },
                     enabled = previewBitmap != null && !isSaving,
                     modifier = Modifier.weight(1f),
-                    shape = RoundedCornerShape(12.dp)
+                    shape = RoundedCornerShape(SharkScale.RadiusMD)
                 ) {
                     Icon(Icons.Default.Share, contentDescription = null, modifier = Modifier.size(18.dp))
                     Spacer(Modifier.width(6.dp))
-                    Text("Paylaş", fontWeight = FontWeight.Bold, fontSize = 13.sp)
+                    Text(stringResource(R.string.hig_paylas_b4be), fontWeight = FontWeight.Bold, fontSize = 13.sp)
                 }
             }
         }

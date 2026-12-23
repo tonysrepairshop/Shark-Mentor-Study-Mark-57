@@ -1,5 +1,8 @@
 package com.example.sharkmentor.ui.screens
 
+import com.example.sharkmentor.R
+import androidx.compose.ui.res.stringResource
+import com.example.sharkmentor.ui.theme.SharkScale
 import android.content.Context
 import android.widget.Toast
 import androidx.activity.compose.rememberLauncherForActivityResult
@@ -462,7 +465,7 @@ fun ProfileScreen(
             Column {
                 TopAppBar(
                     expandedHeight = 50.dp,
-                    title = { Text("Profil", fontWeight = FontWeight.SemiBold) },
+                    title = { Text(stringResource(R.string.hig_profil_820c), fontWeight = FontWeight.SemiBold) },
                     colors = com.example.sharkmentor.ui.theme.SharkDesignTokens.topBarColors(profilePalette),
                     navigationIcon = {
                         IconButton(onClick = onBackClick) {
@@ -478,7 +481,7 @@ fun ProfileScreen(
                             )
                             Spacer(Modifier.width(4.dp))
                             Text(
-                                text = "Kartım",
+                                text = stringResource(R.string.hig_kartim_ccd4),
                                 style = MaterialTheme.typography.labelLarge.copy(fontWeight = FontWeight.SemiBold)
                             )
                         }
@@ -558,7 +561,7 @@ fun ProfileScreen(
             item {
             Card(
                 modifier = Modifier.fillMaxWidth(),
-                shape = RoundedCornerShape(16.dp),
+                shape = RoundedCornerShape(SharkScale.RadiusLG),
                 colors = CardDefaults.cardColors(
                     containerColor = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.5f)
                 )
@@ -625,7 +628,7 @@ fun ProfileScreen(
                                     text = effectiveDisplayName,
                                     style = MaterialTheme.typography.titleMedium,
                                     fontWeight = FontWeight.Bold,
-                                    maxLines = 1,
+                                    maxLines = 2,
                                     overflow = TextOverflow.Ellipsis,
                                     modifier = Modifier.weight(1f, fill = false)
                                 )
@@ -644,7 +647,7 @@ fun ProfileScreen(
                                 color = MaterialTheme.colorScheme.onSurfaceVariant
                             )
                             Text(
-                                text = "Görseli veya adını değiştirmek için dokun",
+                                text = stringResource(R.string.hig_gorseli_veya_adini_degistirmek_7a8a),
                                 style = MaterialTheme.typography.labelSmall,
                                 color = MaterialTheme.colorScheme.primary,
                                 modifier = Modifier.padding(top = 2.dp)
@@ -696,7 +699,7 @@ fun ProfileScreen(
                             modifier = Modifier.size(20.dp)
                         )
                         Column {
-                            Text("Kullanıcı ID (UID):", style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                            Text(stringResource(R.string.hig_kullanici_id_uid_222e), style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
                             SelectionContainer {
                                 Text(
                                     text = uid,
@@ -767,13 +770,13 @@ fun ProfileScreen(
                                 color = Color.White,
                             )
                             Text(
-                                text = "Yıllık odak, 12 aylık ritim ve Lig özeti",
+                                text = stringResource(R.string.hig_yillik_odak_12_aylik_2cce),
                                 style = MaterialTheme.typography.labelSmall,
                                 color = Color(0xFF5EEAD4).copy(alpha = 0.88f),
                             )
                         }
                         Text(
-                            text = "Aç ›",
+                            text = stringResource(R.string.hig_ac_e073),
                             style = MaterialTheme.typography.labelLarge,
                             fontWeight = FontWeight.Bold,
                             color = Color(0xFF5EEAD4),
@@ -786,7 +789,7 @@ fun ProfileScreen(
             item {
                 Card(
                     modifier = Modifier.fillMaxWidth(),
-                    shape = RoundedCornerShape(16.dp),
+                    shape = RoundedCornerShape(SharkScale.RadiusLG),
                     colors = CardDefaults.cardColors(
                         containerColor = MaterialTheme.colorScheme.surface
                     ),
@@ -827,7 +830,7 @@ fun ProfileScreen(
                             }
                             TextButton(onClick = { showBadgeShowcaseSheet = true }) {
                                 Text(
-                                    text = "Vitrini Düzenle (Maks. 5)",
+                                    text = stringResource(R.string.hig_vitrini_duzenle_maks_5_db5c),
                                     fontWeight = FontWeight.Bold,
                                     fontSize = 12.sp
                                 )
@@ -842,7 +845,7 @@ fun ProfileScreen(
                             )
                         } else {
                             Text(
-                                text = "Grup ve soru sohbetlerinde soru paylaşarak veya çözerek rozetler kazanıp en fazla 5 rozetini burada sergileyebilirsin.",
+                                text = stringResource(R.string.hig_grup_ve_soru_sohbetlerinde_6687),
                                 style = MaterialTheme.typography.bodySmall,
                                 color = MaterialTheme.colorScheme.onSurfaceVariant
                             )
@@ -854,7 +857,7 @@ fun ProfileScreen(
                         ) {
                             TextButton(onClick = { selectedTabIndex = 1 }) {
                                 Text(
-                                    text = "Tüm Rozetleri Gör →",
+                                    text = stringResource(R.string.hig_tum_rozetleri_gor_ad84),
                                     fontWeight = FontWeight.ExtraBold,
                                     fontSize = 12.5.sp,
                                     color = MaterialTheme.colorScheme.primary
@@ -871,7 +874,7 @@ fun ProfileScreen(
                     item {
                     Card(
                         modifier = Modifier.fillMaxWidth(),
-                        shape = RoundedCornerShape(16.dp),
+                        shape = RoundedCornerShape(SharkScale.RadiusLG),
                         colors = CardDefaults.cardColors(
                             containerColor = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.5f)
                         )
@@ -895,19 +898,19 @@ fun ProfileScreen(
                             OutlinedTextField(
                                 value = inputCode,
                                 onValueChange = { inputCode = it },
-                                label = { Text("Kurum / Koç Kodu") },
+                                label = { Text(stringResource(R.string.hig_kurum_koc_kodu_507a)) },
                                 modifier = Modifier.fillMaxWidth(),
                                 singleLine = true,
-                                shape = RoundedCornerShape(10.dp)
+                                shape = RoundedCornerShape(SharkScale.RadiusMD)
                             )
 
                             OutlinedTextField(
                                 value = inputStudentName,
                                 onValueChange = { inputStudentName = it },
-                                label = { Text("Öğrenci Adı Soyadı") },
+                                label = { Text(stringResource(R.string.hig_ogrenci_adi_soyadi_121e)) },
                                 modifier = Modifier.fillMaxWidth(),
                                 singleLine = true,
-                                shape = RoundedCornerShape(10.dp)
+                                shape = RoundedCornerShape(SharkScale.RadiusMD)
                             )
 
                             if (linkError.isNotBlank()) {
@@ -961,7 +964,7 @@ fun ProfileScreen(
                                 modifier = Modifier
                                     .fillMaxWidth()
                                     .height(46.dp),
-                                shape = RoundedCornerShape(10.dp),
+                                shape = RoundedCornerShape(SharkScale.RadiusMD),
                                 enabled = !isSubmitting,
                                 colors = ButtonDefaults.buttonColors(containerColor = MaterialTheme.colorScheme.primary)
                             ) {
@@ -972,7 +975,7 @@ fun ProfileScreen(
                                         strokeWidth = 2.dp
                                     )
                                 } else {
-                                    Text("Bağlan", fontWeight = FontWeight.Bold)
+                                    Text(stringResource(R.string.hig_baglan_10a6), fontWeight = FontWeight.Bold)
                                 }
                             }
                         }
@@ -982,7 +985,7 @@ fun ProfileScreen(
                     item {
                     Card(
                         modifier = Modifier.fillMaxWidth(),
-                        shape = RoundedCornerShape(16.dp),
+                        shape = RoundedCornerShape(SharkScale.RadiusLG),
                         colors = CardDefaults.cardColors(
                             containerColor = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.5f)
                         )
@@ -997,17 +1000,17 @@ fun ProfileScreen(
                                 verticalAlignment = Alignment.CenterVertically
                             ) {
                                 Text(
-                                    text = "Mevcut Bağlantı",
+                                    text = stringResource(R.string.hig_mevcut_baglanti_fb60),
                                     style = MaterialTheme.typography.titleMedium,
                                     fontWeight = FontWeight.Bold,
                                     color = MaterialTheme.colorScheme.primary
                                 )
                                 Surface(
                                     color = MaterialTheme.colorScheme.primaryContainer,
-                                    shape = RoundedCornerShape(8.dp)
+                                    shape = RoundedCornerShape(SharkScale.RadiusSM)
                                 ) {
                                     Text(
-                                        text = "Aktif",
+                                        text = stringResource(R.string.hig_aktif_81c3),
                                         style = MaterialTheme.typography.labelSmall,
                                         fontWeight = FontWeight.Bold,
                                         color = MaterialTheme.colorScheme.onPrimaryContainer,
@@ -1029,10 +1032,10 @@ fun ProfileScreen(
                                     .fillMaxWidth()
                                     .height(42.dp),
                                 border = androidx.compose.foundation.BorderStroke(1.dp, MaterialTheme.colorScheme.error),
-                                shape = RoundedCornerShape(10.dp)
+                                shape = RoundedCornerShape(SharkScale.RadiusMD)
                             ) {
                                 Text(
-                                    "Koçla Bağlantıyı Kes",
+                                    stringResource(R.string.hig_kocla_baglantiyi_kes_196a),
                                     color = MaterialTheme.colorScheme.error,
                                     fontWeight = FontWeight.Bold,
                                     fontSize = 12.sp
@@ -1063,9 +1066,9 @@ fun ProfileScreen(
                     modifier = Modifier
                         .fillMaxWidth()
                         .height(50.dp),
-                    shape = RoundedCornerShape(12.dp)
+                    shape = RoundedCornerShape(SharkScale.RadiusMD)
                 ) {
-                    Text("E-posta ile Giriş Yap / Kayıt Ol", fontWeight = FontWeight.Bold)
+                    Text(stringResource(R.string.hig_e_posta_ile_giris_f10a), fontWeight = FontWeight.Bold)
                 }
             } else {
                 Button(
@@ -1074,9 +1077,9 @@ fun ProfileScreen(
                     modifier = Modifier
                         .fillMaxWidth()
                         .height(50.dp),
-                    shape = RoundedCornerShape(12.dp)
+                    shape = RoundedCornerShape(SharkScale.RadiusMD)
                 ) {
-                    Text("Çıkış Yap", color = MaterialTheme.colorScheme.onError, fontWeight = FontWeight.Bold)
+                    Text(stringResource(R.string.hig_cikis_yap_5cfe), color = MaterialTheme.colorScheme.onError, fontWeight = FontWeight.Bold)
                 }
             }
             } // end Login/Logout item
@@ -1088,7 +1091,7 @@ fun ProfileScreen(
     if (showUnlinkConfirm) {
         AlertDialog(
             onDismissRequest = { showUnlinkConfirm = false },
-            title = { Text("Bağlantıyı Sonlandır") },
+            title = { Text(stringResource(R.string.hig_baglantiyi_sonlandir_704c)) },
             text = { Text("Koçunuzla olan bağlantınızı kesmek istediğinize emin misiniz? Campus modundan çıkarak bireysel Study moduna döneceksiniz.") },
             confirmButton = {
                 Button(
@@ -1102,12 +1105,12 @@ fun ProfileScreen(
                     },
                     colors = ButtonDefaults.buttonColors(containerColor = MaterialTheme.colorScheme.error)
                 ) {
-                    Text("Sonlandır", color = MaterialTheme.colorScheme.onError)
+                    Text(stringResource(R.string.hig_sonlandir_38b0), color = MaterialTheme.colorScheme.onError)
                 }
             },
             dismissButton = {
                 TextButton(onClick = { showUnlinkConfirm = false }) {
-                    Text("İptal")
+                    Text(stringResource(R.string.hig_i_ptal_2517))
                 }
             }
         )
@@ -1117,12 +1120,12 @@ fun ProfileScreen(
         var draftName by remember(studentName) { mutableStateOf(studentName) }
         AlertDialog(
             onDismissRequest = { showNameEditDialog = false },
-            title = { Text("Görünecek Adını Güncelle", fontWeight = FontWeight.Bold) },
+            title = { Text(stringResource(R.string.hig_gorunecek_adini_guncelle_e93b), fontWeight = FontWeight.Bold) },
             text = {
                 OutlinedTextField(
                     value = draftName,
                     onValueChange = { draftName = it.take(36) },
-                    label = { Text("Adın veya Takma Adın") },
+                    label = { Text(stringResource(R.string.hig_adin_veya_takma_adin_9b47)) },
                     singleLine = true,
                     modifier = Modifier.fillMaxWidth()
                 )
@@ -1142,12 +1145,12 @@ fun ProfileScreen(
                     },
                     enabled = draftName.trim().length >= 2
                 ) {
-                    Text("Kaydet")
+                    Text(stringResource(R.string.hig_kaydet_a927))
                 }
             },
             dismissButton = {
                 TextButton(onClick = { showNameEditDialog = false }) {
-                    Text("İptal")
+                    Text(stringResource(R.string.hig_i_ptal_2517))
                 }
             }
         )
@@ -1203,7 +1206,7 @@ fun ProfileScreen(
                 horizontalAlignment = Alignment.CenterHorizontally
             ) {
                 Text(
-                    text = "Profil Görseli Seç",
+                    text = stringResource(R.string.hig_profil_gorseli_sec_41ac),
                     style = MaterialTheme.typography.titleMedium,
                     fontWeight = FontWeight.Bold
                 )
@@ -1221,7 +1224,7 @@ fun ProfileScreen(
                             PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly)
                         )
                     },
-                    shape = RoundedCornerShape(12.dp),
+                    shape = RoundedCornerShape(SharkScale.RadiusMD),
                     modifier = Modifier
                         .fillMaxWidth()
                         .height(48.dp)
@@ -1232,7 +1235,7 @@ fun ProfileScreen(
                         modifier = Modifier.size(18.dp)
                     )
                     Spacer(modifier = Modifier.width(8.dp))
-                    Text("Galeriden Fotoğraf Seç", fontWeight = FontWeight.SemiBold)
+                    Text(stringResource(R.string.hig_galeriden_fotograf_sec_2af7), fontWeight = FontWeight.SemiBold)
                 }
 
                 Column(
@@ -1240,7 +1243,7 @@ fun ProfileScreen(
                     verticalArrangement = Arrangement.spacedBy(10.dp)
                 ) {
                     Text(
-                        text = "Hazır Avatarlar",
+                        text = stringResource(R.string.hig_hazir_avatarlar_a33c),
                         style = MaterialTheme.typography.labelLarge,
                         fontWeight = FontWeight.SemiBold,
                         color = MaterialTheme.colorScheme.onSurfaceVariant
@@ -1257,7 +1260,7 @@ fun ProfileScreen(
                                 Column(
                                     modifier = Modifier
                                         .weight(1f)
-                                        .clip(RoundedCornerShape(12.dp))
+                                        .clip(RoundedCornerShape(SharkScale.RadiusMD))
                                         .clickable {
                                             viewModel.selectPresetAvatar(preset.id)
                                         }
@@ -1295,7 +1298,7 @@ fun ProfileScreen(
                                     Text(
                                         text = preset.label,
                                         style = MaterialTheme.typography.labelSmall,
-                                        fontSize = 10.sp,
+                                        fontSize = 12.sp,
                                         maxLines = 1,
                                         overflow = TextOverflow.Ellipsis,
                                         color = if (isSelected) {
@@ -1320,7 +1323,7 @@ fun ProfileScreen(
                             viewModel.resetAvatar()
                             showAvatarPickerSheet = false
                         },
-                        shape = RoundedCornerShape(12.dp),
+                        shape = RoundedCornerShape(SharkScale.RadiusMD),
                         border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline.copy(alpha = 0.5f)),
                         modifier = Modifier.weight(1f)
                     ) {
@@ -1330,14 +1333,14 @@ fun ProfileScreen(
                             modifier = Modifier.size(16.dp)
                         )
                         Spacer(modifier = Modifier.width(6.dp))
-                        Text("Varsayılana Sıfırla", fontSize = 12.sp, maxLines = 1)
+                        Text(stringResource(R.string.hig_varsayilana_sifirla_f627), fontSize = 12.sp, maxLines = 1)
                     }
 
                     TextButton(
                         onClick = { showAvatarPickerSheet = false },
                         modifier = Modifier.weight(0.6f)
                     ) {
-                        Text("Tamam", fontWeight = FontWeight.SemiBold)
+                        Text(stringResource(R.string.hig_tamam_4dfd), fontWeight = FontWeight.SemiBold)
                     }
                 }
             }
@@ -1351,7 +1354,7 @@ fun ProfileScreen(
             containerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
             title = {
                 Text(
-                    text = "Sınıf Seviyesi",
+                    text = stringResource(R.string.hig_sinif_seviyesi_da10),
                     fontWeight = FontWeight.Bold,
                     color = MaterialTheme.colorScheme.onSurface
                 )
@@ -1380,9 +1383,9 @@ fun ProfileScreen(
                     OutlinedTextField(
                         value = draftGrade,
                         onValueChange = { draftGrade = it.take(36) },
-                        label = { Text("Sınıf Düzeyi") },
+                        label = { Text(stringResource(R.string.hig_sinif_duzeyi_d2ab)) },
                         singleLine = true,
-                        shape = RoundedCornerShape(12.dp),
+                        shape = RoundedCornerShape(SharkScale.RadiusMD),
                         modifier = Modifier.fillMaxWidth()
                     )
                 }
@@ -1405,12 +1408,12 @@ fun ProfileScreen(
                     },
                     enabled = draftGrade.trim().isNotBlank()
                 ) {
-                    Text("Kaydet")
+                    Text(stringResource(R.string.hig_kaydet_a927))
                 }
             },
             dismissButton = {
                 TextButton(onClick = { showGradeEditDialog = false }) {
-                    Text("İptal")
+                    Text(stringResource(R.string.hig_i_ptal_2517))
                 }
             }
         )
@@ -1423,7 +1426,7 @@ fun ProfileScreen(
             containerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
             title = {
                 Text(
-                    text = "Hedef Sınav",
+                    text = stringResource(R.string.hig_hedef_sinav_1181),
                     fontWeight = FontWeight.Bold,
                     color = MaterialTheme.colorScheme.onSurface
                 )
@@ -1452,9 +1455,9 @@ fun ProfileScreen(
                     OutlinedTextField(
                         value = draftExam,
                         onValueChange = { draftExam = it.take(40) },
-                        label = { Text("Hedef Sınav Adı") },
+                        label = { Text(stringResource(R.string.hig_hedef_sinav_adi_c1bc)) },
                         singleLine = true,
-                        shape = RoundedCornerShape(12.dp),
+                        shape = RoundedCornerShape(SharkScale.RadiusMD),
                         modifier = Modifier.fillMaxWidth()
                     )
                 }
@@ -1477,12 +1480,12 @@ fun ProfileScreen(
                     },
                     enabled = draftExam.trim().isNotBlank()
                 ) {
-                    Text("Kaydet")
+                    Text(stringResource(R.string.hig_kaydet_a927))
                 }
             },
             dismissButton = {
                 TextButton(onClick = { showTargetExamEditDialog = false }) {
-                    Text("İptal")
+                    Text(stringResource(R.string.hig_i_ptal_2517))
                 }
             }
         )
@@ -1529,7 +1532,7 @@ fun CloudBackupSection(
     lastBackupDate: String?
 ) {
     Surface(
-        shape = RoundedCornerShape(16.dp),
+        shape = RoundedCornerShape(SharkScale.RadiusLG),
         color = MaterialTheme.colorScheme.surface,
         border = androidx.compose.foundation.BorderStroke(1.dp, MaterialTheme.colorScheme.outline.copy(alpha = 0.3f)),
         modifier = Modifier.fillMaxWidth()
@@ -1550,7 +1553,7 @@ fun CloudBackupSection(
                     )
                     Text(
                         text = lastBackupDate?.let { "Son Yedek: $it" } ?: "Henüz yedek alınmadı",
-                        style = MaterialTheme.typography.bodySmall.copy(fontSize = 11.sp),
+                        style = MaterialTheme.typography.bodySmall.copy(fontSize = 12.sp),
                         color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
                 }
@@ -1562,23 +1565,23 @@ fun CloudBackupSection(
                 OutlinedButton(
                     onClick = onBackupClick,
                     enabled = !isSyncing,
-                    shape = RoundedCornerShape(10.dp),
+                    shape = RoundedCornerShape(SharkScale.RadiusMD),
                     modifier = Modifier.weight(1f)
                 ) {
                     Icon(Icons.Default.CloudUpload, contentDescription = null, modifier = Modifier.size(16.dp))
                     Spacer(modifier = Modifier.width(6.dp))
-                    Text("Drive'a Yedekle", maxLines = 1, fontSize = 12.sp)
+                    Text(stringResource(R.string.hig_drive_a_yedekle_6a4e), maxLines = 1, fontSize = 12.sp)
                 }
 
                 OutlinedButton(
                     onClick = onRestoreClick,
                     enabled = !isSyncing,
-                    shape = RoundedCornerShape(10.dp),
+                    shape = RoundedCornerShape(SharkScale.RadiusMD),
                     modifier = Modifier.weight(1f)
                 ) {
                     Icon(Icons.Default.CloudDownload, contentDescription = null, modifier = Modifier.size(16.dp))
                     Spacer(modifier = Modifier.width(6.dp))
-                    Text("Geri Yükle", maxLines = 1, fontSize = 12.sp)
+                    Text(stringResource(R.string.hig_geri_yukle_137b), maxLines = 1, fontSize = 12.sp)
                 }
             }
         }

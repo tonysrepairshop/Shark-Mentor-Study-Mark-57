@@ -1,5 +1,7 @@
 package com.example.sharkmentor.ui.screens.leaguechat
 
+import com.example.sharkmentor.R
+import androidx.compose.ui.res.stringResource
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -125,14 +127,14 @@ fun FocusChatLockOverlay(
                 }
 
                 Text(
-                    text = "Odak Kilidi Aktif",
+                    text = stringResource(R.string.hig_odak_kilidi_aktif_e6b2),
                     style = MaterialTheme.typography.titleLarge.copy(fontWeight = FontWeight.Bold),
                     color = MaterialTheme.colorScheme.onSurface,
                     textAlign = TextAlign.Center
                 )
 
                 Text(
-                    text = "Odak seansı bitene veya mola başlayana kadar sohbet kapalıdır.",
+                    text = stringResource(R.string.hig_odak_seansi_bitene_veya_0e76),
                     style = MaterialTheme.typography.bodyMedium,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                     textAlign = TextAlign.Center
@@ -184,7 +186,7 @@ fun FocusChatLockOverlay(
                         modifier = Modifier.size(18.dp)
                     )
                     Spacer(modifier = Modifier.width(8.dp))
-                    Text("Çalışmaya Dön", fontWeight = FontWeight.SemiBold)
+                    Text(stringResource(R.string.hig_calismaya_don_69f5), fontWeight = FontWeight.SemiBold)
                 }
             }
         }

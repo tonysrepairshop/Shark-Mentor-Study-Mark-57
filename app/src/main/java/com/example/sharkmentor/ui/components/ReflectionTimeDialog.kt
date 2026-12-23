@@ -1,5 +1,7 @@
 package com.example.sharkmentor.ui.components
 
+import com.example.sharkmentor.R
+import androidx.compose.ui.res.stringResource
 import android.app.AlarmManager
 import android.app.PendingIntent
 import android.content.Context
@@ -36,7 +38,7 @@ fun ReflectionTimeDialog(
 
     AlertDialog(
         onDismissRequest = onDismiss,
-        title = { Text("Günlük Hatırlatıcı Saati") },
+        title = { Text(stringResource(R.string.hig_gunluk_hatirlatici_saati_ce66)) },
         text = {
             Column(
                 modifier = Modifier.fillMaxWidth(),
@@ -64,12 +66,12 @@ fun ReflectionTimeDialog(
                 onTimeSaved(hour, minute)
                 onDismiss()
             }) {
-                Text("Kaydet")
+                Text(stringResource(R.string.hig_kaydet_a927))
             }
         },
         dismissButton = {
             TextButton(onClick = onDismiss) {
-                Text("İptal")
+                Text(stringResource(R.string.hig_i_ptal_2517))
             }
         }
     )

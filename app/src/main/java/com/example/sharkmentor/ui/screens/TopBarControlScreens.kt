@@ -1,5 +1,8 @@
 package com.example.sharkmentor.ui.screens
 
+import com.example.sharkmentor.R
+import androidx.compose.ui.res.stringResource
+import com.example.sharkmentor.ui.theme.SharkScale
 import android.graphics.Color as AndroidColor
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Canvas
@@ -199,7 +202,7 @@ fun TopBarTextSettingsContent(prefs: TopBarPreferences) {
                 verticalArrangement = Arrangement.spacedBy(8.dp)
             ) {
                 Text(
-                    text = "Üst bardaki öneri ve motivasyon yazılarının sabit yenilenme aralığını seçin:",
+                    text = stringResource(R.string.hig_ust_bardaki_oneri_ve_124a),
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
@@ -212,7 +215,7 @@ fun TopBarTextSettingsContent(prefs: TopBarPreferences) {
                         val isSelected = settings.refreshInterval == option
                         Surface(
                             onClick = { prefs.setRefreshInterval(option) },
-                            shape = RoundedCornerShape(10.dp),
+                            shape = RoundedCornerShape(SharkScale.RadiusMD),
                             color = if (isSelected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.surface,
                             border = BorderStroke(
                                 1.dp,
@@ -252,7 +255,7 @@ fun TopBarTextSettingsContent(prefs: TopBarPreferences) {
                             modifier = Modifier.size(18.dp)
                         )
                         Spacer(modifier = Modifier.width(8.dp))
-                        Text("AI ile Doldur (Film / Dizi / Kişi)")
+                        Text(stringResource(R.string.hig_ai_ile_doldur_film_d935))
                     }
                     if (!quoteError.isNullOrBlank()) {
                         Text(
@@ -311,7 +314,7 @@ fun TopBarTextSettingsContent(prefs: TopBarPreferences) {
                                 modifier = Modifier.size(18.dp)
                             )
                             Spacer(modifier = Modifier.width(8.dp))
-                            Text("Metin Ekle")
+                            Text(stringResource(R.string.hig_metin_ekle_37dd))
                         }
                     }
                 }
@@ -397,7 +400,7 @@ fun TopBarTextSettingsContent(prefs: TopBarPreferences) {
                         onClick = { prefs.setCustomTextColorArgb(null) },
                         enabled = settings.customTextColorArgb != null
                     ) {
-                        Text("Tema Varsayılanı")
+                        Text(stringResource(R.string.hig_tema_varsayilani_1d31))
                     }
                 }
             }
@@ -409,11 +412,11 @@ fun TopBarTextSettingsContent(prefs: TopBarPreferences) {
             onDismissRequest = {
                 if (!isLoadingQuotes) showQuoteDialog = false
             },
-            title = { Text("AI ile Söz Oluştur") },
+            title = { Text(stringResource(R.string.hig_ai_ile_soz_olustur_847f)) },
             text = {
                 Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
                     Text(
-                        text = "Sevdiğiniz bir film, dizi veya kişinin adını yazın.",
+                        text = stringResource(R.string.hig_sevdiginiz_bir_film_dizi_54b9),
                         style = MaterialTheme.typography.bodyMedium,
                         color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
@@ -422,7 +425,7 @@ fun TopBarTextSettingsContent(prefs: TopBarPreferences) {
                         onValueChange = { topicInput = it },
                         singleLine = true,
                         enabled = !isLoadingQuotes,
-                        label = { Text("Film, Dizi veya Kişi") },
+                        label = { Text(stringResource(R.string.hig_film_dizi_veya_kisi_fd24)) },
                         modifier = Modifier.fillMaxWidth()
                     )
                     if (isLoadingQuotes) {
@@ -432,7 +435,7 @@ fun TopBarTextSettingsContent(prefs: TopBarPreferences) {
                         ) {
                             CircularProgressIndicator(modifier = Modifier.size(18.dp), strokeWidth = 2.dp)
                             Text(
-                                text = "10 motivasyon sözü getiriliyor...",
+                                text = stringResource(R.string.hig_10_motivasyon_sozu_getiriliyor_bdc1),
                                 style = MaterialTheme.typography.bodySmall
                             )
                         }
@@ -462,7 +465,7 @@ fun TopBarTextSettingsContent(prefs: TopBarPreferences) {
                         }
                     }
                 ) {
-                    Text("Oluştur")
+                    Text(stringResource(R.string.hig_olustur_da8c))
                 }
             },
             dismissButton = {
@@ -470,7 +473,7 @@ fun TopBarTextSettingsContent(prefs: TopBarPreferences) {
                     enabled = !isLoadingQuotes,
                     onClick = { showQuoteDialog = false }
                 ) {
-                    Text("İptal")
+                    Text(stringResource(R.string.hig_i_ptal_2517))
                 }
             }
         )
@@ -607,7 +610,7 @@ private fun SectionContainer(
         )
         Surface(
             modifier = Modifier.fillMaxWidth(),
-            shape = RoundedCornerShape(16.dp),
+            shape = RoundedCornerShape(SharkScale.RadiusLG),
             color = MaterialTheme.colorScheme.surfaceContainerLow,
             tonalElevation = 1.dp
         ) {
@@ -783,7 +786,7 @@ fun FocusWellnessSettingsContent(
                             val selected = settings.hydrationIntervalMinutes == mins
                             Surface(
                                 onClick = { prefs.setHydrationIntervalMinutes(mins) },
-                                shape = RoundedCornerShape(10.dp),
+                                shape = RoundedCornerShape(SharkScale.RadiusMD),
                                 color = if (selected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.surface,
                                 border = BorderStroke(
                                     1.dp,
@@ -833,7 +836,7 @@ fun FocusWellnessSettingsContent(
                             val selected = settings.postureIntervalMinutes == mins
                             Surface(
                                 onClick = { prefs.setPostureIntervalMinutes(mins) },
-                                shape = RoundedCornerShape(10.dp),
+                                shape = RoundedCornerShape(SharkScale.RadiusMD),
                                 color = if (selected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.surface,
                                 border = BorderStroke(
                                     1.dp,

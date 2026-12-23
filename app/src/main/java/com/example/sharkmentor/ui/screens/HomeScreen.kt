@@ -1,5 +1,7 @@
 package com.example.sharkmentor.ui.screens
 
+import com.example.sharkmentor.ui.theme.sharkInfiniteRepeatable
+import com.example.sharkmentor.ui.theme.SharkScale
 import com.example.sharkmentor.core.data.ThemePalette
 import com.example.sharkmentor.ui.theme.SharkSignatureButton
 import com.example.sharkmentor.ui.theme.tactileThemeBackground
@@ -180,14 +182,14 @@ fun SharkMentorBrandTitle(modifier: Modifier = Modifier) {
         verticalArrangement = Arrangement.Center
     ) {
         Text(
-            text = "SharkMentor",
+            text = stringResource(R.string.hig_sharkmentor_0dde),
             style = MaterialTheme.typography.titleMedium,
             fontWeight = FontWeight.Bold,
             color = MaterialTheme.colorScheme.onSurface
         )
         Text(
-            text = "S T U D Y",
-            fontSize = 9.sp,
+            text = stringResource(R.string.hig_s_t_u_d_806c),
+            fontSize = 12.sp,
             letterSpacing = 3.sp,
             color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.65f)
         )
@@ -675,20 +677,20 @@ fun HomeScreen(
                 ) {
                     Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
                         Text(
-                            text = "Çalışma Dersi Seç",
+                            text = stringResource(R.string.hig_calisma_dersi_sec_406d),
                             style = MaterialTheme.typography.titleMedium,
                             fontWeight = FontWeight.Bold,
                             color = MaterialTheme.colorScheme.onSurface,
                         )
                         Text(
-                            text = "Alttan dersini şimdiden seçebilir veya hemen başlatabilirsin",
+                            text = stringResource(R.string.hig_alttan_dersini_simdiden_secebi_7bc8),
                             style = MaterialTheme.typography.labelSmall,
                             color = MaterialTheme.colorScheme.onSurfaceVariant,
                         )
                     }
                     TextButton(onClick = { showBottomSubjectSheet = false }) {
                         Text(
-                            text = "Seç",
+                            text = stringResource(R.string.hig_sec_66e5),
                             fontWeight = FontWeight.SemiBold,
                             color = MaterialTheme.colorScheme.primary,
                         )
@@ -715,9 +717,9 @@ fun HomeScreen(
                         modifier = Modifier
                             .weight(1f)
                             .height(46.dp),
-                        shape = RoundedCornerShape(12.dp),
+                        shape = RoundedCornerShape(SharkScale.RadiusMD),
                     ) {
-                        Text("Dersi Seç", fontWeight = FontWeight.SemiBold)
+                        Text(stringResource(R.string.hig_dersi_sec_db5a), fontWeight = FontWeight.SemiBold)
                     }
                     Button(
                         onClick = {
@@ -730,11 +732,11 @@ fun HomeScreen(
                         modifier = Modifier
                             .weight(1f)
                             .height(46.dp),
-                        shape = RoundedCornerShape(12.dp),
+                        shape = RoundedCornerShape(SharkScale.RadiusMD),
                     ) {
                         Icon(Icons.Default.PlayArrow, contentDescription = null, modifier = Modifier.size(16.dp))
                         Spacer(modifier = Modifier.width(6.dp))
-                        Text("Başlat", fontWeight = FontWeight.Bold)
+                        Text(stringResource(R.string.hig_baslat_8b9b), fontWeight = FontWeight.Bold)
                     }
                 }
             }
@@ -801,14 +803,14 @@ fun HomeScreen(
                             openFreshFocusLaunchDialog(nextMode, allowModeChoice = false)
                         }
                     },
-                    shape = RoundedCornerShape(10.dp)
+                    shape = RoundedCornerShape(SharkScale.RadiusMD)
                 ) {
-                    Text("Geçiş Yap", fontWeight = FontWeight.Bold)
+                    Text(stringResource(R.string.hig_gecis_yap_1d02), fontWeight = FontWeight.Bold)
                 }
             },
             dismissButton = {
                 TextButton(onClick = { pendingSwitchActiveTimerMode = null }) {
-                    Text("Vazgeç")
+                    Text(stringResource(R.string.hig_vazgec_bf81))
                 }
             }
         )
@@ -1087,7 +1089,7 @@ fun HomeScreen(
                                         color = MaterialTheme.colorScheme.primary.copy(alpha = 0.12f),
                                     ) {
                                         Text(
-                                            text = "Uygula",
+                                            text = stringResource(R.string.hig_uygula_f8c2),
                                             style = MaterialTheme.typography.labelSmall,
                                             fontWeight = FontWeight.SemiBold,
                                             color = MaterialTheme.colorScheme.primary,
@@ -1194,7 +1196,7 @@ fun HomeScreen(
                                     ) {
                                         Surface(
                                             onClick = { showDailyGoalDialog = true },
-                                            shape = RoundedCornerShape(999.dp),
+                                            shape = RoundedCornerShape(SharkScale.RadiusPill),
                                             color = MaterialTheme.colorScheme.surfaceContainerHigh.copy(alpha = 0.78f),
                                             border = com.example.sharkmentor.ui.theme.SharkProThemeAccess.cardBorder(
                                                 homeThemePalette,
@@ -1213,7 +1215,7 @@ fun HomeScreen(
 
                                         Surface(
                                             onClick = { showStreakGoalDialog = true },
-                                            shape = RoundedCornerShape(999.dp),
+                                            shape = RoundedCornerShape(SharkScale.RadiusPill),
                                             color = MaterialTheme.colorScheme.primary.copy(alpha = 0.12f),
                                         ) {
                                             Row(
@@ -1245,7 +1247,7 @@ fun HomeScreen(
                                         if (wrappedWindow == com.example.sharkmentor.core.wrapped.WrappedVisibilityWindow.HOME_BANNER_DECEMBER) {
                                             Surface(
                                                 onClick = onOpenSharkWrapped,
-                                                shape = RoundedCornerShape(999.dp),
+                                                shape = RoundedCornerShape(SharkScale.RadiusPill),
                                                 color = Color(0xFF0B253A),
                                                 border = BorderStroke(0.5.dp, Color(0xFF2EC4B6).copy(alpha = 0.45f)),
                                             ) {
@@ -1265,11 +1267,11 @@ fun HomeScreen(
                                                     homePrefs.isProDashboardMode = true
                                                     onSwitchToProMode()
                                                 },
-                                                shape = RoundedCornerShape(999.dp),
+                                                shape = RoundedCornerShape(SharkScale.RadiusPill),
                                                 color = MaterialTheme.colorScheme.surfaceContainerHigh.copy(alpha = 0.72f),
                                             ) {
                                                 Text(
-                                                    text = "Pro",
+                                                    text = stringResource(R.string.hig_pro_abd9),
                                                     style = MaterialTheme.typography.labelSmall,
                                                     fontWeight = FontWeight.SemiBold,
                                                     color = MaterialTheme.colorScheme.onSurfaceVariant,
@@ -1314,7 +1316,7 @@ fun HomeScreen(
                                         }
                                     },
                                     modifier = Modifier.fillMaxWidth(),
-                                    shape = RoundedCornerShape(14.dp),
+                                    shape = RoundedCornerShape(SharkScale.RadiusMD),
                                     colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.secondaryContainer)
                                 ) {
                                     Row(
@@ -1330,13 +1332,13 @@ fun HomeScreen(
                                         )
                                         Column {
                                             Text(
-                                                text = "Mola Modu",
+                                                text = stringResource(R.string.hig_mola_modu_a731),
                                                 style = MaterialTheme.typography.titleSmall,
                                                 fontWeight = FontWeight.SemiBold,
                                                 color = MaterialTheme.colorScheme.onSecondaryContainer
                                             )
                                             Text(
-                                                text = "Dinlenme süresi devam ediyor",
+                                                text = stringResource(R.string.hig_dinlenme_suresi_devam_ediyor_b003),
                                                 style = MaterialTheme.typography.bodySmall,
                                                 color = MaterialTheme.colorScheme.onSecondaryContainer
                                             )
@@ -1359,7 +1361,7 @@ fun HomeScreen(
                                 exit = fadeOut() + slideOutVertically(targetOffsetY = { -it })
                             ) {
                                 Surface(
-                                    shape = RoundedCornerShape(12.dp),
+                                    shape = RoundedCornerShape(SharkScale.RadiusMD),
                                     color = MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.6f),
                                     border = BorderStroke(0.5.dp, MaterialTheme.colorScheme.primary.copy(alpha = 0.35f)),
                                     modifier = Modifier.fillMaxWidth()
@@ -1390,7 +1392,7 @@ fun HomeScreen(
                                                 if (activeIdx >= 0) viewModel.onPageChanged(activeIdx)
                                             }
                                         ) {
-                                            Text("Sayaca Git", fontWeight = FontWeight.SemiBold, fontSize = 12.sp)
+                                            Text(stringResource(R.string.hig_sayaca_git_16bb), fontWeight = FontWeight.SemiBold, fontSize = 12.sp)
                                         }
                                     }
                                 }
@@ -1482,7 +1484,7 @@ fun HomeScreen(
                                         }
                                     },
                                     enabled = canChangeTopic,
-                                    shape = RoundedCornerShape(999.dp),
+                                    shape = RoundedCornerShape(SharkScale.RadiusPill),
                                     color = MaterialTheme.colorScheme.surfaceContainerHigh.copy(alpha = if (isFocusingNow) 0.58f else 0.80f),
                                     border = com.example.sharkmentor.ui.theme.SharkProThemeAccess.cardBorder(
                                         homeThemePalette,
@@ -1620,7 +1622,7 @@ fun HomeScreen(
                                             MaterialTheme.colorScheme.outlineVariant,
                                         ),
                                     ) {
-                                        Text("Hata Ekle", style = MaterialTheme.typography.labelLarge, fontWeight = FontWeight.SemiBold)
+                                        Text(stringResource(R.string.hig_hata_ekle_4fe2), style = MaterialTheme.typography.labelLarge, fontWeight = FontWeight.SemiBold)
                                     }
                                     OutlinedButton(
                                         onClick = onNavigateToExamAnalytics,
@@ -1633,7 +1635,7 @@ fun HomeScreen(
                                             MaterialTheme.colorScheme.outlineVariant,
                                         ),
                                     ) {
-                                        Text("Deneme", style = MaterialTheme.typography.labelLarge, fontWeight = FontWeight.SemiBold)
+                                        Text(stringResource(R.string.hig_deneme_a9d2), style = MaterialTheme.typography.labelLarge, fontWeight = FontWeight.SemiBold)
                                     }
                                 }
                             }
@@ -1728,7 +1730,7 @@ fun HomeScreen(
                                                 fontWeight = FontWeight.Normal,
                                             ),
                                             color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.66f),
-                                            maxLines = 1,
+                                            maxLines = 2,
                                             overflow = TextOverflow.Ellipsis,
                                         )
                                     }
@@ -1936,7 +1938,7 @@ private fun WaterStreakGoalStrip(
 
     androidx.compose.material3.Surface(
         onClick = onClick,
-        shape = RoundedCornerShape(16.dp),
+        shape = RoundedCornerShape(SharkScale.RadiusLG),
         color = colorScheme.surfaceVariant.copy(alpha = 0.55f),
         border = BorderStroke(1.dp, colorScheme.primary.copy(alpha = 0.25f)),
         modifier = Modifier.fillMaxWidth()
@@ -1975,7 +1977,7 @@ private fun WaterStreakGoalStrip(
                     }
                     if (streakState.streakFreezeAvailable > 0) {
                         androidx.compose.material3.Surface(
-                            shape = RoundedCornerShape(8.dp),
+                            shape = RoundedCornerShape(SharkScale.RadiusSM),
                             color = colorScheme.secondaryContainer
                         ) {
                             Row(
@@ -2000,7 +2002,7 @@ private fun WaterStreakGoalStrip(
                     }
                 }
                 androidx.compose.material3.Surface(
-                    shape = RoundedCornerShape(8.dp),
+                    shape = RoundedCornerShape(SharkScale.RadiusSM),
                     color = colorScheme.primary.copy(alpha = 0.14f)
                 ) {
                     Text(
@@ -2051,7 +2053,7 @@ private fun BreakConfirmDialog(
         confirmButton = {
             Button(
                 onClick = onConfirm,
-                shape = RoundedCornerShape(10.dp),
+                shape = RoundedCornerShape(SharkScale.RadiusMD),
                 colors = ButtonDefaults.buttonColors(
                     containerColor = MaterialTheme.colorScheme.primary,
                     contentColor = MaterialTheme.colorScheme.onPrimary
@@ -2063,7 +2065,7 @@ private fun BreakConfirmDialog(
         dismissButton = {
             OutlinedButton(
                 onClick = onDismiss,
-                shape = RoundedCornerShape(10.dp),
+                shape = RoundedCornerShape(SharkScale.RadiusMD),
                 border = BorderStroke(1.dp, MaterialTheme.colorScheme.secondary),
             ) {
                 Text(
@@ -2086,7 +2088,7 @@ private fun MolaActiveBanner(remainingMillis: Long, modifier: Modifier = Modifie
     val pulseAlpha by infiniteTransition.animateFloat(
         initialValue = 0.85f,
         targetValue = 1.00f,
-        animationSpec = infiniteRepeatable(tween(1200), RepeatMode.Reverse),
+        animationSpec = sharkInfiniteRepeatable(tween(1200), RepeatMode.Reverse),
         label = "break_pulse_alpha",
     )
     Card(
@@ -2120,7 +2122,7 @@ private fun MolaActiveBanner(remainingMillis: Long, modifier: Modifier = Modifie
                     Text(
                         stringResource(R.string.home_break_need_confirm),
                         color = MaterialTheme.colorScheme.secondary.copy(alpha = 0.75f),
-                        fontSize = 11.sp
+                        fontSize = 12.sp
                     )
                 }
             }
@@ -2167,7 +2169,7 @@ private fun FocusModeSegmentedBar(
     }
     Surface(
         modifier = modifier.fillMaxWidth(),
-        shape = RoundedCornerShape(16.dp),
+        shape = RoundedCornerShape(SharkScale.RadiusLG),
         color = colorScheme.surfaceContainerHigh.copy(alpha = 0.78f),
         border = com.example.sharkmentor.ui.theme.SharkProThemeAccess.cardBorder(
             activePalette,
@@ -2196,7 +2198,7 @@ private fun FocusModeSegmentedBar(
                 Box(
                     modifier = Modifier
                         .weight(1f)
-                        .clip(RoundedCornerShape(12.dp))
+                        .clip(RoundedCornerShape(SharkScale.RadiusMD))
                         .background(bgColor)
                         .clickable { onSelectPage(idx) }
                         .padding(vertical = 8.dp, horizontal = 4.dp),
@@ -2267,7 +2269,7 @@ private fun DynamicAgendaCard(
                     horizontalArrangement = Arrangement.spacedBy(8.dp),
                 ) {
                     Text(
-                        text = "Sıradaki",
+                        text = stringResource(R.string.hig_siradaki_e80f),
                         style = MaterialTheme.typography.titleSmall,
                         fontFamily = headingFont,
                         fontWeight = FontWeight.SemiBold,
@@ -2280,7 +2282,7 @@ private fun DynamicAgendaCard(
                             color = colorScheme.primary.copy(alpha = 0.14f),
                         ) {
                             Text(
-                                text = "Takvimi Bağla",
+                                text = stringResource(R.string.hig_takvimi_bagla_a465),
                                 style = MaterialTheme.typography.labelSmall,
                                 fontWeight = FontWeight.SemiBold,
                                 color = colorScheme.primary,
@@ -2313,7 +2315,7 @@ private fun DynamicAgendaCard(
                             contentPadding = PaddingValues(horizontal = 6.dp, vertical = 2.dp),
                         ) {
                             Text(
-                                text = "Takvim",
+                                text = stringResource(R.string.hig_takvim_5e8f),
                                 style = MaterialTheme.typography.labelMedium,
                                 fontWeight = FontWeight.Medium,
                                 color = colorScheme.onSurfaceVariant,
@@ -2325,7 +2327,7 @@ private fun DynamicAgendaCard(
                         contentPadding = PaddingValues(horizontal = 6.dp, vertical = 2.dp),
                     ) {
                         Text(
-                            text = "Planlar",
+                            text = stringResource(R.string.hig_planlar_b6d3),
                             style = MaterialTheme.typography.labelMedium,
                             fontWeight = FontWeight.SemiBold,
                             color = colorScheme.primary,
@@ -2372,7 +2374,7 @@ private fun DynamicAgendaCard(
                     Row(
                         modifier = Modifier
                             .fillMaxWidth()
-                            .clip(RoundedCornerShape(12.dp))
+                            .clip(RoundedCornerShape(SharkScale.RadiusMD))
                             .background(
                                 if (isNow) colorScheme.primary.copy(alpha = 0.08f) else Color.Transparent
                             )
@@ -2386,7 +2388,7 @@ private fun DynamicAgendaCard(
                     ) {
                         Box(
                             modifier = Modifier
-                                .size(34.dp)
+                                .size(SharkScale.MinTouchTarget)
                                 .clip(CircleShape)
                                 .clickable {
                                     haptic.performHapticFeedback(androidx.compose.ui.hapticfeedback.HapticFeedbackType.LongPress)
@@ -2411,7 +2413,7 @@ private fun DynamicAgendaCard(
                                 style = MaterialTheme.typography.bodyMedium,
                                 fontWeight = if (isNow) FontWeight.SemiBold else FontWeight.Medium,
                                 color = colorScheme.onSurface,
-                                maxLines = 1,
+                                maxLines = 2,
                                 overflow = TextOverflow.Ellipsis,
                             )
                             if (item.subtitle.isNotBlank()) {
@@ -2441,7 +2443,7 @@ private fun DynamicAgendaCard(
                                                 .background(colorScheme.primary, CircleShape)
                                         )
                                         Text(
-                                            text = "Şimdi",
+                                            text = stringResource(R.string.hig_simdi_facb),
                                             style = MaterialTheme.typography.labelSmall,
                                             fontWeight = FontWeight.SemiBold,
                                             color = colorScheme.primary,
@@ -2475,7 +2477,7 @@ private fun DynamicAgendaCard(
                         // Phase 2.3: 1-Tap Focus Start Button (44dp accessible hit box, crisp 30dp visual circle)
                         Box(
                             modifier = Modifier
-                                .size(40.dp)
+                                .size(SharkScale.MinTouchTarget)
                                 .clip(CircleShape)
                                 .clickable { onStartFocusNow(item) },
                             contentAlignment = Alignment.Center,
@@ -2690,7 +2692,7 @@ private fun TimerPage(
                                     Text(
                                         text = quarterState.phrase,
                                         style = MaterialTheme.typography.labelSmall.copy(
-                                            fontSize = 10.sp,
+                                            fontSize = 12.sp,
                                             fontWeight = FontWeight.Normal,
                                             letterSpacing = 0.2.sp,
                                         ),
@@ -3109,7 +3111,7 @@ private fun BreakTimerPage(
                 color = MaterialTheme.colorScheme.secondary.copy(alpha = 0.14f),
             ) {
                 Text(
-                    text = "2 Seans Tamamlandı · Kısa Mola",
+                    text = stringResource(R.string.hig_2_seans_tamamlandi_kisa_665e),
                     color = MaterialTheme.colorScheme.secondary,
                     style = MaterialTheme.typography.labelSmall,
                     fontWeight = FontWeight.SemiBold,
@@ -3221,7 +3223,7 @@ private fun BreakTimerPage(
 private fun PresenceCheckBanner(remainingMillis: Long, onConfirm: () -> Unit, modifier: Modifier = Modifier) {
     Card(
         modifier = modifier.fillMaxWidth(),
-        shape = RoundedCornerShape(16.dp),
+        shape = RoundedCornerShape(SharkScale.RadiusLG),
         colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceVariant)
     ) {
         Column(
@@ -3248,7 +3250,7 @@ private fun PresenceCheckBanner(remainingMillis: Long, onConfirm: () -> Unit, mo
             )
             Button(
                 onClick = onConfirm,
-                shape = RoundedCornerShape(12.dp),
+                shape = RoundedCornerShape(SharkScale.RadiusMD),
                 colors = ButtonDefaults.buttonColors(
                     containerColor = MaterialTheme.colorScheme.primary,
                     contentColor = MaterialTheme.colorScheme.onPrimary
@@ -3269,7 +3271,7 @@ private fun ConsecutiveSessionsBadge(count: Int, max: Int = 2, modifier: Modifie
     val filled = count.coerceIn(0, max)
     Row(
         modifier = modifier
-            .background(MaterialTheme.colorScheme.surface, RoundedCornerShape(20.dp))
+            .background(MaterialTheme.colorScheme.surface, RoundedCornerShape(SharkScale.RadiusXL))
             .padding(horizontal = 12.dp, vertical = 6.dp),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(6.dp)
@@ -3288,7 +3290,7 @@ private fun ConsecutiveSessionsBadge(count: Int, max: Int = 2, modifier: Modifie
         Text(
             stringResource(R.string.home_session_count, filled, max),
             color = MaterialTheme.colorScheme.onBackground,
-            fontSize = 11.sp,
+            fontSize = 12.sp,
             fontWeight = FontWeight.Medium
         )
     }
@@ -3311,7 +3313,7 @@ private fun AfkSensorBadge(isStationary: Boolean, isActive: Boolean, modifier: M
     )
     Row(
         modifier = modifier
-            .background(MaterialTheme.colorScheme.surface, RoundedCornerShape(20.dp))
+            .background(MaterialTheme.colorScheme.surface, RoundedCornerShape(SharkScale.RadiusXL))
             .padding(horizontal = 12.dp, vertical = 6.dp),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(7.dp)
@@ -3320,7 +3322,7 @@ private fun AfkSensorBadge(isStationary: Boolean, isActive: Boolean, modifier: M
         Text(
             "AFK: ${when { !isActive -> "Duraklatıldı"; isStationary -> "Hareketsiz"; else -> "Hareket" }}",
             color = MaterialTheme.colorScheme.onBackground,
-            fontSize = 11.sp,
+            fontSize = 12.sp,
             fontWeight = FontWeight.Medium
         )
     }
@@ -3367,7 +3369,7 @@ private fun TimerControls(
                     Button(
                         onClick = onStart,
                         modifier = Modifier.fillMaxSize(),
-                        shape = RoundedCornerShape(14.dp),
+                        shape = RoundedCornerShape(SharkScale.RadiusMD),
                         colors = ButtonDefaults.buttonColors(
                             containerColor = MaterialTheme.colorScheme.secondary,
                             contentColor = MaterialTheme.colorScheme.onSecondary
@@ -3403,7 +3405,7 @@ private fun TimerControls(
                 Button(
                     onClick = onReset,
                     modifier = Modifier.fillMaxSize(),
-                    shape = RoundedCornerShape(14.dp),
+                    shape = RoundedCornerShape(SharkScale.RadiusMD),
                     colors = ButtonDefaults.buttonColors(
                         containerColor = MaterialTheme.colorScheme.primary,
                         contentColor = MaterialTheme.colorScheme.onPrimary
@@ -3420,7 +3422,7 @@ private fun TimerControls(
                         modifier = Modifier
                             .weight(1f)
                             .fillMaxHeight(),
-                        shape = RoundedCornerShape(14.dp),
+                        shape = RoundedCornerShape(SharkScale.RadiusMD),
                         colors = ButtonDefaults.buttonColors(
                             containerColor = MaterialTheme.colorScheme.secondary,
                             contentColor = MaterialTheme.colorScheme.onSecondary
@@ -3449,7 +3451,7 @@ private fun TimerControls(
                     modifier = Modifier
                         .weight(1f)
                         .fillMaxHeight(),
-                    shape = RoundedCornerShape(14.dp),
+                    shape = RoundedCornerShape(SharkScale.RadiusMD),
                     border = BorderStroke(1.dp, MaterialTheme.colorScheme.onSurfaceVariant),
                 ) {
                     Icon(Icons.Default.Replay, null, tint = MaterialTheme.colorScheme.onBackground)
@@ -3476,7 +3478,7 @@ private fun TimerControls(
                     modifier = Modifier
                         .weight(1f)
                         .fillMaxHeight(),
-                    shape = RoundedCornerShape(14.dp),
+                    shape = RoundedCornerShape(SharkScale.RadiusMD),
                     colors = ButtonDefaults.filledTonalButtonColors(
                         containerColor = MaterialTheme.colorScheme.error.copy(alpha = 0.18f),
                         contentColor = MaterialTheme.colorScheme.error
@@ -3495,7 +3497,7 @@ private fun TimerControls(
                     height = 52.dp,
                     modifier = Modifier.fillMaxSize(),
                 ) {
-                    Text("BAŞLAT", fontSize = 16.sp, fontWeight = FontWeight.Bold)
+                    Text(stringResource(R.string.hig_baslat_9d3e), fontSize = 16.sp, fontWeight = FontWeight.Bold)
                 }
             }
         }
@@ -3521,7 +3523,7 @@ private fun CircularTimerRing(
     val pulseAlpha by infiniteTransition.animateFloat(
         initialValue = 0.04f,
         targetValue = 0.16f,
-        animationSpec = infiniteRepeatable(
+        animationSpec = sharkInfiniteRepeatable(
             animation = tween(2200, easing = FastOutSlowInEasing),
             repeatMode = RepeatMode.Reverse
         ),
@@ -3664,7 +3666,7 @@ private fun DurationPickerDialog(
                     onValueChange = { inputText = it.filter { c -> c.isDigit() }.take(3) },
                     isError = isError,
                     singleLine = true,
-                    label = { Text("Dakika") },
+                    label = { Text(stringResource(R.string.hig_dakika_7969)) },
                     keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
                     supportingText = if (isError) {
                         { Text("${range.first}–${range.last} dk arası olmalı", color = MaterialTheme.colorScheme.error) }
@@ -3711,7 +3713,7 @@ private fun DailyFocusScoreCard(dailyScore: Float, onRefreshScore: () -> Unit = 
 
     Card(
         modifier = Modifier.fillMaxWidth(),
-        shape = RoundedCornerShape(16.dp),
+        shape = RoundedCornerShape(SharkScale.RadiusLG),
         colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceVariant),
         elevation = CardDefaults.cardElevation(4.dp)
     ) {
@@ -3808,7 +3810,7 @@ fun rememberShimmerBrush(): Brush {
     val translateAnim by transition.animateFloat(
         initialValue = 0f,
         targetValue = 1000f,
-        animationSpec = infiniteRepeatable(
+        animationSpec = sharkInfiniteRepeatable(
             animation = tween(durationMillis = 1200, easing = LinearEasing),
             repeatMode = RepeatMode.Restart
         ),

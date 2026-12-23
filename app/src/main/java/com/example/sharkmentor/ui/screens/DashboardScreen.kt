@@ -1,5 +1,8 @@
 package com.example.sharkmentor.ui.screens
 
+import com.example.sharkmentor.R
+import androidx.compose.ui.res.stringResource
+import com.example.sharkmentor.ui.theme.SharkScale
 import com.example.sharkmentor.ui.theme.tactileThemeBackground
 
 import android.widget.Toast
@@ -509,7 +512,7 @@ fun DashboardScreen(
             containerColor = colorScheme.surface,
             title = {
                 Text(
-                    text = "Yapışkan Tahta Notu",
+                    text = stringResource(R.string.hig_yapiskan_tahta_notu_ca3b),
                     style = MaterialTheme.typography.titleMedium,
                     fontWeight = FontWeight.Bold
                 )
@@ -518,10 +521,10 @@ fun DashboardScreen(
                 OutlinedTextField(
                     value = stickyDraft,
                     onValueChange = { if (it.length <= 280) stickyDraft = it },
-                    placeholder = { Text("Günün hedefi, kritik formül veya hatırlatıcı...") },
+                    placeholder = { Text(stringResource(R.string.hig_gunun_hedefi_kritik_formul_42c7)) },
                     minLines = 3,
                     maxLines = 6,
-                    shape = RoundedCornerShape(14.dp),
+                    shape = RoundedCornerShape(SharkScale.RadiusMD),
                     modifier = Modifier.fillMaxWidth()
                 )
             },
@@ -531,14 +534,14 @@ fun DashboardScreen(
                         layoutPrefs.setStickyNoteText(stickyDraft.trim().ifBlank { "Tahtana not eklemek için dokun." })
                         showStickyNoteDialog = false
                     },
-                    shape = RoundedCornerShape(12.dp)
+                    shape = RoundedCornerShape(SharkScale.RadiusMD)
                 ) {
-                    Text("Kaydet")
+                    Text(stringResource(R.string.hig_kaydet_a927))
                 }
             },
             dismissButton = {
                 TextButton(onClick = { showStickyNoteDialog = false }) {
-                    Text("Vazgeç")
+                    Text(stringResource(R.string.hig_vazgec_bf81))
                 }
             }
         )
@@ -611,12 +614,12 @@ fun DashboardScreen(
             ) {
                 Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
                     Text(
-                        text = "Tüm SharkMentor Araçları",
+                        text = stringResource(R.string.hig_tum_sharkmentor_araclari_6e89),
                         style = MaterialTheme.typography.titleLarge,
                         color = colorScheme.onSurface
                     )
                     Text(
-                        text = "Çalışma tahtandan istediğin modüle tek dokunuşla geç.",
+                        text = stringResource(R.string.hig_calisma_tahtandan_istedigin_mo_68cd),
                         style = MaterialTheme.typography.bodySmall,
                         color = colorScheme.onSurfaceVariant
                     )
@@ -636,7 +639,7 @@ fun DashboardScreen(
                                         onNavigateToRoute(item.route)
                                     }
                                 },
-                                shape = RoundedCornerShape(18.dp),
+                                shape = RoundedCornerShape(SharkScale.RadiusLG),
                                 color = colorScheme.surfaceContainerLow,
                                 modifier = Modifier.weight(1f)
                             ) {
@@ -646,7 +649,7 @@ fun DashboardScreen(
                                     horizontalArrangement = Arrangement.spacedBy(10.dp)
                                 ) {
                                     Surface(
-                                        shape = RoundedCornerShape(12.dp),
+                                        shape = RoundedCornerShape(SharkScale.RadiusMD),
                                         color = colorScheme.primary.copy(alpha = 0.12f),
                                         modifier = Modifier.size(34.dp)
                                     ) {
@@ -761,13 +764,13 @@ fun DashboardScreen(
                 ) {
                     Column {
                         Text(
-                            text = "Tahtaya Widget Ekle",
+                            text = stringResource(R.string.hig_tahtaya_widget_ekle_3e7e),
                             style = MaterialTheme.typography.titleLarge,
                             fontWeight = FontWeight.Bold,
                             color = colorScheme.onSurface
                         )
                         Text(
-                            text = "İstediğin araçları seç; uzun basarak veya menüden sürükleyip 1×1'e kadar boyutlandır.",
+                            text = stringResource(R.string.hig_i_stedigin_araclari_sec_0a1b),
                             style = MaterialTheme.typography.bodySmall,
                             color = colorScheme.onSurfaceVariant
                         )
@@ -775,12 +778,12 @@ fun DashboardScreen(
 
                     if (availableToAddPlacements.isEmpty()) {
                         Surface(
-                            shape = RoundedCornerShape(16.dp),
+                            shape = RoundedCornerShape(SharkScale.RadiusLG),
                             color = colorScheme.surfaceContainerLow,
                             modifier = Modifier.fillMaxWidth()
                         ) {
                             Text(
-                                text = "Tüm uygun widgetlar şu an çalışma tahtanda aktif.",
+                                text = stringResource(R.string.hig_tum_uygun_widgetlar_su_7cb2),
                                 style = MaterialTheme.typography.bodySmall,
                                 color = colorScheme.onSurfaceVariant,
                                 modifier = Modifier.padding(14.dp)
@@ -793,7 +796,7 @@ fun DashboardScreen(
                                     layoutPrefs.toggleWidget(hidden.type, gridCols)
                                     Toast.makeText(context, "${hidden.type.title} tahtaya eklendi", Toast.LENGTH_SHORT).show()
                                 },
-                                shape = RoundedCornerShape(18.dp),
+                                shape = RoundedCornerShape(SharkScale.RadiusLG),
                                 color = colorScheme.surfaceContainerLow,
                                 border = BorderStroke(0.5.dp, colorScheme.outlineVariant.copy(alpha = 0.35f)),
                                 modifier = Modifier.fillMaxWidth()
@@ -822,7 +825,7 @@ fun DashboardScreen(
                                     }
                                     Spacer(Modifier.width(8.dp))
                                     Surface(
-                                        shape = RoundedCornerShape(999.dp),
+                                        shape = RoundedCornerShape(SharkScale.RadiusPill),
                                         color = colorScheme.primary.copy(alpha = 0.14f)
                                     ) {
                                         Row(
@@ -832,7 +835,7 @@ fun DashboardScreen(
                                         ) {
                                             Icon(Icons.Rounded.Add, null, tint = colorScheme.primary, modifier = Modifier.size(14.dp))
                                             Text(
-                                                text = "Ekle",
+                                                text = stringResource(R.string.hig_ekle_b9fc),
                                                 style = MaterialTheme.typography.labelSmall,
                                                 fontWeight = FontWeight.Bold,
                                                 color = colorScheme.primary
@@ -850,10 +853,10 @@ fun DashboardScreen(
                                 layoutPrefs.loadStarterTemplate()
                                 showAddWidgetSheet = false
                             },
-                            shape = RoundedCornerShape(14.dp),
+                            shape = RoundedCornerShape(SharkScale.RadiusMD),
                             modifier = Modifier.fillMaxWidth()
                         ) {
-                            Text("Hazır Başlangıç Şablonunu Yükle")
+                            Text(stringResource(R.string.hig_hazir_baslangic_sablonunu_yukl_ec3e))
                         }
                     }
                     Spacer(Modifier.height(10.dp))
@@ -943,13 +946,13 @@ fun DashboardScreen(
                             }
                         }
                         Text(
-                            text = "Çalışma Tahtan Hazır",
+                            text = stringResource(R.string.hig_calisma_tahtan_hazir_6702),
                             style = MaterialTheme.typography.titleLarge,
                             fontWeight = FontWeight.Bold,
                             color = colorScheme.onSurface
                         )
                         Text(
-                            text = "Tahtan boş başlar — müzik çalar, kronometre, takvim, motivasyon sözü veya diğer kartları ekleyip 1×1'den tam ekrana kadar boyutlandır. İstediğin zaman tahtaya uzun basarak veya ☰ menüden düzenleyebilirsin.",
+                            text = stringResource(R.string.hig_tahtan_bos_baslar_muzik_30cc),
                             style = MaterialTheme.typography.bodySmall,
                             color = colorScheme.onSurfaceVariant,
                             textAlign = TextAlign.Center
@@ -960,17 +963,17 @@ fun DashboardScreen(
                         ) {
                             Button(
                                 onClick = { showAddWidgetSheet = true },
-                                shape = RoundedCornerShape(14.dp)
+                                shape = RoundedCornerShape(SharkScale.RadiusMD)
                             ) {
                                 Icon(Icons.Rounded.Add, contentDescription = null, modifier = Modifier.size(18.dp))
                                 Spacer(Modifier.width(5.dp))
-                                Text("Widget Ekle", fontWeight = FontWeight.Bold)
+                                Text(stringResource(R.string.hig_widget_ekle_9fa6), fontWeight = FontWeight.Bold)
                             }
                             OutlinedButton(
                                 onClick = { layoutPrefs.loadStarterTemplate() },
-                                shape = RoundedCornerShape(14.dp)
+                                shape = RoundedCornerShape(SharkScale.RadiusMD)
                             ) {
-                                Text("Hazır Şablon")
+                                Text(stringResource(R.string.hig_hazir_sablon_067e))
                             }
                         }
                     }
@@ -1062,7 +1065,7 @@ fun DashboardScreen(
                 .padding(horizontal = 16.dp, vertical = 12.dp)
         ) {
             Surface(
-                shape = RoundedCornerShape(999.dp),
+                shape = RoundedCornerShape(SharkScale.RadiusPill),
                 color = colorScheme.surfaceContainerHighest.copy(alpha = 0.96f),
                 border = BorderStroke(0.8.dp, colorScheme.primary.copy(alpha = 0.35f)),
                 shadowElevation = 10.dp
@@ -1074,7 +1077,7 @@ fun DashboardScreen(
                 ) {
                     Surface(
                         onClick = { showAddWidgetSheet = true },
-                        shape = RoundedCornerShape(999.dp),
+                        shape = RoundedCornerShape(SharkScale.RadiusPill),
                         color = colorScheme.primary.copy(alpha = 0.14f)
                     ) {
                         Row(
@@ -1084,7 +1087,7 @@ fun DashboardScreen(
                         ) {
                             Icon(Icons.Rounded.Add, null, tint = colorScheme.primary, modifier = Modifier.size(15.dp))
                             Text(
-                                text = "Ekle",
+                                text = stringResource(R.string.hig_ekle_b9fc),
                                 style = MaterialTheme.typography.labelMedium,
                                 fontWeight = FontWeight.Bold,
                                 color = colorScheme.primary
@@ -1099,7 +1102,7 @@ fun DashboardScreen(
                             val next = list[(list.indexOf(layoutState.boardSurface) + 1) % list.size]
                             layoutPrefs.setBoardSurface(next)
                         },
-                        shape = RoundedCornerShape(999.dp),
+                        shape = RoundedCornerShape(SharkScale.RadiusPill),
                         color = colorScheme.surface.copy(alpha = 0.9f)
                     ) {
                         Row(
@@ -1136,7 +1139,7 @@ fun DashboardScreen(
 
                     Surface(
                         onClick = { isEditMode = false },
-                        shape = RoundedCornerShape(999.dp),
+                        shape = RoundedCornerShape(SharkScale.RadiusPill),
                         color = colorScheme.primary
                     ) {
                         Row(
@@ -1146,7 +1149,7 @@ fun DashboardScreen(
                         ) {
                             Icon(Icons.Rounded.Check, null, tint = colorScheme.onPrimary, modifier = Modifier.size(15.dp))
                             Text(
-                                text = "Bitti",
+                                text = stringResource(R.string.hig_bitti_52b3),
                                 style = MaterialTheme.typography.labelMedium,
                                 fontWeight = FontWeight.Bold,
                                 color = colorScheme.onPrimary
@@ -1211,7 +1214,7 @@ internal fun TelemetryMiniChip(
     val colorScheme = MaterialTheme.colorScheme
     Surface(
         onClick = onClick,
-        shape = RoundedCornerShape(999.dp),
+        shape = RoundedCornerShape(SharkScale.RadiusPill),
         color = colorScheme.surfaceContainer.copy(alpha = 0.92f),
         border = BorderStroke(0.5.dp, colorScheme.outlineVariant.copy(alpha = 0.3f))
     ) {
@@ -1244,7 +1247,7 @@ internal fun WidgetEditControlBar(
 ) {
     val colorScheme = MaterialTheme.colorScheme
     Surface(
-        shape = RoundedCornerShape(12.dp),
+        shape = RoundedCornerShape(SharkScale.RadiusMD),
         color = colorScheme.surfaceContainerHigh.copy(alpha = 0.96f),
         border = BorderStroke(0.5.dp, colorScheme.primary.copy(alpha = 0.25f)),
         modifier = Modifier.fillMaxWidth()
@@ -1283,7 +1286,7 @@ internal fun WidgetEditControlBar(
             }
 
             Row(verticalAlignment = Alignment.CenterVertically) {
-                IconButton(onClick = onMoveUp, enabled = canMoveUp, modifier = Modifier.size(24.dp)) {
+                IconButton(onClick = onMoveUp, enabled = canMoveUp, modifier = Modifier.size(SharkScale.MinTouchTarget)) {
                     Icon(
                         imageVector = Icons.Rounded.KeyboardArrowUp,
                         contentDescription = "Yukarı",
@@ -1291,7 +1294,7 @@ internal fun WidgetEditControlBar(
                         modifier = Modifier.size(15.dp)
                     )
                 }
-                IconButton(onClick = onMoveDown, enabled = canMoveDown, modifier = Modifier.size(24.dp)) {
+                IconButton(onClick = onMoveDown, enabled = canMoveDown, modifier = Modifier.size(SharkScale.MinTouchTarget)) {
                     Icon(
                         imageVector = Icons.Rounded.KeyboardArrowDown,
                         contentDescription = "Aşağı",
@@ -1299,7 +1302,7 @@ internal fun WidgetEditControlBar(
                         modifier = Modifier.size(15.dp)
                     )
                 }
-                IconButton(onClick = onHide, modifier = Modifier.size(24.dp)) {
+                IconButton(onClick = onHide, modifier = Modifier.size(SharkScale.MinTouchTarget)) {
                     Icon(
                         imageVector = Icons.Rounded.Close,
                         contentDescription = "Gizle",
@@ -1427,7 +1430,7 @@ internal fun BlynkInteractiveStudyBoard(
                 val gWidth = cellWidthDp * ghostTarget.c + gapDp * (ghostTarget.c - 1)
                 val gHeight = cellHeightDp * ghostTarget.d + gapDp * (ghostTarget.d - 1)
                 Surface(
-                    shape = RoundedCornerShape(22.dp),
+                    shape = RoundedCornerShape(SharkScale.RadiusXXL),
                     color = colorScheme.primary.copy(alpha = 0.16f),
                     border = BorderStroke(1.dp, colorScheme.primary.copy(alpha = 0.75f)),
                     modifier = Modifier
@@ -1438,7 +1441,7 @@ internal fun BlynkInteractiveStudyBoard(
                 ) {
                     Box(contentAlignment = Alignment.Center) {
                         Surface(
-                            shape = RoundedCornerShape(999.dp),
+                            shape = RoundedCornerShape(SharkScale.RadiusPill),
                             color = colorScheme.primary
                         ) {
                             Text(
@@ -1567,7 +1570,7 @@ internal fun BlynkInteractiveStudyBoard(
 
                             if (!isMicroEditTile) {
                                 Surface(
-                                    shape = RoundedCornerShape(999.dp),
+                                    shape = RoundedCornerShape(SharkScale.RadiusPill),
                                     color = colorScheme.surface.copy(alpha = 0.94f),
                                     border = BorderStroke(0.5.dp, colorScheme.primary.copy(alpha = 0.4f)),
                                     shadowElevation = 2.dp,

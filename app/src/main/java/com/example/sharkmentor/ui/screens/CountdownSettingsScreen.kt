@@ -1,5 +1,8 @@
 package com.example.sharkmentor.ui.screens
 
+import com.example.sharkmentor.R
+import androidx.compose.ui.res.stringResource
+import com.example.sharkmentor.ui.theme.SharkScale
 import android.widget.Toast
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.layout.*
@@ -74,12 +77,12 @@ fun CountdownSettingsScreen(
                         showDatePicker = false
                     }
                 ) {
-                    Text("Kaydet")
+                    Text(stringResource(R.string.hig_kaydet_a927))
                 }
             },
             dismissButton = {
                 TextButton(onClick = { showDatePicker = false }) {
-                    Text("Vazgeç")
+                    Text(stringResource(R.string.hig_vazgec_bf81))
                 }
             }
         ) {
@@ -93,7 +96,7 @@ fun CountdownSettingsScreen(
         topBar = {
             TopAppBar(
                 expandedHeight = 50.dp,
-                title = { Text("Sınav Tarihi", fontWeight = FontWeight.SemiBold) },
+                title = { Text(stringResource(R.string.hig_sinav_tarihi_598b), fontWeight = FontWeight.SemiBold) },
                 colors = com.example.sharkmentor.ui.theme.SharkDesignTokens.topBarColors(countdownPalette),
                 navigationIcon = {
                     IconButton(onClick = onBackClick) {
@@ -116,7 +119,7 @@ fun CountdownSettingsScreen(
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 Text(
-                    text = "Hedef Sınav",
+                    text = stringResource(R.string.hig_hedef_sinav_1181),
                     style = MaterialTheme.typography.titleMedium,
                     fontWeight = FontWeight.SemiBold,
                     modifier = Modifier.weight(1f)
@@ -161,10 +164,10 @@ fun CountdownSettingsScreen(
             OutlinedTextField(
                 value = targetTitle,
                 onValueChange = { targetTitle = it },
-                label = { Text("Hedef / Sınav Adı") },
-                placeholder = { Text("Örn: YKS 2027, Final Sınavı, LGS") },
+                label = { Text(stringResource(R.string.hig_hedef_sinav_adi_def2)) },
+                placeholder = { Text(stringResource(R.string.hig_orn_yks_2027_final_129d)) },
                 singleLine = true,
-                shape = RoundedCornerShape(12.dp),
+                shape = RoundedCornerShape(SharkScale.RadiusMD),
                 modifier = Modifier.fillMaxWidth()
             )
 
@@ -173,11 +176,11 @@ fun CountdownSettingsScreen(
                 modifier = Modifier
                     .fillMaxWidth()
                     .height(52.dp),
-                shape = RoundedCornerShape(12.dp)
+                shape = RoundedCornerShape(SharkScale.RadiusMD)
             ) {
                 Icon(Icons.Default.CalendarMonth, contentDescription = null)
                 Spacer(modifier = Modifier.width(8.dp))
-                Text("Sınav Tarihini Takvimden Seç", fontWeight = FontWeight.Bold)
+                Text(stringResource(R.string.hig_sinav_tarihini_takvimden_sec_b770), fontWeight = FontWeight.Bold)
             }
 
             if (selectedMillis > 0L && targetTitle.trim() != countdownState.title.trim() && targetTitle.isNotBlank()) {
@@ -187,11 +190,11 @@ fun CountdownSettingsScreen(
                         Toast.makeText(context, "Hedef başlığı güncellendi.", Toast.LENGTH_SHORT).show()
                     },
                     modifier = Modifier.fillMaxWidth(),
-                    shape = RoundedCornerShape(12.dp)
+                    shape = RoundedCornerShape(SharkScale.RadiusMD)
                 ) {
                     Icon(Icons.Default.Check, contentDescription = null, modifier = Modifier.size(18.dp))
                     Spacer(modifier = Modifier.width(6.dp))
-                    Text("Başlığı Kaydet", fontWeight = FontWeight.SemiBold)
+                    Text(stringResource(R.string.hig_basligi_kaydet_d0dd), fontWeight = FontWeight.SemiBold)
                 }
             }
 
@@ -201,7 +204,7 @@ fun CountdownSettingsScreen(
 
                 Card(
                     modifier = Modifier.fillMaxWidth(),
-                    shape = RoundedCornerShape(16.dp),
+                    shape = RoundedCornerShape(SharkScale.RadiusLG),
                     colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.primaryContainer)
                 ) {
                     Column(
@@ -236,7 +239,7 @@ fun CountdownSettingsScreen(
                 ) {
                     Icon(Icons.Default.DeleteOutline, contentDescription = null, modifier = Modifier.size(18.dp))
                     Spacer(modifier = Modifier.width(6.dp))
-                    Text("Geri Sayımı Kaldır")
+                    Text(stringResource(R.string.hig_geri_sayimi_kaldir_53b8))
                 }
             }
         }

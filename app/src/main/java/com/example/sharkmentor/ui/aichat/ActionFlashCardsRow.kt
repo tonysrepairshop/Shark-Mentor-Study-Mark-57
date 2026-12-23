@@ -1,5 +1,6 @@
 package com.example.sharkmentor.ui.aichat
 
+import com.example.sharkmentor.ui.theme.SharkScale
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
@@ -57,7 +58,7 @@ fun ActionFlashCardsRow(
                             Box(
                                 modifier = Modifier
                                     .size(30.dp)
-                                    .background(colorScheme.primary.copy(alpha = 0.14f), RoundedCornerShape(9.dp)),
+                                    .background(colorScheme.primary.copy(alpha = 0.14f), RoundedCornerShape(SharkScale.RadiusSM)),
                                 contentAlignment = Alignment.Center
                             ) {
                                 Icon(

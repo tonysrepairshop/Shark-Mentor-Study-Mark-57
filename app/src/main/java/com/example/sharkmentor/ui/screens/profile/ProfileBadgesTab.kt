@@ -1,5 +1,9 @@
 package com.example.sharkmentor.ui.screens.profile
 
+import com.example.sharkmentor.R
+import androidx.compose.ui.res.stringResource
+import com.example.sharkmentor.ui.theme.SharkSemantic
+import com.example.sharkmentor.ui.theme.SharkScale
 import android.widget.Toast
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.clickable
@@ -230,7 +234,7 @@ fun ProfileBadgesTab(
                     onValueChange = { searchQuery = it },
                     placeholder = {
                         Text(
-                            text = "Konu veya rozet ara (örn. Türev, İntegral, Optik, Paragraf)...",
+                            text = stringResource(R.string.hig_konu_veya_rozet_ara_e931),
                             style = MaterialTheme.typography.bodySmall,
                             color = MaterialTheme.colorScheme.onSurfaceVariant
                         )
@@ -253,7 +257,7 @@ fun ProfileBadgesTab(
                         }
                     },
                     singleLine = true,
-                    shape = RoundedCornerShape(14.dp),
+                    shape = RoundedCornerShape(SharkScale.RadiusMD),
                     colors = OutlinedTextFieldDefaults.colors(
                         focusedBorderColor = MaterialTheme.colorScheme.primary,
                         unfocusedBorderColor = MaterialTheme.colorScheme.outlineVariant
@@ -328,7 +332,7 @@ fun ProfileBadgesTab(
                     modifier = Modifier
                         .fillMaxWidth()
                         .padding(vertical = 24.dp),
-                    shape = RoundedCornerShape(16.dp),
+                    shape = RoundedCornerShape(SharkScale.RadiusLG),
                     color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.45f)
                 ) {
                     Column(
@@ -345,13 +349,13 @@ fun ProfileBadgesTab(
                             modifier = Modifier.size(36.dp)
                         )
                         Text(
-                            text = "Arama veya filtreye uygun rozet bulunamadı",
+                            text = stringResource(R.string.hig_arama_veya_filtreye_uygun_c455),
                             style = MaterialTheme.typography.titleSmall,
                             fontWeight = FontWeight.Bold,
                             textAlign = TextAlign.Center
                         )
                         Text(
-                            text = "Farklı bir ders kategorisi seçebilir veya arama kutusunu temizleyebilirsin.",
+                            text = stringResource(R.string.hig_farkli_bir_ders_kategorisi_9012),
                             style = MaterialTheme.typography.bodySmall,
                             color = MaterialTheme.colorScheme.onSurfaceVariant,
                             textAlign = TextAlign.Center
@@ -458,7 +462,7 @@ private fun BadgesSummaryHeaderCard(
 ) {
     Card(
         modifier = Modifier.fillMaxWidth(),
-        shape = RoundedCornerShape(18.dp),
+        shape = RoundedCornerShape(SharkScale.RadiusLG),
         colors = CardDefaults.cardColors(
             containerColor = MaterialTheme.colorScheme.surface
         ),
@@ -491,7 +495,7 @@ private fun BadgesSummaryHeaderCard(
 
                 Button(
                     onClick = onOpenShowcaseEditor,
-                    shape = RoundedCornerShape(12.dp),
+                    shape = RoundedCornerShape(SharkScale.RadiusMD),
                     contentPadding = PaddingValues(horizontal = 12.dp, vertical = 8.dp)
                 ) {
                     Icon(
@@ -501,7 +505,7 @@ private fun BadgesSummaryHeaderCard(
                     )
                     Spacer(modifier = Modifier.width(6.dp))
                     Text(
-                        text = "Vitrini Düzenle (Maks. 5)",
+                        text = stringResource(R.string.hig_vitrini_duzenle_maks_5_db5c),
                         fontSize = 11.5.sp,
                         fontWeight = FontWeight.Bold
                     )
@@ -592,7 +596,7 @@ private fun TierCounterStatBox(
 ) {
     Surface(
         modifier = modifier,
-        shape = RoundedCornerShape(12.dp),
+        shape = RoundedCornerShape(SharkScale.RadiusMD),
         color = color.copy(alpha = 0.12f),
         border = BorderStroke(1.dp, color.copy(alpha = 0.38f))
     ) {
@@ -610,7 +614,7 @@ private fun TierCounterStatBox(
             Text(
                 text = label,
                 style = MaterialTheme.typography.labelSmall,
-                fontSize = 10.sp,
+                fontSize = 12.sp,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis
@@ -642,9 +646,9 @@ private fun BadgeGridCard(
 
     Surface(
         modifier = modifier
-            .clip(RoundedCornerShape(16.dp))
+            .clip(RoundedCornerShape(SharkScale.RadiusLG))
             .clickable(onClick = onClick),
-        shape = RoundedCornerShape(16.dp),
+        shape = RoundedCornerShape(SharkScale.RadiusLG),
         color = if (isUnlocked) {
             primaryColor.copy(alpha = 0.10f)
         } else {
@@ -683,7 +687,7 @@ private fun BadgeGridCard(
                     verticalArrangement = Arrangement.spacedBy(4.dp)
                 ) {
                     Surface(
-                        shape = RoundedCornerShape(8.dp),
+                        shape = RoundedCornerShape(SharkScale.RadiusSM),
                         color = if (unlockedTier != null) {
                             tierColor.copy(alpha = 0.20f)
                         } else {
@@ -703,7 +707,7 @@ private fun BadgeGridCard(
                             if (unlockedTier != null) {
                                 Text(
                                     text = unlockedTier.shortLabel,
-                                    fontSize = 10.sp,
+                                    fontSize = 12.sp,
                                     fontWeight = FontWeight.ExtraBold,
                                     color = tierColor
                                 )
@@ -715,8 +719,8 @@ private fun BadgeGridCard(
                                     modifier = Modifier.size(11.dp)
                                 )
                                 Text(
-                                    text = "Kilitli",
-                                    fontSize = 10.sp,
+                                    text = stringResource(R.string.hig_kilitli_28eb),
+                                    fontSize = 12.sp,
                                     fontWeight = FontWeight.SemiBold,
                                     color = MaterialTheme.colorScheme.onSurfaceVariant
                                 )
@@ -726,14 +730,14 @@ private fun BadgeGridCard(
 
                     if (isShowcased) {
                         Surface(
-                            shape = RoundedCornerShape(6.dp),
-                            color = Color(0xFFF59E0B).copy(alpha = 0.18f)
+                            shape = RoundedCornerShape(SharkScale.RadiusXS),
+                            color = SharkSemantic.warning.copy(alpha = 0.18f)
                         ) {
                             Text(
-                                text = "Vitrinde",
-                                fontSize = 9.sp,
+                                text = stringResource(R.string.hig_vitrinde_ef9f),
+                                fontSize = 12.sp,
                                 fontWeight = FontWeight.Bold,
-                                color = Color(0xFFF59E0B),
+                                color = SharkSemantic.warning,
                                 modifier = Modifier.padding(horizontal = 5.dp, vertical = 1.5.dp)
                             )
                         }
@@ -747,14 +751,14 @@ private fun BadgeGridCard(
                     text = badge.title,
                     style = MaterialTheme.typography.titleSmall,
                     fontWeight = FontWeight.Bold,
-                    maxLines = 1,
+                    maxLines = 2,
                     overflow = TextOverflow.Ellipsis,
                     color = MaterialTheme.colorScheme.onSurface
                 )
                 Text(
                     text = category.label,
                     style = MaterialTheme.typography.labelSmall,
-                    fontSize = 10.sp,
+                    fontSize = 12.sp,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis
@@ -783,7 +787,7 @@ private fun BadgeGridCard(
                         style = MaterialTheme.typography.labelSmall,
                         fontWeight = FontWeight.ExtraBold,
                         fontFamily = FontFamily.Monospace,
-                        fontSize = 11.sp,
+                        fontSize = 12.sp,
                         color = if (isUnlocked) tierColor else primaryColor
                     )
 
@@ -794,7 +798,7 @@ private fun BadgeGridCard(
                             "Megalodon Zirvesi"
                         },
                         style = MaterialTheme.typography.labelSmall,
-                        fontSize = 10.sp,
+                        fontSize = 12.sp,
                         color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
                 }
@@ -866,7 +870,7 @@ private fun BadgeDetailModalSheet(
                         horizontalArrangement = Arrangement.spacedBy(6.dp)
                     ) {
                         Surface(
-                            shape = RoundedCornerShape(8.dp),
+                            shape = RoundedCornerShape(SharkScale.RadiusSM),
                             color = primaryColor.copy(alpha = 0.15f)
                         ) {
                             Text(
@@ -879,7 +883,7 @@ private fun BadgeDetailModalSheet(
                         }
 
                         Surface(
-                            shape = RoundedCornerShape(8.dp),
+                            shape = RoundedCornerShape(SharkScale.RadiusSM),
                             color = if (unlockedTier != null) {
                                 activeColor.copy(alpha = 0.18f)
                             } else {
@@ -919,7 +923,7 @@ private fun BadgeDetailModalSheet(
             // Kazanım Açıklaması & Net Hedef Cümlesi
             Surface(
                 modifier = Modifier.fillMaxWidth(),
-                shape = RoundedCornerShape(14.dp),
+                shape = RoundedCornerShape(SharkScale.RadiusMD),
                 color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.45f),
                 border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.4f))
             ) {
@@ -976,7 +980,7 @@ private fun BadgeDetailModalSheet(
                     modifier = Modifier
                         .fillMaxWidth()
                         .height(11.dp)
-                        .clip(RoundedCornerShape(6.dp)),
+                        .clip(RoundedCornerShape(SharkScale.RadiusXS)),
                     color = activeColor,
                     trackColor = MaterialTheme.colorScheme.surfaceVariant
                 )
@@ -985,7 +989,7 @@ private fun BadgeDetailModalSheet(
             // 4 Kademe Yol Haritası Satırı: Bronz • Gümüş • Altın • Megalodon
             Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 Text(
-                    text = "4 Kademe Yol Haritası",
+                    text = stringResource(R.string.hig_4_kademe_yol_haritasi_9e17),
                     style = MaterialTheme.typography.labelLarge,
                     fontWeight = FontWeight.Bold,
                     color = MaterialTheme.colorScheme.onSurfaceVariant
@@ -1010,7 +1014,7 @@ private fun BadgeDetailModalSheet(
 
                         Surface(
                             modifier = Modifier.weight(1f),
-                            shape = RoundedCornerShape(12.dp),
+                            shape = RoundedCornerShape(SharkScale.RadiusMD),
                             color = when {
                                 isTierCompleted -> tierCol.copy(alpha = 0.20f)
                                 isCurrentTarget -> tierCol.copy(alpha = 0.10f)
@@ -1062,7 +1066,7 @@ private fun BadgeDetailModalSheet(
                                     style = MaterialTheme.typography.labelSmall,
                                     fontFamily = FontFamily.Monospace,
                                     fontWeight = FontWeight.ExtraBold,
-                                    fontSize = 10.sp,
+                                    fontSize = 12.sp,
                                     color = if (isTierCompleted) tierCol else MaterialTheme.colorScheme.onSurfaceVariant
                                 )
                             }
@@ -1078,16 +1082,16 @@ private fun BadgeDetailModalSheet(
             ) {
                 OutlinedButton(
                     onClick = onDismiss,
-                    shape = RoundedCornerShape(12.dp),
+                    shape = RoundedCornerShape(SharkScale.RadiusMD),
                     modifier = Modifier.weight(0.8f)
                 ) {
-                    Text("Kapat")
+                    Text(stringResource(R.string.hig_kapat_4336))
                 }
 
                 if (isUnlocked) {
                     Button(
                         onClick = onToggleShowcase,
-                        shape = RoundedCornerShape(12.dp),
+                        shape = RoundedCornerShape(SharkScale.RadiusMD),
                         colors = ButtonDefaults.buttonColors(
                             containerColor = if (isShowcased) {
                                 MaterialTheme.colorScheme.errorContainer
@@ -1121,7 +1125,7 @@ private fun BadgeDetailModalSheet(
                     Button(
                         onClick = {},
                         enabled = false,
-                        shape = RoundedCornerShape(12.dp),
+                        shape = RoundedCornerShape(SharkScale.RadiusMD),
                         modifier = Modifier.weight(1.4f)
                     ) {
                         Icon(

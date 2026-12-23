@@ -1,5 +1,8 @@
 package com.example.sharkmentor.ui.screens
 
+import com.example.sharkmentor.R
+import androidx.compose.ui.res.stringResource
+import com.example.sharkmentor.ui.theme.SharkScale
 import android.content.Context
 import android.content.Intent
 import android.content.pm.ApplicationInfo
@@ -93,7 +96,7 @@ fun AppBlockerScreen(onBackClick: () -> Unit) {
             TopAppBar(
                 expandedHeight = 50.dp,
                 colors = com.example.sharkmentor.ui.theme.SharkDesignTokens.topBarColors(blockerPalette),
-                title = { Text("Odak Kalkanı", fontWeight = FontWeight.SemiBold) },
+                title = { Text(stringResource(R.string.hig_odak_kalkani_f617), fontWeight = FontWeight.SemiBold) },
                 navigationIcon = {
                     IconButton(onClick = onBackClick) {
                         Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Geri")
@@ -150,7 +153,7 @@ fun AppBlockerScreen(onBackClick: () -> Unit) {
                     modifier = Modifier.fillMaxWidth()
                 ) {
                     Text(
-                        text = "ODAK SEANSI AKTİF: Masa başındayken engelli uygulama listesini değiştiremezsiniz. Ayarları değiştirmek için önce seansı tamamlayın veya durdurun.",
+                        text = stringResource(R.string.hig_odak_seansi_akti_f_eabd),
                         style = MaterialTheme.typography.bodySmall,
                         fontWeight = FontWeight.Bold,
                         color = MaterialTheme.colorScheme.onErrorContainer,
@@ -182,7 +185,7 @@ fun AppBlockerScreen(onBackClick: () -> Unit) {
 
                         Card(
                             colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceVariant),
-                            shape = RoundedCornerShape(12.dp),
+                            shape = RoundedCornerShape(SharkScale.RadiusMD),
                             modifier = Modifier.fillMaxWidth()
                         ) {
                             Row(

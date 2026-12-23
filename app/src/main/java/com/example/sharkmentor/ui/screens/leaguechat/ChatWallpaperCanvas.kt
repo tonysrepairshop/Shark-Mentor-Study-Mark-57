@@ -1,5 +1,8 @@
 package com.example.sharkmentor.ui.screens.leaguechat
 
+import com.example.sharkmentor.R
+import androidx.compose.ui.res.stringResource
+import com.example.sharkmentor.ui.theme.SharkScale
 import android.content.Context
 import android.graphics.Paint
 import android.graphics.Typeface
@@ -774,12 +777,12 @@ fun ChatWallpaperPickerSheet(
             ) {
                 Column(modifier = Modifier.weight(1f)) {
                     Text(
-                        text = "Sohbet Duvar Kağıdı",
+                        text = stringResource(R.string.hig_sohbet_duvar_kagidi_44c3),
                         style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold),
                         color = MaterialTheme.colorScheme.onSurface
                     )
                     Text(
-                        text = "Temana uyumlu 6 canlı desenden birini seç",
+                        text = stringResource(R.string.hig_temana_uyumlu_6_canli_044f),
                         style = MaterialTheme.typography.labelSmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
@@ -807,7 +810,7 @@ fun ChatWallpaperPickerSheet(
                                     onSelectStyle(style)
                                     onDismiss()
                                 },
-                            shape = RoundedCornerShape(16.dp),
+                            shape = RoundedCornerShape(SharkScale.RadiusLG),
                             color = if (isSelected) {
                                 MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.45f)
                             } else {
@@ -830,7 +833,7 @@ fun ChatWallpaperPickerSheet(
                                     modifier = Modifier
                                         .fillMaxWidth()
                                         .height(74.dp)
-                                        .clip(RoundedCornerShape(12.dp))
+                                        .clip(RoundedCornerShape(SharkScale.RadiusMD))
                                 ) {
                                     ChatWallpaperCanvas(
                                         styleOverride = style,
@@ -866,7 +869,7 @@ fun ChatWallpaperPickerSheet(
                                 )
                                 Text(
                                     text = style.subtitle,
-                                    style = MaterialTheme.typography.labelSmall.copy(fontSize = 10.sp),
+                                    style = MaterialTheme.typography.labelSmall.copy(fontSize = 12.sp),
                                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                                     maxLines = 1,
                                     overflow = TextOverflow.Ellipsis

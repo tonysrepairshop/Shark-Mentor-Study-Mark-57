@@ -1,5 +1,8 @@
 package com.example.sharkmentor.ui.components
 
+import com.example.sharkmentor.R
+import androidx.compose.ui.res.stringResource
+import com.example.sharkmentor.ui.theme.SharkScale
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.layout.Arrangement
@@ -40,7 +43,7 @@ fun AboutAppDialog(
 
     AlertDialog(
         onDismissRequest = onDismiss,
-        shape = RoundedCornerShape(22.dp),
+        shape = RoundedCornerShape(SharkScale.RadiusXXL),
         containerColor = MaterialTheme.colorScheme.surfaceContainerLow,
         title = {
             Row(
@@ -49,7 +52,7 @@ fun AboutAppDialog(
             ) {
                 Surface(
                     modifier = Modifier.size(44.dp),
-                    shape = RoundedCornerShape(12.dp),
+                    shape = RoundedCornerShape(SharkScale.RadiusMD),
                     color = MaterialTheme.colorScheme.surfaceContainerHighest,
                     border = BorderStroke(
                         SharkDesignTokens.HairlineWidth,
@@ -62,18 +65,18 @@ fun AboutAppDialog(
                         contentScale = ContentScale.Crop,
                         modifier = Modifier
                             .fillMaxSize()
-                            .clip(RoundedCornerShape(12.dp)),
+                            .clip(RoundedCornerShape(SharkScale.RadiusMD)),
                     )
                 }
                 Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
                     Text(
-                        text = "SharkMentor Study",
+                        text = stringResource(R.string.hig_sharkmentor_study_c5e0),
                         style = MaterialTheme.typography.titleMedium,
                         fontWeight = FontWeight.Bold,
                         color = MaterialTheme.colorScheme.onSurface,
                     )
                     Text(
-                        text = "Mark 91",
+                        text = stringResource(R.string.hig_mark_91_e842),
                         style = MaterialTheme.typography.labelSmall.copy(fontFeatureSettings = "tnum"),
                         color = MaterialTheme.colorScheme.primary,
                     )
@@ -92,12 +95,12 @@ fun AboutAppDialog(
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
                     Text(
-                        text = "Geliştirici",
+                        text = stringResource(R.string.hig_gelistirici_0791),
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                     )
                     Text(
-                        text = "SharkMentor",
+                        text = stringResource(R.string.hig_sharkmentor_0dde),
                         style = MaterialTheme.typography.bodySmall,
                         fontWeight = FontWeight.SemiBold,
                         color = MaterialTheme.colorScheme.onSurface,
@@ -107,7 +110,7 @@ fun AboutAppDialog(
         },
         confirmButton = {
             TextButton(onClick = onDismiss) {
-                Text("Bitti", fontWeight = FontWeight.SemiBold)
+                Text(stringResource(R.string.hig_bitti_52b3), fontWeight = FontWeight.SemiBold)
             }
         },
     )

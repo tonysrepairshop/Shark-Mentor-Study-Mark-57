@@ -1,5 +1,9 @@
 package com.example.sharkmentor.ui.screens.notes
 
+import com.example.sharkmentor.R
+import androidx.compose.ui.res.stringResource
+import com.example.sharkmentor.ui.theme.SharkSemantic
+import com.example.sharkmentor.ui.theme.SharkScale
 import android.app.Activity
 import android.content.ContentResolver
 import android.content.Intent
@@ -522,7 +526,7 @@ fun NoteDetailScreen(
     val noteTextColor = if (isLightPaper) Color(0xFF0F172A) else Color(0xFFF8FAFC)
     val noteMutedTextColor = if (isLightPaper) Color(0xFF64748B) else Color(0xFF94A3B8)
     val notePatternColor = if (isLightPaper) Color(0xFF0F172A).copy(alpha = 0.08f) else Color(0xFFFFFFFF).copy(alpha = 0.08f)
-    val noteMarginLineColor = Color(0xFFEF4444).copy(alpha = if (isLightPaper) 0.35f else 0.25f)
+    val noteMarginLineColor = SharkSemantic.danger.copy(alpha = if (isLightPaper) 0.35f else 0.25f)
     val effectivePaperAccent = if (kotlin.math.abs(primaryColor.luminance() - effectiveBgColor.luminance()) > 0.25f) {
         primaryColor
     } else {
@@ -1490,7 +1494,7 @@ fun NoteDetailScreen(
                             }
                             withStyle(
                                 androidx.compose.ui.text.SpanStyle(
-                                    color = if (MaterialTheme.colorScheme.surface.luminance() > 0.5f) Color(0xFFDC2626) else Color(0xFFF87171),
+                                    color = if (MaterialTheme.colorScheme.surface.luminance() > 0.5f) SharkSemantic.dangerStrong else SharkSemantic.dangerSoft,
                                     fontFamily = androidx.compose.ui.text.font.FontFamily.Serif,
                                     fontStyle = androidx.compose.ui.text.font.FontStyle.Italic,
                                     fontWeight = FontWeight.SemiBold,
@@ -1505,7 +1509,7 @@ fun NoteDetailScreen(
                     if (pageFieldValues.size > 1) {
                         Text(
                             text = "SAYFA ${safeActivePageIndex + 1} / ${pageFieldValues.size}",
-                            fontSize = 9.sp,
+                            fontSize = 12.sp,
                             letterSpacing = 1.5.sp,
                             color = colorScheme.onSurfaceVariant.copy(alpha = 0.65f)
                         )
@@ -1594,15 +1598,15 @@ fun NoteDetailScreen(
                     if (isPinned) {
                         Surface(
                             shape = CircleShape,
-                            color = Color(0xFFF59E0B).copy(alpha = 0.22f),
-                            border = androidx.compose.foundation.BorderStroke(1.dp, Color(0xFFF59E0B)),
+                            color = SharkSemantic.warning.copy(alpha = 0.22f),
+                            border = androidx.compose.foundation.BorderStroke(1.dp, SharkSemantic.warning),
                             modifier = Modifier.size(32.dp)
                         ) {
                             Box(contentAlignment = Alignment.Center) {
                                 Icon(
                                     imageVector = Icons.Default.PushPin,
                                     contentDescription = "Sabitlendi",
-                                    tint = Color(0xFFF59E0B),
+                                    tint = SharkSemantic.warning,
                                     modifier = Modifier.size(18.dp)
                                 )
                             }
@@ -1686,7 +1690,7 @@ fun NoteDetailScreen(
                         cursorBrush = SolidColor(primaryColor),
                         modifier = Modifier
                             .weight(1f)
-                            .clip(RoundedCornerShape(8.dp))
+                            .clip(RoundedCornerShape(SharkScale.RadiusSM))
                             .background(onSurfaceColor.copy(alpha = 0.06f))
                             .padding(horizontal = 10.dp, vertical = 7.dp)
                             .focusRequester(searchFocusRequester),
@@ -1694,7 +1698,7 @@ fun NoteDetailScreen(
                             Box {
                                 if (searchQuery.isEmpty()) {
                                     Text(
-                                        text = "Not içinde ara...",
+                                        text = stringResource(R.string.hig_not_icinde_ara_adc2),
                                         color = textMutedColor,
                                         fontSize = 14.sp
                                     )
@@ -2105,7 +2109,7 @@ fun NoteDetailScreen(
                                 onClick = { isNavigationOverviewMode = false },
                                 contentPadding = PaddingValues(horizontal = 10.dp, vertical = 4.dp)
                             ) {
-                                Text("Normal Görünüm", fontWeight = FontWeight.Bold, fontSize = 12.sp)
+                                Text(stringResource(R.string.hig_normal_gorunum_60f0), fontWeight = FontWeight.Bold, fontSize = 12.sp)
                             }
                         }
                     }
@@ -2128,7 +2132,7 @@ fun NoteDetailScreen(
                             val strokeCount = pageCtrl.strokes.size
 
                             Surface(
-                                shape = RoundedCornerShape(14.dp),
+                                shape = RoundedCornerShape(SharkScale.RadiusMD),
                                 color = effectiveBgColor,
                                 tonalElevation = 3.dp,
                                 shadowElevation = 4.dp,
@@ -2174,7 +2178,7 @@ fun NoteDetailScreen(
                                         Text(
                                             text = pageTfv.text.trim().ifBlank { "Boş sayfa" },
                                             style = MaterialTheme.typography.bodySmall.copy(
-                                                fontSize = 11.sp,
+                                                fontSize = 12.sp,
                                                 lineHeight = 15.sp
                                             ),
                                             color = if (pageTfv.text.isBlank()) noteMutedTextColor else noteTextColor,
@@ -2184,12 +2188,12 @@ fun NoteDetailScreen(
                                         val annotationCount = strokeCount + pageCtrl.textBoxes.size
                                         if (annotationCount > 0) {
                                             Surface(
-                                                shape = RoundedCornerShape(6.dp),
+                                                shape = RoundedCornerShape(SharkScale.RadiusXS),
                                                 color = effectivePaperAccent.copy(alpha = 0.12f)
                                             ) {
                                                 Text(
                                                     text = "$annotationCount öğe",
-                                                    style = MaterialTheme.typography.labelSmall.copy(fontSize = 10.sp),
+                                                    style = MaterialTheme.typography.labelSmall.copy(fontSize = 12.sp),
                                                     color = effectivePaperAccent,
                                                     fontWeight = FontWeight.SemiBold,
                                                     modifier = Modifier.padding(horizontal = 6.dp, vertical = 2.dp)
@@ -2222,7 +2226,7 @@ fun NoteDetailScreen(
                                     }
 
                                     Surface(
-                                        shape = RoundedCornerShape(8.dp),
+                                        shape = RoundedCornerShape(SharkScale.RadiusSM),
                                         color = if (isPageActive) {
                                             effectivePaperAccent.copy(alpha = 0.16f)
                                         } else {
@@ -2232,7 +2236,7 @@ fun NoteDetailScreen(
                                     ) {
                                         Text(
                                             text = "Sayfa ${pageIndex + 1}",
-                                            style = MaterialTheme.typography.labelSmall.copy(fontSize = 10.sp),
+                                            style = MaterialTheme.typography.labelSmall.copy(fontSize = 12.sp),
                                             fontWeight = FontWeight.Bold,
                                             color = if (isPageActive) effectivePaperAccent else noteMutedTextColor,
                                             modifier = Modifier.padding(horizontal = 8.dp, vertical = 3.dp)
@@ -2244,7 +2248,7 @@ fun NoteDetailScreen(
 
                         item(key = "overview_add_page") {
                             Surface(
-                                shape = RoundedCornerShape(14.dp),
+                                shape = RoundedCornerShape(SharkScale.RadiusMD),
                                 color = surfaceColor.copy(alpha = 0.72f),
                                 border = androidx.compose.foundation.BorderStroke(
                                     width = 1.2.dp,
@@ -2297,7 +2301,7 @@ fun NoteDetailScreen(
                                     }
                                     Spacer(modifier = Modifier.height(8.dp))
                                     Text(
-                                        text = "Yeni Sayfa Ekle",
+                                        text = stringResource(R.string.hig_yeni_sayfa_ekle_669e),
                                         style = MaterialTheme.typography.labelMedium,
                                         fontWeight = FontWeight.Bold,
                                         color = primaryColor
@@ -2362,7 +2366,7 @@ fun NoteDetailScreen(
                                 decorationBox = { innerTextField ->
                                     if (vmTitle.isEmpty()) {
                                         Text(
-                                            text = "Başlık",
+                                            text = stringResource(R.string.hig_baslik_0266),
                                             fontSize = 24.sp,
                                             fontWeight = FontWeight.Bold,
                                             color = noteMutedTextColor
@@ -2382,7 +2386,7 @@ fun NoteDetailScreen(
                         item(key = "pdf_reader_launcher_card") {
                             val safePdfPath = localPdfFilePath ?: ""
                             Surface(
-                                shape = RoundedCornerShape(14.dp),
+                                shape = RoundedCornerShape(SharkScale.RadiusMD),
                                 color = surfaceColor,
                                 tonalElevation = 2.dp,
                                 modifier = Modifier
@@ -2392,7 +2396,7 @@ fun NoteDetailScreen(
                                     .border(
                                         width = 1.dp,
                                         color = primaryColor.copy(alpha = 0.3f),
-                                        shape = RoundedCornerShape(14.dp)
+                                        shape = RoundedCornerShape(SharkScale.RadiusMD)
                                     )
                             ) {
                                 Row(
@@ -2409,20 +2413,20 @@ fun NoteDetailScreen(
                                     ) {
                                         Surface(
                                             shape = CircleShape,
-                                            color = Color(0xFFEF4444).copy(alpha = 0.15f),
+                                            color = SharkSemantic.danger.copy(alpha = 0.15f),
                                             modifier = Modifier.size(34.dp)
                                         ) {
                                             Box(contentAlignment = Alignment.Center) {
                                                 Icon(
                                                     imageVector = Icons.Default.PictureAsPdf,
                                                     contentDescription = null,
-                                                    tint = Color(0xFFEF4444),
+                                                    tint = SharkSemantic.danger,
                                                     modifier = Modifier.size(18.dp)
                                                 )
                                             }
                                         }
                                         Text(
-                                            text = "PDF Belgesi",
+                                            text = stringResource(R.string.hig_pdf_belgesi_724b),
                                             style = MaterialTheme.typography.titleSmall,
                                             fontWeight = FontWeight.Bold,
                                             color = onSurfaceColor
@@ -2441,7 +2445,7 @@ fun NoteDetailScreen(
                                         }
                                     ) {
                                         Text(
-                                            text = "Okuyucuda Aç",
+                                            text = stringResource(R.string.hig_okuyucuda_ac_129f),
                                             color = primaryColor,
                                             fontWeight = FontWeight.Bold,
                                             fontSize = 12.sp
@@ -2455,7 +2459,7 @@ fun NoteDetailScreen(
                     if (pdfPagePaths.isNotEmpty()) {
                         item(key = "pdf_document_viewer") {
                             Surface(
-                                shape = RoundedCornerShape(14.dp),
+                                shape = RoundedCornerShape(SharkScale.RadiusMD),
                                 color = surfaceColor,
                                 tonalElevation = 2.dp,
                                 modifier = Modifier
@@ -2465,7 +2469,7 @@ fun NoteDetailScreen(
                                     .border(
                                         width = 1.dp,
                                         color = onSurfaceColor.copy(alpha = 0.15f),
-                                        shape = RoundedCornerShape(14.dp)
+                                        shape = RoundedCornerShape(SharkScale.RadiusMD)
                                     )
                             ) {
                                 Column(modifier = Modifier.padding(12.dp)) {
@@ -2485,8 +2489,8 @@ fun NoteDetailScreen(
                                             ) {
                                                 Box(contentAlignment = Alignment.Center) {
                                                     Text(
-                                                        text = "PDF",
-                                                        fontSize = 10.sp,
+                                                        text = stringResource(R.string.hig_pdf_bcd1),
+                                                        fontSize = 12.sp,
                                                         fontWeight = FontWeight.Bold,
                                                         color = primaryColor
                                                     )
@@ -2494,7 +2498,7 @@ fun NoteDetailScreen(
                                             }
                                             Column {
                                                 Text(
-                                                    text = "PDF Belgesi",
+                                                    text = stringResource(R.string.hig_pdf_belgesi_724b),
                                                     style = MaterialTheme.typography.titleSmall,
                                                     fontWeight = FontWeight.Bold,
                                                     color = onSurfaceColor
@@ -2528,9 +2532,9 @@ fun NoteDetailScreen(
                                         Box(
                                             modifier = Modifier
                                                 .fillMaxWidth()
-                                                .clip(RoundedCornerShape(8.dp))
+                                                .clip(RoundedCornerShape(SharkScale.RadiusSM))
                                                 .background(Color.White)
-                                                .border(0.5.dp, onSurfaceColor.copy(alpha = 0.15f), RoundedCornerShape(8.dp))
+                                                .border(0.5.dp, onSurfaceColor.copy(alpha = 0.15f), RoundedCornerShape(SharkScale.RadiusSM))
                                         ) {
                                             AsyncImage(
                                                 model = File(currentPath),
@@ -2552,10 +2556,10 @@ fun NoteDetailScreen(
                                                     if (activePdfPageIndex > 0) activePdfPageIndex--
                                                 },
                                                 enabled = activePdfPageIndex > 0,
-                                                shape = RoundedCornerShape(8.dp),
+                                                shape = RoundedCornerShape(SharkScale.RadiusSM),
                                                 contentPadding = androidx.compose.foundation.layout.PaddingValues(horizontal = 12.dp, vertical = 4.dp)
                                             ) {
-                                                Text("Önceki", fontSize = 12.sp)
+                                                Text(stringResource(R.string.hig_onceki_dce1), fontSize = 12.sp)
                                             }
 
                                             Text(
@@ -2570,10 +2574,10 @@ fun NoteDetailScreen(
                                                     if (activePdfPageIndex < pdfPagePaths.lastIndex) activePdfPageIndex++
                                                 },
                                                 enabled = activePdfPageIndex < pdfPagePaths.lastIndex,
-                                                shape = RoundedCornerShape(8.dp),
+                                                shape = RoundedCornerShape(SharkScale.RadiusSM),
                                                 contentPadding = androidx.compose.foundation.layout.PaddingValues(horizontal = 12.dp, vertical = 4.dp)
                                             ) {
-                                                Text("Sonraki", fontSize = 12.sp)
+                                                Text(stringResource(R.string.hig_sonraki_599e), fontSize = 12.sp)
                                             }
                                         }
                                     }
@@ -2584,7 +2588,7 @@ fun NoteDetailScreen(
                         item(key = "pdf_preview_single") {
                             pdfPreviewBitmap?.let { previewBmp ->
                                 Surface(
-                                    shape = RoundedCornerShape(12.dp),
+                                    shape = RoundedCornerShape(SharkScale.RadiusMD),
                                     color = surfaceColor,
                                     modifier = Modifier
                                         .fillMaxWidth()
@@ -2593,12 +2597,12 @@ fun NoteDetailScreen(
                                         .border(
                                             width = 1.dp,
                                             color = onSurfaceColor.copy(alpha = 0.15f),
-                                            shape = RoundedCornerShape(12.dp)
+                                            shape = RoundedCornerShape(SharkScale.RadiusMD)
                                         )
                                 ) {
                                     Column(modifier = Modifier.padding(10.dp)) {
                                         Text(
-                                            text = "1. Sayfa",
+                                            text = stringResource(R.string.hig_1_sayfa_f65f),
                                             style = MaterialTheme.typography.labelSmall,
                                             fontWeight = FontWeight.Bold,
                                             color = primaryColor,
@@ -2610,7 +2614,7 @@ fun NoteDetailScreen(
                                             contentScale = ContentScale.FillWidth,
                                             modifier = Modifier
                                                 .fillMaxWidth()
-                                                .clip(RoundedCornerShape(8.dp))
+                                                .clip(RoundedCornerShape(SharkScale.RadiusSM))
                                         )
                                     }
                                 }
@@ -2692,7 +2696,7 @@ fun NoteDetailScreen(
                                     verticalAlignment = Alignment.CenterVertically
                                 ) {
                                     Surface(
-                                        shape = RoundedCornerShape(6.dp),
+                                        shape = RoundedCornerShape(SharkScale.RadiusXS),
                                         color = effectivePaperAccent.copy(alpha = 0.12f),
                                         modifier = Modifier.clickable { handleCheckboxToggled() }
                                     ) {
@@ -3087,7 +3091,7 @@ fun NoteDetailScreen(
 
                         // Prominent "+ Yeni Sayfa Ekle" Button strictly inheriting user's selected Page Layout
                         Surface(
-                            shape = RoundedCornerShape(14.dp),
+                            shape = RoundedCornerShape(SharkScale.RadiusMD),
                             color = effectiveBgColor,
                             border = androidx.compose.foundation.BorderStroke(
                                 width = 1.2.dp,
@@ -3158,7 +3162,7 @@ fun NoteDetailScreen(
                                     }
                                     Column {
                                         Text(
-                                            text = "Yeni Sayfa Ekle",
+                                            text = stringResource(R.string.hig_yeni_sayfa_ekle_669e),
                                             style = MaterialTheme.typography.titleSmall,
                                             fontWeight = FontWeight.Bold,
                                             color = noteTextColor
@@ -3172,7 +3176,7 @@ fun NoteDetailScreen(
                                 }
 
                                 Surface(
-                                    shape = RoundedCornerShape(8.dp),
+                                    shape = RoundedCornerShape(SharkScale.RadiusSM),
                                     color = effectivePaperAccent.copy(alpha = 0.12f)
                                 ) {
                                     Text(
@@ -3439,7 +3443,7 @@ fun NoteDetailScreen(
                             .widthIn(max = 320.dp)
                     ) {
                         Surface(
-                            shape = RoundedCornerShape(16.dp),
+                            shape = RoundedCornerShape(SharkScale.RadiusLG),
                             color = surfaceColor,
                             shadowElevation = 10.dp,
                             tonalElevation = 6.dp,
@@ -3507,7 +3511,7 @@ fun NoteDetailScreen(
             // Compact floating Zoom pill (visible only when page plane is zoomed)
             if (kotlin.math.abs(noteZoomScale - 1.0f) > 0.02f) {
                 Surface(
-                    shape = RoundedCornerShape(18.dp),
+                    shape = RoundedCornerShape(SharkScale.RadiusLG),
                     color = surfaceColor.copy(alpha = 0.92f),
                     tonalElevation = 4.dp,
                     shadowElevation = 6.dp,
@@ -3575,7 +3579,7 @@ fun NoteDetailScreen(
                     }
                 ) {
                     Text(
-                        "Sayfayı Sil",
+                        stringResource(R.string.hig_sayfayi_sil_47f3),
                         color = MaterialTheme.colorScheme.error,
                         fontWeight = FontWeight.Bold
                     )
@@ -3583,7 +3587,7 @@ fun NoteDetailScreen(
             },
             dismissButton = {
                 TextButton(onClick = { pendingDeletePageIndex = null }) {
-                    Text("İptal")
+                    Text(stringResource(R.string.hig_i_ptal_2517))
                 }
             }
         )
@@ -3614,12 +3618,12 @@ fun NoteDetailScreen(
             onDismissRequest = { showDeleteConfirmDialog = false },
             title = {
                 Text(
-                    text = "Notu Sil",
+                    text = stringResource(R.string.hig_notu_sil_5c95),
                     fontWeight = FontWeight.Bold
                 )
             },
             text = {
-                Text("Bu not kalıcı olarak silinecek.")
+                Text(stringResource(R.string.hig_bu_not_kalici_olarak_f9af))
             },
             confirmButton = {
                 TextButton(
@@ -3636,7 +3640,7 @@ fun NoteDetailScreen(
                     }
                 ) {
                     Text(
-                        "Sil",
+                        stringResource(R.string.hig_sil_491d),
                         color = MaterialTheme.colorScheme.error,
                         fontWeight = FontWeight.Bold
                     )
@@ -3644,7 +3648,7 @@ fun NoteDetailScreen(
             },
             dismissButton = {
                 TextButton(onClick = { showDeleteConfirmDialog = false }) {
-                    Text("İptal")
+                    Text(stringResource(R.string.hig_i_ptal_2517))
                 }
             }
         )
@@ -3903,12 +3907,12 @@ fun NoteDetailScreen(
                         onValueChange = { aiQueryText = it },
                         placeholder = {
                             Text(
-                                text = "Soru sor...",
+                                text = stringResource(R.string.hig_soru_sor_8912),
                                 color = textMutedColor
                             )
                         },
                         modifier = Modifier.weight(1f),
-                        shape = RoundedCornerShape(14.dp),
+                        shape = RoundedCornerShape(SharkScale.RadiusMD),
                         colors = OutlinedTextFieldDefaults.colors(
                             focusedBorderColor = primaryColor,
                             unfocusedBorderColor = onSurfaceColor.copy(alpha = 0.3f),
@@ -3964,7 +3968,7 @@ fun NoteDetailScreen(
                             strokeWidth = 2.dp
                         )
                         Text(
-                            text = "Analiz ediliyor...",
+                            text = stringResource(R.string.hig_analiz_ediliyor_20ea),
                             style = MaterialTheme.typography.bodySmall,
                             color = textMutedColor
                         )
@@ -3983,7 +3987,7 @@ fun NoteDetailScreen(
                     if (aiSavedNewNoteId != null) {
                         Surface(
                             color = primaryColor.copy(alpha = 0.08f),
-                            shape = RoundedCornerShape(8.dp),
+                            shape = RoundedCornerShape(SharkScale.RadiusSM),
                             modifier = Modifier.fillMaxWidth()
                         ) {
                             Row(
@@ -3998,7 +4002,7 @@ fun NoteDetailScreen(
                                     modifier = Modifier.size(15.dp)
                                 )
                                 Text(
-                                    text = "Yeni not olarak kaydedildi",
+                                    text = stringResource(R.string.hig_yeni_not_olarak_kaydedildi_8a48),
                                     style = MaterialTheme.typography.labelSmall,
                                     fontWeight = FontWeight.Medium,
                                     color = primaryColor
@@ -4009,7 +4013,7 @@ fun NoteDetailScreen(
 
                     Surface(
                         color = colorScheme.surfaceVariant.copy(alpha = 0.55f),
-                        shape = RoundedCornerShape(12.dp),
+                        shape = RoundedCornerShape(SharkScale.RadiusMD),
                         border = androidx.compose.foundation.BorderStroke(1.dp, onSurfaceColor.copy(alpha = 0.10f)),
                         modifier = Modifier
                             .fillMaxWidth()
@@ -4048,7 +4052,7 @@ fun NoteDetailScreen(
                                             Toast.makeText(context, "PDF oluşturulamadı: ${err.localizedMessage}", Toast.LENGTH_SHORT).show()
                                         }
                                     },
-                                    shape = RoundedCornerShape(8.dp),
+                                    shape = RoundedCornerShape(SharkScale.RadiusSM),
                                     contentPadding = PaddingValues(horizontal = 10.dp, vertical = 6.dp)
                                 ) {
                                     Icon(
@@ -4057,7 +4061,7 @@ fun NoteDetailScreen(
                                         modifier = Modifier.size(15.dp)
                                     )
                                     Spacer(modifier = Modifier.width(4.dp))
-                                    Text("PDF", fontSize = 12.sp)
+                                    Text(stringResource(R.string.hig_pdf_bcd1), fontSize = 12.sp)
                                 }
 
                                 OutlinedButton(
@@ -4065,7 +4069,7 @@ fun NoteDetailScreen(
                                         viewModel.saveAiSummaryAsNewNote(formatMathAsPlainText(aiResult ?: ""))
                                     },
                                     enabled = aiSavedNewNoteId == null,
-                                    shape = RoundedCornerShape(8.dp),
+                                    shape = RoundedCornerShape(SharkScale.RadiusSM),
                                     contentPadding = PaddingValues(horizontal = 10.dp, vertical = 6.dp)
                                 ) {
                                     Text(
@@ -4085,11 +4089,11 @@ fun NoteDetailScreen(
                                         containerColor = primaryColor,
                                         contentColor = colorScheme.onPrimary
                                     ),
-                                    shape = RoundedCornerShape(8.dp),
+                                    shape = RoundedCornerShape(SharkScale.RadiusSM),
                                     contentPadding = PaddingValues(horizontal = 12.dp, vertical = 6.dp)
                                 ) {
                                     Text(
-                                        text = "Nota Ekle",
+                                        text = stringResource(R.string.hig_nota_ekle_4a53),
                                         fontWeight = FontWeight.Bold,
                                         fontSize = 12.sp
                                     )

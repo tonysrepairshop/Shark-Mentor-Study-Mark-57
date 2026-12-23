@@ -1,5 +1,8 @@
 package com.example.sharkmentor.ui.screens.components
 
+import com.example.sharkmentor.R
+import androidx.compose.ui.res.stringResource
+import com.example.sharkmentor.ui.theme.SharkScale
 import android.content.Context
 import android.content.Intent
 import android.net.Uri
@@ -130,7 +133,7 @@ fun QuestionImagePicker(
             modifier = modifier
                 .fillMaxWidth()
                 .height(190.dp)
-                .clip(RoundedCornerShape(14.dp))
+                .clip(RoundedCornerShape(SharkScale.RadiusMD))
                 .background(MaterialTheme.colorScheme.surfaceContainerHigh)
         ) {
             AsyncImage(
@@ -147,7 +150,7 @@ fun QuestionImagePicker(
                     .size(32.dp)
                     .background(
                         color = MaterialTheme.colorScheme.surface.copy(alpha = 0.85f),
-                        shape = RoundedCornerShape(16.dp)
+                        shape = RoundedCornerShape(SharkScale.RadiusLG)
                     )
             ) {
                 Icon(
@@ -163,11 +166,11 @@ fun QuestionImagePicker(
             modifier = modifier
                 .fillMaxWidth()
                 .height(96.dp)
-                .clip(RoundedCornerShape(14.dp))
+                .clip(RoundedCornerShape(SharkScale.RadiusMD))
                 .border(
                     width = 1.dp,
                     color = MaterialTheme.colorScheme.outlineVariant,
-                    shape = RoundedCornerShape(14.dp)
+                    shape = RoundedCornerShape(SharkScale.RadiusMD)
                 )
                 .clickable { showSheet = true },
             color = MaterialTheme.colorScheme.surfaceContainerLow
@@ -185,7 +188,7 @@ fun QuestionImagePicker(
                 )
                 Spacer(modifier = Modifier.width(10.dp))
                 Text(
-                    text = "Soru Görseli / Fotoğraf Ekle",
+                    text = stringResource(R.string.hig_soru_gorseli_fotograf_ekle_044b),
                     style = MaterialTheme.typography.bodyMedium,
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
@@ -204,14 +207,14 @@ fun QuestionImagePicker(
                     .padding(24.dp)
             ) {
                 Text(
-                    text = "Görsel Kaynağı Seçin",
+                    text = stringResource(R.string.hig_gorsel_kaynagi_secin_be66),
                     style = MaterialTheme.typography.titleMedium,
                     color = MaterialTheme.colorScheme.onSurface
                 )
                 Spacer(modifier = Modifier.height(16.dp))
 
                 ListItem(
-                    headlineContent = { Text("Kamera ile Fotoğraf Çek") },
+                    headlineContent = { Text(stringResource(R.string.hig_kamera_ile_fotograf_cek_cbeb)) },
                     leadingContent = {
                         Icon(Icons.Default.CameraAlt, contentDescription = null, tint = MaterialTheme.colorScheme.primary)
                     },
@@ -224,7 +227,7 @@ fun QuestionImagePicker(
                 )
 
                 ListItem(
-                    headlineContent = { Text("Galeriden Seç") },
+                    headlineContent = { Text(stringResource(R.string.hig_galeriden_sec_d6d0)) },
                     leadingContent = {
                         Icon(Icons.Default.PhotoLibrary, contentDescription = null, tint = MaterialTheme.colorScheme.primary)
                     },

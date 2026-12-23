@@ -1,4 +1,8 @@
 package com.example.sharkmentor.ui.screens.notes
+import com.example.sharkmentor.R
+import androidx.compose.ui.res.stringResource
+import com.example.sharkmentor.ui.theme.SharkSemantic
+import com.example.sharkmentor.ui.theme.SharkScale
 import android.app.Activity
 import android.content.ContentResolver
 import android.content.Intent
@@ -386,7 +390,7 @@ fun RichTextFormattingToolbar(
         ToolbarDockState.TOP -> RoundedCornerShape(bottomStart = 20.dp, bottomEnd = 20.dp)
         ToolbarDockState.LEFT -> RoundedCornerShape(topEnd = 20.dp, bottomEnd = 20.dp)
         ToolbarDockState.RIGHT -> RoundedCornerShape(topStart = 20.dp, bottomStart = 20.dp)
-        ToolbarDockState.FLOATING -> RoundedCornerShape(22.dp)
+        ToolbarDockState.FLOATING -> RoundedCornerShape(SharkScale.RadiusXXL)
     }
 
     val border = when (dockState) {
@@ -443,7 +447,7 @@ fun RichTextFormattingToolbar(
 
                 // Vertical concise mode switcher ("Metin" <-> "Kalem", long-press opens Pen Packages)
                 Surface(
-                    shape = RoundedCornerShape(10.dp),
+                    shape = RoundedCornerShape(SharkScale.RadiusMD),
                     color = if (isPenMode) primaryColor.copy(alpha = 0.18f) else onSurfaceColor.copy(alpha = 0.08f),
                     border = androidx.compose.foundation.BorderStroke(
                         width = 1.dp,
@@ -451,7 +455,7 @@ fun RichTextFormattingToolbar(
                     ),
                     modifier = Modifier
                         .fillMaxWidth()
-                        .clip(RoundedCornerShape(10.dp))
+                        .clip(RoundedCornerShape(SharkScale.RadiusMD))
                         .combinedClickable(
                             onClick = {
                                 if (isPenMode) onSelectTextMode() else onSelectPenMode()
@@ -475,7 +479,7 @@ fun RichTextFormattingToolbar(
                         )
                         Text(
                             text = if (isPenMode) "Kalem" else "Metin",
-                            fontSize = 8.sp,
+                            fontSize = 12.sp,
                             fontWeight = FontWeight.Bold,
                             color = if (isPenMode) primaryColor else onSurfaceColor
                         )
@@ -512,7 +516,7 @@ fun RichTextFormattingToolbar(
                     // Font selector button (vertical)
                     Surface(
                         onClick = { onToggleColorPanel(ActiveColorPanel.FONT) },
-                        shape = RoundedCornerShape(8.dp),
+                        shape = RoundedCornerShape(SharkScale.RadiusSM),
                         color = if (activeColorPanel == ActiveColorPanel.FONT) primaryColor.copy(alpha = 0.16f) else Color.Transparent,
                         border = androidx.compose.foundation.BorderStroke(
                             1.dp,
@@ -522,7 +526,7 @@ fun RichTextFormattingToolbar(
                     ) {
                         Box(contentAlignment = Alignment.Center) {
                             Text(
-                                text = "Aa",
+                                text = stringResource(R.string.hig_aa_9856),
                                 fontSize = 12.sp,
                                 fontWeight = FontWeight.Bold,
                                 fontFamily = selectedFontOption.resolveFontFamily(),
@@ -534,7 +538,7 @@ fun RichTextFormattingToolbar(
                     // Punto font size button (vertical)
                     Surface(
                         onClick = { onToggleColorPanel(ActiveColorPanel.FONT_SIZE) },
-                        shape = RoundedCornerShape(8.dp),
+                        shape = RoundedCornerShape(SharkScale.RadiusSM),
                         color = if (activeColorPanel == ActiveColorPanel.FONT_SIZE) primaryColor.copy(alpha = 0.16f) else Color.Transparent,
                         border = androidx.compose.foundation.BorderStroke(
                             1.dp,
@@ -545,7 +549,7 @@ fun RichTextFormattingToolbar(
                         Box(contentAlignment = Alignment.Center) {
                             Text(
                                 text = "${selectedFontSizeSp.roundToInt()}",
-                                fontSize = 11.sp,
+                                fontSize = 12.sp,
                                 fontWeight = FontWeight.Bold,
                                 color = if (activeColorPanel == ActiveColorPanel.FONT_SIZE) primaryColor else onSurfaceColor
                             )
@@ -577,7 +581,7 @@ fun RichTextFormattingToolbar(
                         contentDescription = "Onay Kutusu",
                         isActive = isCheckboxActive || isCheckboxChecked,
                         onClick = onCheckboxToggled,
-                        primaryColor = if (isCheckboxChecked) Color(0xFF10B981) else primaryColor,
+                        primaryColor = if (isCheckboxChecked) SharkSemantic.success else primaryColor,
                         onSurfaceColor = onSurfaceColor
                     )
 
@@ -643,7 +647,7 @@ fun RichTextFormattingToolbar(
                     // Unified Eraser (tap selects/toggles; long-press opens Eraser picker)
                     PenVerticalToolButton(
                         isSelected = activeDrawTool.isEraserTool || activePenPanel == ActivePenPanel.ERASER_PACKAGES,
-                        accentColor = Color(0xFFEF4444),
+                        accentColor = SharkSemantic.danger,
                         onSurfaceColor = onSurfaceColor,
                         primaryColor = primaryColor,
                         onClick = {
@@ -834,7 +838,7 @@ fun RichTextFormattingToolbar(
 
                         // Compact segmented switch: Metin | Kalem
                         Surface(
-                            shape = RoundedCornerShape(10.dp),
+                            shape = RoundedCornerShape(SharkScale.RadiusMD),
                             color = onSurfaceColor.copy(alpha = 0.06f),
                             border = androidx.compose.foundation.BorderStroke(0.8.dp, onSurfaceColor.copy(alpha = 0.14f))
                         ) {
@@ -903,7 +907,7 @@ fun RichTextFormattingToolbar(
                             // Font Family Selector chip
                             Surface(
                                 onClick = { onToggleColorPanel(ActiveColorPanel.FONT) },
-                                shape = RoundedCornerShape(9.dp),
+                                shape = RoundedCornerShape(SharkScale.RadiusSM),
                                 color = if (activeColorPanel == ActiveColorPanel.FONT) primaryColor.copy(alpha = 0.14f) else Color.Transparent,
                                 border = androidx.compose.foundation.BorderStroke(
                                     width = if (activeColorPanel == ActiveColorPanel.FONT) 1.5.dp else 1.dp,
@@ -928,7 +932,7 @@ fun RichTextFormattingToolbar(
                             // Punto Font Size Selector chip
                             Surface(
                                 onClick = { onToggleColorPanel(ActiveColorPanel.FONT_SIZE) },
-                                shape = RoundedCornerShape(9.dp),
+                                shape = RoundedCornerShape(SharkScale.RadiusSM),
                                 color = if (activeColorPanel == ActiveColorPanel.FONT_SIZE) primaryColor.copy(alpha = 0.14f) else Color.Transparent,
                                 border = androidx.compose.foundation.BorderStroke(
                                     width = if (activeColorPanel == ActiveColorPanel.FONT_SIZE) 1.5.dp else 1.dp,
@@ -974,7 +978,7 @@ fun RichTextFormattingToolbar(
                                 contentDescription = "Onay Kutusu",
                                 isActive = isCheckboxActive || isCheckboxChecked,
                                 onClick = onCheckboxToggled,
-                                primaryColor = if (isCheckboxChecked) Color(0xFF10B981) else primaryColor,
+                                primaryColor = if (isCheckboxChecked) SharkSemantic.success else primaryColor,
                                 onSurfaceColor = onSurfaceColor
                             )
 
@@ -1041,7 +1045,7 @@ fun RichTextFormattingToolbar(
                             StudioToolButton(
                                 label = null,
                                 isSelected = activeDrawTool.isEraserTool || activePenPanel == ActivePenPanel.ERASER_PACKAGES,
-                                accentColor = Color(0xFFEF4444),
+                                accentColor = SharkSemantic.danger,
                                 onClick = {
                                     if (activeDrawTool.isEraserTool) {
                                         onTogglePenPanel(ActivePenPanel.ERASER_PACKAGES)
@@ -1348,10 +1352,10 @@ internal fun ToolbarModeChip(
     onLongClick: (() -> Unit)? = null
 ) {
     Surface(
-        shape = RoundedCornerShape(8.dp),
+        shape = RoundedCornerShape(SharkScale.RadiusSM),
         color = if (isSelected) primaryColor else Color.Transparent,
         modifier = Modifier
-            .clip(RoundedCornerShape(8.dp))
+            .clip(RoundedCornerShape(SharkScale.RadiusSM))
             .combinedClickable(
                 onClick = onClick,
                 onLongClick = onLongClick
@@ -1359,7 +1363,7 @@ internal fun ToolbarModeChip(
     ) {
         Text(
             text = label,
-            fontSize = 11.sp,
+            fontSize = 12.sp,
             fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Medium,
             color = if (isSelected) MaterialTheme.colorScheme.onPrimary else onSurfaceColor.copy(alpha = 0.8f),
             modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp)
@@ -1389,12 +1393,12 @@ internal fun PenVerticalToolButton(
     val contentTint = if (isSelected) effectiveAccent else onSurfaceColor.copy(alpha = 0.8f)
 
     Surface(
-        shape = RoundedCornerShape(8.dp),
+        shape = RoundedCornerShape(SharkScale.RadiusSM),
         color = bgColor,
         border = if (isSelected) androidx.compose.foundation.BorderStroke(1.dp, borderColor) else null,
         modifier = Modifier
             .size(34.dp)
-            .clip(RoundedCornerShape(8.dp))
+            .clip(RoundedCornerShape(SharkScale.RadiusSM))
             .combinedClickable(
                 onClick = onClick,
                 onLongClick = onLongClick
@@ -1487,7 +1491,7 @@ internal fun FormattingColorPanel(
                 if (activeColorPanel == ActiveColorPanel.PEN) {
                     // 1. Her temanın kendine özel 3 dinamik rengi
                     Surface(
-                        shape = RoundedCornerShape(12.dp),
+                        shape = RoundedCornerShape(SharkScale.RadiusMD),
                         color = primaryColor.copy(alpha = 0.12f),
                         border = androidx.compose.foundation.BorderStroke(0.5.dp, primaryColor.copy(alpha = 0.35f)),
                         modifier = Modifier.padding(end = 2.dp)
@@ -1498,8 +1502,8 @@ internal fun FormattingColorPanel(
                             horizontalArrangement = Arrangement.spacedBy(5.dp)
                         ) {
                             Text(
-                                text = "Tema:",
-                                fontSize = 11.sp,
+                                text = stringResource(R.string.hig_tema_ca31),
+                                fontSize = 12.sp,
                                 fontWeight = FontWeight.Bold,
                                 color = primaryColor
                             )
@@ -1562,7 +1566,7 @@ internal fun FormattingColorPanel(
                     // 3. Renk Oluşturma Sistemi Butonu
                     OutlinedButton(
                         onClick = { onOpenCustomColorPicker(false) },
-                        shape = RoundedCornerShape(12.dp),
+                        shape = RoundedCornerShape(SharkScale.RadiusMD),
                         contentPadding = androidx.compose.foundation.layout.PaddingValues(horizontal = 8.dp, vertical = 4.dp),
                         modifier = Modifier.height(28.dp)
                     ) {
@@ -1574,8 +1578,8 @@ internal fun FormattingColorPanel(
                         )
                         Spacer(modifier = Modifier.width(4.dp))
                         Text(
-                            text = "+ Özel",
-                            fontSize = 11.sp,
+                            text = stringResource(R.string.hig_ozel_7cbb),
+                            fontSize = 12.sp,
                             fontWeight = FontWeight.Bold,
                             color = primaryColor
                         )
@@ -1587,14 +1591,14 @@ internal fun FormattingColorPanel(
                         contentAlignment = Alignment.Center,
                         modifier = Modifier
                             .size(26.dp)
-                            .clip(RoundedCornerShape(6.dp))
+                            .clip(RoundedCornerShape(SharkScale.RadiusXS))
                             .background(
                                 if (isNoneSelected) primaryColor.copy(alpha = 0.15f) else Color.Transparent
                             )
                             .border(
                                 width = if (isNoneSelected) 1.5.dp else 1.dp,
                                 color = if (isNoneSelected) primaryColor else onSurfaceColor.copy(alpha = 0.35f),
-                                shape = RoundedCornerShape(6.dp)
+                                shape = RoundedCornerShape(SharkScale.RadiusXS)
                             )
                             .clickable { onHighlightSelected(null) }
                     ) {
@@ -1610,7 +1614,7 @@ internal fun FormattingColorPanel(
 
                     // 1. Her temanın 3 dinamik vurgu rengi
                     Surface(
-                        shape = RoundedCornerShape(12.dp),
+                        shape = RoundedCornerShape(SharkScale.RadiusMD),
                         color = primaryColor.copy(alpha = 0.12f),
                         border = androidx.compose.foundation.BorderStroke(0.5.dp, primaryColor.copy(alpha = 0.35f)),
                         modifier = Modifier.padding(end = 2.dp)
@@ -1621,8 +1625,8 @@ internal fun FormattingColorPanel(
                             horizontalArrangement = Arrangement.spacedBy(5.dp)
                         ) {
                             Text(
-                                text = "Tema:",
-                                fontSize = 11.sp,
+                                text = stringResource(R.string.hig_tema_ca31),
+                                fontSize = 12.sp,
                                 fontWeight = FontWeight.Bold,
                                 color = primaryColor
                             )
@@ -1698,7 +1702,7 @@ internal fun FormattingColorPanel(
                     // 3. Özel Vurgu Oluşturma Butonu
                     OutlinedButton(
                         onClick = { onOpenCustomColorPicker(true) },
-                        shape = RoundedCornerShape(12.dp),
+                        shape = RoundedCornerShape(SharkScale.RadiusMD),
                         contentPadding = androidx.compose.foundation.layout.PaddingValues(horizontal = 8.dp, vertical = 4.dp),
                         modifier = Modifier.height(28.dp)
                     ) {
@@ -1710,8 +1714,8 @@ internal fun FormattingColorPanel(
                         )
                         Spacer(modifier = Modifier.width(4.dp))
                         Text(
-                            text = "+ Özel",
-                            fontSize = 11.sp,
+                            text = stringResource(R.string.hig_ozel_7cbb),
+                            fontSize = 12.sp,
                             fontWeight = FontWeight.Bold,
                             color = primaryColor
                         )
@@ -1721,7 +1725,7 @@ internal fun FormattingColorPanel(
                         val isSelected = selectedFontOption == fontOpt
                         Surface(
                             onClick = { onFontOptionSelected(fontOpt) },
-                            shape = RoundedCornerShape(10.dp),
+                            shape = RoundedCornerShape(SharkScale.RadiusMD),
                             color = if (isSelected) primaryColor.copy(alpha = 0.16f) else surfaceColor,
                             border = androidx.compose.foundation.BorderStroke(
                                 width = if (isSelected) 1.5.dp else 1.dp,
@@ -1741,7 +1745,7 @@ internal fun FormattingColorPanel(
                 } else if (activeColorPanel == ActiveColorPanel.FONT_SIZE) {
                     Surface(
                         onClick = { onFontSizeSelected((selectedFontSizeSp - 2f).coerceAtLeast(NoteRichTextHelper.MIN_FONT_SIZE_SP)) },
-                        shape = RoundedCornerShape(8.dp),
+                        shape = RoundedCornerShape(SharkScale.RadiusSM),
                         color = surfaceColor,
                         border = androidx.compose.foundation.BorderStroke(1.dp, onSurfaceColor.copy(alpha = 0.2f))
                     ) {
@@ -1757,7 +1761,7 @@ internal fun FormattingColorPanel(
                         val isSelected = selectedFontSizeSp.roundToInt() == pt
                         Surface(
                             onClick = { onFontSizeSelected(pt.toFloat()) },
-                            shape = RoundedCornerShape(8.dp),
+                            shape = RoundedCornerShape(SharkScale.RadiusSM),
                             color = if (isSelected) primaryColor.copy(alpha = 0.16f) else surfaceColor,
                             border = androidx.compose.foundation.BorderStroke(
                                 width = if (isSelected) 1.5.dp else 1.dp,
@@ -1776,7 +1780,7 @@ internal fun FormattingColorPanel(
 
                     Surface(
                         onClick = { onFontSizeSelected((selectedFontSizeSp + 2f).coerceAtMost(NoteRichTextHelper.MAX_FONT_SIZE_SP)) },
-                        shape = RoundedCornerShape(8.dp),
+                        shape = RoundedCornerShape(SharkScale.RadiusSM),
                         color = surfaceColor,
                         border = androidx.compose.foundation.BorderStroke(1.dp, onSurfaceColor.copy(alpha = 0.2f))
                     ) {
@@ -1799,7 +1803,7 @@ internal fun FormattingColorPanel(
                     horizontalArrangement = Arrangement.spacedBy(8.dp)
                 ) {
                     Text(
-                        text = "Sertlik:",
+                        text = stringResource(R.string.hig_sertlik_a83f),
                         style = MaterialTheme.typography.labelSmall,
                         fontWeight = FontWeight.Bold,
                         color = onSurfaceColor.copy(alpha = 0.8f)
@@ -1812,7 +1816,7 @@ internal fun FormattingColorPanel(
                     ).forEach { (label, presetVal) ->
                         val isSelected = kotlin.math.abs(highlightIntensity - presetVal) < 0.08f
                         Surface(
-                            shape = RoundedCornerShape(8.dp),
+                            shape = RoundedCornerShape(SharkScale.RadiusSM),
                             color = if (isSelected) primaryColor.copy(alpha = 0.16f) else surfaceColor,
                             border = androidx.compose.foundation.BorderStroke(
                                 width = if (isSelected) 1.5.dp else 0.5.dp,
@@ -1824,7 +1828,7 @@ internal fun FormattingColorPanel(
                         ) {
                             Text(
                                 text = label,
-                                fontSize = 11.sp,
+                                fontSize = 12.sp,
                                 fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Normal,
                                 color = if (isSelected) primaryColor else onSurfaceColor.copy(alpha = 0.85f),
                                 modifier = Modifier.padding(horizontal = 7.dp, vertical = 3.dp)
@@ -1847,7 +1851,7 @@ internal fun FormattingColorPanel(
 
                     Text(
                         text = "%${(highlightIntensity * 100).toInt()}",
-                        fontSize = 11.sp,
+                        fontSize = 12.sp,
                         fontWeight = FontWeight.Bold,
                         color = primaryColor
                     )
@@ -1886,17 +1890,17 @@ internal fun ToolbarColorSymbolButton(
     }
 
     Surface(
-        shape = RoundedCornerShape(9.dp),
+        shape = RoundedCornerShape(SharkScale.RadiusSM),
         color = activeBg,
         border = androidx.compose.foundation.BorderStroke(if (isPanelOpen) 1.5.dp else 1.dp, activeBorder),
-        modifier = (if (isVertical) Modifier.size(34.dp) else Modifier.size(width = 34.dp, height = 32.dp))
+        modifier = (if (isVertical) Modifier.size(44.dp) else Modifier.size(width = 44.dp, height = 44.dp))
             .clickable(onClick = onClick)
     ) {
         Box(contentAlignment = Alignment.Center, modifier = Modifier.fillMaxSize()) {
             if (!isHighlight) {
                 // Universal typographic "T" symbol synchronized directly to selected text color
                 Text(
-                    text = "T",
+                    text = stringResource(R.string.hig_t_b9ec),
                     fontSize = 17.sp,
                     fontWeight = FontWeight.ExtraBold,
                     fontFamily = FontFamily.Serif,
@@ -1960,12 +1964,12 @@ internal fun HighlightBoxSwatch(
         contentAlignment = Alignment.Center,
         modifier = Modifier
             .size(24.dp)
-            .clip(RoundedCornerShape(6.dp))
+            .clip(RoundedCornerShape(SharkScale.RadiusXS))
             .background(color)
             .border(
                 width = if (isSelected) 2.5.dp else 1.dp,
                 color = if (isSelected) primaryColor else borderColor,
-                shape = RoundedCornerShape(6.dp)
+                shape = RoundedCornerShape(SharkScale.RadiusXS)
             )
             .clickable(onClick = onClick)
     ) {
@@ -1990,7 +1994,7 @@ internal fun ToolbarToggleButton(
     onSurfaceColor: Color
 ) {
     Surface(
-        shape = RoundedCornerShape(8.dp),
+        shape = RoundedCornerShape(SharkScale.RadiusSM),
         color = if (isActive) primaryColor.copy(alpha = 0.18f) else Color.Transparent,
         border = if (isActive) androidx.compose.foundation.BorderStroke(1.dp, primaryColor.copy(alpha = 0.5f)) else null,
         modifier = Modifier.size(34.dp)
@@ -2040,7 +2044,7 @@ fun PageStyleDialog(
         onDismissRequest = onDismissRequest,
         title = {
             Text(
-                text = "Sayfa Düzeni",
+                text = stringResource(R.string.hig_sayfa_duzeni_cd43),
                 style = MaterialTheme.typography.titleMedium,
                 fontWeight = FontWeight.Bold
             )
@@ -2053,7 +2057,7 @@ fun PageStyleDialog(
                 // 1. Kağıt Deseni
                 Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     Text(
-                        text = "Kağıt Deseni",
+                        text = stringResource(R.string.hig_kagit_deseni_6e15),
                         style = MaterialTheme.typography.labelMedium,
                         fontWeight = FontWeight.SemiBold,
                         color = MaterialTheme.colorScheme.onSurfaceVariant
@@ -2065,7 +2069,7 @@ fun PageStyleDialog(
                         PaperPattern.entries.forEach { pattern ->
                             val isSelected = pattern == currentPattern
                             Surface(
-                                shape = RoundedCornerShape(8.dp),
+                                shape = RoundedCornerShape(SharkScale.RadiusSM),
                                 color = if (isSelected) MaterialTheme.colorScheme.primary.copy(alpha = 0.15f) else MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.35f),
                                 border = androidx.compose.foundation.BorderStroke(
                                     width = if (isSelected) 1.5.dp else 0.5.dp,
@@ -2097,7 +2101,7 @@ fun PageStyleDialog(
                 // 2. Kağıt Rengi
                 Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     Text(
-                        text = "Kağıt Rengi",
+                        text = stringResource(R.string.hig_kagit_rengi_fb3a),
                         style = MaterialTheme.typography.labelMedium,
                         fontWeight = FontWeight.SemiBold,
                         color = MaterialTheme.colorScheme.onSurfaceVariant
@@ -2148,7 +2152,7 @@ fun PageStyleDialog(
                                 Spacer(modifier = Modifier.height(4.dp))
                                 Text(
                                     text = tint.title,
-                                    fontSize = 10.sp,
+                                    fontSize = 12.sp,
                                     color = if (isSelected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant
                                 )
                             }
@@ -2159,7 +2163,7 @@ fun PageStyleDialog(
         },
         confirmButton = {
             TextButton(onClick = onDismissRequest) {
-                Text("Tamam")
+                Text(stringResource(R.string.hig_tamam_4dfd))
             }
         }
     )
@@ -2177,11 +2181,11 @@ fun NoteStatsDialog(
     val readMinutes = if (words == 0) 0 else (words / 200).coerceAtLeast(1)
     AlertDialog(
         onDismissRequest = onDismissRequest,
-        shape = RoundedCornerShape(22.dp),
+        shape = RoundedCornerShape(SharkScale.RadiusXXL),
         containerColor = MaterialTheme.colorScheme.surfaceContainerLow,
         title = {
             Text(
-                text = "Not İstatistikleri",
+                text = stringResource(R.string.hig_not_i_statistikleri_bfd6),
                 style = MaterialTheme.typography.titleMedium,
                 fontWeight = FontWeight.Bold
             )
@@ -2213,7 +2217,7 @@ fun NoteStatsDialog(
         },
         confirmButton = {
             TextButton(onClick = onDismissRequest) {
-                Text("Bitti", fontWeight = FontWeight.SemiBold)
+                Text(stringResource(R.string.hig_bitti_52b3), fontWeight = FontWeight.SemiBold)
             }
         }
     )

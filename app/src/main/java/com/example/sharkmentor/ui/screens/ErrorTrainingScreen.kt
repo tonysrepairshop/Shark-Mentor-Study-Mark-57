@@ -1,5 +1,8 @@
 package com.example.sharkmentor.ui.screens
 
+import com.example.sharkmentor.R
+import androidx.compose.ui.res.stringResource
+import com.example.sharkmentor.ui.theme.SharkScale
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
@@ -175,7 +178,7 @@ fun ErrorTrainingScreen(
                         Text(text = state.message, color = MaterialTheme.colorScheme.error)
                         Spacer(modifier = Modifier.height(16.dp))
                         Button(onClick = { viewModel.loadQuestions() }) {
-                            Text("Yeniden Dene")
+                            Text(stringResource(R.string.hig_yeniden_dene_5483))
                         }
                     }
                 }
@@ -193,19 +196,19 @@ fun ErrorTrainingScreen(
                         )
                         Spacer(modifier = Modifier.height(16.dp))
                         Text(
-                            text = "Havuzda Soru Bulunamadı",
+                            text = stringResource(R.string.hig_havuzda_soru_bulunamadi_7e95),
                             style = MaterialTheme.typography.titleLarge,
                             fontWeight = FontWeight.Bold
                         )
                         Spacer(modifier = Modifier.height(8.dp))
                         Text(
-                            text = "Veritabanında kayıtlı soru yok veya tamamlandı.",
+                            text = stringResource(R.string.hig_veritabaninda_kayitli_soru_yok_ba20),
                             style = MaterialTheme.typography.bodyMedium,
                             color = MaterialTheme.colorScheme.onSurfaceVariant
                         )
                         Spacer(modifier = Modifier.height(24.dp))
                         Button(onClick = onNavigateBack) {
-                            Text("Hata Kumbarasına Dön")
+                            Text(stringResource(R.string.hig_hata_kumbarasina_don_7062))
                         }
                     }
                 }
@@ -278,7 +281,7 @@ fun TrainingCardContent(
                         text = currentQuestion.subject.uppercase(java.util.Locale("tr")),
                         style = MaterialTheme.typography.labelSmall.copy(
                             fontWeight = FontWeight.SemiBold,
-                            fontSize = 11.sp,
+                            fontSize = 12.sp,
                             letterSpacing = 0.5.sp
                         ),
                         color = MaterialTheme.colorScheme.primary
@@ -301,7 +304,7 @@ fun TrainingCardContent(
                 ) {
                     Icon(Icons.Default.Science, contentDescription = "Twin Mode")
                     Spacer(modifier = Modifier.width(8.dp))
-                    Text("Benzer Soru", fontWeight = FontWeight.SemiBold)
+                    Text(stringResource(R.string.hig_benzer_soru_63b0), fontWeight = FontWeight.SemiBold)
                 }
             }
         } else {
@@ -400,7 +403,7 @@ fun TrainingCardContent(
                     shape = MaterialTheme.shapes.medium
                 ) {
                     Column(modifier = Modifier.padding(16.dp)) {
-                        Text("Açıklama:", fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.onTertiaryContainer)
+                        Text(stringResource(R.string.hig_aciklama_880d), fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.onTertiaryContainer)
                         Spacer(modifier = Modifier.height(4.dp))
                         Text(parsedTwinData.explanation, color = MaterialTheme.colorScheme.onTertiaryContainer)
                     }
@@ -435,7 +438,7 @@ fun TrainingCardContent(
                     modifier = Modifier.fillMaxWidth().padding(16.dp),
                     colors = ButtonDefaults.buttonColors(containerColor = MaterialTheme.colorScheme.primary)
                 ) {
-                    Text("Cevabı Kontrol Et")
+                    Text(stringResource(R.string.hig_cevabi_kontrol_et_0ec5))
                 }
             } else {
                 val isCorrect = selectedOptionIndex == parsedTwinData.correctIndex
@@ -465,7 +468,7 @@ fun TrainingCardContent(
                     modifier = Modifier.fillMaxWidth().padding(16.dp),
                     colors = ButtonDefaults.buttonColors(containerColor = MaterialTheme.colorScheme.primary)
                 ) {
-                    Text("Çözümü Göster")
+                    Text(stringResource(R.string.hig_cozumu_goster_a548))
                 }
             } else {
                 Row(
@@ -538,7 +541,7 @@ fun QuestionAssistBar(
                     )
                     Spacer(modifier = Modifier.height(8.dp))
                     Text(
-                        text = "Not: Tam çözüm görüntülendiği için bu soru 'Yapılamadı' olarak işaretlendi.",
+                        text = stringResource(R.string.hig_not_tam_cozum_goruntulendigi_0af1),
                         style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.Medium),
                         color = MaterialTheme.colorScheme.error
                     )
@@ -556,7 +559,7 @@ fun QuestionAssistBar(
                 modifier = Modifier
                     .fillMaxWidth()
                     .padding(top = 8.dp),
-                shape = androidx.compose.foundation.shape.RoundedCornerShape(12.dp),
+                shape = androidx.compose.foundation.shape.RoundedCornerShape(SharkScale.RadiusMD),
                 color = MaterialTheme.colorScheme.errorContainer,
                 contentColor = MaterialTheme.colorScheme.onErrorContainer
             ) {
@@ -569,11 +572,11 @@ fun QuestionAssistBar(
                 ) {
                     Column(modifier = Modifier.weight(1f)) {
                         Text(
-                            text = "AI Çözüm Alınamadı",
+                            text = stringResource(R.string.hig_ai_cozum_alinamadi_d3da),
                             style = MaterialTheme.typography.labelLarge.copy(fontWeight = FontWeight.Bold)
                         )
                         Text(
-                            text = "Zaman aşımı veya bağlantı hatası.",
+                            text = stringResource(R.string.hig_zaman_asimi_veya_baglanti_efa4),
                             style = MaterialTheme.typography.bodySmall,
                             color = MaterialTheme.colorScheme.onErrorContainer.copy(alpha = 0.75f)
                         )
@@ -592,7 +595,7 @@ fun QuestionAssistBar(
                             modifier = Modifier.size(16.dp)
                         )
                         Spacer(modifier = Modifier.width(6.dp))
-                        Text("Yeniden Dene", maxLines = 1)
+                        Text(stringResource(R.string.hig_yeniden_dene_5483), maxLines = 1)
                     }
                 }
             }

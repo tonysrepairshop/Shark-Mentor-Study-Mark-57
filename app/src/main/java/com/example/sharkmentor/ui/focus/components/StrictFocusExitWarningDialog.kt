@@ -1,5 +1,8 @@
 package com.example.sharkmentor.ui.focus.components
 
+import com.example.sharkmentor.R
+import androidx.compose.ui.res.stringResource
+import com.example.sharkmentor.ui.theme.SharkScale
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
@@ -29,7 +32,7 @@ fun StrictFocusExitWarningDialog(
         },
         title = {
             Text(
-                text = "Sert Odak Modu Aktif",
+                text = stringResource(R.string.hig_sert_odak_modu_aktif_cc23),
                 style = MaterialTheme.typography.titleMedium,
                 fontWeight = FontWeight.Bold,
                 textAlign = TextAlign.Center
@@ -48,18 +51,18 @@ fun StrictFocusExitWarningDialog(
                 onClick = onConfirmExit,
                 colors = ButtonDefaults.textButtonColors(contentColor = MaterialTheme.colorScheme.error)
             ) {
-                Text("Yine de Çık", fontWeight = FontWeight.Bold)
+                Text(stringResource(R.string.hig_yine_de_cik_1087), fontWeight = FontWeight.Bold)
             }
         },
         dismissButton = {
             Button(
                 onClick = onDismiss,
-                shape = RoundedCornerShape(10.dp)
+                shape = RoundedCornerShape(SharkScale.RadiusMD)
             ) {
-                Text("Odaklanmaya Dön")
+                Text(stringResource(R.string.hig_odaklanmaya_don_0a9a))
             }
         },
         containerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
-        shape = RoundedCornerShape(20.dp)
+        shape = RoundedCornerShape(SharkScale.RadiusXL)
     )
 }

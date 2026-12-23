@@ -1,5 +1,7 @@
 package com.example.sharkmentor.ui.screens
 
+import com.example.sharkmentor.R
+import androidx.compose.ui.res.stringResource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -77,7 +79,7 @@ fun ManageStudyGroupDialog(
                     OutlinedTextField(
                         value = editedName,
                         onValueChange = { editedName = it },
-                        label = { Text("Grup Adı") },
+                        label = { Text(stringResource(R.string.hig_grup_adi_0821)) },
                         singleLine = true,
                         modifier = Modifier.fillMaxWidth()
                     )
@@ -141,7 +143,7 @@ fun ManageStudyGroupDialog(
                                 )
                                 if (uid == creatorId) {
                                     Text(
-                                        text = "Kurucu",
+                                        text = stringResource(R.string.hig_kurucu_0b69),
                                         style = MaterialTheme.typography.labelSmall,
                                         color = MaterialTheme.colorScheme.primary
                                     )
@@ -174,7 +176,7 @@ fun ManageStudyGroupDialog(
                                 onClick = { showDeleteConfirm = false },
                                 modifier = Modifier.weight(1f)
                             ) {
-                                Text("Vazgeç")
+                                Text(stringResource(R.string.hig_vazgec_bf81))
                             }
                             Button(
                                 onClick = onDeleteGroup,
@@ -184,7 +186,7 @@ fun ManageStudyGroupDialog(
                                 ),
                                 modifier = Modifier.weight(1f)
                             ) {
-                                Text("Silmeyi Onayla")
+                                Text(stringResource(R.string.hig_silmeyi_onayla_c1d5))
                             }
                         }
                     } else {
@@ -195,7 +197,7 @@ fun ManageStudyGroupDialog(
                             ),
                             modifier = Modifier.fillMaxWidth()
                         ) {
-                            Text("Grubu Sil")
+                            Text(stringResource(R.string.hig_grubu_sil_f0eb))
                         }
                     }
                 }
@@ -209,7 +211,7 @@ fun ManageStudyGroupDialog(
                     },
                     enabled = editedName.trim().isNotEmpty()
                 ) {
-                    Text("Kaydet")
+                    Text(stringResource(R.string.hig_kaydet_a927))
                 }
             } else {
                 Button(
@@ -219,13 +221,13 @@ fun ManageStudyGroupDialog(
                         contentColor = MaterialTheme.colorScheme.onError
                     )
                 ) {
-                    Text("Gruptan Ayrıl")
+                    Text(stringResource(R.string.hig_gruptan_ayril_e72f))
                 }
             }
         },
         dismissButton = {
             TextButton(onClick = onDismiss) {
-                Text("Kapat")
+                Text(stringResource(R.string.hig_kapat_4336))
             }
         }
     )

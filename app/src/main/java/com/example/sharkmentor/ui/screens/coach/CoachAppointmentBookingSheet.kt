@@ -1,5 +1,8 @@
 package com.example.sharkmentor.ui.screens.coach
 
+import com.example.sharkmentor.R
+import androidx.compose.ui.res.stringResource
+import com.example.sharkmentor.ui.theme.SharkScale
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -83,7 +86,7 @@ fun CoachAppointmentBookingSheet(
             ) {
                 Column {
                     Text(
-                        text = "Randevu Tarih ve Saat Seçimi",
+                        text = stringResource(R.string.hig_randevu_tarih_ve_saat_daf7),
                         style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold)
                     )
                     Text(
@@ -101,7 +104,7 @@ fun CoachAppointmentBookingSheet(
             OutlinedTextField(
                 value = reasonText,
                 onValueChange = { if (it.length <= 150) reasonText = it },
-                label = { Text("Randevu Talep Sebebi (İsteğe Bağlı)") },
+                label = { Text(stringResource(R.string.hig_randevu_talep_sebebi_i_f214)) },
                 placeholder = { Text("Örn: TYT Matematik Net Analizi & Çalışma Takvimi") },
                 singleLine = true,
                 modifier = Modifier.fillMaxWidth()
@@ -109,7 +112,7 @@ fun CoachAppointmentBookingSheet(
 
             // Section 1: Date Grid (Medicana / Hospital Style)
             Text(
-                text = "TARİH SEÇİMİ (ÖNÜMÜZDEKİ 7 GÜN)",
+                text = stringResource(R.string.hig_tari_h_seci_mi_f249),
                 style = MaterialTheme.typography.labelSmall.copy(
                     fontFamily = FontFamily.Monospace,
                     fontWeight = FontWeight.Bold
@@ -129,7 +132,7 @@ fun CoachAppointmentBookingSheet(
                                     SimpleDateFormat("yyyyMMdd", Locale.getDefault()).format(date)
 
                             Surface(
-                                shape = RoundedCornerShape(12.dp),
+                                shape = RoundedCornerShape(SharkScale.RadiusMD),
                                 color = when {
                                     isSelected -> MaterialTheme.colorScheme.primary.copy(alpha = 0.2f)
                                     isOff -> MaterialTheme.colorScheme.surface.copy(alpha = 0.4f)
@@ -158,7 +161,7 @@ fun CoachAppointmentBookingSheet(
                                     )
                                     Text(
                                         text = SimpleDateFormat("dd-MM-yyyy", Locale("tr")).format(date),
-                                        style = MaterialTheme.typography.bodySmall.copy(fontSize = 11.sp),
+                                        style = MaterialTheme.typography.bodySmall.copy(fontSize = 12.sp),
                                         color = MaterialTheme.colorScheme.onSurfaceVariant
                                     )
                                 }
@@ -171,7 +174,7 @@ fun CoachAppointmentBookingSheet(
 
             // Section 2: Time Slots
             Text(
-                text = "SAAT DİLİMİ (45 DK SEANS + 15 DK MOLA)",
+                text = stringResource(R.string.hig_saat_di_li_mi_51b1),
                 style = MaterialTheme.typography.labelSmall.copy(
                     fontFamily = FontFamily.Monospace,
                     fontWeight = FontWeight.Bold
@@ -182,7 +185,7 @@ fun CoachAppointmentBookingSheet(
             if (selectedDayTriple.third) {
                 // Coach Off-day warning banner
                 Surface(
-                    shape = RoundedCornerShape(12.dp),
+                    shape = RoundedCornerShape(SharkScale.RadiusMD),
                     color = MaterialTheme.colorScheme.error.copy(alpha = 0.12f),
                     border = BorderStroke(1.dp, MaterialTheme.colorScheme.error.copy(alpha = 0.3f)),
                     modifier = Modifier.fillMaxWidth()
@@ -191,7 +194,7 @@ fun CoachAppointmentBookingSheet(
                         Icon(Icons.Default.EventBusy, contentDescription = null, tint = MaterialTheme.colorScheme.error)
                         Spacer(modifier = Modifier.width(10.dp))
                         Text(
-                            text = "Seçilen gün koçunuzun haftalık izin günüdür. Randevu oluşturulamaz.",
+                            text = stringResource(R.string.hig_secilen_gun_kocunuzun_haftalik_ed5c),
                             style = MaterialTheme.typography.bodySmall,
                             color = MaterialTheme.colorScheme.error
                         )
@@ -225,7 +228,7 @@ fun CoachAppointmentBookingSheet(
                                 val isSelected = selectedSlot == slot
 
                                 Surface(
-                                    shape = RoundedCornerShape(10.dp),
+                                    shape = RoundedCornerShape(SharkScale.RadiusMD),
                                     color = when {
                                         isSelected -> MaterialTheme.colorScheme.primary
                                         isUnavailable -> MaterialTheme.colorScheme.surface.copy(alpha = 0.3f)
@@ -281,7 +284,7 @@ fun CoachAppointmentBookingSheet(
                     }
                 },
                 enabled = selectedSlot != null && !selectedDayTriple.third,
-                shape = RoundedCornerShape(12.dp),
+                shape = RoundedCornerShape(SharkScale.RadiusMD),
                 modifier = Modifier.fillMaxWidth().height(48.dp)
             ) {
                 Text(

@@ -1,5 +1,8 @@
 package com.example.sharkmentor.ui.screens
 
+import com.example.sharkmentor.R
+import androidx.compose.ui.res.stringResource
+import com.example.sharkmentor.ui.theme.SharkScale
 import android.widget.Toast
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Image
@@ -136,7 +139,7 @@ internal fun ResponsiveMicroTile(
             verticalArrangement = Arrangement.Center
         ) {
             Surface(
-                shape = RoundedCornerShape(10.dp),
+                shape = RoundedCornerShape(SharkScale.RadiusMD),
                 color = accent.copy(alpha = 0.16f),
                 modifier = Modifier.size(if (tier == WidgetLayoutTier.MICRO_1X1) 28.dp else 34.dp)
             ) {
@@ -171,12 +174,12 @@ internal fun ResponsiveMicroTile(
             if (tier == WidgetLayoutTier.NARROW_TALL && !secondaryHint.isNullOrBlank()) {
                 Spacer(Modifier.height(6.dp))
                 Surface(
-                    shape = RoundedCornerShape(999.dp),
+                    shape = RoundedCornerShape(SharkScale.RadiusPill),
                     color = accent.copy(alpha = 0.14f)
                 ) {
                     Text(
                         text = secondaryHint,
-                        fontSize = 9.sp,
+                        fontSize = 12.sp,
                         fontWeight = FontWeight.Bold,
                         color = accent,
                         maxLines = 1,
@@ -207,7 +210,7 @@ internal fun ResponsiveSlimStrip(
     val colorScheme = MaterialTheme.colorScheme
     Surface(
         onClick = onClick,
-        shape = RoundedCornerShape(20.dp),
+        shape = RoundedCornerShape(SharkScale.RadiusXL),
         color = if (highlighted) accent.copy(alpha = 0.13f) else colorScheme.surfaceContainerLow.copy(alpha = 0.96f),
         border = BorderStroke(
             width = if (highlighted) 0.9.dp else 0.5.dp,
@@ -223,7 +226,7 @@ internal fun ResponsiveSlimStrip(
             horizontalArrangement = Arrangement.spacedBy(10.dp)
         ) {
             Surface(
-                shape = RoundedCornerShape(12.dp),
+                shape = RoundedCornerShape(SharkScale.RadiusMD),
                 color = accent.copy(alpha = 0.14f),
                 modifier = Modifier.size(34.dp)
             ) {
@@ -240,21 +243,21 @@ internal fun ResponsiveSlimStrip(
                     style = MaterialTheme.typography.titleSmall,
                     fontWeight = FontWeight.Bold,
                     color = colorScheme.onSurface,
-                    maxLines = 1,
+                    maxLines = 2,
                     overflow = TextOverflow.Ellipsis
                 )
                 Text(
                     text = subtitle,
                     style = MaterialTheme.typography.bodySmall,
                     color = colorScheme.onSurfaceVariant,
-                    maxLines = 1,
+                    maxLines = 2,
                     overflow = TextOverflow.Ellipsis
                 )
             }
             if (!trailingBadge.isNullOrBlank()) {
                 Surface(
                     onClick = onTrailingClick ?: onClick,
-                    shape = RoundedCornerShape(999.dp),
+                    shape = RoundedCornerShape(SharkScale.RadiusPill),
                     color = if (onTrailingClick != null) accent else accent.copy(alpha = 0.14f)
                 ) {
                     Text(
@@ -349,7 +352,7 @@ internal fun FullMusicPlayerWidgetCard(
             canEmbedFullPage -> {
                 // Full inline ThemedMusicPlayerPage (spinning vinyl/cassette, scrub, skins, queue, Zen sounds!)
                 Surface(
-                    shape = RoundedCornerShape(22.dp),
+                    shape = RoundedCornerShape(SharkScale.RadiusXXL),
                     color = colorScheme.surfaceContainerLow,
                     border = BorderStroke(0.6.dp, colorScheme.outlineVariant.copy(alpha = 0.28f)),
                     modifier = Modifier.fillMaxSize()
@@ -375,7 +378,7 @@ internal fun FullMusicPlayerWidgetCard(
                             showFullPlayerSheet = true
                         }
                     },
-                    shape = RoundedCornerShape(18.dp),
+                    shape = RoundedCornerShape(SharkScale.RadiusLG),
                     color = if (isPlaying) colorScheme.primaryContainer.copy(alpha = 0.55f) else colorScheme.surfaceContainerLow.copy(alpha = 0.96f),
                     border = BorderStroke(
                         width = if (isPlaying) 1.dp else 0.5.dp,
@@ -437,7 +440,7 @@ internal fun FullMusicPlayerWidgetCard(
             tier == WidgetLayoutTier.NARROW_TALL -> {
                 Surface(
                     onClick = { showFullPlayerSheet = true },
-                    shape = RoundedCornerShape(20.dp),
+                    shape = RoundedCornerShape(SharkScale.RadiusXL),
                     color = colorScheme.surfaceContainerLow.copy(alpha = 0.96f),
                     border = BorderStroke(0.6.dp, colorScheme.primary.copy(alpha = if (isPlaying) 0.45f else 0.22f)),
                     modifier = Modifier.fillMaxSize()
@@ -452,7 +455,7 @@ internal fun FullMusicPlayerWidgetCard(
                         Box(
                             modifier = Modifier
                                 .size(40.dp)
-                                .clip(RoundedCornerShape(12.dp))
+                                .clip(RoundedCornerShape(SharkScale.RadiusMD))
                                 .background(colorScheme.primary.copy(alpha = 0.14f)),
                             contentAlignment = Alignment.Center
                         ) {
@@ -470,7 +473,7 @@ internal fun FullMusicPlayerWidgetCard(
                         }
                         Text(
                             text = trackTitle,
-                            fontSize = 10.sp,
+                            fontSize = 12.sp,
                             fontWeight = FontWeight.Bold,
                             color = colorScheme.onSurface,
                             maxLines = 2,
@@ -513,7 +516,7 @@ internal fun FullMusicPlayerWidgetCard(
             tier == WidgetLayoutTier.SLIM_STRIP -> {
                 Surface(
                     onClick = { showFullPlayerSheet = true },
-                    shape = RoundedCornerShape(20.dp),
+                    shape = RoundedCornerShape(SharkScale.RadiusXL),
                     color = colorScheme.surfaceContainerLow.copy(alpha = 0.96f),
                     border = BorderStroke(0.6.dp, if (isPlaying) colorScheme.primary.copy(alpha = 0.42f) else colorScheme.outlineVariant.copy(alpha = 0.28f)),
                     modifier = Modifier.fillMaxSize()
@@ -550,14 +553,14 @@ internal fun FullMusicPlayerWidgetCard(
                                 style = MaterialTheme.typography.titleSmall,
                                 fontWeight = FontWeight.Bold,
                                 color = colorScheme.onSurface,
-                                maxLines = 1,
+                                maxLines = 2,
                                 overflow = TextOverflow.Ellipsis
                             )
                             Text(
                                 text = trackArtist,
                                 style = MaterialTheme.typography.bodySmall,
                                 color = colorScheme.onSurfaceVariant,
-                                maxLines = 1,
+                                maxLines = 2,
                                 overflow = TextOverflow.Ellipsis
                             )
                         }
@@ -607,7 +610,7 @@ internal fun FullMusicPlayerWidgetCard(
 
                 Surface(
                     onClick = { showFullPlayerSheet = true },
-                    shape = RoundedCornerShape(22.dp),
+                    shape = RoundedCornerShape(SharkScale.RadiusXXL),
                     color = colorScheme.surfaceContainerLow.copy(alpha = 0.96f),
                     border = BorderStroke(0.6.dp, if (isPlaying) colorScheme.primary.copy(alpha = 0.42f) else colorScheme.outlineVariant.copy(alpha = 0.28f)),
                     modifier = Modifier.fillMaxSize()
@@ -656,14 +659,14 @@ internal fun FullMusicPlayerWidgetCard(
                                     style = MaterialTheme.typography.titleSmall,
                                     fontWeight = FontWeight.Bold,
                                     color = colorScheme.onSurface,
-                                    maxLines = 1,
+                                    maxLines = 2,
                                     overflow = TextOverflow.Ellipsis
                                 )
                                 Text(
                                     text = trackArtist,
                                     style = MaterialTheme.typography.bodySmall,
                                     color = colorScheme.onSurfaceVariant,
-                                    maxLines = 1,
+                                    maxLines = 2,
                                     overflow = TextOverflow.Ellipsis
                                 )
                             }
@@ -687,7 +690,7 @@ internal fun FullMusicPlayerWidgetCard(
                                 modifier = Modifier
                                     .fillMaxWidth()
                                     .height(4.dp)
-                                    .clip(RoundedCornerShape(999.dp))
+                                    .clip(RoundedCornerShape(SharkScale.RadiusPill))
                             )
                         }
 
@@ -741,12 +744,12 @@ internal fun FullMusicPlayerWidgetCard(
                                             val next = all[(all.indexOf(selectedSkin) + 1) % all.size]
                                             onSelectSkin(next)
                                         },
-                                        shape = RoundedCornerShape(999.dp),
+                                        shape = RoundedCornerShape(SharkScale.RadiusPill),
                                         color = colorScheme.surfaceContainerHigh
                                     ) {
                                         Text(
                                             text = selectedSkin.displayTitle.substringBefore(" "),
-                                            fontSize = 10.sp,
+                                            fontSize = 12.sp,
                                             fontWeight = FontWeight.SemiBold,
                                             color = colorScheme.onSurface,
                                             modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp)
@@ -758,7 +761,7 @@ internal fun FullMusicPlayerWidgetCard(
                                             val nextSound = if (activeZenSound == ZenSound.NONE) ZenSound.RAIN else ZenSound.NONE
                                             onToggleZenSound(nextSound)
                                         },
-                                        shape = RoundedCornerShape(999.dp),
+                                        shape = RoundedCornerShape(SharkScale.RadiusPill),
                                         color = if (activeZenSound != ZenSound.NONE) colorScheme.primary.copy(alpha = 0.16f) else colorScheme.surfaceContainerHigh
                                     ) {
                                         Row(
@@ -774,7 +777,7 @@ internal fun FullMusicPlayerWidgetCard(
                                             )
                                             Text(
                                                 text = if (activeZenSound != ZenSound.NONE) activeZenSound.displayName.substringBefore(" ") else "Zen",
-                                                fontSize = 10.sp,
+                                                fontSize = 12.sp,
                                                 fontWeight = FontWeight.SemiBold,
                                                 color = if (activeZenSound != ZenSound.NONE) colorScheme.primary else colorScheme.onSurfaceVariant
                                             )
@@ -836,11 +839,11 @@ internal fun MotivationQuoteWidgetCard(
     if (showTopicDialog) {
         AlertDialog(
             onDismissRequest = { if (!isFetchingQuotes) showTopicDialog = false },
-            title = { Text("Motivasyon Konusu Seç", fontWeight = FontWeight.Bold) },
+            title = { Text(stringResource(R.string.hig_motivasyon_konusu_sec_6e67), fontWeight = FontWeight.Bold) },
             text = {
                 Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
                     Text(
-                        text = "İstediğin bir film, dizi, karakter veya tema yaz (ör. Interstellar, Iron Man, Atatürk, YKS). AI senin için gerçek sözler getirsin.",
+                        text = stringResource(R.string.hig_i_stedigin_bir_film_6296),
                         style = MaterialTheme.typography.bodySmall,
                         color = colorScheme.onSurfaceVariant
                     )
@@ -848,8 +851,8 @@ internal fun MotivationQuoteWidgetCard(
                         value = topicDraft,
                         onValueChange = { topicDraft = it },
                         singleLine = true,
-                        label = { Text("Tema / Karakter") },
-                        placeholder = { Text("Örn: Interstellar veya YKS Derece") },
+                        label = { Text(stringResource(R.string.hig_tema_karakter_0e97)) },
+                        placeholder = { Text(stringResource(R.string.hig_orn_interstellar_veya_yks_0005)) },
                         modifier = Modifier.fillMaxWidth()
                     )
                     if (isFetchingQuotes) {
@@ -858,7 +861,7 @@ internal fun MotivationQuoteWidgetCard(
                             horizontalArrangement = Arrangement.spacedBy(8.dp)
                         ) {
                             CircularProgressIndicator(modifier = Modifier.size(18.dp), strokeWidth = 2.dp)
-                            Text("Sözler getiriliyor...", style = MaterialTheme.typography.labelSmall)
+                            Text(stringResource(R.string.hig_sozler_getiriliyor_7336), style = MaterialTheme.typography.labelSmall)
                         }
                     }
                 }
@@ -881,12 +884,12 @@ internal fun MotivationQuoteWidgetCard(
                         }
                     }
                 ) {
-                    Text("Sözleri Getir")
+                    Text(stringResource(R.string.hig_sozleri_getir_a27b))
                 }
             },
             dismissButton = {
                 TextButton(enabled = !isFetchingQuotes, onClick = { showTopicDialog = false }) {
-                    Text("Kapat")
+                    Text(stringResource(R.string.hig_kapat_4336))
                 }
             }
         )
@@ -911,7 +914,7 @@ internal fun MotivationQuoteWidgetCard(
             WidgetLayoutTier.SLIM_STRIP -> {
                 Surface(
                     onClick = { quoteIndex = (quoteIndex + 1) % quotePool.size },
-                    shape = RoundedCornerShape(20.dp),
+                    shape = RoundedCornerShape(SharkScale.RadiusXL),
                     color = colorScheme.tertiaryContainer.copy(alpha = 0.36f),
                     border = BorderStroke(0.6.dp, colorScheme.tertiary.copy(alpha = 0.30f)),
                     modifier = Modifier.fillMaxSize()
@@ -924,7 +927,7 @@ internal fun MotivationQuoteWidgetCard(
                         horizontalArrangement = Arrangement.spacedBy(10.dp)
                     ) {
                         Surface(
-                            shape = RoundedCornerShape(10.dp),
+                            shape = RoundedCornerShape(SharkScale.RadiusMD),
                             color = colorScheme.tertiary.copy(alpha = 0.16f),
                             modifier = Modifier.size(32.dp)
                         ) {
@@ -955,7 +958,7 @@ internal fun MotivationQuoteWidgetCard(
             else -> {
                 Surface(
                     onClick = { quoteIndex = (quoteIndex + 1) % quotePool.size },
-                    shape = RoundedCornerShape(22.dp),
+                    shape = RoundedCornerShape(SharkScale.RadiusXXL),
                     color = colorScheme.tertiaryContainer.copy(alpha = 0.36f),
                     border = BorderStroke(0.6.dp, colorScheme.tertiary.copy(alpha = 0.32f)),
                     modifier = Modifier.fillMaxSize()
@@ -972,7 +975,7 @@ internal fun MotivationQuoteWidgetCard(
                             verticalAlignment = Alignment.CenterVertically
                         ) {
                             Surface(
-                                shape = RoundedCornerShape(999.dp),
+                                shape = RoundedCornerShape(SharkScale.RadiusPill),
                                 color = colorScheme.tertiary.copy(alpha = 0.16f)
                             ) {
                                 Row(
@@ -983,7 +986,7 @@ internal fun MotivationQuoteWidgetCard(
                                     Icon(Icons.Rounded.FormatQuote, null, tint = colorScheme.tertiary, modifier = Modifier.size(13.dp))
                                     Text(
                                         text = activeTopicLabel,
-                                        fontSize = 10.sp,
+                                        fontSize = 12.sp,
                                         fontWeight = FontWeight.Bold,
                                         color = colorScheme.tertiary,
                                         maxLines = 1,
@@ -1025,16 +1028,16 @@ internal fun MotivationQuoteWidgetCard(
                             ) {
                                 Text(
                                     text = "${(quoteIndex % quotePool.size) + 1} / ${quotePool.size}",
-                                    fontSize = 10.sp,
+                                    fontSize = 12.sp,
                                     color = colorScheme.onSurfaceVariant
                                 )
                                 Surface(
                                     onClick = onLaunchSharkAi,
-                                    shape = RoundedCornerShape(999.dp),
+                                    shape = RoundedCornerShape(SharkScale.RadiusPill),
                                     color = colorScheme.surface.copy(alpha = 0.85f)
                                 ) {
                                     Text(
-                                        text = "Shark AI'a Sor",
+                                        text = stringResource(R.string.hig_shark_ai_a_sor_c5a8),
                                         fontSize = 10.5.sp,
                                         fontWeight = FontWeight.SemiBold,
                                         color = colorScheme.primary,
@@ -1095,7 +1098,7 @@ internal fun PanelCalendarSpotlightBanner(
 
     Surface(
         onClick = onOpenTodayCalendar,
-        shape = RoundedCornerShape(22.dp),
+        shape = RoundedCornerShape(SharkScale.RadiusXXL),
         color = containerBg,
         border = BorderStroke(if (isUrgentOrLive) 1.3.dp else 0.9.dp, borderColor),
         shadowElevation = if (headlineEvent != null) 2.dp else 0.dp,
@@ -1121,7 +1124,7 @@ internal fun PanelCalendarSpotlightBanner(
                 ) {
                     Text(
                         text = monthShort,
-                        fontSize = 9.sp,
+                        fontSize = 12.sp,
                         fontWeight = FontWeight.Bold,
                         letterSpacing = 0.6.sp,
                         color = colorScheme.onPrimary.copy(alpha = 0.85f),
@@ -1160,7 +1163,7 @@ internal fun PanelCalendarSpotlightBanner(
                         else -> "BUGÜN"
                     }
                     Surface(
-                        shape = RoundedCornerShape(999.dp),
+                        shape = RoundedCornerShape(SharkScale.RadiusPill),
                         color = if (isUrgentOrLive) colorScheme.primary else colorScheme.primary.copy(alpha = 0.16f)
                     ) {
                         Text(
@@ -1194,7 +1197,7 @@ internal fun PanelCalendarSpotlightBanner(
                     style = MaterialTheme.typography.titleSmall,
                     fontWeight = FontWeight.ExtraBold,
                     color = if (isUrgentOrLive) colorScheme.onPrimaryContainer else colorScheme.onSurface,
-                    maxLines = 1,
+                    maxLines = 2,
                     overflow = TextOverflow.Ellipsis
                 )
 
@@ -1214,7 +1217,7 @@ internal fun PanelCalendarSpotlightBanner(
                 }
                 Text(
                     text = footerMeta,
-                    fontSize = 11.sp,
+                    fontSize = 12.sp,
                     color = if (isUrgentOrLive) colorScheme.onPrimaryContainer.copy(alpha = 0.8f) else colorScheme.onSurfaceVariant,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis
@@ -1228,12 +1231,12 @@ internal fun PanelCalendarSpotlightBanner(
             ) {
                 if (todayEvents.isNotEmpty()) {
                     Surface(
-                        shape = RoundedCornerShape(999.dp),
+                        shape = RoundedCornerShape(SharkScale.RadiusPill),
                         color = colorScheme.primary.copy(alpha = 0.16f)
                     ) {
                         Text(
                             text = "${todayEvents.size} iş",
-                            fontSize = 10.sp,
+                            fontSize = 12.sp,
                             fontWeight = FontWeight.ExtraBold,
                             color = colorScheme.primary,
                             modifier = Modifier.padding(horizontal = 7.dp, vertical = 2.dp)
@@ -1324,7 +1327,7 @@ internal fun TodayCalendarWidgetCard(
             else -> {
                 Surface(
                     onClick = onOpenCalendarSheet,
-                    shape = RoundedCornerShape(22.dp),
+                    shape = RoundedCornerShape(SharkScale.RadiusXXL),
                     color = colorScheme.surfaceContainerHigh.copy(alpha = 0.96f),
                     border = BorderStroke(1.dp, colorScheme.primary.copy(alpha = 0.36f)),
                     modifier = Modifier.fillMaxSize()
@@ -1346,7 +1349,7 @@ internal fun TodayCalendarWidgetCard(
                                 modifier = Modifier.weight(1f)
                             ) {
                                 Surface(
-                                    shape = RoundedCornerShape(10.dp),
+                                    shape = RoundedCornerShape(SharkScale.RadiusMD),
                                     color = colorScheme.primary,
                                     modifier = Modifier.size(34.dp)
                                 ) {
@@ -1361,7 +1364,7 @@ internal fun TodayCalendarWidgetCard(
                                 }
                                 Column(modifier = Modifier.weight(1f)) {
                                     Text(
-                                        text = "Takvim • Bugün",
+                                        text = stringResource(R.string.hig_takvim_bugun_860c),
                                         style = MaterialTheme.typography.titleSmall,
                                         fontWeight = FontWeight.ExtraBold,
                                         color = colorScheme.onSurface,
@@ -1377,13 +1380,13 @@ internal fun TodayCalendarWidgetCard(
                                 }
                             }
                             Surface(
-                                shape = RoundedCornerShape(999.dp),
+                                shape = RoundedCornerShape(SharkScale.RadiusPill),
                                 color = if (headlineTiming?.second == true) colorScheme.primary else colorScheme.primary.copy(alpha = 0.16f)
                             ) {
                                 Text(
                                     text = headlineTiming?.first
                                         ?: if (todayEvents.isNotEmpty()) "${todayEvents.size} etkinlik" else "Takvim",
-                                    fontSize = 10.sp,
+                                    fontSize = 12.sp,
                                     fontWeight = FontWeight.Bold,
                                     color = if (headlineTiming?.second == true) colorScheme.onPrimary else colorScheme.primary,
                                     modifier = Modifier.padding(horizontal = 8.dp, vertical = 3.dp)
@@ -1393,7 +1396,7 @@ internal fun TodayCalendarWidgetCard(
 
                         if (todayEvents.isEmpty()) {
                             Surface(
-                                shape = RoundedCornerShape(12.dp),
+                                shape = RoundedCornerShape(SharkScale.RadiusMD),
                                 color = colorScheme.surface.copy(alpha = 0.72f),
                                 modifier = Modifier.fillMaxWidth()
                             ) {
@@ -1428,7 +1431,7 @@ internal fun TodayCalendarWidgetCard(
                                             horizontalArrangement = Arrangement.spacedBy(8.dp)
                                         ) {
                                             Surface(
-                                                shape = RoundedCornerShape(6.dp),
+                                                shape = RoundedCornerShape(SharkScale.RadiusXS),
                                                 color = if (isHeadline) colorScheme.primary else colorScheme.primary.copy(alpha = 0.14f)
                                             ) {
                                                 Text(
@@ -1445,7 +1448,7 @@ internal fun TodayCalendarWidgetCard(
                                                 style = MaterialTheme.typography.bodySmall,
                                                 fontWeight = if (isHeadline || idx == 0) FontWeight.Bold else FontWeight.Medium,
                                                 color = if (isHeadline) colorScheme.onPrimaryContainer else colorScheme.onSurface,
-                                                maxLines = 1,
+                                                maxLines = 2,
                                                 overflow = TextOverflow.Ellipsis,
                                                 modifier = Modifier.weight(1f)
                                             )

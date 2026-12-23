@@ -1,4 +1,7 @@
 package com.example.sharkmentor.ui.screens
+import com.example.sharkmentor.R
+import androidx.compose.ui.res.stringResource
+import com.example.sharkmentor.ui.theme.SharkScale
 import android.widget.Toast
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.animateFloatAsState
@@ -238,7 +241,7 @@ internal fun NextCoachingTaskWidgetCard(
             else -> {
                 Surface(
                     onClick = onStartTask,
-                    shape = RoundedCornerShape(22.dp),
+                    shape = RoundedCornerShape(SharkScale.RadiusXXL),
                     color = colorScheme.primaryContainer.copy(alpha = 0.42f),
                     border = BorderStroke(0.8.dp, colorScheme.primary.copy(alpha = 0.34f)),
                     modifier = Modifier.fillMaxSize()
@@ -255,7 +258,7 @@ internal fun NextCoachingTaskWidgetCard(
                             verticalAlignment = Alignment.CenterVertically
                         ) {
                             Surface(
-                                shape = RoundedCornerShape(999.dp),
+                                shape = RoundedCornerShape(SharkScale.RadiusPill),
                                 color = colorScheme.primary.copy(alpha = 0.16f)
                             ) {
                                 Row(
@@ -265,8 +268,8 @@ internal fun NextCoachingTaskWidgetCard(
                                 ) {
                                     Icon(Icons.Rounded.Flag, null, tint = colorScheme.primary, modifier = Modifier.size(12.dp))
                                     Text(
-                                        text = "Sıradaki Görev",
-                                        fontSize = 10.sp,
+                                        text = stringResource(R.string.hig_siradaki_gorev_9ebe),
+                                        fontSize = 12.sp,
                                         fontWeight = FontWeight.Bold,
                                         color = colorScheme.primary,
                                         maxLines = 1
@@ -276,12 +279,12 @@ internal fun NextCoachingTaskWidgetCard(
                             if (tier == WidgetLayoutTier.EXPANDED) {
                                 Surface(
                                     onClick = onOpenRoadmap,
-                                    shape = RoundedCornerShape(999.dp),
+                                    shape = RoundedCornerShape(SharkScale.RadiusPill),
                                     color = colorScheme.surface.copy(alpha = 0.8f)
                                 ) {
                                     Text(
-                                        text = "Yol Haritası",
-                                        fontSize = 10.sp,
+                                        text = stringResource(R.string.hig_yol_haritasi_9282),
+                                        fontSize = 12.sp,
                                         fontWeight = FontWeight.SemiBold,
                                         color = colorScheme.onSurfaceVariant,
                                         modifier = Modifier.padding(horizontal = 8.dp, vertical = 3.dp)
@@ -310,7 +313,7 @@ internal fun NextCoachingTaskWidgetCard(
 
                         Button(
                             onClick = onStartTask,
-                            shape = RoundedCornerShape(12.dp),
+                            shape = RoundedCornerShape(SharkScale.RadiusMD),
                             contentPadding = PaddingValues(horizontal = 10.dp, vertical = 6.dp),
                             modifier = Modifier.fillMaxWidth()
                         ) {
@@ -372,7 +375,7 @@ internal fun CoachingRoadmapWidgetCard(
             else -> {
                 Surface(
                     onClick = onOpenCoachingRoadmap,
-                    shape = RoundedCornerShape(22.dp),
+                    shape = RoundedCornerShape(SharkScale.RadiusXXL),
                     color = colorScheme.surfaceContainer.copy(alpha = 0.95f),
                     border = BorderStroke(0.5.dp, colorScheme.primary.copy(alpha = 0.24f)),
                     modifier = Modifier.fillMaxSize()
@@ -390,7 +393,7 @@ internal fun CoachingRoadmapWidgetCard(
                                 verticalAlignment = Alignment.CenterVertically
                             ) {
                                 Surface(
-                                    shape = RoundedCornerShape(12.dp),
+                                    shape = RoundedCornerShape(SharkScale.RadiusMD),
                                     color = colorScheme.primary.copy(alpha = 0.14f),
                                     modifier = Modifier.size(34.dp)
                                 ) {
@@ -399,12 +402,12 @@ internal fun CoachingRoadmapWidgetCard(
                                     }
                                 }
                                 Surface(
-                                    shape = RoundedCornerShape(999.dp),
+                                    shape = RoundedCornerShape(SharkScale.RadiusPill),
                                     color = colorScheme.primary.copy(alpha = 0.12f)
                                 ) {
                                     Text(
                                         text = "%$focusProgressPercent",
-                                        fontSize = 10.sp,
+                                        fontSize = 12.sp,
                                         fontWeight = FontWeight.Bold,
                                         color = colorScheme.primary,
                                         modifier = Modifier.padding(horizontal = 8.dp, vertical = 3.dp)
@@ -412,11 +415,11 @@ internal fun CoachingRoadmapWidgetCard(
                                 }
                             }
                             Text(
-                                text = "Koçluk Yolu",
+                                text = stringResource(R.string.hig_kocluk_yolu_61d7),
                                 style = MaterialTheme.typography.titleSmall,
                                 fontWeight = FontWeight.Bold,
                                 color = colorScheme.onSurface,
-                                maxLines = 1,
+                                maxLines = 2,
                                 overflow = TextOverflow.Ellipsis
                             )
                             Text(
@@ -432,19 +435,19 @@ internal fun CoachingRoadmapWidgetCard(
                             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                                 Button(
                                     onClick = onOpenCoachingRoadmap,
-                                    shape = RoundedCornerShape(12.dp),
+                                    shape = RoundedCornerShape(SharkScale.RadiusMD),
                                     contentPadding = PaddingValues(horizontal = 10.dp, vertical = 6.dp),
                                     modifier = Modifier.weight(1f)
                                 ) {
-                                    Text("Yol Haritası", style = MaterialTheme.typography.labelMedium, maxLines = 1)
+                                    Text(stringResource(R.string.hig_yol_haritasi_9282), style = MaterialTheme.typography.labelMedium, maxLines = 1)
                                 }
                                 if (tier == WidgetLayoutTier.EXPANDED && rowSpan >= 3) {
                                     OutlinedButton(
                                         onClick = onOpenTargets,
-                                        shape = RoundedCornerShape(12.dp),
+                                        shape = RoundedCornerShape(SharkScale.RadiusMD),
                                         contentPadding = PaddingValues(horizontal = 10.dp, vertical = 6.dp)
                                     ) {
-                                        Text("Hedefler", style = MaterialTheme.typography.labelMedium, maxLines = 1)
+                                        Text(stringResource(R.string.hig_hedefler_0168), style = MaterialTheme.typography.labelMedium, maxLines = 1)
                                     }
                                 }
                             }
@@ -485,7 +488,7 @@ internal fun StickyNoteBoardCard(
             WidgetLayoutTier.SLIM_STRIP -> {
                 Surface(
                     onClick = onEdit,
-                    shape = RoundedCornerShape(20.dp),
+                    shape = RoundedCornerShape(SharkScale.RadiusXL),
                     color = colorScheme.secondaryContainer.copy(alpha = 0.42f),
                     border = BorderStroke(0.5.dp, colorScheme.secondary.copy(alpha = 0.28f)),
                     modifier = Modifier.fillMaxSize()
@@ -515,7 +518,7 @@ internal fun StickyNoteBoardCard(
             else -> {
                 Surface(
                     onClick = onEdit,
-                    shape = RoundedCornerShape(22.dp),
+                    shape = RoundedCornerShape(SharkScale.RadiusXXL),
                     color = colorScheme.secondaryContainer.copy(alpha = 0.42f),
                     border = BorderStroke(0.5.dp, colorScheme.secondary.copy(alpha = 0.28f)),
                     modifier = Modifier.fillMaxSize()
@@ -533,7 +536,7 @@ internal fun StickyNoteBoardCard(
                         ) {
                             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(5.dp)) {
                                 Icon(Icons.Rounded.PushPin, null, tint = colorScheme.secondary, modifier = Modifier.size(15.dp))
-                                Text("Tahta Notu", style = MaterialTheme.typography.labelMedium, color = colorScheme.secondary)
+                                Text(stringResource(R.string.hig_tahta_notu_5fcd), style = MaterialTheme.typography.labelMedium, color = colorScheme.secondary)
                             }
                             Icon(Icons.Rounded.Edit, null, tint = colorScheme.onSurfaceVariant.copy(alpha = 0.7f), modifier = Modifier.size(14.dp))
                         }
@@ -587,7 +590,7 @@ internal fun WeatherAmbienceBoardCard(
             WidgetLayoutTier.SLIM_STRIP -> {
                 Surface(
                     onClick = onWeatherClick,
-                    shape = RoundedCornerShape(20.dp),
+                    shape = RoundedCornerShape(SharkScale.RadiusXL),
                     color = colorScheme.surfaceContainerLow.copy(alpha = 0.96f),
                     border = BorderStroke(0.5.dp, colorScheme.outlineVariant.copy(alpha = 0.30f)),
                     modifier = Modifier.fillMaxSize()
@@ -622,12 +625,12 @@ internal fun WeatherAmbienceBoardCard(
                                     val isPlaying = activeZenSound == sound
                                     Surface(
                                         onClick = { onToggleSound(sound) },
-                                        shape = RoundedCornerShape(9.dp),
+                                        shape = RoundedCornerShape(SharkScale.RadiusSM),
                                         color = if (isPlaying) colorScheme.primary else colorScheme.surface
                                     ) {
                                         Text(
                                             text = sound.displayName.substringBefore(" "),
-                                            fontSize = 10.sp,
+                                            fontSize = 12.sp,
                                             fontWeight = FontWeight.SemiBold,
                                             color = if (isPlaying) colorScheme.onPrimary else colorScheme.onSurfaceVariant,
                                             modifier = Modifier.padding(horizontal = 7.dp, vertical = 5.dp)
@@ -643,7 +646,7 @@ internal fun WeatherAmbienceBoardCard(
             else -> {
                 Surface(
                     onClick = onWeatherClick,
-                    shape = RoundedCornerShape(22.dp),
+                    shape = RoundedCornerShape(SharkScale.RadiusXXL),
                     color = colorScheme.surfaceContainerLow.copy(alpha = 0.96f),
                     border = BorderStroke(0.5.dp, colorScheme.outlineVariant.copy(alpha = 0.30f)),
                     modifier = Modifier.fillMaxSize()
@@ -669,10 +672,10 @@ internal fun WeatherAmbienceBoardCard(
                                 }
                             }
                             if (activeZenSound != ZenSound.NONE) {
-                                Surface(shape = RoundedCornerShape(999.dp), color = colorScheme.primary.copy(alpha = 0.14f)) {
+                                Surface(shape = RoundedCornerShape(SharkScale.RadiusPill), color = colorScheme.primary.copy(alpha = 0.14f)) {
                                     Text(
                                         text = activeZenSound.displayName.substringBefore(" "),
-                                        fontSize = 10.sp,
+                                        fontSize = 12.sp,
                                         fontWeight = FontWeight.Bold,
                                         color = colorScheme.primary,
                                         modifier = Modifier.padding(horizontal = 8.dp, vertical = 3.dp)
@@ -691,12 +694,12 @@ internal fun WeatherAmbienceBoardCard(
                                 val isPlaying = activeZenSound == sound
                                 Surface(
                                     onClick = { onToggleSound(sound) },
-                                    shape = RoundedCornerShape(10.dp),
+                                    shape = RoundedCornerShape(SharkScale.RadiusMD),
                                     color = if (isPlaying) colorScheme.primary else colorScheme.surface
                                 ) {
                                     Text(
                                         text = sound.displayName.substringBefore(" "),
-                                        fontSize = 11.sp,
+                                        fontSize = 12.sp,
                                         fontWeight = if (isPlaying) FontWeight.Bold else FontWeight.Medium,
                                         color = if (isPlaying) colorScheme.onPrimary else colorScheme.onSurfaceVariant,
                                         modifier = Modifier.padding(horizontal = 9.dp, vertical = 5.dp)
@@ -750,7 +753,7 @@ internal fun HeroFocusWidgetCard(
             WidgetLayoutTier.SLIM_STRIP -> {
                 Surface(
                     onClick = onOpenFocusDesk,
-                    shape = RoundedCornerShape(20.dp),
+                    shape = RoundedCornerShape(SharkScale.RadiusXL),
                     color = colorScheme.surfaceContainer.copy(alpha = 0.96f),
                     border = BorderStroke(0.5.dp, colorScheme.outlineVariant.copy(alpha = 0.28f)),
                     modifier = Modifier.fillMaxSize()
@@ -776,20 +779,20 @@ internal fun HeroFocusWidgetCard(
                                 style = MaterialTheme.typography.titleSmall,
                                 fontWeight = FontWeight.Bold,
                                 color = colorScheme.onSurface,
-                                maxLines = 1,
+                                maxLines = 2,
                                 overflow = TextOverflow.Ellipsis
                             )
                             Text(
                                 text = "$compactDone / $compactTarget • ${snapshot.streakDays}g seri",
                                 style = MaterialTheme.typography.bodySmall,
                                 color = colorScheme.onSurfaceVariant,
-                                maxLines = 1,
+                                maxLines = 2,
                                 overflow = TextOverflow.Ellipsis
                             )
                         }
                         Surface(
                             onClick = onEditDailyGoal,
-                            shape = RoundedCornerShape(999.dp),
+                            shape = RoundedCornerShape(SharkScale.RadiusPill),
                             color = colorScheme.primary.copy(alpha = 0.14f)
                         ) {
                             Text(
@@ -807,7 +810,7 @@ internal fun HeroFocusWidgetCard(
             WidgetLayoutTier.COMPACT_2X2 -> {
                 Surface(
                     onClick = onOpenFocusDesk,
-                    shape = RoundedCornerShape(22.dp),
+                    shape = RoundedCornerShape(SharkScale.RadiusXXL),
                     color = colorScheme.surfaceContainer.copy(alpha = 0.96f),
                     border = BorderStroke(0.5.dp, colorScheme.outlineVariant.copy(alpha = 0.28f)),
                     modifier = Modifier.fillMaxSize()
@@ -833,7 +836,7 @@ internal fun HeroFocusWidgetCard(
                         ) {
                             Surface(
                                 onClick = onOpenStreakDialog,
-                                shape = RoundedCornerShape(999.dp),
+                                shape = RoundedCornerShape(SharkScale.RadiusPill),
                                 color = colorScheme.primary.copy(alpha = 0.13f)
                             ) {
                                 Row(
@@ -842,7 +845,7 @@ internal fun HeroFocusWidgetCard(
                                     horizontalArrangement = Arrangement.spacedBy(3.dp)
                                 ) {
                                     Icon(Icons.Rounded.WaterDrop, null, tint = colorScheme.primary, modifier = Modifier.size(11.dp))
-                                    Text("${snapshot.streakDays}g", fontSize = 10.sp, fontWeight = FontWeight.Bold, color = colorScheme.primary)
+                                    Text("${snapshot.streakDays}g", fontSize = 12.sp, fontWeight = FontWeight.Bold, color = colorScheme.primary)
                                 }
                             }
                             Text(
@@ -874,7 +877,7 @@ internal fun HeroFocusWidgetCard(
                             modifier = Modifier
                                 .fillMaxWidth()
                                 .height(5.dp)
-                                .clip(RoundedCornerShape(999.dp))
+                                .clip(RoundedCornerShape(SharkScale.RadiusPill))
                         )
                     }
                 }
@@ -883,7 +886,7 @@ internal fun HeroFocusWidgetCard(
             WidgetLayoutTier.EXPANDED -> {
                 Surface(
                     onClick = onOpenFocusDesk,
-                    shape = RoundedCornerShape(24.dp),
+                    shape = RoundedCornerShape(SharkScale.RadiusXXL),
                     color = colorScheme.surfaceContainer.copy(alpha = 0.96f),
                     border = BorderStroke(0.5.dp, colorScheme.outlineVariant.copy(alpha = 0.28f)),
                     modifier = Modifier.fillMaxSize()
@@ -910,7 +913,7 @@ internal fun HeroFocusWidgetCard(
                             Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(5.dp)) {
                                 Surface(
                                     onClick = onOpenStreakDialog,
-                                    shape = RoundedCornerShape(999.dp),
+                                    shape = RoundedCornerShape(SharkScale.RadiusPill),
                                     color = colorScheme.primary.copy(alpha = 0.13f)
                                 ) {
                                     Row(
@@ -919,7 +922,7 @@ internal fun HeroFocusWidgetCard(
                                         horizontalArrangement = Arrangement.spacedBy(4.dp)
                                     ) {
                                         Icon(Icons.Rounded.WaterDrop, null, tint = colorScheme.primary, modifier = Modifier.size(12.dp))
-                                        Text("${snapshot.streakDays} gün seri", fontSize = 11.sp, fontWeight = FontWeight.SemiBold, color = colorScheme.primary)
+                                        Text("${snapshot.streakDays} gün seri", fontSize = 12.sp, fontWeight = FontWeight.SemiBold, color = colorScheme.primary)
                                     }
                                 }
                                 Text(
@@ -966,7 +969,7 @@ internal fun HeroFocusWidgetCard(
                                 }
                                 Column(horizontalAlignment = Alignment.CenterHorizontally) {
                                     Text(compactDone, fontSize = 12.sp, fontWeight = FontWeight.Bold, color = colorScheme.onSurface)
-                                    Text("/ $compactTarget", fontSize = 9.sp, color = colorScheme.onSurfaceVariant)
+                                    Text("/ $compactTarget", fontSize = 12.sp, color = colorScheme.onSurfaceVariant)
                                 }
                             }
                         }
@@ -974,18 +977,18 @@ internal fun HeroFocusWidgetCard(
                             Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                                 Button(
                                     onClick = onOpenFocusDesk,
-                                    shape = RoundedCornerShape(14.dp),
+                                    shape = RoundedCornerShape(SharkScale.RadiusMD),
                                     modifier = Modifier.weight(1f)
                                 ) {
                                     Icon(Icons.Rounded.Timer, null, modifier = Modifier.size(16.dp))
                                     Spacer(Modifier.width(6.dp))
-                                    Text("Odak Masası", style = MaterialTheme.typography.labelLarge)
+                                    Text(stringResource(R.string.hig_odak_masasi_0bc2), style = MaterialTheme.typography.labelLarge)
                                 }
                                 OutlinedButton(
                                     onClick = onEditDailyGoal,
-                                    shape = RoundedCornerShape(14.dp)
+                                    shape = RoundedCornerShape(SharkScale.RadiusMD)
                                 ) {
-                                    Text("Hedef", style = MaterialTheme.typography.labelMedium)
+                                    Text(stringResource(R.string.hig_hedef_959b), style = MaterialTheme.typography.labelMedium)
                                 }
                             }
                         }
@@ -1046,7 +1049,7 @@ internal fun EmbeddedLiveTimerWidgetCard(
 
             WidgetLayoutTier.SLIM_STRIP -> {
                 Surface(
-                    shape = RoundedCornerShape(20.dp),
+                    shape = RoundedCornerShape(SharkScale.RadiusXL),
                     color = colorScheme.surfaceContainerLow.copy(alpha = 0.96f),
                     border = BorderStroke(
                         width = if (isFocusing) 1.dp else 0.5.dp,
@@ -1120,7 +1123,7 @@ internal fun EmbeddedLiveTimerWidgetCard(
 
             WidgetLayoutTier.COMPACT_2X2 -> {
                 Surface(
-                    shape = RoundedCornerShape(22.dp),
+                    shape = RoundedCornerShape(SharkScale.RadiusXXL),
                     color = colorScheme.surfaceContainerLow.copy(alpha = 0.96f),
                     border = BorderStroke(
                         width = if (isFocusing) 1.dp else 0.5.dp,
@@ -1162,7 +1165,7 @@ internal fun EmbeddedLiveTimerWidgetCard(
                                     val selected = selectedMode == m
                                     Surface(
                                         onClick = { onSelectMode(m) },
-                                        shape = RoundedCornerShape(8.dp),
+                                        shape = RoundedCornerShape(SharkScale.RadiusSM),
                                         color = if (selected) colorScheme.primary.copy(alpha = 0.14f) else colorScheme.surfaceContainerHigh,
                                         modifier = Modifier.weight(1f)
                                     ) {
@@ -1181,7 +1184,7 @@ internal fun EmbeddedLiveTimerWidgetCard(
                         Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                             Button(
                                 onClick = primaryAction,
-                                shape = RoundedCornerShape(12.dp),
+                                shape = RoundedCornerShape(SharkScale.RadiusMD),
                                 contentPadding = PaddingValues(horizontal = 8.dp, vertical = 6.dp),
                                 modifier = Modifier.weight(1f)
                             ) {
@@ -1193,7 +1196,7 @@ internal fun EmbeddedLiveTimerWidgetCard(
                                         isPaused -> "Devam"
                                         else -> "Başlat"
                                     },
-                                    fontSize = 11.sp,
+                                    fontSize = 12.sp,
                                     fontWeight = FontWeight.SemiBold,
                                     maxLines = 1
                                 )
@@ -1201,7 +1204,7 @@ internal fun EmbeddedLiveTimerWidgetCard(
                             if (isTimerActiveNow) {
                                 Surface(
                                     onClick = onReset,
-                                    shape = RoundedCornerShape(12.dp),
+                                    shape = RoundedCornerShape(SharkScale.RadiusMD),
                                     color = colorScheme.errorContainer
                                 ) {
                                     Box(modifier = Modifier.padding(8.dp), contentAlignment = Alignment.Center) {
@@ -1216,7 +1219,7 @@ internal fun EmbeddedLiveTimerWidgetCard(
 
             WidgetLayoutTier.EXPANDED -> {
                 Surface(
-                    shape = RoundedCornerShape(24.dp),
+                    shape = RoundedCornerShape(SharkScale.RadiusXXL),
                     color = colorScheme.surfaceContainerLow.copy(alpha = 0.96f),
                     border = BorderStroke(
                         width = if (isFocusing) 1.dp else 0.5.dp,
@@ -1245,19 +1248,19 @@ internal fun EmbeddedLiveTimerWidgetCard(
                                         Icon(Icons.Rounded.Timer, null, tint = colorScheme.primary, modifier = Modifier.size(16.dp))
                                     }
                                 }
-                                Text("Canlı Odak Sayacı", style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Bold, color = colorScheme.onSurface)
+                                Text(stringResource(R.string.hig_canli_odak_sayaci_921e), style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Bold, color = colorScheme.onSurface)
                             }
                             TextButton(
                                 onClick = onOpenFullDesk,
                                 contentPadding = PaddingValues(horizontal = 8.dp, vertical = 2.dp)
                             ) {
-                                Text("Tam Masa", style = MaterialTheme.typography.labelMedium)
+                                Text(stringResource(R.string.hig_tam_masa_061f), style = MaterialTheme.typography.labelMedium)
                             }
                         }
 
                         if (!isTimerActiveNow) {
                             Surface(
-                                shape = RoundedCornerShape(14.dp),
+                                shape = RoundedCornerShape(SharkScale.RadiusMD),
                                 color = colorScheme.surfaceContainerHigh.copy(alpha = 0.8f),
                                 modifier = Modifier.fillMaxWidth()
                             ) {
@@ -1317,7 +1320,7 @@ internal fun EmbeddedLiveTimerWidgetCard(
                             Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
                                 Button(
                                     onClick = primaryAction,
-                                    shape = RoundedCornerShape(14.dp),
+                                    shape = RoundedCornerShape(SharkScale.RadiusMD),
                                     contentPadding = PaddingValues(horizontal = 14.dp, vertical = 9.dp)
                                 ) {
                                     Icon(if (isFocusing) Icons.Rounded.Pause else Icons.Rounded.PlayArrow, null, modifier = Modifier.size(18.dp))
@@ -1334,7 +1337,7 @@ internal fun EmbeddedLiveTimerWidgetCard(
                                 if (isTimerActiveNow) {
                                     Surface(
                                         onClick = onReset,
-                                        shape = RoundedCornerShape(14.dp),
+                                        shape = RoundedCornerShape(SharkScale.RadiusMD),
                                         color = colorScheme.errorContainer
                                     ) {
                                         Box(modifier = Modifier.padding(10.dp), contentAlignment = Alignment.Center) {
@@ -1381,7 +1384,7 @@ internal fun SharkAiWidgetCard(
             WidgetLayoutTier.SLIM_STRIP -> {
                 Surface(
                     onClick = onOpenShark,
-                    shape = RoundedCornerShape(20.dp),
+                    shape = RoundedCornerShape(SharkScale.RadiusXL),
                     color = colorScheme.primaryContainer.copy(alpha = 0.44f),
                     border = BorderStroke(0.5.dp, colorScheme.primary.copy(alpha = 0.24f)),
                     modifier = Modifier.fillMaxSize()
@@ -1394,7 +1397,7 @@ internal fun SharkAiWidgetCard(
                         horizontalArrangement = Arrangement.spacedBy(8.dp)
                     ) {
                         Surface(
-                            shape = RoundedCornerShape(10.dp),
+                            shape = RoundedCornerShape(SharkScale.RadiusMD),
                             color = colorScheme.primary,
                             modifier = Modifier.size(32.dp)
                         ) {
@@ -1403,7 +1406,7 @@ internal fun SharkAiWidgetCard(
                             }
                         }
                         Text(
-                            text = "Shark AI",
+                            text = stringResource(R.string.hig_shark_ai_18e2),
                             style = MaterialTheme.typography.titleSmall,
                             fontWeight = FontWeight.Bold,
                             color = colorScheme.onSurface,
@@ -1415,12 +1418,12 @@ internal fun SharkAiWidgetCard(
                                 listOf("/detayli" to "/detayli ", "/sim" to "/simulasyon ").forEach { (lbl, prm) ->
                                     Surface(
                                         onClick = { onLaunchPrompt(prm) },
-                                        shape = RoundedCornerShape(9.dp),
+                                        shape = RoundedCornerShape(SharkScale.RadiusSM),
                                         color = colorScheme.surface.copy(alpha = 0.92f)
                                     ) {
                                         Text(
                                             text = lbl,
-                                            fontSize = 10.sp,
+                                            fontSize = 12.sp,
                                             fontWeight = FontWeight.Bold,
                                             color = colorScheme.primary,
                                             modifier = Modifier.padding(horizontal = 7.dp, vertical = 5.dp)
@@ -1436,7 +1439,7 @@ internal fun SharkAiWidgetCard(
             else -> {
                 Surface(
                     onClick = onOpenShark,
-                    shape = RoundedCornerShape(22.dp),
+                    shape = RoundedCornerShape(SharkScale.RadiusXXL),
                     color = colorScheme.primaryContainer.copy(alpha = 0.44f),
                     border = BorderStroke(0.5.dp, colorScheme.primary.copy(alpha = 0.24f)),
                     modifier = Modifier.fillMaxSize()
@@ -1453,7 +1456,7 @@ internal fun SharkAiWidgetCard(
                             horizontalArrangement = Arrangement.spacedBy(10.dp)
                         ) {
                             Surface(
-                                shape = RoundedCornerShape(12.dp),
+                                shape = RoundedCornerShape(SharkScale.RadiusMD),
                                 color = colorScheme.primary,
                                 modifier = Modifier.size(34.dp)
                             ) {
@@ -1467,7 +1470,7 @@ internal fun SharkAiWidgetCard(
                                     style = MaterialTheme.typography.titleSmall,
                                     fontWeight = FontWeight.Bold,
                                     color = colorScheme.onSurface,
-                                    maxLines = 1,
+                                    maxLines = 2,
                                     overflow = TextOverflow.Ellipsis
                                 )
                                 Text(
@@ -1489,7 +1492,7 @@ internal fun SharkAiWidgetCard(
                                     modifier = Modifier.fillMaxWidth()
                                 ) {
                                     Text(
-                                        text = "Grafikli Çöz",
+                                        text = stringResource(R.string.hig_grafikli_coz_5efc),
                                         style = MaterialTheme.typography.labelMedium,
                                         color = colorScheme.primary,
                                         textAlign = TextAlign.Center,
@@ -1504,7 +1507,7 @@ internal fun SharkAiWidgetCard(
                                         modifier = Modifier.fillMaxWidth()
                                     ) {
                                         Text(
-                                            text = "Simülasyon Lab",
+                                            text = stringResource(R.string.hig_simulasyon_lab_206b),
                                             style = MaterialTheme.typography.labelMedium,
                                             color = colorScheme.onSurface,
                                             textAlign = TextAlign.Center,
@@ -1532,7 +1535,7 @@ internal fun SharkAiWidgetCard(
                                             verticalArrangement = Arrangement.spacedBy(1.dp)
                                         ) {
                                             Text(label, style = MaterialTheme.typography.labelMedium, color = colorScheme.onSurface, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                                            Text(badge, fontSize = 10.sp, fontWeight = FontWeight.Medium, color = colorScheme.primary, maxLines = 1)
+                                            Text(badge, fontSize = 12.sp, fontWeight = FontWeight.Medium, color = colorScheme.primary, maxLines = 1)
                                         }
                                     }
                                 }
@@ -1597,7 +1600,7 @@ internal fun ResizableBentoMetricCard(
             WidgetLayoutTier.COMPACT_2X2 -> {
                 Surface(
                     onClick = onClick,
-                    shape = RoundedCornerShape(22.dp),
+                    shape = RoundedCornerShape(SharkScale.RadiusXXL),
                     color = if (highlighted) colorScheme.tertiaryContainer.copy(alpha = 0.40f) else colorScheme.surfaceContainerLow.copy(alpha = 0.96f),
                     border = BorderStroke(0.5.dp, if (highlighted) accent.copy(alpha = 0.36f) else colorScheme.outlineVariant.copy(alpha = 0.28f)),
                     modifier = Modifier.fillMaxSize()
@@ -1622,7 +1625,7 @@ internal fun ResizableBentoMetricCard(
                                     Icon(icon, null, tint = accent, modifier = Modifier.size(17.dp))
                                 }
                             }
-                            Surface(shape = RoundedCornerShape(999.dp), color = accent.copy(alpha = 0.13f)) {
+                            Surface(shape = RoundedCornerShape(SharkScale.RadiusPill), color = accent.copy(alpha = 0.13f)) {
                                 Text(
                                     text = badge,
                                     fontSize = 9.5.sp,
@@ -1641,7 +1644,7 @@ internal fun ResizableBentoMetricCard(
                                 style = MaterialTheme.typography.titleSmall,
                                 fontWeight = FontWeight.Bold,
                                 color = colorScheme.onSurface,
-                                maxLines = 1,
+                                maxLines = 2,
                                 overflow = TextOverflow.Ellipsis
                             )
                             Text(
@@ -1659,13 +1662,13 @@ internal fun ResizableBentoMetricCard(
                                     progress = { progressFraction.coerceIn(0f, 1f) },
                                     color = accent,
                                     trackColor = colorScheme.outlineVariant.copy(alpha = 0.25f),
-                                    modifier = Modifier.fillMaxWidth().height(4.dp).clip(RoundedCornerShape(999.dp))
+                                    modifier = Modifier.fillMaxWidth().height(4.dp).clip(RoundedCornerShape(SharkScale.RadiusPill))
                                 )
                             }
                             if (actionLabel != null && onActionClick != null) {
                                 Surface(
                                     onClick = onActionClick,
-                                    shape = RoundedCornerShape(10.dp),
+                                    shape = RoundedCornerShape(SharkScale.RadiusMD),
                                     color = accent.copy(alpha = 0.14f),
                                     modifier = Modifier.fillMaxWidth()
                                 ) {
@@ -1689,7 +1692,7 @@ internal fun ResizableBentoMetricCard(
             WidgetLayoutTier.EXPANDED -> {
                 Surface(
                     onClick = onClick,
-                    shape = RoundedCornerShape(22.dp),
+                    shape = RoundedCornerShape(SharkScale.RadiusXXL),
                     color = if (highlighted) colorScheme.tertiaryContainer.copy(alpha = 0.40f) else colorScheme.surfaceContainerLow.copy(alpha = 0.96f),
                     border = BorderStroke(0.5.dp, if (highlighted) accent.copy(alpha = 0.36f) else colorScheme.outlineVariant.copy(alpha = 0.28f)),
                     modifier = Modifier.fillMaxSize()
@@ -1720,14 +1723,14 @@ internal fun ResizableBentoMetricCard(
                                     style = MaterialTheme.typography.titleSmall,
                                     fontWeight = FontWeight.Bold,
                                     color = colorScheme.onSurface,
-                                    maxLines = 1,
+                                    maxLines = 2,
                                     overflow = TextOverflow.Ellipsis,
                                     modifier = Modifier.weight(1f, fill = false)
                                 )
-                                Surface(shape = RoundedCornerShape(999.dp), color = accent.copy(alpha = 0.13f)) {
+                                Surface(shape = RoundedCornerShape(SharkScale.RadiusPill), color = accent.copy(alpha = 0.13f)) {
                                     Text(
                                         text = badge,
-                                        fontSize = 10.sp,
+                                        fontSize = 12.sp,
                                         fontWeight = FontWeight.SemiBold,
                                         color = accent,
                                         modifier = Modifier.padding(horizontal = 8.dp, vertical = 2.dp)
@@ -1746,7 +1749,7 @@ internal fun ResizableBentoMetricCard(
                                     progress = { progressFraction.coerceIn(0f, 1f) },
                                     color = accent,
                                     trackColor = colorScheme.outlineVariant.copy(alpha = 0.25f),
-                                    modifier = Modifier.fillMaxWidth().padding(top = 3.dp).height(5.dp).clip(RoundedCornerShape(999.dp))
+                                    modifier = Modifier.fillMaxWidth().padding(top = 3.dp).height(5.dp).clip(RoundedCornerShape(SharkScale.RadiusPill))
                                 )
                             }
                         }
@@ -1758,7 +1761,7 @@ internal fun ResizableBentoMetricCard(
                             ) {
                                 Text(
                                     text = actionLabel,
-                                    fontSize = 11.sp,
+                                    fontSize = 12.sp,
                                     fontWeight = FontWeight.Bold,
                                     color = colorScheme.onPrimary,
                                     maxLines = 1,
@@ -1815,7 +1818,7 @@ internal fun QuickToolsWidgetCard(
 
             WidgetLayoutTier.SLIM_STRIP -> {
                 Surface(
-                    shape = RoundedCornerShape(20.dp),
+                    shape = RoundedCornerShape(SharkScale.RadiusXL),
                     color = colorScheme.surfaceContainerLow.copy(alpha = 0.96f),
                     border = BorderStroke(0.5.dp, colorScheme.outlineVariant.copy(alpha = 0.28f)),
                     modifier = Modifier.fillMaxSize()
@@ -1850,7 +1853,7 @@ internal fun QuickToolsWidgetCard(
 
             else -> {
                 Surface(
-                    shape = RoundedCornerShape(22.dp),
+                    shape = RoundedCornerShape(SharkScale.RadiusXXL),
                     color = colorScheme.surfaceContainerLow.copy(alpha = 0.96f),
                     border = BorderStroke(0.5.dp, colorScheme.outlineVariant.copy(alpha = 0.28f)),
                     modifier = Modifier.fillMaxSize()
@@ -1877,11 +1880,11 @@ internal fun QuickToolsWidgetCard(
                             }
                             Surface(
                                 onClick = onOpenAllTools,
-                                shape = RoundedCornerShape(999.dp),
+                                shape = RoundedCornerShape(SharkScale.RadiusPill),
                                 color = colorScheme.primary.copy(alpha = 0.12f)
                             ) {
                                 Text(
-                                    text = "Tümü",
+                                    text = stringResource(R.string.hig_tumu_ff12),
                                     style = MaterialTheme.typography.labelSmall,
                                     fontWeight = FontWeight.Bold,
                                     color = colorScheme.primary,
@@ -1897,7 +1900,7 @@ internal fun QuickToolsWidgetCard(
                                         rowTools.forEach { (label, icon, route) ->
                                             Surface(
                                                 onClick = { onNavigateToRoute(route) },
-                                                shape = RoundedCornerShape(14.dp),
+                                                shape = RoundedCornerShape(SharkScale.RadiusMD),
                                                 color = colorScheme.surface,
                                                 modifier = Modifier.weight(1f)
                                             ) {

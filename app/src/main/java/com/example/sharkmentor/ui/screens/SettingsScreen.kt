@@ -1,5 +1,8 @@
 package com.example.sharkmentor.ui.screens
 
+import com.example.sharkmentor.R
+import androidx.compose.ui.res.stringResource
+import com.example.sharkmentor.ui.theme.SharkScale
 import com.example.sharkmentor.ui.theme.tactileThemeBackground
 
 import android.Manifest
@@ -249,16 +252,16 @@ fun SettingsScreen(
     if (showBreakSuggestionsInfoDialog) {
         androidx.compose.material3.AlertDialog(
             onDismissRequest = { showBreakSuggestionsInfoDialog = false },
-            title = { Text("Mola Önerileri", fontWeight = FontWeight.SemiBold) },
+            title = { Text(stringResource(R.string.hig_mola_onerileri_c2f6), fontWeight = FontWeight.SemiBold) },
             text = {
                 Text(
-                    text = "İnternete bağlıyken öneriler ilgi alanlarına göre arka planda yapay zekâ tarafından hazırlanır. Çevrimdışıyken kayıtlı veya hazır öneriler gösterilir.",
+                    text = stringResource(R.string.hig_i_nternete_bagliyken_oneriler_2c9a),
                     style = MaterialTheme.typography.bodyMedium,
                 )
             },
             confirmButton = {
                 TextButton(onClick = { showBreakSuggestionsInfoDialog = false }) {
-                    Text("Tamam")
+                    Text(stringResource(R.string.hig_tamam_4dfd))
                 }
             },
         )
@@ -276,7 +279,7 @@ fun SettingsScreen(
             onDismissRequest = { showBlockedUsersDialog = false },
             title = {
                 Text(
-                    text = "Engellenen Kullanıcılar",
+                    text = stringResource(R.string.hig_engellenen_kullanicilar_4f9e),
                     style = MaterialTheme.typography.titleMedium,
                     fontWeight = FontWeight.Bold
                 )
@@ -292,12 +295,12 @@ fun SettingsScreen(
                             horizontalArrangement = Arrangement.spacedBy(12.dp)
                         ) {
                             CircularProgressIndicator(modifier = Modifier.size(22.dp), strokeWidth = 2.dp)
-                            Text("Yükleniyor...", style = MaterialTheme.typography.bodyMedium)
+                            Text(stringResource(R.string.hig_yukleniyor_4deb), style = MaterialTheme.typography.bodyMedium)
                         }
                     }
                     blockedUsersMap.isEmpty() -> {
                         Text(
-                            text = "Engellediğiniz kullanıcı bulunmuyor.",
+                            text = stringResource(R.string.hig_engellediginiz_kullanici_bulun_db5a),
                             style = MaterialTheme.typography.bodyMedium,
                             color = MaterialTheme.colorScheme.onSurfaceVariant
                         )
@@ -313,7 +316,7 @@ fun SettingsScreen(
                             blockedUsersMap.entries.forEach { (blockedUid, storedName) ->
                                 val displayName = storedName.ifBlank { "Kullanıcı (${blockedUid.take(6)})" }
                                 Surface(
-                                    shape = RoundedCornerShape(12.dp),
+                                    shape = RoundedCornerShape(SharkScale.RadiusMD),
                                     color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.45f),
                                     border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.4f)),
                                     modifier = Modifier.fillMaxWidth()
@@ -329,7 +332,7 @@ fun SettingsScreen(
                                             text = displayName,
                                             style = MaterialTheme.typography.bodyMedium,
                                             fontWeight = FontWeight.SemiBold,
-                                            maxLines = 1,
+                                            maxLines = 2,
                                             overflow = TextOverflow.Ellipsis,
                                             modifier = Modifier
                                                 .weight(1f)
@@ -354,10 +357,10 @@ fun SettingsScreen(
                                             },
                                             contentPadding = PaddingValues(horizontal = 10.dp, vertical = 4.dp),
                                             modifier = Modifier.height(32.dp),
-                                            shape = RoundedCornerShape(8.dp)
+                                            shape = RoundedCornerShape(SharkScale.RadiusSM)
                                         ) {
                                             Text(
-                                                text = "Kaldır",
+                                                text = stringResource(R.string.hig_kaldir_b9e9),
                                                 style = MaterialTheme.typography.labelSmall,
                                                 fontWeight = FontWeight.Bold
                                             )
@@ -371,7 +374,7 @@ fun SettingsScreen(
             },
             confirmButton = {
                 TextButton(onClick = { showBlockedUsersDialog = false }) {
-                    Text("Kapat")
+                    Text(stringResource(R.string.hig_kapat_4336))
                 }
             }
         )
@@ -450,7 +453,7 @@ fun SettingsScreen(
                     }
                     Surface(
                         modifier = Modifier.fillMaxWidth(),
-                        shape = RoundedCornerShape(14.dp),
+                        shape = RoundedCornerShape(SharkScale.RadiusMD),
                         color = MaterialTheme.colorScheme.surfaceContainerHigh.copy(alpha = 0.78f),
                         border = com.example.sharkmentor.ui.theme.SharkProThemeAccess.cardBorder(
                             currentPalette,
@@ -483,7 +486,7 @@ fun SettingsScreen(
                                     Box(contentAlignment = Alignment.CenterStart) {
                                         if (settingsSearchQuery.isEmpty()) {
                                             Text(
-                                                text = "Ayarlarda ara",
+                                                text = stringResource(R.string.hig_ayarlarda_ara_e70d),
                                                 style = MaterialTheme.typography.bodyMedium,
                                                 color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.65f),
                                             )
@@ -694,7 +697,7 @@ fun SettingsScreen(
                         val matched = allSearchEntries.filter { it.keywords.contains(normalizedQuery) }
                         if (matched.isEmpty()) {
                             Text(
-                                text = "Sonuç bulunamadı",
+                                text = stringResource(R.string.hig_sonuc_bulunamadi_0e10),
                                 style = MaterialTheme.typography.bodyMedium,
                                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                                 modifier = Modifier.padding(horizontal = 8.dp, vertical = 12.dp),
@@ -781,7 +784,7 @@ fun SettingsScreen(
                             // Configurable Circadian ("Döngü") Schedule Controls
                             if (themeMode == AppThemeMode.CIRCADIAN) {
                                 Surface(
-                                    shape = RoundedCornerShape(12.dp),
+                                    shape = RoundedCornerShape(SharkScale.RadiusMD),
                                     color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.45f),
                                     modifier = Modifier.fillMaxWidth()
                                 ) {
@@ -801,12 +804,12 @@ fun SettingsScreen(
                                                 Surface(
                                                     onClick = { themePrefs.setCircadianScheduleMode(modeOpt) },
                                                     modifier = Modifier.weight(1f),
-                                                    shape = RoundedCornerShape(8.dp),
+                                                    shape = RoundedCornerShape(SharkScale.RadiusSM),
                                                     color = if (chosen) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.surface
                                                 ) {
                                                     Text(
                                                         text = label,
-                                                        fontSize = 11.sp,
+                                                        fontSize = 12.sp,
                                                         fontWeight = if (chosen) FontWeight.Bold else FontWeight.Medium,
                                                         color = if (chosen) MaterialTheme.colorScheme.onPrimary else MaterialTheme.colorScheme.onSurface,
                                                         modifier = Modifier.padding(vertical = 7.dp, horizontal = 10.dp)
@@ -832,10 +835,10 @@ fun SettingsScreen(
                                                         }
                                                     },
                                                     modifier = Modifier.weight(1f),
-                                                    shape = RoundedCornerShape(8.dp),
+                                                    shape = RoundedCornerShape(SharkScale.RadiusSM),
                                                     contentPadding = PaddingValues(vertical = 6.dp, horizontal = 8.dp)
                                                 ) {
-                                                    Text("Gece: ${formatMinuteOfDay(circadianStartMin)}", fontSize = 11.sp)
+                                                    Text("Gece: ${formatMinuteOfDay(circadianStartMin)}", fontSize = 12.sp)
                                                 }
                                                 OutlinedButton(
                                                     onClick = {
@@ -844,10 +847,10 @@ fun SettingsScreen(
                                                         }
                                                     },
                                                     modifier = Modifier.weight(1f),
-                                                    shape = RoundedCornerShape(8.dp),
+                                                    shape = RoundedCornerShape(SharkScale.RadiusSM),
                                                     contentPadding = PaddingValues(vertical = 6.dp, horizontal = 8.dp)
                                                 ) {
-                                                    Text("Gündüz: ${formatMinuteOfDay(circadianEndMin)}", fontSize = 11.sp)
+                                                    Text("Gündüz: ${formatMinuteOfDay(circadianEndMin)}", fontSize = 12.sp)
                                                 }
                                             }
                                         }
@@ -866,7 +869,7 @@ fun SettingsScreen(
                             horizontalArrangement = Arrangement.SpaceBetween
                         ) {
                             Text(
-                                text = "Uygulama Simgesi",
+                                text = stringResource(R.string.hig_uygulama_simgesi_3bd1),
                                 style = MaterialTheme.typography.bodyMedium,
                                 fontWeight = FontWeight.Medium,
                                 color = MaterialTheme.colorScheme.onSurface
@@ -913,13 +916,13 @@ fun SettingsScreen(
                                 )
                                 Column {
                                     Text(
-                                        text = "Kronometrede Ekran Açık Kalsın",
+                                        text = stringResource(R.string.hig_kronometrede_ekran_acik_kalsin_6fb3),
                                         style = MaterialTheme.typography.bodyMedium,
                                         fontWeight = FontWeight.Medium,
                                         color = MaterialTheme.colorScheme.onSurface
                                     )
                                     Text(
-                                        text = "Yalnızca kronometre çalışırken aktif olur",
+                                        text = stringResource(R.string.hig_yalnizca_kronometre_calisirken_b4a8),
                                         style = MaterialTheme.typography.bodySmall,
                                         color = MaterialTheme.colorScheme.onSurfaceVariant
                                     )
@@ -952,13 +955,13 @@ fun SettingsScreen(
                                 )
                                 Column {
                                     Text(
-                                        text = "Alt Barı Otomatik Gizle",
+                                        text = stringResource(R.string.hig_alt_bari_otomatik_gizle_2ed2),
                                         style = MaterialTheme.typography.bodyMedium,
                                         fontWeight = FontWeight.Medium,
                                         color = MaterialTheme.colorScheme.onSurface
                                     )
                                     Text(
-                                        text = "Ekrana dokunulmadığında alt çubuğu gizler, dokununca geri getirir",
+                                        text = stringResource(R.string.hig_ekrana_dokunulmadiginda_alt_cu_0dac),
                                         style = MaterialTheme.typography.bodySmall,
                                         color = MaterialTheme.colorScheme.onSurfaceVariant
                                     )
@@ -1041,7 +1044,7 @@ fun SettingsScreen(
                                     modifier = Modifier.size(18.dp)
                                 )
                                 Text(
-                                    text = "Göz Koruma (Mavi Işık Filtresi)",
+                                    text = stringResource(R.string.hig_goz_koruma_mavi_isik_143f),
                                     style = MaterialTheme.typography.bodyMedium,
                                     fontWeight = FontWeight.Medium,
                                     color = MaterialTheme.colorScheme.onSurface
@@ -1060,7 +1063,7 @@ fun SettingsScreen(
                                         onClick = { themePrefs.setBlueLightMode(modeItem) },
                                         shape = SegmentedButtonDefaults.itemShape(index = idx, count = 4)
                                     ) {
-                                        Text(title, fontSize = 11.sp, maxLines = 1)
+                                        Text(title, fontSize = 12.sp, maxLines = 1)
                                     }
                                 }
                             }
@@ -1084,10 +1087,10 @@ fun SettingsScreen(
                                                 }
                                             },
                                             modifier = Modifier.weight(1f),
-                                            shape = RoundedCornerShape(8.dp),
+                                            shape = RoundedCornerShape(SharkScale.RadiusSM),
                                             contentPadding = PaddingValues(vertical = 6.dp, horizontal = 8.dp)
                                         ) {
-                                            Text("Başlangıç: ${formatMinuteOfDay(blueLightStartMin)}", fontSize = 11.sp)
+                                            Text("Başlangıç: ${formatMinuteOfDay(blueLightStartMin)}", fontSize = 12.sp)
                                         }
                                         OutlinedButton(
                                             onClick = {
@@ -1096,10 +1099,10 @@ fun SettingsScreen(
                                                 }
                                             },
                                             modifier = Modifier.weight(1f),
-                                            shape = RoundedCornerShape(8.dp),
+                                            shape = RoundedCornerShape(SharkScale.RadiusSM),
                                             contentPadding = PaddingValues(vertical = 6.dp, horizontal = 8.dp)
                                         ) {
-                                            Text("Bitiş: ${formatMinuteOfDay(blueLightEndMin)}", fontSize = 11.sp)
+                                            Text("Bitiş: ${formatMinuteOfDay(blueLightEndMin)}", fontSize = 12.sp)
                                         }
                                     }
                                 }
@@ -1110,7 +1113,7 @@ fun SettingsScreen(
                                     horizontalArrangement = Arrangement.spacedBy(10.dp)
                                 ) {
                                     Text(
-                                        text = "Sıcaklık",
+                                        text = stringResource(R.string.hig_sicaklik_c964),
                                         style = MaterialTheme.typography.labelSmall,
                                         color = MaterialTheme.colorScheme.onSurfaceVariant
                                     )
@@ -1145,7 +1148,7 @@ fun SettingsScreen(
                                 modifier = Modifier.size(21.dp),
                             )
                             Text(
-                                text = "Mola Önerileri",
+                                text = stringResource(R.string.hig_mola_onerileri_c2f6),
                                 style = MaterialTheme.typography.bodyMedium,
                                 fontWeight = FontWeight.Medium,
                                 color = MaterialTheme.colorScheme.onSurface,
@@ -1187,7 +1190,7 @@ fun SettingsScreen(
                                 verticalAlignment = Alignment.CenterVertically
                             ) {
                                 Text(
-                                    text = "Üst Bar Düzeni",
+                                    text = stringResource(R.string.hig_ust_bar_duzeni_dcce),
                                     style = MaterialTheme.typography.labelLarge,
                                     fontWeight = FontWeight.Bold,
                                     color = MaterialTheme.colorScheme.onSurface
@@ -1199,13 +1202,13 @@ fun SettingsScreen(
                                     },
                                     contentPadding = PaddingValues(horizontal = 8.dp, vertical = 2.dp)
                                 ) {
-                                    Text("Varsayılan", fontSize = 11.sp, fontWeight = FontWeight.SemiBold)
+                                    Text(stringResource(R.string.hig_varsayilan_605a), fontSize = 12.sp, fontWeight = FontWeight.SemiBold)
                                 }
                             }
 
                             // Live Top Bar Order Preview Strip
                             Surface(
-                                shape = RoundedCornerShape(12.dp),
+                                shape = RoundedCornerShape(SharkScale.RadiusMD),
                                 color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.45f),
                                 border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.45f)),
                                 modifier = Modifier.fillMaxWidth()
@@ -1217,13 +1220,13 @@ fun SettingsScreen(
                                 ) {
                                     item(key = "preview_fixed_logo") {
                                         Surface(
-                                            shape = RoundedCornerShape(8.dp),
+                                            shape = RoundedCornerShape(SharkScale.RadiusSM),
                                             color = MaterialTheme.colorScheme.surface,
                                             border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.7f))
                                         ) {
                                             Text(
-                                                text = "Logo (Sabit)",
-                                                fontSize = 10.sp,
+                                                text = stringResource(R.string.hig_logo_sabit_a756),
+                                                fontSize = 12.sp,
                                                 fontWeight = FontWeight.Bold,
                                                 color = MaterialTheme.colorScheme.onSurface,
                                                 modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp)
@@ -1233,13 +1236,13 @@ fun SettingsScreen(
                                     val visibleOrdered = topBarSettings.moduleOrder.filter { it != TopBarModule.BRANDING && topBarSettings.isModuleVisible(it) }
                                     items(visibleOrdered, key = { "preview_${it.name}" }) { mod ->
                                         Surface(
-                                            shape = RoundedCornerShape(8.dp),
+                                            shape = RoundedCornerShape(SharkScale.RadiusSM),
                                             color = MaterialTheme.colorScheme.primary.copy(alpha = 0.14f),
                                             border = BorderStroke(1.dp, MaterialTheme.colorScheme.primary.copy(alpha = 0.35f))
                                         ) {
                                             Text(
                                                 text = mod.label,
-                                                fontSize = 10.sp,
+                                                fontSize = 12.sp,
                                                 fontWeight = FontWeight.SemiBold,
                                                 color = MaterialTheme.colorScheme.primary,
                                                 modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp)
@@ -1255,7 +1258,7 @@ fun SettingsScreen(
                                 editableModules.forEachIndexed { index, mod ->
                                     val isVisible = topBarSettings.isModuleVisible(mod)
                                     Surface(
-                                        shape = RoundedCornerShape(10.dp),
+                                        shape = RoundedCornerShape(SharkScale.RadiusMD),
                                         color = MaterialTheme.colorScheme.surface,
                                         border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.35f)),
                                         modifier = Modifier.fillMaxWidth()
@@ -1325,7 +1328,7 @@ fun SettingsScreen(
                             ) {
                                 Column(modifier = Modifier.weight(1f)) {
                                     Text(
-                                        text = "Medya Kontrol İzni",
+                                        text = stringResource(R.string.hig_medya_kontrol_i_zni_db9f),
                                         style = MaterialTheme.typography.bodySmall,
                                         fontWeight = FontWeight.SemiBold,
                                         color = MaterialTheme.colorScheme.onSurface
@@ -1339,11 +1342,11 @@ fun SettingsScreen(
                                 if (!mediaAccessGranted) {
                                     OutlinedButton(
                                         onClick = { MusicPlayerHub.openMediaAccessSettings(context) },
-                                        shape = RoundedCornerShape(8.dp),
+                                        shape = RoundedCornerShape(SharkScale.RadiusSM),
                                         contentPadding = PaddingValues(horizontal = 10.dp, vertical = 4.dp),
                                         modifier = Modifier.height(32.dp)
                                     ) {
-                                        Text("İzin Ver", fontSize = 11.sp, fontWeight = FontWeight.Bold)
+                                        Text(stringResource(R.string.hig_i_zin_ver_b08a), fontSize = 12.sp, fontWeight = FontWeight.Bold)
                                     }
                                 } else {
                                     Icon(
@@ -1364,23 +1367,23 @@ fun SettingsScreen(
                                         MusicPlayerHub.connectMusicProvider(context, MusicPlayerHub.PKG_SPOTIFY)
                                     },
                                     modifier = Modifier.weight(1f),
-                                    shape = RoundedCornerShape(10.dp)
+                                    shape = RoundedCornerShape(SharkScale.RadiusMD)
                                 ) {
-                                    Text("Spotify'ı Aç", fontSize = 12.sp, fontWeight = FontWeight.SemiBold)
+                                    Text(stringResource(R.string.hig_spotify_i_ac_2c1f), fontSize = 12.sp, fontWeight = FontWeight.SemiBold)
                                 }
                                 OutlinedButton(
                                     onClick = {
                                         MusicPlayerHub.connectMusicProvider(context, MusicPlayerHub.PKG_YOUTUBE_MUSIC)
                                     },
                                     modifier = Modifier.weight(1f),
-                                    shape = RoundedCornerShape(10.dp)
+                                    shape = RoundedCornerShape(SharkScale.RadiusMD)
                                 ) {
-                                    Text("YouTube Music'i Aç", fontSize = 12.sp, fontWeight = FontWeight.SemiBold)
+                                    Text(stringResource(R.string.hig_youtube_music_i_ac_d4b9), fontSize = 12.sp, fontWeight = FontWeight.SemiBold)
                                 }
                             }
 
                             Text(
-                                text = "SharkMusic Teması",
+                                text = stringResource(R.string.hig_sharkmusic_temasi_6c3d),
                                 style = MaterialTheme.typography.labelMedium,
                                 fontWeight = FontWeight.SemiBold,
                                 color = MaterialTheme.colorScheme.onSurfaceVariant
@@ -1394,7 +1397,7 @@ fun SettingsScreen(
                                     val isChosen = musicSelectedSkin == skin
                                     Surface(
                                         onClick = { MusicPlayerHub.setSkin(context, skin) },
-                                        shape = RoundedCornerShape(10.dp),
+                                        shape = RoundedCornerShape(SharkScale.RadiusMD),
                                         color = if (isChosen) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.5f),
                                         border = BorderStroke(
                                             1.dp,
@@ -1519,7 +1522,7 @@ fun SettingsScreen(
                                     color = MaterialTheme.colorScheme.onSurface
                                 )
                                 Text(
-                                    text = "Konu hakimiyeti ve hedefleri bulutla eşitle",
+                                    text = stringResource(R.string.hig_konu_hakimiyeti_ve_hedefleri_7d03),
                                     style = MaterialTheme.typography.bodySmall,
                                     color = MaterialTheme.colorScheme.onSurfaceVariant
                                 )
@@ -1547,7 +1550,7 @@ fun SettingsScreen(
                                 modifier = Modifier.size(21.dp)
                             )
                             Text(
-                                text = "Hesabı Kalıcı Sil",
+                                text = stringResource(R.string.hig_hesabi_kalici_sil_60bc),
                                 style = MaterialTheme.typography.bodyMedium,
                                 fontWeight = FontWeight.SemiBold,
                                 color = MaterialTheme.colorScheme.error
@@ -1665,7 +1668,7 @@ private fun ExpandableSettingsGroupCard(
 ) {
     var expanded by remember { mutableStateOf(initiallyExpanded) }
     Surface(
-        shape = RoundedCornerShape(16.dp),
+        shape = RoundedCornerShape(SharkScale.RadiusLG),
         color = MaterialTheme.colorScheme.surfaceContainerLow,
         border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.45f)),
         modifier = Modifier.fillMaxWidth()
@@ -1760,7 +1763,7 @@ private fun SettingsQuickTile(
                 style = MaterialTheme.typography.bodyMedium,
                 fontWeight = FontWeight.Medium,
                 color = MaterialTheme.colorScheme.onSurface,
-                maxLines = 1,
+                maxLines = 2,
                 overflow = TextOverflow.Ellipsis
             )
         }
@@ -1776,7 +1779,7 @@ fun ThemeSelectorSection(
     onSelectPalette: (ThemePalette) -> Unit
 ) {
     Text(
-        "Tema Modu",
+        stringResource(R.string.hig_tema_modu_669d),
         style = MaterialTheme.typography.labelMedium,
         fontWeight = FontWeight.SemiBold,
         color = MaterialTheme.colorScheme.onSurfaceVariant
@@ -1788,28 +1791,28 @@ fun ThemeSelectorSection(
             onClick = { onThemeModeToggle(AppThemeMode.SYSTEM) },
             shape = SegmentedButtonDefaults.itemShape(index = 0, count = 4)
         ) {
-            Text("Sistem", fontSize = 11.sp, maxLines = 1)
+            Text(stringResource(R.string.hig_sistem_4aaa), fontSize = 12.sp, maxLines = 1)
         }
         SegmentedButton(
             selected = themeMode == AppThemeMode.DARK,
             onClick = { onThemeModeToggle(AppThemeMode.DARK) },
             shape = SegmentedButtonDefaults.itemShape(index = 1, count = 4)
         ) {
-            Text("Koyu", fontSize = 11.sp, maxLines = 1)
+            Text(stringResource(R.string.hig_koyu_8cd7), fontSize = 12.sp, maxLines = 1)
         }
         SegmentedButton(
             selected = themeMode == AppThemeMode.LIGHT,
             onClick = { onThemeModeToggle(AppThemeMode.LIGHT) },
             shape = SegmentedButtonDefaults.itemShape(index = 2, count = 4)
         ) {
-            Text("Açık", fontSize = 11.sp, maxLines = 1)
+            Text(stringResource(R.string.hig_acik_365f), fontSize = 12.sp, maxLines = 1)
         }
         SegmentedButton(
             selected = themeMode == AppThemeMode.CIRCADIAN,
             onClick = { onThemeModeToggle(AppThemeMode.CIRCADIAN) },
             shape = SegmentedButtonDefaults.itemShape(index = 3, count = 4)
         ) {
-            Text("Döngü", fontSize = 11.sp, maxLines = 1)
+            Text(stringResource(R.string.hig_dongu_9dad), fontSize = 12.sp, maxLines = 1)
         }
     }
 
@@ -1825,7 +1828,7 @@ fun ThemeSelectorSection(
     }
 
     Text(
-        "İmza Temalar",
+        stringResource(R.string.hig_i_mza_temalar_47b9),
         style = MaterialTheme.typography.labelMedium,
         fontWeight = FontWeight.SemiBold,
         color = MaterialTheme.colorScheme.onSurfaceVariant
@@ -1856,7 +1859,7 @@ fun ThemeSelectorSection(
                             .weight(1f)
                             .height(132.dp)
                             .clickable { onSelectPalette(palette) },
-                        shape = RoundedCornerShape(16.dp),
+                        shape = RoundedCornerShape(SharkScale.RadiusLG),
                         colors = CardDefaults.cardColors(containerColor = Color(palette.bgHex)),
                         border = BorderStroke(if (isSelected) 2.dp else 1.dp, accentBorder),
                     ) {
@@ -1897,14 +1900,14 @@ fun ThemeSelectorSection(
                                         fontFamily = com.example.sharkmentor.ui.theme.SharkProThemeAccess.headingFontFamily(palette),
                                         fontWeight = FontWeight.Bold,
                                         style = MaterialTheme.typography.titleSmall,
-                                        maxLines = 1,
+                                        maxLines = 2,
                                         overflow = TextOverflow.Ellipsis,
                                     )
                                     Text(
                                         text = com.example.sharkmentor.ui.theme.SharkProThemeAccess.subtitleTag(palette),
                                         color = subtitleFg,
                                         style = MaterialTheme.typography.labelSmall,
-                                        fontSize = 10.sp,
+                                        fontSize = 12.sp,
                                         maxLines = 1,
                                         overflow = TextOverflow.Ellipsis,
                                     )
@@ -1946,7 +1949,7 @@ fun ThemeSelectorSection(
     Spacer(modifier = Modifier.height(6.dp))
 
     Text(
-        "Düz Renk Tonları",
+        stringResource(R.string.hig_duz_renk_tonlari_0958),
         style = MaterialTheme.typography.labelMedium,
         fontWeight = FontWeight.SemiBold,
         color = MaterialTheme.colorScheme.onSurfaceVariant
@@ -1962,7 +1965,7 @@ fun ThemeSelectorSection(
             val active = currentPalette == variant
             Surface(
                 onClick = { onSelectPalette(variant) },
-                shape = RoundedCornerShape(12.dp),
+                shape = RoundedCornerShape(SharkScale.RadiusMD),
                 color = Color(variant.bgHex),
                 border = BorderStroke(
                     width = if (active) 2.dp else 1.dp,
@@ -2021,7 +2024,7 @@ private fun WeatherSettingsTab(modifier: Modifier = Modifier) {
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.SpaceBetween
             ) {
-                Text("Otomatik Konum", style = MaterialTheme.typography.titleMedium, color = MaterialTheme.colorScheme.onSurface)
+                Text(stringResource(R.string.hig_otomatik_konum_55a5), style = MaterialTheme.typography.titleMedium, color = MaterialTheme.colorScheme.onSurface)
                 Switch(
                     checked = weatherSettings.autoLocation,
                     onCheckedChange = { enabled ->
@@ -2049,7 +2052,7 @@ private fun WeatherSettingsTab(modifier: Modifier = Modifier) {
                         .padding(16.dp),
                     verticalArrangement = Arrangement.spacedBy(12.dp)
                 ) {
-                    Text("Manuel Yerleşim Seçimi", style = MaterialTheme.typography.titleMedium, color = MaterialTheme.colorScheme.onSurface)
+                    Text(stringResource(R.string.hig_manuel_yerlesim_secimi_c921), style = MaterialTheme.typography.titleMedium, color = MaterialTheme.colorScheme.onSurface)
                     Text("Seçili: ${weatherSettings.manualCity}, ${weatherSettings.manualCountry}", style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.primary)
                     Row(
                         modifier = Modifier.fillMaxWidth(),
@@ -2059,7 +2062,7 @@ private fun WeatherSettingsTab(modifier: Modifier = Modifier) {
                         OutlinedTextField(
                             value = searchQuery,
                             onValueChange = { searchQuery = it },
-                            label = { Text("Şehir ara") },
+                            label = { Text(stringResource(R.string.hig_sehir_ara_0144)) },
                             singleLine = true,
                             modifier = Modifier.weight(1f)
                         )
@@ -2075,7 +2078,7 @@ private fun WeatherSettingsTab(modifier: Modifier = Modifier) {
                             },
                             enabled = !isSearching
                         ) {
-                            Text("Ara")
+                            Text(stringResource(R.string.hig_ara_43d4))
                         }
                     }
                     searchResults.forEach { res ->
@@ -2087,7 +2090,7 @@ private fun WeatherSettingsTab(modifier: Modifier = Modifier) {
                                     coroutineScope.launch { weatherRepository.refreshWeather(force = true) }
                                     searchResults = emptyList()
                                 },
-                            shape = RoundedCornerShape(8.dp),
+                            shape = RoundedCornerShape(SharkScale.RadiusSM),
                             color = MaterialTheme.colorScheme.surface
                         ) {
                             val label = if (res.admin1.isNotBlank()) "${res.name}, ${res.admin1}, ${res.country}" else "${res.name}, ${res.country}"
@@ -2107,18 +2110,18 @@ private fun WeatherSettingsTab(modifier: Modifier = Modifier) {
                     .padding(16.dp),
                 verticalArrangement = Arrangement.spacedBy(12.dp)
             ) {
-                Text("Sıcaklık Birimi", style = MaterialTheme.typography.titleMedium, color = MaterialTheme.colorScheme.onSurface)
+                Text(stringResource(R.string.hig_sicaklik_birimi_28c5), style = MaterialTheme.typography.titleMedium, color = MaterialTheme.colorScheme.onSurface)
                 SingleChoiceSegmentedButtonRow(modifier = Modifier.fillMaxWidth()) {
                     SegmentedButton(
                         selected = !weatherSettings.useFahrenheit,
                         onClick = { weatherRepository.setUseFahrenheit(false) },
                         shape = SegmentedButtonDefaults.itemShape(index = 0, count = 2)
-                    ) { Text("Santigrat (°C)", fontSize = 12.sp) }
+                    ) { Text(stringResource(R.string.hig_santigrat_c_a613), fontSize = 12.sp) }
                     SegmentedButton(
                         selected = weatherSettings.useFahrenheit,
                         onClick = { weatherRepository.setUseFahrenheit(true) },
                         shape = SegmentedButtonDefaults.itemShape(index = 1, count = 2)
-                    ) { Text("Fahrenhayt (°F)", fontSize = 12.sp) }
+                    ) { Text(stringResource(R.string.hig_fahrenhayt_f_4769), fontSize = 12.sp) }
                 }
             }
         }
@@ -2202,7 +2205,7 @@ fun AppIconItem(
         colors = CardDefaults.cardColors(
             containerColor = if (isSelected) MaterialTheme.colorScheme.primary.copy(alpha = 0.16f) else MaterialTheme.colorScheme.surfaceVariant
         ),
-        shape = RoundedCornerShape(16.dp),
+        shape = RoundedCornerShape(SharkScale.RadiusLG),
         border = if (isSelected) BorderStroke(1.dp, MaterialTheme.colorScheme.primary) else BorderStroke(0.5.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.36f))
     ) {
         Box(
@@ -2217,7 +2220,7 @@ fun AppIconItem(
                 contentScale = ContentScale.Crop,
                 modifier = Modifier
                     .fillMaxSize()
-                    .clip(RoundedCornerShape(12.dp))
+                    .clip(RoundedCornerShape(SharkScale.RadiusMD))
             )
         }
     }

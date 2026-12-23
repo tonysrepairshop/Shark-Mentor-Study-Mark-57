@@ -1,5 +1,10 @@
 package com.example.sharkmentor.ui.components
 
+import com.example.sharkmentor.R
+import androidx.compose.ui.res.stringResource
+import com.example.sharkmentor.ui.theme.sharkInfiniteRepeatable
+import com.example.sharkmentor.ui.theme.SharkSemantic
+import com.example.sharkmentor.ui.theme.SharkScale
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.RepeatMode
@@ -211,7 +216,7 @@ fun WellnessReminderSmartwatchOverlay(
         val ringPulse by infinite.animateFloat(
             initialValue = 0.85f,
             targetValue = 1.0f,
-            animationSpec = infiniteRepeatable(
+            animationSpec = sharkInfiniteRepeatable(
                 animation = tween(1100, easing = FastOutSlowInEasing),
                 repeatMode = RepeatMode.Reverse
             ),
@@ -302,7 +307,7 @@ fun WellnessReminderSmartwatchOverlay(
                     // Rotating Desk Micro-Exercise Card for Posture Reminders
                     event.exercise?.let { ex ->
                         Surface(
-                            shape = RoundedCornerShape(16.dp),
+                            shape = RoundedCornerShape(SharkScale.RadiusLG),
                             color = colorScheme.surfaceVariant.copy(alpha = 0.58f),
                             border = BorderStroke(1.dp, accentColor.copy(alpha = 0.35f)),
                             modifier = Modifier.fillMaxWidth()
@@ -323,12 +328,12 @@ fun WellnessReminderSmartwatchOverlay(
                                         color = accentColor
                                     )
                                     Surface(
-                                        shape = RoundedCornerShape(8.dp),
+                                        shape = RoundedCornerShape(SharkScale.RadiusSM),
                                         color = accentColor.copy(alpha = 0.16f)
                                     ) {
                                         Text(
                                             text = ex.durationBadge,
-                                            fontSize = 10.sp,
+                                            fontSize = 12.sp,
                                             fontWeight = FontWeight.Bold,
                                             color = accentColor,
                                             modifier = Modifier.padding(horizontal = 7.dp, vertical = 2.dp)
@@ -346,7 +351,7 @@ fun WellnessReminderSmartwatchOverlay(
 
                     Spacer(modifier = Modifier.height(2.dp))
                     Text(
-                        text = "Devam etmek için ekrana dokun",
+                        text = stringResource(R.string.hig_devam_etmek_icin_ekrana_8da7),
                         style = MaterialTheme.typography.labelSmall,
                         color = colorScheme.onSurfaceVariant.copy(alpha = 0.72f)
                     )
@@ -404,7 +409,7 @@ private fun FilledWaterGlassCanvas(
         drawPath(
             path = waterPath,
             brush = Brush.verticalGradient(
-                colors = listOf(Color(0xFF38BDF8), accentColor),
+                colors = listOf(SharkSemantic.info, accentColor),
                 startY = waterTopY,
                 endY = botY
             )

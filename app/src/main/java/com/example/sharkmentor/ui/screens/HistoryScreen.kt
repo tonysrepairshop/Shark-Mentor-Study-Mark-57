@@ -1,5 +1,8 @@
 package com.example.sharkmentor.ui.screens
 
+import com.example.sharkmentor.R
+import androidx.compose.ui.res.stringResource
+import com.example.sharkmentor.ui.theme.SharkScale
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
@@ -41,7 +44,7 @@ fun HistoryScreen(
             TopAppBar(
                 expandedHeight = 50.dp,
                 colors = com.example.sharkmentor.ui.theme.SharkDesignTokens.topBarColors(historyPalette),
-                title = { Text("Geçmiş", fontWeight = FontWeight.SemiBold) },
+                title = { Text(stringResource(R.string.hig_gecmis_f7e5), fontWeight = FontWeight.SemiBold) },
                 navigationIcon = {
                     IconButton(onClick = onBackClick) {
                         Icon(
@@ -69,7 +72,7 @@ fun HistoryScreen(
                     )
                     Spacer(Modifier.height(16.dp))
                     Text(
-                        text = "Henüz bir çalışma oturumu yok.",
+                        text = stringResource(R.string.hig_henuz_bir_calisma_oturumu_1c65),
                         color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
                 }
@@ -84,7 +87,7 @@ fun HistoryScreen(
             ) {
                 item {
                     Text(
-                        text = "Çalışma Geçmişi",
+                        text = stringResource(R.string.hig_calisma_gecmisi_9069),
                         style = MaterialTheme.typography.titleLarge,
                         fontWeight = FontWeight.Bold,
                         modifier = Modifier.padding(bottom = 8.dp)
@@ -115,7 +118,7 @@ private fun SessionCard(
 
     Card(
         modifier = Modifier.fillMaxWidth(),
-        shape = RoundedCornerShape(16.dp),
+        shape = RoundedCornerShape(SharkScale.RadiusLG),
         colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceVariant)
     ) {
         Row(

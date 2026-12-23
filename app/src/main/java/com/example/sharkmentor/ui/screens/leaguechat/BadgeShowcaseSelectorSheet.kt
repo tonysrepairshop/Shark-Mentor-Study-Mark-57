@@ -1,5 +1,8 @@
 package com.example.sharkmentor.ui.screens.leaguechat
 
+import com.example.sharkmentor.R
+import androidx.compose.ui.res.stringResource
+import com.example.sharkmentor.ui.theme.SharkScale
 import android.widget.Toast
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.ExperimentalFoundationApi
@@ -163,7 +166,7 @@ internal fun BadgeSymbolMedallion(
                     if (unlockedTier != null) {
                         Text(
                             text = unlockedTier.shortLabel.take(1),
-                            fontSize = 9.sp,
+                            fontSize = 12.sp,
                             fontWeight = FontWeight.ExtraBold,
                             color = Color.White
                         )
@@ -205,7 +208,7 @@ internal fun BadgeTierDetailDialog(
     AlertDialog(
         onDismissRequest = onDismiss,
         containerColor = surfaceColor,
-        shape = RoundedCornerShape(24.dp),
+        shape = RoundedCornerShape(SharkScale.RadiusXXL),
         title = {
             Row(
                 verticalAlignment = Alignment.CenterVertically,
@@ -231,13 +234,13 @@ internal fun BadgeTierDetailDialog(
                         horizontalArrangement = Arrangement.spacedBy(6.dp)
                     ) {
                         Surface(
-                            shape = RoundedCornerShape(6.dp),
+                            shape = RoundedCornerShape(SharkScale.RadiusXS),
                             color = MaterialTheme.colorScheme.secondaryContainer.copy(alpha = 0.7f)
                         ) {
                             Text(
                                 text = category.label,
                                 style = MaterialTheme.typography.labelSmall.copy(
-                                    fontSize = 10.sp,
+                                    fontSize = 12.sp,
                                     fontWeight = FontWeight.Bold
                                 ),
                                 color = MaterialTheme.colorScheme.onSecondaryContainer,
@@ -245,7 +248,7 @@ internal fun BadgeTierDetailDialog(
                             )
                         }
                         Surface(
-                            shape = RoundedCornerShape(6.dp),
+                            shape = RoundedCornerShape(SharkScale.RadiusXS),
                             color = if (activeTier != null) {
                                 accentColor.copy(alpha = 0.2f)
                             } else {
@@ -255,7 +258,7 @@ internal fun BadgeTierDetailDialog(
                             Text(
                                 text = activeTier?.shortLabel ?: "Kilitli",
                                 style = MaterialTheme.typography.labelSmall.copy(
-                                    fontSize = 10.sp,
+                                    fontSize = 12.sp,
                                     fontWeight = FontWeight.Bold
                                 ),
                                 color = if (activeTier != null) accentTextColor else MaterialTheme.colorScheme.onSurfaceVariant,
@@ -281,7 +284,7 @@ internal fun BadgeTierDetailDialog(
 
                 Surface(
                     modifier = Modifier.fillMaxWidth(),
-                    shape = RoundedCornerShape(10.dp),
+                    shape = RoundedCornerShape(SharkScale.RadiusMD),
                     color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.55f)
                 ) {
                     Column(
@@ -318,8 +321,8 @@ internal fun BadgeTierDetailDialog(
                         )
                         if (isLegacyUnlocked && rawCount <= 0) {
                             Text(
-                                text = "Vitrin rozeti aktif (detaylı sayaç senkronu bekleniyor)",
-                                style = MaterialTheme.typography.labelSmall.copy(fontSize = 10.sp),
+                                text = stringResource(R.string.hig_vitrin_rozeti_aktif_detayli_e410),
+                                style = MaterialTheme.typography.labelSmall.copy(fontSize = 12.sp),
                                 color = MaterialTheme.colorScheme.onSurfaceVariant
                             )
                         }
@@ -328,7 +331,7 @@ internal fun BadgeTierDetailDialog(
 
                 Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
                     Text(
-                        text = "Kademe Gereksinimleri",
+                        text = stringResource(R.string.hig_kademe_gereksinimleri_3371),
                         style = MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight.Bold),
                         color = MaterialTheme.colorScheme.onSurface
                     )
@@ -340,7 +343,7 @@ internal fun BadgeTierDetailDialog(
                         val tierTextColor = readableTierTextColor(tier, tierColor, surfaceColor)
                         Surface(
                             modifier = Modifier.fillMaxWidth(),
-                            shape = RoundedCornerShape(10.dp),
+                            shape = RoundedCornerShape(SharkScale.RadiusMD),
                             color = if (tierReached) {
                                 tierColor.copy(alpha = 0.16f)
                             } else {
@@ -416,14 +419,14 @@ internal fun BadgeTierDetailDialog(
                 }
             } else {
                 TextButton(onClick = onDismiss) {
-                    Text("Kapat", fontWeight = FontWeight.Bold)
+                    Text(stringResource(R.string.hig_kapat_4336), fontWeight = FontWeight.Bold)
                 }
             }
         },
         dismissButton = {
             if (onToggleShowcase != null && activeTier != null && isSelectedInShowcase != null) {
                 TextButton(onClick = onDismiss) {
-                    Text("Kapat")
+                    Text(stringResource(R.string.hig_kapat_4336))
                 }
             }
         }
@@ -557,7 +560,7 @@ fun BadgeShowcaseSelectorSheet(
             // Live 5-slot showcase preview (wraps neatly via FlowRow)
             Surface(
                 modifier = Modifier.fillMaxWidth(),
-                shape = RoundedCornerShape(14.dp),
+                shape = RoundedCornerShape(SharkScale.RadiusMD),
                 color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.5f),
                 border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.35f))
             ) {
@@ -581,18 +584,18 @@ fun BadgeShowcaseSelectorSheet(
                                 tier = tierInfo.unlockedTier ?: BadgeTier.BRONZE,
                                 compact = true,
                                 modifier = Modifier
-                                    .clip(RoundedCornerShape(10.dp))
+                                    .clip(RoundedCornerShape(SharkScale.RadiusMD))
                                     .clickable { selectedIds.remove(badgeDef.id) }
                             )
                         } else {
                             Surface(
-                                shape = RoundedCornerShape(10.dp),
+                                shape = RoundedCornerShape(SharkScale.RadiusMD),
                                 color = MaterialTheme.colorScheme.surface.copy(alpha = 0.72f),
                                 border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.3f))
                             ) {
                                 Text(
                                     text = "${slotIdx + 1}. Boş Slot",
-                                    style = MaterialTheme.typography.labelSmall.copy(fontSize = 10.sp),
+                                    style = MaterialTheme.typography.labelSmall.copy(fontSize = 12.sp),
                                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                                     maxLines = 1,
                                     overflow = TextOverflow.Ellipsis,
@@ -610,7 +613,7 @@ fun BadgeShowcaseSelectorSheet(
                 onValueChange = { searchQuery = it.take(48) },
                 placeholder = {
                     Text(
-                        text = "Rozet veya konu ara (örn. Türev)...",
+                        text = stringResource(R.string.hig_rozet_veya_konu_ara_4c6a),
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis
                     )
@@ -635,7 +638,7 @@ fun BadgeShowcaseSelectorSheet(
                     }
                 },
                 singleLine = true,
-                shape = RoundedCornerShape(12.dp),
+                shape = RoundedCornerShape(SharkScale.RadiusMD),
                 modifier = Modifier.fillMaxWidth()
             )
 
@@ -676,7 +679,7 @@ fun BadgeShowcaseSelectorSheet(
                     modifier = Modifier
                         .fillMaxWidth()
                         .weight(1f, fill = false),
-                    shape = RoundedCornerShape(14.dp),
+                    shape = RoundedCornerShape(SharkScale.RadiusMD),
                     color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.35f)
                 ) {
                     Column(
@@ -687,7 +690,7 @@ fun BadgeShowcaseSelectorSheet(
                         verticalArrangement = Arrangement.spacedBy(8.dp)
                     ) {
                         Text(
-                            text = "Bu filtreye uygun rozet bulunamadı.",
+                            text = stringResource(R.string.hig_bu_filtreye_uygun_rozet_76f5),
                             style = MaterialTheme.typography.bodySmall.copy(fontWeight = FontWeight.SemiBold),
                             color = MaterialTheme.colorScheme.onSurfaceVariant
                         )
@@ -697,7 +700,7 @@ fun BadgeShowcaseSelectorSheet(
                                 searchQuery = ""
                             }
                         ) {
-                            Text("Filtreleri Sıfırla", fontWeight = FontWeight.Bold)
+                            Text(stringResource(R.string.hig_filtreleri_sifirla_6cf0), fontWeight = FontWeight.Bold)
                         }
                     }
                 }
@@ -753,9 +756,9 @@ fun BadgeShowcaseSelectorSheet(
                 OutlinedButton(
                     onClick = onDismiss,
                     modifier = Modifier.weight(1f),
-                    shape = RoundedCornerShape(12.dp)
+                    shape = RoundedCornerShape(SharkScale.RadiusMD)
                 ) {
-                    Text("Vazgeç")
+                    Text(stringResource(R.string.hig_vazgec_bf81))
                 }
                 Button(
                     onClick = {
@@ -763,7 +766,7 @@ fun BadgeShowcaseSelectorSheet(
                         onDismiss()
                     },
                     modifier = Modifier.weight(1.3f),
-                    shape = RoundedCornerShape(12.dp)
+                    shape = RoundedCornerShape(SharkScale.RadiusMD)
                 ) {
                     Icon(
                         imageVector = Icons.Default.Check,
@@ -830,12 +833,12 @@ private fun BadgeCatalogSelectionRow(
         modifier = Modifier
             .fillMaxWidth()
             .alpha(if (isUnlocked) 1f else 0.78f)
-            .clip(RoundedCornerShape(14.dp))
+            .clip(RoundedCornerShape(SharkScale.RadiusMD))
             .combinedClickable(
                 onClick = onClick,
                 onLongClick = onInspectDetail
             ),
-        shape = RoundedCornerShape(14.dp),
+        shape = RoundedCornerShape(SharkScale.RadiusMD),
         color = if (isSelected) {
             startColor.copy(alpha = 0.14f)
         } else {
@@ -869,12 +872,12 @@ private fun BadgeCatalogSelectionRow(
                         text = badge.title,
                         style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.Bold),
                         color = MaterialTheme.colorScheme.onSurface,
-                        maxLines = 1,
+                        maxLines = 2,
                         overflow = TextOverflow.Ellipsis,
                         modifier = Modifier.weight(1f, fill = false)
                     )
                     Surface(
-                        shape = RoundedCornerShape(6.dp),
+                        shape = RoundedCornerShape(SharkScale.RadiusXS),
                         color = if (activeTier != null) {
                             tierPrimary.copy(alpha = 0.2f)
                         } else {
@@ -883,7 +886,7 @@ private fun BadgeCatalogSelectionRow(
                     ) {
                         Text(
                             text = activeTier?.shortLabel ?: "Kilitli",
-                            style = MaterialTheme.typography.labelSmall.copy(fontSize = 10.sp, fontWeight = FontWeight.Bold),
+                            style = MaterialTheme.typography.labelSmall.copy(fontSize = 12.sp, fontWeight = FontWeight.Bold),
                             color = if (activeTier != null) activeAccentText else MaterialTheme.colorScheme.onSurfaceVariant,
                             modifier = Modifier.padding(horizontal = 6.dp, vertical = 2.dp)
                         )
@@ -918,7 +921,7 @@ private fun BadgeCatalogSelectionRow(
                         } else {
                             "${progress.count}/${progress.nextTarget} • Megalodon Zirvesi"
                         },
-                        style = MaterialTheme.typography.labelSmall.copy(fontSize = 10.sp, fontWeight = FontWeight.SemiBold),
+                        style = MaterialTheme.typography.labelSmall.copy(fontSize = 12.sp, fontWeight = FontWeight.SemiBold),
                         color = activeAccentText,
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis,
@@ -937,7 +940,7 @@ private fun BadgeCatalogSelectionRow(
                         val tColor = Color(tier.primaryColorHex)
                         val tTextColor = readableTierTextColor(tier, tColor, surfaceColor)
                         Surface(
-                            shape = RoundedCornerShape(6.dp),
+                            shape = RoundedCornerShape(SharkScale.RadiusXS),
                             color = if (reached) {
                                 tColor.copy(alpha = 0.16f)
                             } else {
@@ -952,7 +955,7 @@ private fun BadgeCatalogSelectionRow(
                             Text(
                                 text = "${tier.shortLabel} $tVal",
                                 style = MaterialTheme.typography.labelSmall.copy(
-                                    fontSize = 9.sp,
+                                    fontSize = 12.sp,
                                     fontWeight = if (reached) FontWeight.Bold else FontWeight.Medium
                                 ),
                                 color = if (reached) tTextColor else MaterialTheme.colorScheme.onSurfaceVariant,
@@ -995,7 +998,7 @@ private fun BadgeCatalogSelectionRow(
 
                 Column(
                     modifier = Modifier
-                        .clip(RoundedCornerShape(8.dp))
+                        .clip(RoundedCornerShape(SharkScale.RadiusSM))
                         .clickable { onInspectDetail() }
                         .padding(horizontal = 4.dp, vertical = 2.dp),
                     horizontalAlignment = Alignment.CenterHorizontally
@@ -1007,9 +1010,9 @@ private fun BadgeCatalogSelectionRow(
                         modifier = Modifier.size(18.dp)
                     )
                     Text(
-                        text = "Detay",
+                        text = stringResource(R.string.hig_detay_8476),
                         style = MaterialTheme.typography.labelSmall.copy(
-                            fontSize = 9.sp,
+                            fontSize = 12.sp,
                             fontWeight = FontWeight.SemiBold
                         ),
                         color = MaterialTheme.colorScheme.primary

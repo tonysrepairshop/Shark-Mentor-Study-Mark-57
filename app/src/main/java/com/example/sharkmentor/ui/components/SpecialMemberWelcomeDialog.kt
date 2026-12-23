@@ -1,5 +1,7 @@
 package com.example.sharkmentor.ui.components
 
+import com.example.sharkmentor.R
+import androidx.compose.ui.res.stringResource
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
@@ -37,7 +39,7 @@ fun SpecialMemberWelcomeGate() {
         textContentColor = MaterialTheme.colorScheme.onSurfaceVariant,
         title = {
             Text(
-                text = "SharkMentor Company",
+                text = stringResource(R.string.hig_sharkmentor_company_b40d),
                 style = MaterialTheme.typography.headlineSmall,
                 fontWeight = FontWeight.SemiBold,
                 color = MaterialTheme.colorScheme.primary
@@ -45,7 +47,7 @@ fun SpecialMemberWelcomeGate() {
         },
         text = {
             Text(
-                text = "Desteğiniz için SharkMentor Company size teşekkür ediyor. Hoş geldiniz Emre Bey.",
+                text = stringResource(R.string.hig_desteginiz_icin_sharkmentor_co_c31d),
                 style = MaterialTheme.typography.bodyMedium,
                 color = MaterialTheme.colorScheme.onSurfaceVariant
             )
@@ -58,7 +60,7 @@ fun SpecialMemberWelcomeGate() {
                     contentColor = MaterialTheme.colorScheme.onPrimary
                 )
             ) {
-                Text(text = "Devam Et")
+                Text(text = stringResource(R.string.hig_devam_et_a5fc))
             }
         }
     )

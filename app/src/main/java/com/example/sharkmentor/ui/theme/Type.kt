@@ -1,5 +1,6 @@
 package com.example.sharkmentor.ui.theme
 
+import com.example.sharkmentor.ui.theme.SharkScale
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Shapes
 import androidx.compose.material3.Typography
@@ -120,9 +121,9 @@ val Typography = Typography(
  * Harmonious 2026 soft-radius shape system applied across Material 3 surfaces.
  */
 val SharkShapes = Shapes(
-    extraSmall = RoundedCornerShape(8.dp),
-    small = RoundedCornerShape(12.dp),
-    medium = RoundedCornerShape(18.dp),
-    large = RoundedCornerShape(24.dp),
+    extraSmall = RoundedCornerShape(SharkScale.RadiusSM),
+    small = RoundedCornerShape(SharkScale.RadiusMD),
+    medium = RoundedCornerShape(SharkScale.RadiusLG),
+    large = RoundedCornerShape(SharkScale.RadiusXXL),
     extraLarge = RoundedCornerShape(28.dp)
 )

@@ -1,5 +1,7 @@
 package com.example.sharkmentor.ui.aichat
 
+import com.example.sharkmentor.R
+import androidx.compose.ui.res.stringResource
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Spacer
@@ -147,7 +149,7 @@ fun PersonalizedGreetingHeader(
         if (selectedMode == AiPersona.SHARK_COACH) {
             Spacer(modifier = Modifier.height(8.dp))
             Text(
-                text = "Komutlar: /plan · /soru · /benzer · /hedef · /zen",
+                text = stringResource(R.string.hig_komutlar_plan_soru_benzer_31dd),
                 style = MaterialTheme.typography.labelSmall,
                 color = MaterialTheme.colorScheme.primary.copy(alpha = 0.85f),
                 textAlign = TextAlign.Center

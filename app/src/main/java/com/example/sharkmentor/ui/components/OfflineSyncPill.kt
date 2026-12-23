@@ -1,5 +1,7 @@
 package com.example.sharkmentor.ui.components
 
+import com.example.sharkmentor.R
+import androidx.compose.ui.res.stringResource
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.expandVertically
 import androidx.compose.animation.fadeIn
@@ -66,9 +68,9 @@ fun OfflineSyncPill(
                     .background(colorScheme.primary, CircleShape)
             )
             Text(
-                text = "Çevrimdışı · Bağlanınca eşitlenir",
+                text = stringResource(R.string.hig_cevrimdisi_baglaninca_esitleni_4e4f),
                 color = barFg,
-                fontSize = 11.sp,
+                fontSize = 12.sp,
                 lineHeight = 13.sp,
                 fontWeight = FontWeight.SemiBold,
                 maxLines = 1,

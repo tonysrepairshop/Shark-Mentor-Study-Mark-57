@@ -1,5 +1,6 @@
 package com.example.sharkmentor.ui.components
 
+import com.example.sharkmentor.ui.theme.SharkScale
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.horizontalScroll
@@ -186,7 +187,7 @@ fun RichSolutionContent(
                 is SolutionBlock.DisplayFormula -> {
                     Surface(
                         color = formulaContainerColor,
-                        shape = RoundedCornerShape(10.dp),
+                        shape = RoundedCornerShape(SharkScale.RadiusMD),
                         border = BorderStroke(1.dp, accentColor.copy(alpha = 0.22f)),
                         modifier = Modifier.fillMaxWidth()
                     ) {
@@ -223,7 +224,7 @@ fun RichSolutionContent(
                 is SolutionBlock.FinalAnswer -> {
                     Surface(
                         color = answerContainerColor,
-                        shape = RoundedCornerShape(10.dp),
+                        shape = RoundedCornerShape(SharkScale.RadiusMD),
                         border = BorderStroke(1.dp, accentColor.copy(alpha = 0.35f)),
                         modifier = Modifier.fillMaxWidth()
                     ) {

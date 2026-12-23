@@ -1,5 +1,9 @@
 package com.example.sharkmentor.ui.components
 
+import com.example.sharkmentor.R
+import androidx.compose.ui.res.stringResource
+import com.example.sharkmentor.ui.theme.SharkSemantic
+import com.example.sharkmentor.ui.theme.SharkScale
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.tween
@@ -137,7 +141,7 @@ fun TopBarWeatherPill(
     Surface(
         onClick = onClick,
         modifier = modifier,
-        shape = RoundedCornerShape(999.dp),
+        shape = RoundedCornerShape(SharkScale.RadiusPill),
         color = if (showBubble) MaterialTheme.colorScheme.surfaceContainerHigh.copy(alpha = 0.75f) else Color.Transparent,
         contentColor = MaterialTheme.colorScheme.onSurfaceVariant
     ) {
@@ -191,7 +195,7 @@ fun WeatherHourlyDialog(
                         style = MaterialTheme.typography.titleMedium,
                         fontWeight = FontWeight.Bold,
                         color = MaterialTheme.colorScheme.onSurface,
-                        maxLines = 1,
+                        maxLines = 2,
                         overflow = TextOverflow.Ellipsis
                     )
                     Text(
@@ -232,13 +236,13 @@ fun WeatherHourlyDialog(
                 }
                 if (weatherState.hourly.isEmpty()) {
                     Text(
-                        text = "Saatlik tahmin verisi henüz yüklenmedi.",
+                        text = stringResource(R.string.hig_saatlik_tahmin_verisi_henuz_3cc0),
                         style = MaterialTheme.typography.bodyMedium,
                         color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
                 } else {
                     Text(
-                        text = "Saatlik Tahmin",
+                        text = stringResource(R.string.hig_saatlik_tahmin_165f),
                         style = MaterialTheme.typography.labelLarge,
                         fontWeight = FontWeight.SemiBold,
                         color = MaterialTheme.colorScheme.onSurface,
@@ -257,7 +261,7 @@ fun WeatherHourlyDialog(
                         items(filteredHourly) { item ->
                             val isNow = item.hourLabel == currentHourLabel
                             Surface(
-                                shape = RoundedCornerShape(12.dp),
+                                shape = RoundedCornerShape(SharkScale.RadiusMD),
                                 color = if (isNow) MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.55f) else MaterialTheme.colorScheme.surfaceVariant,
                                 border = BorderStroke(
                                     width = if (isNow) 1.5.dp else 1.dp,
@@ -300,7 +304,7 @@ fun WeatherHourlyDialog(
         confirmButton = {
             TextButton(onClick = onDismiss) {
                 Text(
-                    text = "Kapat",
+                    text = stringResource(R.string.hig_kapat_4336),
                     color = MaterialTheme.colorScheme.primary
                 )
             }
@@ -623,7 +627,7 @@ fun TopBarAiShortcutBox(
                     currentIndex = (safeIndex + 1) % activeTexts.size
                 }
             },
-        shape = RoundedCornerShape(12.dp),
+        shape = RoundedCornerShape(SharkScale.RadiusMD),
         color = if (showBubble) MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.55f) else Color.Transparent,
         contentColor = MaterialTheme.colorScheme.onSurfaceVariant,
         border = if (showBubble) BorderStroke(1.dp, MaterialTheme.colorScheme.primary.copy(alpha = 0.35f)) else null
@@ -784,7 +788,7 @@ fun TopBarDmShortcutButton(
                         .align(Alignment.TopEnd)
                         .padding(top = 6.dp, end = 6.dp)
                         .size(7.dp)
-                        .background(Color(0xFFEF4444), CircleShape)
+                        .background(SharkSemantic.danger, CircleShape)
                 )
             }
         }

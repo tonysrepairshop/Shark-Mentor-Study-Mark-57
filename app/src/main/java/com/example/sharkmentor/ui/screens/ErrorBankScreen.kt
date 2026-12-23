@@ -1,5 +1,8 @@
 package com.example.sharkmentor.ui.screens
 
+import com.example.sharkmentor.R
+import androidx.compose.ui.res.stringResource
+import com.example.sharkmentor.ui.theme.SharkScale
 import android.net.Uri
 import androidx.activity.compose.BackHandler
 import androidx.activity.compose.rememberLauncherForActivityResult
@@ -103,7 +106,7 @@ fun ErrorBankScreen(
         floatingActionButton = {
             FloatingActionButton(
                 onClick = { showAddDialog = true },
-                shape = RoundedCornerShape(18.dp),
+                shape = RoundedCornerShape(SharkScale.RadiusLG),
                 containerColor = MaterialTheme.colorScheme.primary,
                 contentColor = MaterialTheme.colorScheme.onPrimary
             ) {
@@ -133,7 +136,7 @@ fun ErrorBankScreen(
                     ) {
                         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                             Box(modifier = Modifier.size(8.dp).background(MaterialTheme.colorScheme.primary, androidx.compose.foundation.shape.CircleShape))
-                            Text("Odak Seansı", style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.primary)
+                            Text(stringResource(R.string.hig_odak_seansi_5776), style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.primary)
                         }
                         Text(
                             text = formatAdaptiveTime(timerState.displayMillis),
@@ -248,7 +251,7 @@ fun ErrorBankScreen(
                         },
                         enabled = canLaunchTraining,
                         modifier = Modifier.fillMaxWidth().height(52.dp),
-                        shape = RoundedCornerShape(14.dp),
+                        shape = RoundedCornerShape(SharkScale.RadiusMD),
                         colors = ButtonDefaults.buttonColors(
                             containerColor = MaterialTheme.colorScheme.primary,
                             contentColor = MaterialTheme.colorScheme.onPrimary,
@@ -334,7 +337,7 @@ fun ErrorBankScreen(
                 }
                 if (relevantAiFolders.isNotEmpty()) {
                     Text(
-                        text = "Özel Klasörler",
+                        text = stringResource(R.string.hig_ozel_klasorler_c527),
                         style = MaterialTheme.typography.titleSmall,
                         fontWeight = FontWeight.Bold,
                         color = MaterialTheme.colorScheme.primary
@@ -448,7 +451,7 @@ fun ErrorBankScreen(
                 // Konu Pratik Yap Çubuğu
                 Surface(
                     color = MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.65f),
-                    shape = RoundedCornerShape(12.dp),
+                    shape = RoundedCornerShape(SharkScale.RadiusMD),
                     modifier = Modifier
                         .fillMaxWidth()
                         .padding(bottom = 10.dp)
@@ -486,10 +489,10 @@ fun ErrorBankScreen(
                                 }
                                 onStartTraining(route)
                             },
-                            shape = RoundedCornerShape(10.dp),
+                            shape = RoundedCornerShape(SharkScale.RadiusMD),
                             contentPadding = PaddingValues(horizontal = 12.dp, vertical = 6.dp)
                         ) {
-                            Text("Pratik Yap", style = MaterialTheme.typography.labelMedium, fontWeight = FontWeight.Bold)
+                            Text(stringResource(R.string.hig_pratik_yap_0395), style = MaterialTheme.typography.labelMedium, fontWeight = FontWeight.Bold)
                         }
                     }
                 }
@@ -685,7 +688,7 @@ fun ErrorQuestionCard(
                         )
                         Spacer(modifier = Modifier.height(6.dp))
                         Text(
-                            text = "Görsel bulunamadı",
+                            text = stringResource(R.string.hig_gorsel_bulunamadi_e371),
                             style = MaterialTheme.typography.labelSmall,
                             color = MaterialTheme.colorScheme.onSurfaceVariant
                         )
@@ -698,11 +701,11 @@ fun ErrorQuestionCard(
                         modifier = Modifier
                             .align(Alignment.TopStart)
                             .padding(8.dp)
-                            .background(MaterialTheme.colorScheme.error, RoundedCornerShape(6.dp))
+                            .background(MaterialTheme.colorScheme.error, RoundedCornerShape(SharkScale.RadiusXS))
                             .padding(horizontal = 6.dp, vertical = 2.dp)
                     ) {
                         Text(
-                            "Tekrar",
+                            stringResource(R.string.hig_tekrar_2902),
                             color = MaterialTheme.colorScheme.onError,
                             style = MaterialTheme.typography.labelSmall,
                             fontWeight = FontWeight.Bold
@@ -717,7 +720,7 @@ fun ErrorQuestionCard(
                         .padding(8.dp)
                         .background(
                             MaterialTheme.colorScheme.surface.copy(alpha = 0.88f),
-                            RoundedCornerShape(6.dp)
+                            RoundedCornerShape(SharkScale.RadiusXS)
                         )
                         .padding(horizontal = 6.dp, vertical = 2.dp)
                 ) {
@@ -739,7 +742,7 @@ fun ErrorQuestionCard(
                                     MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.90f)
                                 else
                                     MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.85f),
-                                RoundedCornerShape(6.dp)
+                                RoundedCornerShape(SharkScale.RadiusXS)
                             )
                             .clickable { showTopicMenu = true }
                             .padding(horizontal = 6.dp, vertical = 3.dp),
@@ -791,13 +794,13 @@ fun ErrorQuestionCard(
                                     verticalAlignment = Alignment.CenterVertically,
                                 ) {
                                     Text(
-                                        text = "Ders ve Konu",
+                                        text = stringResource(R.string.hig_ders_ve_konu_bc97),
                                         style = MaterialTheme.typography.titleMedium,
                                         fontWeight = FontWeight.Bold,
                                         color = MaterialTheme.colorScheme.onSurface,
                                     )
                                     TextButton(onClick = { showTopicMenu = false }) {
-                                        Text("Bitti", fontWeight = FontWeight.SemiBold)
+                                        Text(stringResource(R.string.hig_bitti_52b3), fontWeight = FontWeight.SemiBold)
                                     }
                                 }
 
@@ -877,12 +880,12 @@ fun ErrorQuestionCard(
                 Surface(
                     onClick = onSolveClick,
                     modifier = Modifier.weight(1f).height(28.dp),
-                    shape = RoundedCornerShape(8.dp),
+                    shape = RoundedCornerShape(SharkScale.RadiusSM),
                     color = MaterialTheme.colorScheme.primaryContainer
                 ) {
                     Box(contentAlignment = Alignment.Center) {
                         Text(
-                            text = "Soru Çözümü",
+                            text = stringResource(R.string.hig_soru_cozumu_1f5c),
                             style = MaterialTheme.typography.labelSmall,
                             fontWeight = FontWeight.SemiBold,
                             color = MaterialTheme.colorScheme.onPrimaryContainer,
@@ -893,12 +896,12 @@ fun ErrorQuestionCard(
                 Surface(
                     onClick = onTwinClick,
                     modifier = Modifier.weight(1f).height(28.dp),
-                    shape = RoundedCornerShape(8.dp),
+                    shape = RoundedCornerShape(SharkScale.RadiusSM),
                     color = MaterialTheme.colorScheme.secondaryContainer
                 ) {
                     Box(contentAlignment = Alignment.Center) {
                         Text(
-                            text = "Benzer Soru",
+                            text = stringResource(R.string.hig_benzer_soru_63b0),
                             style = MaterialTheme.typography.labelSmall,
                             fontWeight = FontWeight.SemiBold,
                             color = MaterialTheme.colorScheme.onSecondaryContainer,
@@ -954,13 +957,13 @@ fun AddErrorQuestionDialog(
                 verticalAlignment = Alignment.CenterVertically,
             ) {
                 Text(
-                    text = "Yeni Hata Ekle",
+                    text = stringResource(R.string.hig_yeni_hata_ekle_c5f1),
                     style = MaterialTheme.typography.titleMedium,
                     fontWeight = FontWeight.Bold,
                     color = MaterialTheme.colorScheme.onSurface,
                 )
                 TextButton(onClick = onDismiss, enabled = !isSaving) {
-                    Text("İptal", fontWeight = FontWeight.Medium)
+                    Text(stringResource(R.string.hig_i_ptal_2517), fontWeight = FontWeight.Medium)
                 }
             }
 
@@ -1033,7 +1036,7 @@ fun AddErrorQuestionDialog(
                         color = MaterialTheme.colorScheme.onPrimary
                     )
                 } else {
-                    Text("Kaydet", fontWeight = FontWeight.SemiBold)
+                    Text(stringResource(R.string.hig_kaydet_a927), fontWeight = FontWeight.SemiBold)
                 }
             }
         }
@@ -1106,7 +1109,7 @@ fun AiTrainingFolderCard(
                     contentAlignment = Alignment.Center
                 ) {
                     Text(
-                        text = "Pratik Yap",
+                        text = stringResource(R.string.hig_pratik_yap_0395),
                         style = MaterialTheme.typography.labelSmall,
                         fontWeight = FontWeight.SemiBold,
                         color = MaterialTheme.colorScheme.onPrimary
@@ -1196,7 +1199,7 @@ fun SubjectFolderCard(
                     contentAlignment = Alignment.Center
                 ) {
                     Text(
-                        text = "Pratik Yap",
+                        text = stringResource(R.string.hig_pratik_yap_0395),
                         style = MaterialTheme.typography.labelSmall,
                         fontWeight = FontWeight.SemiBold,
                         color = MaterialTheme.colorScheme.primary

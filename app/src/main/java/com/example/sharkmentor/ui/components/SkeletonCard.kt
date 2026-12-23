@@ -1,5 +1,6 @@
 package com.example.sharkmentor.ui.components
 
+import com.example.sharkmentor.ui.theme.SharkScale
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -18,7 +19,7 @@ fun SkeletonItem(height: Dp = 72.dp) {
             .fillMaxWidth()
             .padding(horizontal = 16.dp, vertical = 6.dp)
             .height(height)
-            .clip(RoundedCornerShape(16.dp))
+            .clip(RoundedCornerShape(SharkScale.RadiusLG))
             .shimmerEffect()
     )
 }

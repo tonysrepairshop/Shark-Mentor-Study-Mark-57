@@ -1,5 +1,8 @@
 package com.example.sharkmentor.ui.components
 
+import com.example.sharkmentor.R
+import androidx.compose.ui.res.stringResource
+import com.example.sharkmentor.ui.theme.SharkScale
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -20,7 +23,7 @@ fun AiTermsDialog(
         onDismissRequest = onDismiss,
         title = {
             Text(
-                text = "Yapay Zekâ ve Hizmet Koşulları",
+                text = stringResource(R.string.hig_yapay_zeka_ve_hizmet_a5ce),
                 style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold)
             )
         },
@@ -33,17 +36,17 @@ fun AiTermsDialog(
                 verticalArrangement = Arrangement.spacedBy(10.dp)
             ) {
                 Text(
-                    text = "1. SharkMentor bünyesinde sunulan soru çözümleri, ipuçları ve analizler üretken yapay zekâ modelleri tarafından anlık oluşturulur.",
+                    text = stringResource(R.string.hig_1_sharkmentor_bunyesinde_sunul_6f77),
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
                 Text(
-                    text = "2. Yapay zekâ sistemleri olasılıksal modellerdir; nadiren hatalı işlem adımı, yanlış seçenek değerlendirmesi veya formül yorumu üretebilir. Nihai akademik doğrulama sorumluluğu öğrenciye ve koça aittir.",
+                    text = stringResource(R.string.hig_2_yapay_zeka_sistemleri_725b),
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
                 Text(
-                    text = "3. Soru ve antrenman verileri, pedagojik kaliteyi ve tekrar algoritmasını optimize etmek amacıyla anonim olarak işlenebilir.",
+                    text = stringResource(R.string.hig_3_soru_ve_antrenman_baef),
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
@@ -52,14 +55,14 @@ fun AiTermsDialog(
         confirmButton = {
             Button(
                 onClick = onAccept,
-                shape = RoundedCornerShape(10.dp)
+                shape = RoundedCornerShape(SharkScale.RadiusMD)
             ) {
-                Text("Okudum, Onaylıyorum")
+                Text(stringResource(R.string.hig_okudum_onayliyorum_f6eb))
             }
         },
         dismissButton = {
             TextButton(onClick = onDismiss) {
-                Text("Vazgeç")
+                Text(stringResource(R.string.hig_vazgec_bf81))
             }
         }
     )

@@ -1,5 +1,9 @@
 package com.example.sharkmentor.ui.screens.leaguechat
 
+import com.example.sharkmentor.R
+import androidx.compose.ui.res.stringResource
+import com.example.sharkmentor.ui.theme.SharkSemantic
+import com.example.sharkmentor.ui.theme.SharkScale
 import android.app.Activity
 import android.content.Context
 import android.content.ContextWrapper
@@ -224,7 +228,7 @@ fun QuestionSolveScreen(
                     modifier = Modifier
                         .size(48.dp)
                         .clip(CircleShape)
-                        .background(Color(0xFFF59E0B).copy(alpha = 0.16f)),
+                        .background(SharkSemantic.warning.copy(alpha = 0.16f)),
                     contentAlignment = Alignment.Center
                 ) {
                     Icon(
@@ -237,7 +241,7 @@ fun QuestionSolveScreen(
             },
             title = {
                 Text(
-                    text = "Shark AI Çözüm Kilidi",
+                    text = stringResource(R.string.hig_shark_ai_cozum_kilidi_9051),
                     fontWeight = FontWeight.ExtraBold,
                     fontSize = 17.sp,
                     textAlign = TextAlign.Center
@@ -246,13 +250,13 @@ fun QuestionSolveScreen(
             text = {
                 Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
                     Text(
-                        text = "AI çözümünü görürsen bu soruya çözüm gönderemez ve puan alamazsın",
+                        text = stringResource(R.string.hig_ai_cozumunu_gorursen_bu_c3e9),
                         color = Color(0xFFFDE68A),
                         fontWeight = FontWeight.Bold,
                         fontSize = 14.sp
                     )
                     Text(
-                        text = "Onayladığında Shark AI adım adım çözümü açılır, ancak bu soru için gönderim butonun kalıcı olarak kilitlenir.",
+                        text = stringResource(R.string.hig_onayladiginda_shark_ai_adim_67de),
                         color = Color(0xFF94A3B8),
                         fontSize = 12.5.sp
                     )
@@ -269,13 +273,13 @@ fun QuestionSolveScreen(
                         viewModel.requestSharkAiSolution(context, questionNote)
                     },
                     colors = ButtonDefaults.buttonColors(
-                        containerColor = Color(0xFFEF4444),
+                        containerColor = SharkSemantic.danger,
                         contentColor = Color.White
                     ),
-                    shape = RoundedCornerShape(10.dp)
+                    shape = RoundedCornerShape(SharkScale.RadiusMD)
                 ) {
                     Text(
-                        text = "Onayla ve AI Çözümünü Gör",
+                        text = stringResource(R.string.hig_onayla_ve_ai_cozumunu_f1af),
                         fontWeight = FontWeight.Bold,
                         fontSize = 12.5.sp
                     )
@@ -286,8 +290,8 @@ fun QuestionSolveScreen(
                     onClick = { showSharkAiConfirmDialog = false }
                 ) {
                     Text(
-                        text = "Vazgeç (Kendim Çözeceğim)",
-                        color = Color(0xFF38BDF8),
+                        text = stringResource(R.string.hig_vazgec_kendim_cozecegim_24ee),
+                        color = SharkSemantic.info,
                         fontWeight = FontWeight.SemiBold
                     )
                 }
@@ -362,11 +366,11 @@ fun QuestionSolveScreen(
                                     overflow = TextOverflow.Ellipsis
                                 )
                                 Surface(
-                                    shape = RoundedCornerShape(6.dp),
-                                    color = Color(0xFF10B981).copy(alpha = 0.16f),
+                                    shape = RoundedCornerShape(SharkScale.RadiusXS),
+                                    color = SharkSemantic.success.copy(alpha = 0.16f),
                                     border = androidx.compose.foundation.BorderStroke(
                                         0.8.dp,
-                                        Color(0xFF10B981).copy(alpha = 0.45f)
+                                        SharkSemantic.success.copy(alpha = 0.45f)
                                     )
                                 ) {
                                     Row(
@@ -377,13 +381,13 @@ fun QuestionSolveScreen(
                                         Icon(
                                             imageVector = Icons.Default.Lock,
                                             contentDescription = "FLAG_SECURE Aktif",
-                                            tint = Color(0xFF34D399),
+                                            tint = SharkSemantic.successSoft,
                                             modifier = Modifier.size(11.dp)
                                         )
                                         Text(
-                                            text = "KORUMALI",
-                                            color = Color(0xFF34D399),
-                                            fontSize = 9.sp,
+                                            text = stringResource(R.string.hig_korumali_81bc),
+                                            color = SharkSemantic.successSoft,
+                                            fontSize = 12.sp,
                                             fontWeight = FontWeight.ExtraBold
                                         )
                                     }
@@ -406,7 +410,7 @@ fun QuestionSolveScreen(
 
                     // Canlı 105:00 Geri Sayım Rozeti
                     Surface(
-                        shape = RoundedCornerShape(12.dp),
+                        shape = RoundedCornerShape(SharkScale.RadiusMD),
                         color = tierAccentColor.copy(alpha = 0.16f),
                         border = androidx.compose.foundation.BorderStroke(
                             1.dp,
@@ -547,13 +551,13 @@ fun QuestionSolveScreen(
                         if (annotatorState.hasAnnotations) {
                             StatusMiniBadge(
                                 text = "${annotatorState.drawingController.strokes.size} çizim",
-                                color = Color(0xFF38BDF8)
+                                color = SharkSemantic.info
                             )
                         }
                         if (paperSolutionBitmap != null) {
                             StatusMiniBadge(
                                 text = "Fotoğraf eklendi",
-                                color = Color(0xFF34D399)
+                                color = SharkSemantic.successSoft
                             )
                         }
                     }
@@ -565,7 +569,7 @@ fun QuestionSolveScreen(
                         Text(
                             text = if (isBottomPanelExpanded) "Gizle" else "Göster",
                             color = Color(0xFF94A3B8),
-                            fontSize = 11.sp
+                            fontSize = 12.sp
                         )
                         Icon(
                             imageVector = if (isBottomPanelExpanded) {
@@ -593,7 +597,7 @@ fun QuestionSolveScreen(
                                 Row(
                                     modifier = Modifier
                                         .fillMaxWidth()
-                                        .clip(RoundedCornerShape(10.dp))
+                                        .clip(RoundedCornerShape(SharkScale.RadiusMD))
                                         .background(Color(0xFF131E35))
                                         .padding(horizontal = 10.dp, vertical = 8.dp),
                                     verticalAlignment = Alignment.CenterVertically,
@@ -607,11 +611,11 @@ fun QuestionSolveScreen(
                                         Icon(
                                             imageVector = Icons.Default.Brush,
                                             contentDescription = null,
-                                            tint = Color(0xFF38BDF8),
+                                            tint = SharkSemantic.info,
                                             modifier = Modifier.size(16.dp)
                                         )
                                         Text(
-                                            text = "Soru görseli üzerindeki yüzen kalem kutusuyla basınç hassasiyetli çizim yapabilirsiniz.",
+                                            text = stringResource(R.string.hig_soru_gorseli_uzerindeki_yuzen_9f54),
                                             color = Color(0xFFCBD5E1),
                                             fontSize = 11.5.sp
                                         )
@@ -620,8 +624,8 @@ fun QuestionSolveScreen(
                                         onClick = { viewModel.selectTool(SolveWorkspaceTool.TEXT_BOX) }
                                     ) {
                                         Text(
-                                            text = "Açıklama Yaz",
-                                            color = Color(0xFF38BDF8),
+                                            text = stringResource(R.string.hig_aciklama_yaz_b517),
+                                            color = SharkSemantic.info,
                                             fontSize = 11.5.sp,
                                             fontWeight = FontWeight.Bold
                                         )
@@ -638,7 +642,7 @@ fun QuestionSolveScreen(
                                         horizontalArrangement = Arrangement.SpaceBetween
                                     ) {
                                         Text(
-                                            text = "Adım adım çözümünüzü açıklayın (min. 25 karakter):",
+                                            text = stringResource(R.string.hig_adim_adim_cozumunuzu_aciklayin_52bb),
                                             color = Color(0xFF94A3B8),
                                             fontSize = 11.5.sp
                                         )
@@ -649,11 +653,11 @@ fun QuestionSolveScreen(
                                                 "$trimmedExplanationLength / ${QuestionSolveViewModel.MIN_EXPLANATION_LENGTH} min. karakter"
                                             },
                                             color = if (meetsMinCharRule) {
-                                                Color(0xFF34D399)
+                                                SharkSemantic.successSoft
                                             } else {
                                                 Color(0xFFFBBF24)
                                             },
-                                            fontSize = 11.sp,
+                                            fontSize = 12.sp,
                                             fontWeight = FontWeight.Bold
                                         )
                                     }
@@ -664,7 +668,7 @@ fun QuestionSolveScreen(
                                         enabled = !isAiLocked && !isSubmitting,
                                         placeholder = {
                                             Text(
-                                                text = "Sorunun çözüm adımlarını, kullandığın formülü ve sonucu en az 25 karakterle açıkla...",
+                                                text = stringResource(R.string.hig_sorunun_cozum_adimlarini_kulla_bf22),
                                                 color = Color(0xFF64748B),
                                                 fontSize = 13.sp
                                             )
@@ -676,11 +680,11 @@ fun QuestionSolveScreen(
                                             unfocusedTextColor = Color.White,
                                             focusedContainerColor = Color(0xFF131E35),
                                             unfocusedContainerColor = Color(0xFF131E35),
-                                            focusedBorderColor = if (meetsMinCharRule) Color(0xFF10B981) else tierAccentColor,
+                                            focusedBorderColor = if (meetsMinCharRule) SharkSemantic.success else tierAccentColor,
                                             unfocusedBorderColor = Color.White.copy(alpha = 0.14f),
                                             cursorColor = tierAccentColor
                                         ),
-                                        shape = RoundedCornerShape(12.dp),
+                                        shape = RoundedCornerShape(SharkScale.RadiusMD),
                                         modifier = Modifier
                                             .fillMaxWidth()
                                             .focusRequester(textBoxFocusRequester)
@@ -693,7 +697,7 @@ fun QuestionSolveScreen(
                                 Column(
                                     modifier = Modifier
                                         .fillMaxWidth()
-                                        .clip(RoundedCornerShape(12.dp))
+                                        .clip(RoundedCornerShape(SharkScale.RadiusMD))
                                         .background(Color(0xFF131E35))
                                         .padding(10.dp),
                                     verticalArrangement = Arrangement.spacedBy(8.dp)
@@ -705,22 +709,22 @@ fun QuestionSolveScreen(
                                         OutlinedButton(
                                             onClick = { cameraLauncher.launch(null) },
                                             enabled = !isAiLocked && !isSubmitting,
-                                            shape = RoundedCornerShape(10.dp),
+                                            shape = RoundedCornerShape(SharkScale.RadiusMD),
                                             border = androidx.compose.foundation.BorderStroke(
                                                 1.dp,
-                                                Color(0xFF38BDF8).copy(alpha = 0.5f)
+                                                SharkSemantic.info.copy(alpha = 0.5f)
                                             ),
                                             modifier = Modifier.weight(1f)
                                         ) {
                                             Icon(
                                                 imageVector = Icons.Default.CameraAlt,
                                                 contentDescription = "Kameradan Çek",
-                                                tint = Color(0xFF38BDF8),
+                                                tint = SharkSemantic.info,
                                                 modifier = Modifier.size(16.dp)
                                             )
                                             Spacer(modifier = Modifier.width(6.dp))
                                             Text(
-                                                text = "Kameradan Çek",
+                                                text = stringResource(R.string.hig_kameradan_cek_39e4),
                                                 color = Color.White,
                                                 fontSize = 12.sp,
                                                 fontWeight = FontWeight.SemiBold
@@ -730,7 +734,7 @@ fun QuestionSolveScreen(
                                         OutlinedButton(
                                             onClick = { galleryLauncher.launch("image/*") },
                                             enabled = !isAiLocked && !isSubmitting,
-                                            shape = RoundedCornerShape(10.dp),
+                                            shape = RoundedCornerShape(SharkScale.RadiusMD),
                                             border = androidx.compose.foundation.BorderStroke(
                                                 1.dp,
                                                 Color(0xFFA855F7).copy(alpha = 0.5f)
@@ -745,7 +749,7 @@ fun QuestionSolveScreen(
                                             )
                                             Spacer(modifier = Modifier.width(6.dp))
                                             Text(
-                                                text = "Galeriden Seç",
+                                                text = stringResource(R.string.hig_galeriden_sec_d6d0),
                                                 color = Color.White,
                                                 fontSize = 12.sp,
                                                 fontWeight = FontWeight.SemiBold
@@ -758,12 +762,12 @@ fun QuestionSolveScreen(
                                         Row(
                                             modifier = Modifier
                                                 .fillMaxWidth()
-                                                .clip(RoundedCornerShape(10.dp))
+                                                .clip(RoundedCornerShape(SharkScale.RadiusMD))
                                                 .background(Color(0xFF0B1324))
                                                 .border(
                                                     1.dp,
-                                                    Color(0xFF10B981).copy(alpha = 0.45f),
-                                                    RoundedCornerShape(10.dp)
+                                                    SharkSemantic.success.copy(alpha = 0.45f),
+                                                    RoundedCornerShape(SharkScale.RadiusMD)
                                                 )
                                                 .padding(8.dp),
                                             verticalAlignment = Alignment.CenterVertically,
@@ -775,18 +779,18 @@ fun QuestionSolveScreen(
                                                 contentScale = ContentScale.Crop,
                                                 modifier = Modifier
                                                     .size(54.dp)
-                                                    .clip(RoundedCornerShape(8.dp))
+                                                    .clip(RoundedCornerShape(SharkScale.RadiusSM))
                                             )
 
                                             Column(modifier = Modifier.weight(1f)) {
                                                 Text(
-                                                    text = "Kağıt Çözüm Fotoğrafı Hazır",
-                                                    color = Color(0xFF34D399),
+                                                    text = stringResource(R.string.hig_kagit_cozum_fotografi_hazir_65d1),
+                                                    color = SharkSemantic.successSoft,
                                                     fontSize = 12.sp,
                                                     fontWeight = FontWeight.Bold
                                                 )
                                                 Text(
-                                                    text = "İstersen tuvale yükleyip üzerine kalemle işaret koyabilirsin.",
+                                                    text = stringResource(R.string.hig_i_stersen_tuvale_yukleyip_01a8),
                                                     color = Color(0xFF94A3B8),
                                                     fontSize = 10.5.sp
                                                 )
@@ -799,9 +803,9 @@ fun QuestionSolveScreen(
                                                 }
                                             ) {
                                                 Text(
-                                                    text = "Tuvale Yükle",
-                                                    color = Color(0xFF38BDF8),
-                                                    fontSize = 11.sp,
+                                                    text = stringResource(R.string.hig_tuvale_yukle_edc9),
+                                                    color = SharkSemantic.info,
+                                                    fontSize = 12.sp,
                                                     fontWeight = FontWeight.Bold
                                                 )
                                             }
@@ -813,16 +817,16 @@ fun QuestionSolveScreen(
                                                 Icon(
                                                     imageVector = Icons.Default.Close,
                                                     contentDescription = "Fotoğrafı Kaldır",
-                                                    tint = Color(0xFFF87171),
+                                                    tint = SharkSemantic.dangerSoft,
                                                     modifier = Modifier.size(16.dp)
                                                 )
                                             }
                                         }
                                     } else {
                                         Text(
-                                            text = "Soruyu defterde/kağıtta çözdüysen fotoğrafını çekerek veya galeriden seçerek ekleyebilirsin.",
+                                            text = stringResource(R.string.hig_soruyu_defterde_kagitta_cozduy_6aa0),
                                             color = Color(0xFF94A3B8),
-                                            fontSize = 11.sp
+                                            fontSize = 12.sp
                                         )
                                     }
                                 }
@@ -834,12 +838,12 @@ fun QuestionSolveScreen(
                                     Row(
                                         modifier = Modifier
                                             .fillMaxWidth()
-                                            .clip(RoundedCornerShape(10.dp))
-                                            .background(Color(0xFFEF4444).copy(alpha = 0.14f))
+                                            .clip(RoundedCornerShape(SharkScale.RadiusMD))
+                                            .background(SharkSemantic.danger.copy(alpha = 0.14f))
                                             .border(
                                                 1.dp,
-                                                Color(0xFFEF4444).copy(alpha = 0.45f),
-                                                RoundedCornerShape(10.dp)
+                                                SharkSemantic.danger.copy(alpha = 0.45f),
+                                                RoundedCornerShape(SharkScale.RadiusMD)
                                             )
                                             .padding(10.dp),
                                         verticalAlignment = Alignment.CenterVertically,
@@ -848,11 +852,11 @@ fun QuestionSolveScreen(
                                         Icon(
                                             imageVector = Icons.Default.Lock,
                                             contentDescription = null,
-                                            tint = Color(0xFFF87171),
+                                            tint = SharkSemantic.dangerSoft,
                                             modifier = Modifier.size(18.dp)
                                         )
                                         Text(
-                                            text = "Shark AI çözümü görüntülendiği için bu soruya çözüm gönderimi ve puan kazanımı kilitlendi.",
+                                            text = stringResource(R.string.hig_shark_ai_cozumu_goruntulendigi_e61e),
                                             color = Color(0xFFFECACA),
                                             fontSize = 11.5.sp,
                                             fontWeight = FontWeight.SemiBold,
@@ -864,12 +868,12 @@ fun QuestionSolveScreen(
                                         modifier = Modifier
                                             .fillMaxWidth()
                                             .heightIn(min = 72.dp, max = 180.dp)
-                                            .clip(RoundedCornerShape(10.dp))
+                                            .clip(RoundedCornerShape(SharkScale.RadiusMD))
                                             .background(Color(0xFF131E35))
                                             .border(
                                                 1.dp,
-                                                Color(0xFFF59E0B).copy(alpha = 0.35f),
-                                                RoundedCornerShape(10.dp)
+                                                SharkSemantic.warning.copy(alpha = 0.35f),
+                                                RoundedCornerShape(SharkScale.RadiusMD)
                                             )
                                             .padding(10.dp)
                                     ) {
@@ -885,7 +889,7 @@ fun QuestionSolveScreen(
                                                         color = Color(0xFFFBBF24)
                                                     )
                                                     Text(
-                                                        text = "Shark AI soruyu çözüyor...",
+                                                        text = stringResource(R.string.hig_shark_ai_soruyu_cozuyor_8496),
                                                         color = Color(0xFFFDE68A),
                                                         fontSize = 12.sp,
                                                         fontWeight = FontWeight.Medium
@@ -909,7 +913,7 @@ fun QuestionSolveScreen(
                                                         }
                                                     ) {
                                                         Text(
-                                                            text = "Tekrar Dene",
+                                                            text = stringResource(R.string.hig_tekrar_dene_c69e),
                                                             color = Color(0xFFFBBF24),
                                                             fontSize = 12.sp,
                                                             fontWeight = FontWeight.Bold
@@ -927,7 +931,7 @@ fun QuestionSolveScreen(
                                                     RichSolutionContent(
                                                         text = aiSolutionText,
                                                         textColor = Color(0xFFE2E8F0),
-                                                        accentColor = Color(0xFF38BDF8),
+                                                        accentColor = SharkSemantic.info,
                                                         formulaContainerColor = Color.White.copy(alpha = 0.08f),
                                                         answerContainerColor = Color(0xFF0EA5E9).copy(alpha = 0.22f),
                                                         answerContentColor = Color(0xFFE0F2FE),
@@ -947,7 +951,7 @@ fun QuestionSolveScreen(
                                                     }
                                                 ) {
                                                     Text(
-                                                        text = "Shark AI Çözümünü Getir",
+                                                        text = stringResource(R.string.hig_shark_ai_cozumunu_getir_f30b),
                                                         color = Color(0xFFFBBF24),
                                                         fontSize = 12.sp,
                                                         fontWeight = FontWeight.Bold
@@ -967,8 +971,8 @@ fun QuestionSolveScreen(
                     Row(
                         modifier = Modifier
                             .fillMaxWidth()
-                            .clip(RoundedCornerShape(8.dp))
-                            .background(Color(0xFFEF4444).copy(alpha = 0.15f))
+                            .clip(RoundedCornerShape(SharkScale.RadiusSM))
+                            .background(SharkSemantic.danger.copy(alpha = 0.15f))
                             .padding(horizontal = 10.dp, vertical = 6.dp),
                         verticalAlignment = Alignment.CenterVertically,
                         horizontalArrangement = Arrangement.spacedBy(6.dp)
@@ -976,7 +980,7 @@ fun QuestionSolveScreen(
                         Icon(
                             imageVector = Icons.Default.WarningAmber,
                             contentDescription = null,
-                            tint = Color(0xFFF87171),
+                            tint = SharkSemantic.dangerSoft,
                             modifier = Modifier.size(16.dp)
                         )
                         Text(
@@ -1037,7 +1041,7 @@ fun QuestionSolveScreen(
                         viewModel.markSubmitted()
                     },
                     enabled = !isSubmitting && !isAiLocked && currentTier != SolveRewardTier.EXPIRED_0,
-                    shape = RoundedCornerShape(12.dp),
+                    shape = RoundedCornerShape(SharkScale.RadiusMD),
                     colors = ButtonDefaults.buttonColors(
                         containerColor = tierAccentColor,
                         contentColor = Color(0xFF090D16),
@@ -1056,7 +1060,7 @@ fun QuestionSolveScreen(
                         )
                         Spacer(modifier = Modifier.width(8.dp))
                         Text(
-                            text = "Çözüm Gönderiliyor...",
+                            text = stringResource(R.string.hig_cozum_gonderiliyor_e0fe),
                             fontWeight = FontWeight.Bold,
                             fontSize = 14.sp
                         )
@@ -1068,7 +1072,7 @@ fun QuestionSolveScreen(
                         )
                         Spacer(modifier = Modifier.width(8.dp))
                         Text(
-                            text = "AI Çözümü Görüldü • Çözüm Gönderilemez",
+                            text = stringResource(R.string.hig_ai_cozumu_goruldu_cozum_457a),
                             fontWeight = FontWeight.ExtraBold,
                             fontSize = 13.5.sp
                         )
@@ -1119,7 +1123,7 @@ private fun SolveToolsBar(
             tool = SolveWorkspaceTool.PEN,
             isSelected = activeTool == SolveWorkspaceTool.PEN,
             hasBadge = hasPenStrokes,
-            accentColor = Color(0xFF38BDF8),
+            accentColor = SharkSemantic.info,
             onClick = { onSelectTool(SolveWorkspaceTool.PEN) },
             modifier = Modifier.weight(1f)
         )
@@ -1127,7 +1131,7 @@ private fun SolveToolsBar(
             tool = SolveWorkspaceTool.TEXT_BOX,
             isSelected = activeTool == SolveWorkspaceTool.TEXT_BOX,
             hasBadge = meetsMinCharRule,
-            accentColor = Color(0xFF10B981),
+            accentColor = SharkSemantic.success,
             onClick = { onSelectTool(SolveWorkspaceTool.TEXT_BOX) },
             modifier = Modifier.weight(1f)
         )
@@ -1143,7 +1147,7 @@ private fun SolveToolsBar(
             tool = SolveWorkspaceTool.SHARK_AI,
             isSelected = activeTool == SolveWorkspaceTool.SHARK_AI || isAiLocked,
             hasBadge = isAiLocked,
-            accentColor = if (isAiLocked) Color(0xFFEF4444) else Color(0xFFF59E0B),
+            accentColor = if (isAiLocked) SharkSemantic.danger else SharkSemantic.warning,
             onClick = { onSelectTool(SolveWorkspaceTool.SHARK_AI) },
             modifier = Modifier.weight(1f)
         )
@@ -1161,7 +1165,7 @@ private fun SolveToolChip(
 ) {
     Surface(
         onClick = onClick,
-        shape = RoundedCornerShape(10.dp),
+        shape = RoundedCornerShape(SharkScale.RadiusMD),
         color = if (isSelected) accentColor.copy(alpha = 0.20f) else Color(0xFF152036),
         border = androidx.compose.foundation.BorderStroke(
             width = if (isSelected) 1.2.dp else 0.8.dp,
@@ -1215,7 +1219,7 @@ private fun StatusMiniBadge(
     color: Color
 ) {
     Surface(
-        shape = RoundedCornerShape(6.dp),
+        shape = RoundedCornerShape(SharkScale.RadiusXS),
         color = color.copy(alpha = 0.16f),
         border = androidx.compose.foundation.BorderStroke(0.8.dp, color.copy(alpha = 0.45f))
     ) {
@@ -1239,12 +1243,12 @@ private fun RewardTierBanner(
     Column(
         modifier = Modifier
             .fillMaxWidth()
-            .clip(RoundedCornerShape(12.dp))
+            .clip(RoundedCornerShape(SharkScale.RadiusMD))
             .background(Color(0xFF152036))
             .border(
                 width = 1.dp,
                 color = activeColor.copy(alpha = 0.42f),
-                shape = RoundedCornerShape(12.dp)
+                shape = RoundedCornerShape(SharkScale.RadiusMD)
             )
             .padding(horizontal = 10.dp, vertical = 8.dp),
         verticalArrangement = Arrangement.spacedBy(6.dp)
@@ -1262,9 +1266,9 @@ private fun RewardTierBanner(
             )
 
             Text(
-                text = "105 dk Penceresi",
+                text = stringResource(R.string.hig_105_dk_penceresi_b868),
                 color = Color(0xFF94A3B8),
-                fontSize = 10.sp,
+                fontSize = 12.sp,
                 fontWeight = FontWeight.SemiBold
             )
         }

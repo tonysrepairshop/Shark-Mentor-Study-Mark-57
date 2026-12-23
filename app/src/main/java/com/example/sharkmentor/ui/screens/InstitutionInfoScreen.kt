@@ -1,5 +1,9 @@
 package com.example.sharkmentor.ui.screens
 
+import com.example.sharkmentor.R
+import androidx.compose.ui.res.stringResource
+import com.example.sharkmentor.ui.theme.SharkSemantic
+import com.example.sharkmentor.ui.theme.SharkScale
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
@@ -123,15 +127,15 @@ fun InstitutionInfoScreen(
                 CircularProgressIndicator()
             } else if (hasCoach) {
                 Card(
-                    shape = RoundedCornerShape(16.dp),
+                    shape = RoundedCornerShape(SharkScale.RadiusLG),
                     colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.5f))
                 ) {
                     Column(modifier = Modifier.padding(16.dp)) {
-                        Text("Bağlı Kurum", style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.primary)
+                        Text(stringResource(R.string.hig_bagli_kurum_5035), style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.primary)
                         Spacer(modifier = Modifier.height(4.dp))
                         Text(institutionName, style = MaterialTheme.typography.titleLarge.copy(fontWeight = FontWeight.Bold))
                         Spacer(modifier = Modifier.height(12.dp))
-                        Text("Sorumlu Koç", style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.primary)
+                        Text(stringResource(R.string.hig_sorumlu_koc_3341), style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.primary)
                         Spacer(modifier = Modifier.height(4.dp))
                         Text(coachName, style = MaterialTheme.typography.bodyLarge.copy(fontWeight = FontWeight.Bold))
                         if (coachBranch.isNotBlank()) {
@@ -156,7 +160,7 @@ fun InstitutionInfoScreen(
                         } ?: true
 
                         Surface(
-                            shape = RoundedCornerShape(20.dp),
+                            shape = RoundedCornerShape(SharkScale.RadiusXL),
                             color = MaterialTheme.colorScheme.surface,
                             border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline.copy(alpha = 0.2f)),
                             modifier = Modifier
@@ -205,9 +209,9 @@ fun InstitutionInfoScreen(
                                             .format(activeWeekMeeting.appointmentTimestamp.toDate())
                                     
                                     Surface(
-                                        shape = RoundedCornerShape(12.dp),
-                                        color = Color(0xFF10B981).copy(alpha = 0.1f),
-                                        border = BorderStroke(1.dp, Color(0xFF10B981).copy(alpha = 0.3f)),
+                                        shape = RoundedCornerShape(SharkScale.RadiusMD),
+                                        color = SharkSemantic.success.copy(alpha = 0.1f),
+                                        border = BorderStroke(1.dp, SharkSemantic.success.copy(alpha = 0.3f)),
                                         modifier = Modifier.fillMaxWidth()
                                     ) {
                                         Row(
@@ -215,11 +219,11 @@ fun InstitutionInfoScreen(
                                             verticalAlignment = Alignment.CenterVertically,
                                             horizontalArrangement = Arrangement.spacedBy(8.dp)
                                         ) {
-                                            Icon(Icons.Default.CheckCircle, contentDescription = null, tint = Color(0xFF10B981), modifier = Modifier.size(16.dp))
+                                            Icon(Icons.Default.CheckCircle, contentDescription = null, tint = SharkSemantic.success, modifier = Modifier.size(16.dp))
                                             Text(
                                                 text = "Planlanan Seans: $dateStr",
                                                 style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.SemiBold),
-                                                color = Color(0xFF10B981)
+                                                color = SharkSemantic.success
                                             )
                                         }
                                     }
@@ -229,7 +233,7 @@ fun InstitutionInfoScreen(
                                 Button(
                                     onClick = { showAppointmentSheet = true },
                                     enabled = activeWeekMeeting == null || canReschedule,
-                                    shape = RoundedCornerShape(14.dp),
+                                    shape = RoundedCornerShape(SharkScale.RadiusMD),
                                     colors = ButtonDefaults.buttonColors(
                                         containerColor = Color(0xFFFF6B00), // Sabit Canlı Turuncu
                                         contentColor = Color.White,
@@ -260,7 +264,7 @@ fun InstitutionInfoScreen(
                             modifier = Modifier
                                 .fillMaxWidth()
                                 .height(50.dp),
-                            shape = RoundedCornerShape(12.dp),
+                            shape = RoundedCornerShape(SharkScale.RadiusMD),
                             colors = ButtonDefaults.buttonColors(
                                 containerColor = Color(0xFF2EC4B6)
                             )
@@ -272,7 +276,7 @@ fun InstitutionInfoScreen(
                             )
                             Spacer(modifier = Modifier.width(8.dp))
                             Text(
-                                "Koça Mesaj Gönder",
+                                stringResource(R.string.hig_koca_mesaj_gonder_84c8),
                                 color = Color.Black,
                                 fontWeight = FontWeight.Bold
                             )
@@ -285,7 +289,7 @@ fun InstitutionInfoScreen(
                             modifier = Modifier
                                 .fillMaxWidth()
                                 .height(50.dp),
-                            shape = RoundedCornerShape(12.dp),
+                            shape = RoundedCornerShape(SharkScale.RadiusMD),
                             colors = ButtonDefaults.buttonColors(
                                 containerColor = MaterialTheme.colorScheme.secondary
                             )
@@ -297,7 +301,7 @@ fun InstitutionInfoScreen(
                             )
                             Spacer(modifier = Modifier.width(8.dp))
                             Text(
-                                "Dershane Ders Programını Görüntüle",
+                                stringResource(R.string.hig_dershane_ders_programini_gorun_d726),
                                 color = MaterialTheme.colorScheme.onSecondary,
                                 fontWeight = FontWeight.Bold
                             )
@@ -307,12 +311,12 @@ fun InstitutionInfoScreen(
                 }
             } else {
                 Card(
-                    shape = RoundedCornerShape(16.dp),
+                    shape = RoundedCornerShape(SharkScale.RadiusLG),
                     colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.5f))
                 ) {
                     Column(modifier = Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                        Text("Study Modu (Bireysel)", style = MaterialTheme.typography.titleLarge.copy(fontWeight = FontWeight.Bold))
-                        Text("Lütfen Profil sayfasından bir koç veya eğitim kurumuna bağlanın.", style = MaterialTheme.typography.bodySmall)
+                        Text(stringResource(R.string.hig_study_modu_bireysel_1057), style = MaterialTheme.typography.titleLarge.copy(fontWeight = FontWeight.Bold))
+                        Text(stringResource(R.string.hig_lutfen_profil_sayfasindan_bir_0e18), style = MaterialTheme.typography.bodySmall)
                     }
                 }
             }

@@ -1,5 +1,9 @@
 package com.example.sharkmentor.ui.components
 
+import com.example.sharkmentor.R
+import androidx.compose.ui.res.stringResource
+import com.example.sharkmentor.ui.theme.SharkSemantic
+import com.example.sharkmentor.ui.theme.SharkScale
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.*
@@ -30,17 +34,17 @@ fun AiSolutionVisualCard(
     Column(
         modifier = modifier
             .fillMaxWidth()
-            .background(Color(0xFF0F172A).copy(alpha = 0.6f), RoundedCornerShape(20.dp))
-            .border(1.dp, Color(0xFF334155), RoundedCornerShape(20.dp))
+            .background(Color(0xFF0F172A).copy(alpha = 0.6f), RoundedCornerShape(SharkScale.RadiusXL))
+            .border(1.dp, Color(0xFF334155), RoundedCornerShape(SharkScale.RadiusXL))
             .padding(16.dp),
         verticalArrangement = Arrangement.spacedBy(14.dp)
     ) {
         // 1. Strateji & Altın Kural Kartı
         if (solution.rule.isNotBlank()) {
             Surface(
-                shape = RoundedCornerShape(12.dp),
-                color = Color(0xFFF59E0B).copy(alpha = 0.12f),
-                border = androidx.compose.foundation.BorderStroke(1.dp, Color(0xFFF59E0B).copy(alpha = 0.35f))
+                shape = RoundedCornerShape(SharkScale.RadiusMD),
+                color = SharkSemantic.warning.copy(alpha = 0.12f),
+                border = androidx.compose.foundation.BorderStroke(1.dp, SharkSemantic.warning.copy(alpha = 0.35f))
             ) {
                 Row(
                     modifier = Modifier.padding(12.dp),
@@ -49,7 +53,7 @@ fun AiSolutionVisualCard(
                     Icon(
                         imageVector = Icons.Default.Lightbulb,
                         contentDescription = null,
-                        tint = Color(0xFFF59E0B),
+                        tint = SharkSemantic.warning,
                         modifier = Modifier.size(20.dp)
                     )
                     Spacer(modifier = Modifier.width(10.dp))
@@ -68,7 +72,7 @@ fun AiSolutionVisualCard(
         // 2. Numaralandırılmış Adım Kartları
         solution.steps.forEachIndexed { index, step ->
             Surface(
-                shape = RoundedCornerShape(12.dp),
+                shape = RoundedCornerShape(SharkScale.RadiusMD),
                 color = Color(0xFF1E293B).copy(alpha = 0.8f),
                 border = androidx.compose.foundation.BorderStroke(1.dp, Color(0xFF475569).copy(alpha = 0.4f)),
                 modifier = Modifier.fillMaxWidth()
@@ -89,7 +93,7 @@ fun AiSolutionVisualCard(
                             style = MaterialTheme.typography.labelSmall.copy(
                                 fontWeight = FontWeight.Bold,
                                 fontFamily = FontFamily.Monospace,
-                                fontSize = 10.sp
+                                fontSize = 12.sp
                             ),
                             color = MaterialTheme.colorScheme.primary
                         )
@@ -113,9 +117,9 @@ fun AiSolutionVisualCard(
         // 3. Nihai Sonuç ve Doğrulama Rozeti
         if (solution.finalAnswer.isNotBlank()) {
             Surface(
-                shape = RoundedCornerShape(12.dp),
-                color = Color(0xFF10B981).copy(alpha = 0.15f),
-                border = androidx.compose.foundation.BorderStroke(1.dp, Color(0xFF10B981).copy(alpha = 0.5f)),
+                shape = RoundedCornerShape(SharkScale.RadiusMD),
+                color = SharkSemantic.success.copy(alpha = 0.15f),
+                border = androidx.compose.foundation.BorderStroke(1.dp, SharkSemantic.success.copy(alpha = 0.5f)),
                 modifier = Modifier.fillMaxWidth()
             ) {
                 Row(
@@ -125,19 +129,19 @@ fun AiSolutionVisualCard(
                     Icon(
                         imageVector = Icons.Default.CheckCircle,
                         contentDescription = null,
-                        tint = Color(0xFF10B981),
+                        tint = SharkSemantic.success,
                         modifier = Modifier.size(22.dp)
                     )
                     Spacer(modifier = Modifier.width(10.dp))
                     Column {
                         Text(
-                            text = "NET SONUÇ",
+                            text = stringResource(R.string.hig_net_sonuc_8154),
                             style = MaterialTheme.typography.labelSmall.copy(
                                 fontFamily = FontFamily.Monospace,
                                 fontWeight = FontWeight.Bold,
-                                fontSize = 10.sp
+                                fontSize = 12.sp
                             ),
-                            color = Color(0xFF10B981)
+                            color = SharkSemantic.success
                         )
                         Text(
                             text = solution.finalAnswer,

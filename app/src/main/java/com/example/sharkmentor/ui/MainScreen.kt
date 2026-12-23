@@ -1,5 +1,9 @@
 package com.example.sharkmentor.ui
 
+import com.example.sharkmentor.R
+import androidx.compose.ui.res.stringResource
+import com.example.sharkmentor.ui.theme.SharkSemantic
+import com.example.sharkmentor.ui.theme.SharkScale
 import androidx.compose.animation.core.LinearEasing
 import androidx.compose.animation.core.RepeatMode
 import androidx.compose.animation.core.animateFloat
@@ -1302,7 +1306,7 @@ private fun SharkMentorTopBar(
                             if (showTopBarWidgets && countdown.isNotBlank()) {
                                 Surface(
                                     onClick = onCountdownClick,
-                                    shape = RoundedCornerShape(999.dp),
+                                    shape = RoundedCornerShape(SharkScale.RadiusPill),
                                     color = colorScheme.primary.copy(alpha = 0.12f)
                                 ) {
                                     Row(
@@ -1374,7 +1378,7 @@ internal fun SharkMentorBranding(
     val onSurface = MaterialTheme.colorScheme.onSurface
     val primaryColor = MaterialTheme.colorScheme.primary
     val isLightSurface = MaterialTheme.colorScheme.surface.luminance() > 0.5f
-    val studioRed = if (isLightSurface) Color(0xFFDC2626) else Color(0xFFF87171)
+    val studioRed = if (isLightSurface) SharkSemantic.dangerStrong else SharkSemantic.dangerSoft
 
     Row(
         verticalAlignment = Alignment.CenterVertically,
@@ -1393,7 +1397,7 @@ internal fun SharkMentorBranding(
                     horizontalArrangement = Arrangement.spacedBy(5.dp),
                 ) {
                     Text(
-                        text = "Shark",
+                        text = stringResource(R.string.hig_shark_8b9d),
                         style = MaterialTheme.typography.titleMedium.copy(
                             fontFamily = headingFont,
                             lineHeight = 19.sp,
@@ -1403,11 +1407,11 @@ internal fun SharkMentorBranding(
                         maxLines = 1,
                     )
                     Surface(
-                        shape = RoundedCornerShape(6.dp),
+                        shape = RoundedCornerShape(SharkScale.RadiusXS),
                         color = primaryColor.copy(alpha = 0.16f),
                     ) {
                         Text(
-                            text = "AI",
+                            text = stringResource(R.string.hig_ai_0a40),
                             style = MaterialTheme.typography.labelMedium,
                             fontWeight = FontWeight.ExtraBold,
                             color = primaryColor,
@@ -1436,7 +1440,7 @@ internal fun SharkMentorBranding(
                         }
                     },
                     style = MaterialTheme.typography.titleMedium.copy(lineHeight = 20.sp),
-                    maxLines = 1,
+                    maxLines = 2,
                     overflow = TextOverflow.Ellipsis,
                 )
             }
@@ -1448,21 +1452,21 @@ internal fun SharkMentorBranding(
                     verticalArrangement = Arrangement.Center,
                 ) {
                     Text(
-                        text = "SharkMentor",
+                        text = stringResource(R.string.hig_sharkmentor_0dde),
                         style = MaterialTheme.typography.titleMedium.copy(
                             fontFamily = headingFont,
                             lineHeight = 17.sp,
                         ),
                         fontWeight = FontWeight.Bold,
                         color = onSurface,
-                        maxLines = 1,
+                        maxLines = 2,
                         overflow = TextOverflow.Ellipsis,
                     )
                     Text(
                         text = if (SpecialMemberConfig.isEmreBey()) "Emrw" else if (isCampus) "C A M P U S" else "S T U D Y",
                         fontSize = 8.5.sp,
                         letterSpacing = 2.6.sp,
-                        lineHeight = 10.sp,
+                        lineHeight = 14.sp,
                         color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.65f),
                     )
                 }
@@ -1550,7 +1554,7 @@ private fun SharkMentorBottomBar(
                         Column(
                             modifier = Modifier
                                 .weight(1f)
-                                .clip(RoundedCornerShape(20.dp))
+                                .clip(RoundedCornerShape(SharkScale.RadiusXL))
                                 .background(pillBg)
                                 .clickable(
                                     interactionSource = remember { MutableInteractionSource() },

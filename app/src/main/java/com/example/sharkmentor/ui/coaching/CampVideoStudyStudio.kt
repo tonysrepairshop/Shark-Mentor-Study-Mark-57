@@ -1,5 +1,9 @@
 package com.example.sharkmentor.ui.coaching
 
+import com.example.sharkmentor.R
+import androidx.compose.ui.res.stringResource
+import com.example.sharkmentor.ui.theme.SharkSemantic
+import com.example.sharkmentor.ui.theme.SharkScale
 import android.annotation.SuppressLint
 import android.app.Activity
 import android.content.Intent
@@ -553,15 +557,15 @@ fun CampVideoStudyStudioContent(
     if (showPasteLinkDialog) {
         AlertDialog(
             onDismissRequest = { showPasteLinkDialog = false },
-            title = { Text("YouTube Video Bağlantısı", fontWeight = FontWeight.Bold) },
+            title = { Text(stringResource(R.string.hig_youtube_video_baglantisi_cfaf), fontWeight = FontWeight.Bold) },
             text = {
                 OutlinedTextField(
                     value = customUrlInput,
                     onValueChange = { customUrlInput = it },
-                    label = { Text("YouTube Linki") },
-                    placeholder = { Text("https://youtu.be/...") },
+                    label = { Text(stringResource(R.string.hig_youtube_linki_f60a)) },
+                    placeholder = { Text(stringResource(R.string.hig_https_youtu_be_8dbb)) },
                     singleLine = true,
-                    shape = RoundedCornerShape(12.dp),
+                    shape = RoundedCornerShape(SharkScale.RadiusMD),
                     modifier = Modifier.fillMaxWidth()
                 )
             },
@@ -578,12 +582,12 @@ fun CampVideoStudyStudioContent(
                         showPasteLinkDialog = false
                     }
                 ) {
-                    Text("Uygula")
+                    Text(stringResource(R.string.hig_uygula_f8c2))
                 }
             },
             dismissButton = {
                 TextButton(onClick = { showPasteLinkDialog = false }) {
-                    Text("İptal")
+                    Text(stringResource(R.string.hig_i_ptal_2517))
                 }
             }
         )
@@ -595,7 +599,7 @@ fun CampVideoStudyStudioContent(
             containerColor = colorScheme.surface,
             title = {
                 Text(
-                    text = "Videoyu Sil",
+                    text = stringResource(R.string.hig_videoyu_sil_5803),
                     fontWeight = FontWeight.Bold,
                     color = colorScheme.onSurface
                 )
@@ -608,7 +612,7 @@ fun CampVideoStudyStudioContent(
                         color = colorScheme.onSurface
                     )
                     Text(
-                        text = "Listeyi tekrardan içe aktararak videoyu yeniden ekleyebilirsiniz.",
+                        text = stringResource(R.string.hig_listeyi_tekrardan_ice_aktarara_7267),
                         style = MaterialTheme.typography.bodySmall,
                         color = colorScheme.onSurfaceVariant
                     )
@@ -648,12 +652,12 @@ fun CampVideoStudyStudioContent(
                         contentColor = colorScheme.onError
                     )
                 ) {
-                    Text("Sil", fontWeight = FontWeight.Bold)
+                    Text(stringResource(R.string.hig_sil_491d), fontWeight = FontWeight.Bold)
                 }
             },
             dismissButton = {
                 TextButton(onClick = { pendingDeleteStudioEpisode = null }) {
-                    Text("Vazgeç")
+                    Text(stringResource(R.string.hig_vazgec_bf81))
                 }
             }
         )
@@ -873,7 +877,7 @@ fun CampVideoStudyStudioContent(
                                             popupTab = 2
                                             isAiPopupOpen = true
                                         },
-                                        shape = RoundedCornerShape(8.dp),
+                                        shape = RoundedCornerShape(SharkScale.RadiusSM),
                                         color = colorScheme.surface,
                                         border = BorderStroke(1.dp, colorScheme.outlineVariant)
                                     ) {
@@ -883,7 +887,7 @@ fun CampVideoStudyStudioContent(
                                             horizontalArrangement = Arrangement.spacedBy(3.dp)
                                         ) {
                                             Icon(Icons.Default.PlaylistPlay, contentDescription = "Bölümler", tint = colorScheme.primary, modifier = Modifier.size(13.dp))
-                                            Text("Bölümler", style = MaterialTheme.typography.labelSmall, fontSize = 10.sp, color = colorScheme.onSurface)
+                                            Text(stringResource(R.string.hig_bolumler_96d3), style = MaterialTheme.typography.labelSmall, fontSize = 12.sp, color = colorScheme.onSurface)
                                         }
                                     }
                                 }
@@ -899,7 +903,7 @@ fun CampVideoStudyStudioContent(
                                             Toast.LENGTH_SHORT
                                         ).show()
                                     },
-                                    shape = RoundedCornerShape(8.dp),
+                                    shape = RoundedCornerShape(SharkScale.RadiusSM),
                                     color = if (adBlockerEnabled) colorScheme.primary.copy(alpha = 0.14f) else colorScheme.surface,
                                     border = BorderStroke(1.dp, if (adBlockerEnabled) colorScheme.primary.copy(alpha = 0.5f) else colorScheme.outlineVariant)
                                 ) {
@@ -917,7 +921,7 @@ fun CampVideoStudyStudioContent(
                                         Text(
                                             text = if (adBlockerEnabled) "Reklamsız" else "Reklam",
                                             style = MaterialTheme.typography.labelSmall,
-                                            fontSize = 10.sp,
+                                            fontSize = 12.sp,
                                             fontWeight = FontWeight.SemiBold,
                                             color = if (adBlockerEnabled) colorScheme.primary else colorScheme.onSurfaceVariant
                                         )
@@ -927,7 +931,7 @@ fun CampVideoStudyStudioContent(
                                 if (activeEpisode.videoId.length == 11) {
                                     Surface(
                                         onClick = { useMobileWatchFallback = !useMobileWatchFallback },
-                                        shape = RoundedCornerShape(8.dp),
+                                        shape = RoundedCornerShape(SharkScale.RadiusSM),
                                         color = colorScheme.surface,
                                         border = BorderStroke(1.dp, colorScheme.outlineVariant)
                                     ) {
@@ -937,7 +941,7 @@ fun CampVideoStudyStudioContent(
                                             horizontalArrangement = Arrangement.spacedBy(3.dp)
                                         ) {
                                             Icon(Icons.Default.SwapHoriz, contentDescription = "Oynatıcı", tint = colorScheme.primary, modifier = Modifier.size(12.dp))
-                                            Text(if (useMobileWatchFallback) "Sade" else "Tam", style = MaterialTheme.typography.labelSmall, fontSize = 10.sp, color = colorScheme.onSurface)
+                                            Text(if (useMobileWatchFallback) "Sade" else "Tam", style = MaterialTheme.typography.labelSmall, fontSize = 12.sp, color = colorScheme.onSurface)
                                         }
                                     }
                                 }
@@ -947,7 +951,7 @@ fun CampVideoStudyStudioContent(
                                         customUrlInput = activeVideoUrlWithTimestamp(0)
                                         showPasteLinkDialog = true
                                     },
-                                    shape = RoundedCornerShape(8.dp),
+                                    shape = RoundedCornerShape(SharkScale.RadiusSM),
                                     color = colorScheme.surface,
                                     border = BorderStroke(1.dp, colorScheme.outlineVariant)
                                 ) {
@@ -957,24 +961,24 @@ fun CampVideoStudyStudioContent(
                                         horizontalArrangement = Arrangement.spacedBy(3.dp)
                                     ) {
                                         Icon(Icons.Default.Link, contentDescription = "Link", tint = colorScheme.primary, modifier = Modifier.size(12.dp))
-                                        Text("Link", style = MaterialTheme.typography.labelSmall, fontSize = 10.sp, color = colorScheme.onSurface)
+                                        Text(stringResource(R.string.hig_link_97e7), style = MaterialTheme.typography.labelSmall, fontSize = 12.sp, color = colorScheme.onSurface)
                                     }
                                 }
 
                                 if (onMarkCompleted != null) {
                                     Surface(
                                         onClick = { onMarkCompleted(activeEpisode) },
-                                        shape = RoundedCornerShape(8.dp),
-                                        color = Color(0xFF10B981).copy(alpha = 0.14f),
-                                        border = BorderStroke(1.dp, Color(0xFF10B981).copy(alpha = 0.45f))
+                                        shape = RoundedCornerShape(SharkScale.RadiusSM),
+                                        color = SharkSemantic.success.copy(alpha = 0.14f),
+                                        border = BorderStroke(1.dp, SharkSemantic.success.copy(alpha = 0.45f))
                                     ) {
                                         Row(
                                             modifier = Modifier.padding(horizontal = 7.dp, vertical = 4.dp),
                                             verticalAlignment = Alignment.CenterVertically,
                                             horizontalArrangement = Arrangement.spacedBy(3.dp)
                                         ) {
-                                            Icon(Icons.Default.Check, contentDescription = "Tamamla", tint = Color(0xFF10B981), modifier = Modifier.size(12.dp))
-                                            Text("Bitti", style = MaterialTheme.typography.labelSmall, fontSize = 10.sp, fontWeight = FontWeight.Bold, color = Color(0xFF10B981))
+                                            Icon(Icons.Default.Check, contentDescription = "Tamamla", tint = SharkSemantic.success, modifier = Modifier.size(12.dp))
+                                            Text(stringResource(R.string.hig_bitti_52b3), style = MaterialTheme.typography.labelSmall, fontSize = 12.sp, fontWeight = FontWeight.Bold, color = SharkSemantic.success)
                                         }
                                     }
                                 }
@@ -987,7 +991,7 @@ fun CampVideoStudyStudioContent(
                                             )
                                         }
                                     },
-                                    shape = RoundedCornerShape(8.dp),
+                                    shape = RoundedCornerShape(SharkScale.RadiusSM),
                                     color = colorScheme.primary,
                                     contentColor = colorScheme.onPrimary
                                 ) {
@@ -997,7 +1001,7 @@ fun CampVideoStudyStudioContent(
                                         horizontalArrangement = Arrangement.spacedBy(3.dp)
                                     ) {
                                         Icon(Icons.AutoMirrored.Filled.OpenInNew, contentDescription = "YouTube", modifier = Modifier.size(12.dp))
-                                        Text("YouTube", style = MaterialTheme.typography.labelSmall, fontSize = 10.sp, fontWeight = FontWeight.Bold)
+                                        Text(stringResource(R.string.hig_youtube_8dd1), style = MaterialTheme.typography.labelSmall, fontSize = 12.sp, fontWeight = FontWeight.Bold)
                                     }
                                 }
                             }
@@ -1032,7 +1036,7 @@ fun CampVideoStudyStudioContent(
                                     strokeWidth = 2.5.dp
                                 )
                                 Text(
-                                    text = "Ders videosu hazırlanıyor...",
+                                    text = stringResource(R.string.hig_ders_videosu_hazirlaniyor_5c42),
                                     style = MaterialTheme.typography.bodySmall,
                                     color = Color.White.copy(alpha = 0.9f)
                                 )
@@ -1134,7 +1138,7 @@ fun CampVideoStudyStudioContent(
                                 modifier = Modifier.size(16.dp)
                             )
                             Text(
-                                text = "Çık",
+                                text = stringResource(R.string.hig_cik_996c),
                                 style = MaterialTheme.typography.labelSmall,
                                 fontWeight = FontWeight.Bold,
                                 color = Color.White
@@ -1164,7 +1168,7 @@ fun CampVideoStudyStudioContent(
                             .widthIn(min = 280.dp, max = 380.dp)
                             .fillMaxWidth(0.92f)
                             .heightIn(min = 240.dp, max = (maxHeight * 0.62f).coerceAtLeast(280.dp)),
-                        shape = RoundedCornerShape(20.dp),
+                        shape = RoundedCornerShape(SharkScale.RadiusXL),
                         color = colorScheme.surface,
                         border = BorderStroke(1.2.dp, colorScheme.primary.copy(alpha = 0.45f)),
                         shadowElevation = 2.dp,
@@ -1193,7 +1197,7 @@ fun CampVideoStudyStudioContent(
                                         modifier = Modifier.size(16.dp)
                                     )
                                     Text(
-                                        text = "Stüdyo AI",
+                                        text = stringResource(R.string.hig_studyo_ai_f1e2),
                                         style = MaterialTheme.typography.labelLarge,
                                         fontWeight = FontWeight.Bold,
                                         color = colorScheme.onSurface
@@ -1223,7 +1227,7 @@ fun CampVideoStudyStudioContent(
                                     Surface(
                                         onClick = { popupTab = id },
                                         modifier = Modifier.weight(1f),
-                                        shape = RoundedCornerShape(10.dp),
+                                        shape = RoundedCornerShape(SharkScale.RadiusMD),
                                         color = if (sel) colorScheme.primaryContainer else colorScheme.surfaceVariant,
                                         border = BorderStroke(1.dp, if (sel) colorScheme.primary else colorScheme.outlineVariant)
                                     ) {
@@ -1236,7 +1240,7 @@ fun CampVideoStudyStudioContent(
                                             Spacer(modifier = Modifier.width(3.dp))
                                             Text(
                                                 text = label,
-                                                fontSize = 10.sp,
+                                                fontSize = 12.sp,
                                                 fontWeight = if (sel) FontWeight.Bold else FontWeight.Medium,
                                                 color = if (sel) colorScheme.onPrimaryContainer else colorScheme.onSurfaceVariant,
                                                 maxLines = 1
@@ -1258,12 +1262,12 @@ fun CampVideoStudyStudioContent(
                                                 horizontalAlignment = Alignment.CenterHorizontally,
                                                 verticalArrangement = Arrangement.spacedBy(8.dp)
                                             ) {
-                                                Text("SharkPlayer • SharkAI Kapalı", fontWeight = FontWeight.Bold, style = MaterialTheme.typography.bodyMedium)
+                                                Text(stringResource(R.string.hig_sharkplayer_sharkai_kapali_ba99), fontWeight = FontWeight.Bold, style = MaterialTheme.typography.bodyMedium)
                                                 OutlinedButton(
                                                     onClick = { UserAiPreferences.setVideoStudioAiEnabled(context, true) },
-                                                    shape = RoundedCornerShape(10.dp)
+                                                    shape = RoundedCornerShape(SharkScale.RadiusMD)
                                                 ) {
-                                                    Text("Stüdyo AI'yı Aç", fontSize = 12.sp)
+                                                    Text(stringResource(R.string.hig_studyo_ai_yi_ac_5301), fontSize = 12.sp)
                                                 }
                                             }
                                         }
@@ -1273,7 +1277,7 @@ fun CampVideoStudyStudioContent(
                                             modifier = Modifier
                                                 .weight(1f)
                                                 .fillMaxWidth(),
-                                            shape = RoundedCornerShape(12.dp),
+                                            shape = RoundedCornerShape(SharkScale.RadiusMD),
                                             color = colorScheme.surfaceVariant.copy(alpha = 0.4f),
                                             border = BorderStroke(1.dp, colorScheme.outlineVariant.copy(alpha = 0.4f))
                                         ) {
@@ -1290,7 +1294,7 @@ fun CampVideoStudyStudioContent(
                                                             horizontalArrangement = Arrangement.spacedBy(8.dp)
                                                         ) {
                                                             CircularProgressIndicator(modifier = Modifier.size(18.dp), strokeWidth = 2.dp)
-                                                            Text("AI yanıt hazırlıyor...", style = MaterialTheme.typography.bodySmall)
+                                                            Text(stringResource(R.string.hig_ai_yanit_hazirliyor_a559), style = MaterialTheme.typography.bodySmall)
                                                         }
                                                     }
                                                     aiAnswer.isBlank() -> {
@@ -1300,7 +1304,7 @@ fun CampVideoStudyStudioContent(
                                                             verticalArrangement = Arrangement.spacedBy(8.dp)
                                                         ) {
                                                             Text(
-                                                                text = "Video senin için duraklatıldı. Takıldığın dakikayı veya kavramı sorabilirsin.",
+                                                                text = stringResource(R.string.hig_video_senin_icin_duraklatildi_2891),
                                                                 style = MaterialTheme.typography.bodySmall,
                                                                 color = colorScheme.onSurfaceVariant
                                                             )
@@ -1349,7 +1353,7 @@ fun CampVideoStudyStudioContent(
                                                                         modifier = Modifier.size(14.dp)
                                                                     )
                                                                     Spacer(modifier = Modifier.width(4.dp))
-                                                                    Text(if (aiSavedToNotes) "Kaydedildi" else "Nota Kaydet", fontSize = 11.sp)
+                                                                    Text(if (aiSavedToNotes) "Kaydedildi" else "Nota Kaydet", fontSize = 12.sp)
                                                                 }
                                                             }
                                                         }
@@ -1378,9 +1382,9 @@ fun CampVideoStudyStudioContent(
                                             OutlinedTextField(
                                                 value = aiQuestion,
                                                 onValueChange = { aiQuestion = it },
-                                                placeholder = { Text("Dakika veya soru sor...", fontSize = 12.sp) },
+                                                placeholder = { Text(stringResource(R.string.hig_dakika_veya_soru_sor_ebab), fontSize = 12.sp) },
                                                 singleLine = true,
-                                                shape = RoundedCornerShape(12.dp),
+                                                shape = RoundedCornerShape(SharkScale.RadiusMD),
                                                 modifier = Modifier.weight(1f)
                                             )
                                             Surface(
@@ -1414,8 +1418,8 @@ fun CampVideoStudyStudioContent(
                                             quickNoteText = it
                                             noteSavedSuccess = false
                                         },
-                                        placeholder = { Text("Ders notunu hızlıca yaz...", fontSize = 12.sp) },
-                                        shape = RoundedCornerShape(12.dp),
+                                        placeholder = { Text(stringResource(R.string.hig_ders_notunu_hizlica_yaz_5f23), fontSize = 12.sp) },
+                                        shape = RoundedCornerShape(SharkScale.RadiusMD),
                                         modifier = Modifier
                                             .weight(1f)
                                             .fillMaxWidth()
@@ -1431,7 +1435,7 @@ fun CampVideoStudyStudioContent(
                                             }
                                         },
                                         enabled = quickNoteText.isNotBlank(),
-                                        shape = RoundedCornerShape(10.dp),
+                                        shape = RoundedCornerShape(SharkScale.RadiusMD),
                                         modifier = Modifier.fillMaxWidth()
                                     ) {
                                         Text(if (noteSavedSuccess) "Kaydedildi" else "Notlara Kaydet", fontSize = 12.sp, fontWeight = FontWeight.Bold)
@@ -1453,7 +1457,7 @@ fun CampVideoStudyStudioContent(
                                                     selectEpisode(ep)
                                                     isAiPopupOpen = false
                                                 },
-                                                shape = RoundedCornerShape(10.dp),
+                                                shape = RoundedCornerShape(SharkScale.RadiusMD),
                                                 color = if (isCurrent) colorScheme.primaryContainer else colorScheme.surfaceVariant,
                                                 border = BorderStroke(1.dp, if (isCurrent) colorScheme.primary else colorScheme.outlineVariant),
                                                 modifier = Modifier.fillMaxWidth()
@@ -1483,7 +1487,7 @@ fun CampVideoStudyStudioContent(
                                                         if (ep.mappedTopic.isNotBlank() && !ep.mappedTopic.equals(ep.topicTitle, ignoreCase = true)) {
                                                             Text(
                                                                 text = "Konu: ${ep.mappedTopic}",
-                                                                fontSize = 10.sp,
+                                                                fontSize = 12.sp,
                                                                 color = colorScheme.primary,
                                                                 maxLines = 1,
                                                                 overflow = TextOverflow.Ellipsis
@@ -1635,7 +1639,7 @@ private fun StudioLiveTimestampBadge(
     val colorScheme = MaterialTheme.colorScheme
     val secs by secondsFlow.collectAsStateWithLifecycle()
     Surface(
-        shape = RoundedCornerShape(6.dp),
+        shape = RoundedCornerShape(SharkScale.RadiusXS),
         color = colorScheme.primary.copy(alpha = 0.14f)
     ) {
         Row(
@@ -1646,7 +1650,7 @@ private fun StudioLiveTimestampBadge(
             Icon(Icons.Default.AccessTime, contentDescription = null, tint = colorScheme.primary, modifier = Modifier.size(11.dp))
             Text(
                 text = BookCampManager.formatSecondsAsTimestamp(secs),
-                fontSize = 10.sp,
+                fontSize = 12.sp,
                 fontWeight = FontWeight.Bold,
                 color = colorScheme.primary
             )
@@ -1666,7 +1670,7 @@ private fun StudioExplainNowChip(
         onClick = {
             onExplain("$liveTimeLabel civarında anlatılan kısmı adım adım özetler misin?")
         },
-        shape = RoundedCornerShape(10.dp),
+        shape = RoundedCornerShape(SharkScale.RadiusMD),
         color = colorScheme.primary.copy(alpha = 0.12f),
         border = BorderStroke(1.dp, colorScheme.primary.copy(alpha = 0.35f))
     ) {
@@ -2041,7 +2045,7 @@ fun ResourceCampConfigDialog(
                             statusNotice = "Video desteği açıldı. En alakalı 3 listeyi arayabilir veya link ekleyebilirsin."
                         }
                     },
-                    shape = RoundedCornerShape(10.dp),
+                    shape = RoundedCornerShape(SharkScale.RadiusMD),
                     color = if (isVideoOptedOut) colorScheme.errorContainer.copy(alpha = 0.45f)
                     else colorScheme.surfaceVariant.copy(alpha = 0.5f),
                     border = BorderStroke(
@@ -2059,7 +2063,7 @@ fun ResourceCampConfigDialog(
                     ) {
                         Column(modifier = Modifier.weight(1f)) {
                             Text(
-                                text = "Video Desteği Olmasın (Sadece Kitap)",
+                                text = stringResource(R.string.hig_video_destegi_olmasin_sadece_d606),
                                 style = MaterialTheme.typography.labelMedium,
                                 fontWeight = FontWeight.Bold,
                                 color = if (isVideoOptedOut) colorScheme.error else colorScheme.onSurface
@@ -2129,7 +2133,7 @@ fun ResourceCampConfigDialog(
                             }
                         },
                         modifier = Modifier.fillMaxWidth(),
-                        shape = RoundedCornerShape(10.dp)
+                        shape = RoundedCornerShape(SharkScale.RadiusMD)
                     ) {
                         if (isAutoSearching) {
                             CircularProgressIndicator(modifier = Modifier.size(15.dp), strokeWidth = 2.dp)
@@ -2137,12 +2141,12 @@ fun ResourceCampConfigDialog(
                             Icon(Icons.Default.Search, contentDescription = null, modifier = Modifier.size(16.dp))
                         }
                         Spacer(modifier = Modifier.width(6.dp))
-                        Text("En Alakalı 3 Oynatma Listesini Bul", fontSize = 12.sp, fontWeight = FontWeight.SemiBold)
+                        Text(stringResource(R.string.hig_en_alakali_3_oynatma_8f01), fontSize = 12.sp, fontWeight = FontWeight.SemiBold)
                     }
 
                     if (!statusNotice.isNullOrBlank()) {
                         Surface(
-                            shape = RoundedCornerShape(10.dp),
+                            shape = RoundedCornerShape(SharkScale.RadiusMD),
                             color = colorScheme.primaryContainer.copy(alpha = 0.35f),
                             modifier = Modifier.fillMaxWidth()
                         ) {
@@ -2198,7 +2202,7 @@ fun ResourceCampConfigDialog(
                                             }
                                         }
                                     },
-                                    shape = RoundedCornerShape(10.dp),
+                                    shape = RoundedCornerShape(SharkScale.RadiusMD),
                                     color = if (isActive) colorScheme.primaryContainer.copy(alpha = 0.7f)
                                     else colorScheme.surfaceVariant.copy(alpha = 0.45f),
                                     border = BorderStroke(
@@ -2221,24 +2225,24 @@ fun ResourceCampConfigDialog(
                                                 horizontalArrangement = Arrangement.spacedBy(6.dp)
                                             ) {
                                                 Surface(
-                                                    shape = RoundedCornerShape(6.dp),
+                                                    shape = RoundedCornerShape(SharkScale.RadiusXS),
                                                     color = if (idx == 0) colorScheme.primary else colorScheme.surfaceVariant
                                                 ) {
                                                     Text(
                                                         text = if (idx == 0) "#1 Önerilen" else "#${idx + 1}",
-                                                        fontSize = 9.sp,
+                                                        fontSize = 12.sp,
                                                         fontWeight = FontWeight.Bold,
                                                         color = if (idx == 0) colorScheme.onPrimary else colorScheme.onSurfaceVariant,
                                                         modifier = Modifier.padding(horizontal = 6.dp, vertical = 2.dp)
                                                     )
                                                 }
                                                 Surface(
-                                                    shape = RoundedCornerShape(6.dp),
+                                                    shape = RoundedCornerShape(SharkScale.RadiusXS),
                                                     color = colorScheme.surface
                                                 ) {
                                                     Text(
                                                         text = if (cand.isDirectBookMatch) "Kitaba Özel" else "Ders Kampı",
-                                                        fontSize = 9.sp,
+                                                        fontSize = 12.sp,
                                                         fontWeight = FontWeight.SemiBold,
                                                         color = colorScheme.onSurfaceVariant,
                                                         modifier = Modifier.padding(horizontal = 5.dp, vertical = 2.dp)
@@ -2280,10 +2284,10 @@ fun ResourceCampConfigDialog(
                     OutlinedTextField(
                         value = youtubeUrl,
                         onValueChange = { youtubeUrl = it },
-                        label = { Text("Kendi YouTube Liste veya Video Linkin") },
+                        label = { Text(stringResource(R.string.hig_kendi_youtube_liste_veya_0592)) },
                         placeholder = { Text("https://youtube.com/playlist?list=...") },
                         singleLine = true,
-                        shape = RoundedCornerShape(10.dp),
+                        shape = RoundedCornerShape(SharkScale.RadiusMD),
                         modifier = Modifier.fillMaxWidth()
                     )
 
@@ -2334,7 +2338,7 @@ fun ResourceCampConfigDialog(
                             },
                             enabled = !isFetchingPlaylist && youtubeUrl.isNotBlank(),
                             modifier = Modifier.weight(1f),
-                            shape = RoundedCornerShape(10.dp)
+                            shape = RoundedCornerShape(SharkScale.RadiusMD)
                         ) {
                             if (isFetchingPlaylist) {
                                 CircularProgressIndicator(modifier = Modifier.size(14.dp), strokeWidth = 2.dp)
@@ -2342,7 +2346,7 @@ fun ResourceCampConfigDialog(
                                 Icon(Icons.Default.PlaylistPlay, contentDescription = null, modifier = Modifier.size(16.dp))
                             }
                             Spacer(modifier = Modifier.width(5.dp))
-                            Text("Listeyi İçe Aktar", fontSize = 11.sp)
+                            Text(stringResource(R.string.hig_listeyi_i_ce_aktar_42bd), fontSize = 12.sp)
                         }
 
                         if (hasValidMedia && loadedEpisodes.isNotEmpty()) {
@@ -2360,11 +2364,11 @@ fun ResourceCampConfigDialog(
                                     }
                                 },
                                 modifier = Modifier.weight(1f),
-                                shape = RoundedCornerShape(10.dp)
+                                shape = RoundedCornerShape(SharkScale.RadiusMD)
                             ) {
                                 Icon(Icons.Default.CalendarMonth, contentDescription = null, modifier = Modifier.size(15.dp))
                                 Spacer(modifier = Modifier.width(5.dp))
-                                Text("Plana Dağıt", fontSize = 11.sp)
+                                Text(stringResource(R.string.hig_plana_dagit_c6a5), fontSize = 12.sp)
                             }
                         }
                     }
@@ -2377,18 +2381,18 @@ fun ResourceCampConfigDialog(
                             OutlinedTextField(
                                 value = campTitle,
                                 onValueChange = { campTitle = it },
-                                label = { Text("Liste Adı") },
+                                label = { Text(stringResource(R.string.hig_liste_adi_fc7d)) },
                                 singleLine = true,
-                                shape = RoundedCornerShape(10.dp),
+                                shape = RoundedCornerShape(SharkScale.RadiusMD),
                                 modifier = Modifier.weight(1f)
                             )
                             OutlinedTextField(
                                 value = currentDayText,
                                 onValueChange = { currentDayText = it.filter { c -> c.isDigit() } },
-                                label = { Text("Kaldığın Ders") },
+                                label = { Text(stringResource(R.string.hig_kaldigin_ders_c043)) },
                                 keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
                                 singleLine = true,
-                                shape = RoundedCornerShape(10.dp),
+                                shape = RoundedCornerShape(SharkScale.RadiusMD),
                                 modifier = Modifier.width(104.dp)
                             )
                         }
@@ -2405,7 +2409,7 @@ fun ResourceCampConfigDialog(
                                 containerColor = colorScheme.surface,
                                 title = {
                                     Text(
-                                        text = "Videoyu Sil",
+                                        text = stringResource(R.string.hig_videoyu_sil_5803),
                                         fontWeight = FontWeight.Bold,
                                         color = colorScheme.onSurface
                                     )
@@ -2418,7 +2422,7 @@ fun ResourceCampConfigDialog(
                                             color = colorScheme.onSurface
                                         )
                                         Text(
-                                            text = "Listeyi tekrardan içe aktararak videoyu yeniden ekleyebilirsiniz.",
+                                            text = stringResource(R.string.hig_listeyi_tekrardan_ice_aktarara_7267),
                                             style = MaterialTheme.typography.bodySmall,
                                             color = colorScheme.onSurfaceVariant
                                         )
@@ -2447,12 +2451,12 @@ fun ResourceCampConfigDialog(
                                             contentColor = colorScheme.onError
                                         )
                                     ) {
-                                        Text("Sil", fontWeight = FontWeight.Bold)
+                                        Text(stringResource(R.string.hig_sil_491d), fontWeight = FontWeight.Bold)
                                     }
                                 },
                                 dismissButton = {
                                     TextButton(onClick = { pendingDeleteImportedEpisode = null }) {
-                                        Text("Vazgeç")
+                                        Text(stringResource(R.string.hig_vazgec_bf81))
                                     }
                                 }
                             )
@@ -2486,7 +2490,7 @@ fun ResourceCampConfigDialog(
                                 ) {
                                     Text(
                                         text = if (showAllImportedEpisodes) "Daralt" else "Tümünü Gör",
-                                        fontSize = 11.sp,
+                                        fontSize = 12.sp,
                                         fontWeight = FontWeight.Bold
                                     )
                                 }
@@ -2498,7 +2502,7 @@ fun ResourceCampConfigDialog(
                                 Row(
                                     modifier = Modifier
                                         .fillMaxWidth()
-                                        .clip(RoundedCornerShape(8.dp))
+                                        .clip(RoundedCornerShape(SharkScale.RadiusSM))
                                         .background(
                                             if (isSelected) colorScheme.primaryContainer.copy(alpha = 0.6f)
                                             else colorScheme.surfaceVariant.copy(alpha = 0.4f)
@@ -2520,7 +2524,7 @@ fun ResourceCampConfigDialog(
                                         if (ep.mappedTopic.isNotBlank() && !ep.mappedTopic.equals(ep.topicTitle, ignoreCase = true)) {
                                             Text(
                                                 text = "Konu: ${ep.mappedTopic}",
-                                                fontSize = 10.sp,
+                                                fontSize = 12.sp,
                                                 color = colorScheme.onSurfaceVariant,
                                                 maxLines = 1,
                                                 overflow = TextOverflow.Ellipsis
@@ -2533,7 +2537,7 @@ fun ResourceCampConfigDialog(
                                     ) {
                                         if (isSelected) {
                                             Text(
-                                                text = "Aktif",
+                                                text = stringResource(R.string.hig_aktif_81c3),
                                                 style = MaterialTheme.typography.labelSmall,
                                                 color = colorScheme.primary,
                                                 fontWeight = FontWeight.Bold
@@ -2578,7 +2582,7 @@ fun ResourceCampConfigDialog(
                                 modifier = Modifier.size(16.dp)
                             )
                             Spacer(modifier = Modifier.width(4.dp))
-                            Text("Video Bağlantısını Kaldır", color = colorScheme.error, fontSize = 12.sp)
+                            Text(stringResource(R.string.hig_video_baglantisini_kaldir_e992), color = colorScheme.error, fontSize = 12.sp)
                         }
                     }
                 }
@@ -2593,11 +2597,11 @@ fun ResourceCampConfigDialog(
                             onSaved(saved)
                             onOpenStudio(saved)
                         },
-                        shape = RoundedCornerShape(10.dp)
+                        shape = RoundedCornerShape(SharkScale.RadiusMD)
                     ) {
                         Icon(Icons.Default.PlayCircleOutline, contentDescription = null, modifier = Modifier.size(16.dp))
                         Spacer(modifier = Modifier.width(4.dp))
-                        Text("İzle")
+                        Text(stringResource(R.string.hig_i_zle_b729))
                     }
                 }
 
@@ -2610,15 +2614,15 @@ fun ResourceCampConfigDialog(
                         onDismiss()
                     },
                     enabled = hasValidMedia || isVideoOptedOut,
-                    shape = RoundedCornerShape(10.dp)
+                    shape = RoundedCornerShape(SharkScale.RadiusMD)
                 ) {
-                    Text("Kaydet")
+                    Text(stringResource(R.string.hig_kaydet_a927))
                 }
             }
         },
         dismissButton = {
             TextButton(onClick = onDismiss) {
-                Text("Kapat")
+                Text(stringResource(R.string.hig_kapat_4336))
             }
         }
     )

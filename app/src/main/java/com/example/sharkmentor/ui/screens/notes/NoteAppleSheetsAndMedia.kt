@@ -1,5 +1,9 @@
 package com.example.sharkmentor.ui.screens.notes
 
+import com.example.sharkmentor.R
+import androidx.compose.ui.res.stringResource
+import com.example.sharkmentor.ui.theme.SharkSemantic
+import com.example.sharkmentor.ui.theme.SharkScale
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
@@ -146,14 +150,14 @@ fun NoteOptionsBottomSheet(
                 verticalAlignment = Alignment.CenterVertically,
             ) {
                 Text(
-                    text = "Not Ayarları",
+                    text = stringResource(R.string.hig_not_ayarlari_bbd4),
                     style = MaterialTheme.typography.titleMedium,
                     fontWeight = FontWeight.Bold,
                     color = colorScheme.onSurface,
                 )
                 TextButton(onClick = onDismiss) {
                     Text(
-                        text = "Bitti",
+                        text = stringResource(R.string.hig_bitti_52b3),
                         fontWeight = FontWeight.SemiBold,
                         color = colorScheme.primary,
                     )
@@ -281,7 +285,7 @@ fun NoteOptionsBottomSheet(
                                     Text(
                                         text = tint.title,
                                         style = MaterialTheme.typography.labelSmall,
-                                        fontSize = 10.sp,
+                                        fontSize = 12.sp,
                                         fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Normal,
                                         color = if (selected) colorScheme.primary else colorScheme.onSurfaceVariant,
                                         maxLines = 1,
@@ -306,7 +310,7 @@ fun NoteOptionsBottomSheet(
                         verticalAlignment = Alignment.CenterVertically,
                     ) {
                         Text(
-                            text = "Yakınlaştırma",
+                            text = stringResource(R.string.hig_yakinlastirma_f63d),
                             style = MaterialTheme.typography.bodyMedium,
                             fontWeight = FontWeight.Medium,
                             color = colorScheme.onSurface,
@@ -445,7 +449,7 @@ private fun NoteQuickTile(
     Surface(
         onClick = onClick,
         modifier = modifier.height(68.dp),
-        shape = RoundedCornerShape(16.dp),
+        shape = RoundedCornerShape(SharkScale.RadiusLG),
         color = if (isHighlighted) tint.copy(alpha = 0.14f) else colorScheme.surface,
         border = BorderStroke(
             width = SharkDesignTokens.HairlineWidth,
@@ -492,7 +496,7 @@ private fun PaperPatternPreviewTile(
     } else {
         Color.White.copy(alpha = 0.22f)
     }
-    val marginColor = Color(0xFFEF4444).copy(alpha = 0.40f)
+    val marginColor = SharkSemantic.danger.copy(alpha = 0.40f)
 
     Column(
         modifier = modifier.clickable(onClick = onClick),
@@ -503,12 +507,12 @@ private fun PaperPatternPreviewTile(
             modifier = Modifier
                 .fillMaxWidth()
                 .aspectRatio(1.15f)
-                .clip(RoundedCornerShape(12.dp))
+                .clip(RoundedCornerShape(SharkScale.RadiusMD))
                 .background(paperColor)
                 .border(
                     width = if (isSelected) 1.dp else SharkDesignTokens.HairlineWidth,
                     color = if (isSelected) colorScheme.primary else colorScheme.outlineVariant.copy(alpha = 0.55f),
-                    shape = RoundedCornerShape(12.dp),
+                    shape = RoundedCornerShape(SharkScale.RadiusMD),
                 ),
         ) {
             Canvas(modifier = Modifier.fillMaxSize().padding(6.dp)) {
@@ -556,7 +560,7 @@ private fun PaperPatternPreviewTile(
         Text(
             text = pattern.title,
             style = MaterialTheme.typography.labelSmall,
-            fontSize = 11.sp,
+            fontSize = 12.sp,
             fontWeight = if (isSelected) FontWeight.SemiBold else FontWeight.Normal,
             color = if (isSelected) colorScheme.primary else colorScheme.onSurfaceVariant,
             maxLines = 1,
@@ -589,7 +593,7 @@ fun NoteImagePickerSheet(
             verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
             Text(
-                text = "Görsel Ekle",
+                text = stringResource(R.string.hig_gorsel_ekle_51f4),
                 style = MaterialTheme.typography.titleMedium,
                 fontWeight = FontWeight.Bold,
                 color = colorScheme.onSurface,
@@ -646,11 +650,11 @@ fun NotePageImagesStrip(
             Box(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .clip(RoundedCornerShape(14.dp))
+                    .clip(RoundedCornerShape(SharkScale.RadiusMD))
                     .border(
                         width = SharkDesignTokens.HairlineWidth,
                         color = colorScheme.outlineVariant.copy(alpha = 0.45f),
-                        shape = RoundedCornerShape(14.dp),
+                        shape = RoundedCornerShape(SharkScale.RadiusMD),
                     )
                     .clickable(enabled = !isDrawingActive && fileExists) { onOpenImage(path) },
             ) {
@@ -679,7 +683,7 @@ fun NotePageImagesStrip(
                         )
                         Spacer(modifier = Modifier.width(10.dp))
                         Text(
-                            text = "Görsel buluttan yükleniyor...",
+                            text = stringResource(R.string.hig_gorsel_buluttan_yukleniyor_1ba5),
                             style = MaterialTheme.typography.labelMedium,
                             color = colorScheme.onSurfaceVariant,
                         )

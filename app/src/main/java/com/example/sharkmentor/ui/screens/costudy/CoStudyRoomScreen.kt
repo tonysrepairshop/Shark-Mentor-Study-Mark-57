@@ -1,5 +1,9 @@
 package com.example.sharkmentor.ui.screens.costudy
 
+import com.example.sharkmentor.R
+import androidx.compose.ui.res.stringResource
+import com.example.sharkmentor.ui.theme.SharkSemantic
+import com.example.sharkmentor.ui.theme.SharkScale
 import android.app.Activity
 import android.content.Context
 import android.content.ContextWrapper
@@ -268,7 +272,7 @@ fun CoStudyRoomScreen(
                             Text(
                                 text = roomState.roomName.ifBlank { "Birlikte Çalış Odası" },
                                 style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold),
-                                maxLines = 1,
+                                maxLines = 2,
                                 overflow = TextOverflow.Ellipsis
                             )
                             val focusingCount = roomState.participants.count { it.isFocusing }
@@ -283,7 +287,7 @@ fun CoStudyRoomScreen(
                     } else {
                         Column {
                             Text(
-                                text = "Birlikte Çalış Odası",
+                                text = stringResource(R.string.hig_birlikte_calis_odasi_69a5),
                                 style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold)
                             )
                             Text(
@@ -472,11 +476,11 @@ fun CoStudyRoomScreen(
                             item {
                                 Surface(
                                     modifier = Modifier.fillMaxWidth(),
-                                    shape = RoundedCornerShape(16.dp),
+                                    shape = RoundedCornerShape(SharkScale.RadiusLG),
                                     color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.5f)
                                 ) {
                                     Text(
-                                        text = "Masaya bağlanılıyor... Oda kodunu paylaşarak arkadaşlarını yanına çağırabilirsin.",
+                                        text = stringResource(R.string.hig_masaya_baglaniliyor_oda_kodunu_5954),
                                         modifier = Modifier.padding(16.dp),
                                         style = MaterialTheme.typography.bodyMedium,
                                         color = MaterialTheme.colorScheme.onSurfaceVariant
@@ -526,7 +530,7 @@ fun CoStudyRoomScreen(
                             verticalArrangement = Arrangement.spacedBy(6.dp)
                         ) {
                             Text(
-                                text = "Sessiz Tepki Gönder",
+                                text = stringResource(R.string.hig_sessiz_tepki_gonder_0bcc),
                                 style = MaterialTheme.typography.labelSmall,
                                 color = MaterialTheme.colorScheme.onSurfaceVariant
                             )
@@ -544,7 +548,7 @@ fun CoStudyRoomScreen(
                                                 fontSize = 12.sp
                                             )
                                         },
-                                        shape = RoundedCornerShape(20.dp)
+                                        shape = RoundedCornerShape(SharkScale.RadiusXL)
                                     )
                                 }
                             }
@@ -563,7 +567,7 @@ fun CoStudyRoomScreen(
                 ) {
                     activeReaction?.let { (emoji, label, fromName) ->
                         Surface(
-                            shape = RoundedCornerShape(24.dp),
+                            shape = RoundedCornerShape(SharkScale.RadiusXXL),
                             color = MaterialTheme.colorScheme.primaryContainer,
                             border = BorderStroke(1.dp, MaterialTheme.colorScheme.primary.copy(alpha = 0.4f)),
                             shadowElevation = 8.dp
@@ -614,11 +618,11 @@ fun CoStudyRoomScreen(
                 verticalArrangement = Arrangement.spacedBy(12.dp)
             ) {
                 Text(
-                    text = "Oda Ortam Sesi (Shark Zen)",
+                    text = stringResource(R.string.hig_oda_ortam_sesi_shark_4b29),
                     style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold)
                 )
                 Text(
-                    text = "Seçtiğin ortam sesi diğer arkadaşlarına da görünür; tek tıkla aynı ambiyansa eşlik edebilirler.",
+                    text = stringResource(R.string.hig_sectigin_ortam_sesi_diger_c571),
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
@@ -658,7 +662,7 @@ fun CoStudyRoomScreen(
                 verticalArrangement = Arrangement.spacedBy(10.dp)
             ) {
                 Text(
-                    text = "Arkadaşını Odaya Çağır",
+                    text = stringResource(R.string.hig_arkadasini_odaya_cagir_e041),
                     style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold)
                 )
                 Text(
@@ -682,7 +686,7 @@ fun CoStudyRoomScreen(
                     ) {
                         items(peers, key = { it.studentId }) { peer ->
                             Surface(
-                                shape = RoundedCornerShape(12.dp),
+                                shape = RoundedCornerShape(SharkScale.RadiusMD),
                                 color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.55f),
                                 modifier = Modifier.fillMaxWidth()
                             ) {
@@ -703,7 +707,7 @@ fun CoStudyRoomScreen(
                                         Text(
                                             text = peer.displayName,
                                             style = MaterialTheme.typography.bodyMedium.copy(fontWeight = FontWeight.Bold),
-                                            maxLines = 1,
+                                            maxLines = 2,
                                             overflow = TextOverflow.Ellipsis
                                         )
                                         Text(
@@ -722,7 +726,7 @@ fun CoStudyRoomScreen(
                                         },
                                         contentPadding = PaddingValues(horizontal = 12.dp, vertical = 6.dp)
                                     ) {
-                                        Text("Çağır", fontWeight = FontWeight.Bold, fontSize = 12.sp)
+                                        Text(stringResource(R.string.hig_cagir_a498), fontWeight = FontWeight.Bold, fontSize = 12.sp)
                                     }
                                 }
                             }
@@ -753,7 +757,7 @@ private fun CoStudyLobbyView(
         // Hero Banner
         item {
             Card(
-                shape = RoundedCornerShape(20.dp),
+                shape = RoundedCornerShape(SharkScale.RadiusXL),
                 colors = CardDefaults.cardColors(containerColor = Color.Transparent),
                 modifier = Modifier.fillMaxWidth()
             ) {
@@ -773,14 +777,14 @@ private fun CoStudyLobbyView(
                 ) {
                     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                         Text(
-                            text = "🎧 Sessiz Birlikte Çalış Odası",
+                            text = stringResource(R.string.hig_sessiz_birlikte_calis_odasi_0a88),
                             style = MaterialTheme.typography.titleMedium.copy(
                                 fontWeight = FontWeight.Bold,
                                 color = Color.White
                             )
                         )
                         Text(
-                            text = "Kamerasız, sade ortak masa. Herkesin seçtiği dersi, akan kronometresini ve dinlediği müziği canlı gör; tek tıkla eşlik et.",
+                            text = stringResource(R.string.hig_kamerasiz_sade_ortak_masa_2b76),
                             style = MaterialTheme.typography.bodySmall,
                             color = Color.White.copy(alpha = 0.88f)
                         )
@@ -794,7 +798,7 @@ private fun CoStudyLobbyView(
             item {
                 OutlinedCard(
                     onClick = { onJoinRoom(lastRoomHint.first, lastRoomHint.second) },
-                    shape = RoundedCornerShape(14.dp),
+                    shape = RoundedCornerShape(SharkScale.RadiusMD),
                     modifier = Modifier.fillMaxWidth()
                 ) {
                     Row(
@@ -806,7 +810,7 @@ private fun CoStudyLobbyView(
                     ) {
                         Column(modifier = Modifier.weight(1f)) {
                             Text(
-                                text = "Son Girdiğin Oda",
+                                text = stringResource(R.string.hig_son_girdigin_oda_3027),
                                 style = MaterialTheme.typography.labelSmall,
                                 color = MaterialTheme.colorScheme.primary
                             )
@@ -816,7 +820,7 @@ private fun CoStudyLobbyView(
                             )
                         }
                         Text(
-                            text = "Tekrar Gir →",
+                            text = stringResource(R.string.hig_tekrar_gir_42e8),
                             style = MaterialTheme.typography.labelLarge.copy(fontWeight = FontWeight.Bold),
                             color = MaterialTheme.colorScheme.primary
                         )
@@ -828,7 +832,7 @@ private fun CoStudyLobbyView(
         // Join Existing Room by Code
         item {
             Card(
-                shape = RoundedCornerShape(16.dp),
+                shape = RoundedCornerShape(SharkScale.RadiusLG),
                 modifier = Modifier.fillMaxWidth()
             ) {
                 Column(
@@ -836,7 +840,7 @@ private fun CoStudyLobbyView(
                     verticalArrangement = Arrangement.spacedBy(10.dp)
                 ) {
                     Text(
-                        text = "Oda Koduyla Katıl",
+                        text = stringResource(R.string.hig_oda_koduyla_katil_5519),
                         style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.Bold)
                     )
                     Row(
@@ -847,18 +851,18 @@ private fun CoStudyLobbyView(
                         OutlinedTextField(
                             value = joinCode,
                             onValueChange = { joinCode = CoStudyRoomManager.normalizeRoomCode(it) },
-                            placeholder = { Text("Örn: SHK482") },
+                            placeholder = { Text(stringResource(R.string.hig_orn_shk482_f4cb)) },
                             singleLine = true,
                             modifier = Modifier.weight(1f)
                         )
                         Button(
                             onClick = { onJoinRoom(joinCode, "") },
                             enabled = joinCode.length >= 4,
-                            shape = RoundedCornerShape(12.dp)
+                            shape = RoundedCornerShape(SharkScale.RadiusMD)
                         ) {
                             Icon(Icons.Default.Login, contentDescription = null, modifier = Modifier.size(18.dp))
                             Spacer(Modifier.width(6.dp))
-                            Text("Katıl", fontWeight = FontWeight.Bold)
+                            Text(stringResource(R.string.hig_katil_020d), fontWeight = FontWeight.Bold)
                         }
                     }
                 }
@@ -868,7 +872,7 @@ private fun CoStudyLobbyView(
         // Create New Private / Friend Room
         item {
             Card(
-                shape = RoundedCornerShape(16.dp),
+                shape = RoundedCornerShape(SharkScale.RadiusLG),
                 modifier = Modifier.fillMaxWidth()
             ) {
                 Column(
@@ -876,24 +880,24 @@ private fun CoStudyLobbyView(
                     verticalArrangement = Arrangement.spacedBy(10.dp)
                 ) {
                     Text(
-                        text = "Yeni Özel Oda Kur",
+                        text = stringResource(R.string.hig_yeni_ozel_oda_kur_e8ae),
                         style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.Bold)
                     )
                     OutlinedTextField(
                         value = newRoomName,
                         onValueChange = { newRoomName = it.take(48) },
-                        placeholder = { Text("Oda adı (örn: Gece Matematik Kampı)") },
+                        placeholder = { Text(stringResource(R.string.hig_oda_adi_orn_gece_6b81)) },
                         singleLine = true,
                         modifier = Modifier.fillMaxWidth()
                     )
                     Button(
                         onClick = { onCreateRoom(newRoomName) },
                         modifier = Modifier.fillMaxWidth(),
-                        shape = RoundedCornerShape(12.dp)
+                        shape = RoundedCornerShape(SharkScale.RadiusMD)
                     ) {
                         Icon(Icons.Default.Add, contentDescription = null, modifier = Modifier.size(18.dp))
                         Spacer(Modifier.width(6.dp))
-                        Text("6 Haneli Kodla Oda Oluştur", fontWeight = FontWeight.Bold)
+                        Text(stringResource(R.string.hig_6_haneli_kodla_oda_6471), fontWeight = FontWeight.Bold)
                     }
                 }
             }
@@ -903,13 +907,13 @@ private fun CoStudyLobbyView(
         if (joinedGroups.isNotEmpty()) {
             item {
                 Text(
-                    text = "Çalışma Gruplarının Odaları",
+                    text = stringResource(R.string.hig_calisma_gruplarinin_odalari_b4d4),
                     style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.Bold)
                 )
             }
             items(joinedGroups, key = { it.inviteCode }) { group ->
                 Surface(
-                    shape = RoundedCornerShape(14.dp),
+                    shape = RoundedCornerShape(SharkScale.RadiusMD),
                     color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.55f),
                     border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.4f)),
                     modifier = Modifier
@@ -940,7 +944,7 @@ private fun CoStudyLobbyView(
                             Text(
                                 text = group.name,
                                 style = MaterialTheme.typography.bodyLarge.copy(fontWeight = FontWeight.Bold),
-                                maxLines = 1,
+                                maxLines = 2,
                                 overflow = TextOverflow.Ellipsis
                             )
                             Text(
@@ -953,7 +957,7 @@ private fun CoStudyLobbyView(
                             onClick = { onJoinRoom(group.inviteCode, "${group.name} Masası") },
                             contentPadding = PaddingValues(horizontal = 12.dp, vertical = 6.dp)
                         ) {
-                            Text("Masaya Gir", fontSize = 12.sp, fontWeight = FontWeight.Bold)
+                            Text(stringResource(R.string.hig_masaya_gir_db8e), fontSize = 12.sp, fontWeight = FontWeight.Bold)
                         }
                     }
                 }
@@ -975,7 +979,7 @@ private fun SharedPomodoroBanner(
     val isBreak = roomState.pomodoroPhase == "BREAK"
 
     Card(
-        shape = RoundedCornerShape(18.dp),
+        shape = RoundedCornerShape(SharkScale.RadiusLG),
         colors = CardDefaults.cardColors(
             containerColor = if (isBreak) {
                 MaterialTheme.colorScheme.tertiaryContainer.copy(alpha = 0.65f)
@@ -1022,7 +1026,7 @@ private fun SharedPomodoroBanner(
 
                 if (isSharedRunning) {
                     Surface(
-                        shape = RoundedCornerShape(12.dp),
+                        shape = RoundedCornerShape(SharkScale.RadiusMD),
                         color = MaterialTheme.colorScheme.surface
                     ) {
                         Text(
@@ -1084,7 +1088,7 @@ private fun MyDeskControlCard(
     val isPaused = timerPhase == TimerPhase.PAUSED
 
     Card(
-        shape = RoundedCornerShape(18.dp),
+        shape = RoundedCornerShape(SharkScale.RadiusLG),
         colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
         border = BorderStroke(1.dp, MaterialTheme.colorScheme.primary.copy(alpha = 0.25f)),
         modifier = Modifier.fillMaxWidth()
@@ -1103,12 +1107,12 @@ private fun MyDeskControlCard(
                     horizontalArrangement = Arrangement.spacedBy(8.dp),
                     modifier = Modifier
                         .weight(1f)
-                        .clip(RoundedCornerShape(10.dp))
+                        .clip(RoundedCornerShape(SharkScale.RadiusMD))
                         .clickable { onEditSubject() }
                         .padding(vertical = 4.dp)
                 ) {
                     Surface(
-                        shape = RoundedCornerShape(10.dp),
+                        shape = RoundedCornerShape(SharkScale.RadiusMD),
                         color = MaterialTheme.colorScheme.secondaryContainer
                     ) {
                         Text(
@@ -1131,7 +1135,7 @@ private fun MyDeskControlCard(
                 Text(
                     text = CoStudyRoomManager.formatClockSeconds(elapsedMillis / 1000L),
                     style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold),
-                    color = if (isRunning) Color(0xFF10B981) else MaterialTheme.colorScheme.onSurface
+                    color = if (isRunning) SharkSemantic.success else MaterialTheme.colorScheme.onSurface
                 )
             }
 
@@ -1145,16 +1149,16 @@ private fun MyDeskControlCard(
                         OutlinedButton(
                             onClick = onPauseTimer,
                             modifier = Modifier.weight(1f),
-                            shape = RoundedCornerShape(12.dp)
+                            shape = RoundedCornerShape(SharkScale.RadiusMD)
                         ) {
                             Icon(Icons.Default.Pause, contentDescription = null, modifier = Modifier.size(18.dp))
                             Spacer(Modifier.width(6.dp))
-                            Text("Duraklat", fontWeight = FontWeight.Bold)
+                            Text(stringResource(R.string.hig_duraklat_2616), fontWeight = FontWeight.Bold)
                         }
                         Button(
                             onClick = onStopTimer,
                             modifier = Modifier.weight(1f),
-                            shape = RoundedCornerShape(12.dp),
+                            shape = RoundedCornerShape(SharkScale.RadiusMD),
                             colors = ButtonDefaults.buttonColors(containerColor = MaterialTheme.colorScheme.error)
                         ) {
                             Icon(Icons.Default.Stop, contentDescription = null, modifier = Modifier.size(18.dp))
@@ -1166,27 +1170,27 @@ private fun MyDeskControlCard(
                         Button(
                             onClick = onResumeTimer,
                             modifier = Modifier.weight(1f),
-                            shape = RoundedCornerShape(12.dp)
+                            shape = RoundedCornerShape(SharkScale.RadiusMD)
                         ) {
                             Icon(Icons.Default.PlayArrow, contentDescription = null, modifier = Modifier.size(18.dp))
                             Spacer(Modifier.width(6.dp))
-                            Text("Devam Et", fontWeight = FontWeight.Bold)
+                            Text(stringResource(R.string.hig_devam_et_a5fc), fontWeight = FontWeight.Bold)
                         }
                         OutlinedButton(
                             onClick = onStopTimer,
                             modifier = Modifier.weight(1f),
-                            shape = RoundedCornerShape(12.dp)
+                            shape = RoundedCornerShape(SharkScale.RadiusMD)
                         ) {
                             Icon(Icons.Default.Stop, contentDescription = null, modifier = Modifier.size(18.dp))
                             Spacer(Modifier.width(6.dp))
-                            Text("Kaydet", fontWeight = FontWeight.Bold)
+                            Text(stringResource(R.string.hig_kaydet_a927), fontWeight = FontWeight.Bold)
                         }
                     }
                     else -> {
                         Button(
                             onClick = onStartTimer,
                             modifier = Modifier.weight(1f),
-                            shape = RoundedCornerShape(12.dp)
+                            shape = RoundedCornerShape(SharkScale.RadiusMD)
                         ) {
                             Icon(Icons.Default.PlayArrow, contentDescription = null, modifier = Modifier.size(18.dp))
                             Spacer(Modifier.width(6.dp))
@@ -1212,7 +1216,7 @@ private fun MyDeskControlCard(
                         label = {
                             Text(
                                 text = if (shareMyMusic) "Müziğimi Göster: Açık" else "Müziğimi Gizle",
-                                fontSize = 11.sp,
+                                fontSize = 12.sp,
                                 fontWeight = FontWeight.SemiBold
                             )
                         }
@@ -1231,7 +1235,7 @@ private fun MyDeskControlCard(
                                 } else {
                                     "Ortam Sesi"
                                 },
-                                fontSize = 11.sp,
+                                fontSize = 12.sp,
                                 fontWeight = FontWeight.SemiBold
                             )
                         }
@@ -1244,7 +1248,7 @@ private fun MyDeskControlCard(
                             Icon(Icons.Default.PersonAdd, contentDescription = null, modifier = Modifier.size(16.dp))
                         },
                         label = {
-                            Text("Arkadaş Çağır", fontSize = 11.sp, fontWeight = FontWeight.SemiBold)
+                            Text(stringResource(R.string.hig_arkadas_cagir_69a3), fontSize = 12.sp, fontWeight = FontWeight.SemiBold)
                         }
                     )
                 }
@@ -1272,7 +1276,7 @@ private fun ParticipantDeskCard(
     modifier: Modifier = Modifier
 ) {
     val liveSec = participant.liveElapsedSeconds(nowMillis)
-    val accentGreen = Color(0xFF10B981)
+    val accentGreen = SharkSemantic.success
     val cardBorder = if (participant.isFocusing) {
         accentGreen.copy(alpha = 0.55f)
     } else {
@@ -1281,7 +1285,7 @@ private fun ParticipantDeskCard(
 
     Surface(
         modifier = modifier,
-        shape = RoundedCornerShape(16.dp),
+        shape = RoundedCornerShape(SharkScale.RadiusLG),
         color = MaterialTheme.colorScheme.surface,
         border = BorderStroke(1.2.dp, cardBorder),
         tonalElevation = if (participant.isFocusing) 3.dp else 1.dp
@@ -1336,7 +1340,7 @@ private fun ParticipantDeskCard(
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 Surface(
-                    shape = RoundedCornerShape(8.dp),
+                    shape = RoundedCornerShape(SharkScale.RadiusSM),
                     color = MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.65f),
                     modifier = Modifier.weight(1f, fill = false)
                 ) {
@@ -1360,7 +1364,7 @@ private fun ParticipantDeskCard(
             // Discord-style Live Music Pill (Tap to open / match friend's ambient sound!)
             if (participant.showMusic && participant.music.isVisible) {
                 Surface(
-                    shape = RoundedCornerShape(10.dp),
+                    shape = RoundedCornerShape(SharkScale.RadiusMD),
                     color = Color(0xFF1DB954).copy(alpha = 0.12f),
                     border = BorderStroke(0.8.dp, Color(0xFF1DB954).copy(alpha = 0.35f)),
                     modifier = Modifier
@@ -1388,7 +1392,7 @@ private fun ParticipantDeskCard(
                             )
                             Text(
                                 text = "${participant.music.sourceLabel.ifBlank { "Müzik" }} • Eşlik et",
-                                style = MaterialTheme.typography.labelSmall.copy(fontSize = 9.sp),
+                                style = MaterialTheme.typography.labelSmall.copy(fontSize = 12.sp),
                                 color = Color(0xFF1DB954),
                                 maxLines = 1,
                                 overflow = TextOverflow.Ellipsis
@@ -1422,14 +1426,14 @@ private fun CoStudySubjectPickerDialog(
         text = {
             Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
                 Text(
-                    text = "Seçtiğin ders masadaki arkadaşlarına canlı olarak görünecek.",
+                    text = stringResource(R.string.hig_sectigin_ders_masadaki_arkadas_e61c),
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
                 OutlinedTextField(
                     value = customSubject,
                     onValueChange = { customSubject = it.take(40) },
-                    label = { Text("Ders / Konu") },
+                    label = { Text(stringResource(R.string.hig_ders_konu_e84b)) },
                     singleLine = true,
                     modifier = Modifier.fillMaxWidth()
                 )
@@ -1450,14 +1454,14 @@ private fun CoStudySubjectPickerDialog(
         confirmButton = {
             Button(
                 onClick = { onConfirm(customSubject.trim().ifBlank { "Genel" }) },
-                shape = RoundedCornerShape(10.dp)
+                shape = RoundedCornerShape(SharkScale.RadiusMD)
             ) {
                 Text(confirmLabel, fontWeight = FontWeight.Bold)
             }
         },
         dismissButton = {
             TextButton(onClick = onDismiss) {
-                Text("Vazgeç")
+                Text(stringResource(R.string.hig_vazgec_bf81))
             }
         }
     )

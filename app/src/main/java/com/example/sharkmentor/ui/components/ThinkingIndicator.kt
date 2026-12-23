@@ -1,5 +1,8 @@
 package com.example.sharkmentor.ui.components
 
+import com.example.sharkmentor.ui.theme.sharkInfiniteRepeatable
+import com.example.sharkmentor.ui.theme.SharkSemantic
+import com.example.sharkmentor.ui.theme.SharkScale
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.core.*
 import androidx.compose.animation.fadeIn
@@ -29,7 +32,7 @@ fun PulsingDotsIndicator(tint: Color) {
     val dot1Scale by infiniteTransition.animateFloat(
         initialValue = 0.5f,
         targetValue = 1.2f,
-        animationSpec = infiniteRepeatable(
+        animationSpec = sharkInfiniteRepeatable(
             animation = tween(600, delayMillis = 0, easing = LinearEasing),
             repeatMode = RepeatMode.Reverse
         ),
@@ -38,7 +41,7 @@ fun PulsingDotsIndicator(tint: Color) {
     val dot2Scale by infiniteTransition.animateFloat(
         initialValue = 0.5f,
         targetValue = 1.2f,
-        animationSpec = infiniteRepeatable(
+        animationSpec = sharkInfiniteRepeatable(
             animation = tween(600, delayMillis = 200, easing = LinearEasing),
             repeatMode = RepeatMode.Reverse
         ),
@@ -47,7 +50,7 @@ fun PulsingDotsIndicator(tint: Color) {
     val dot3Scale by infiniteTransition.animateFloat(
         initialValue = 0.5f,
         targetValue = 1.2f,
-        animationSpec = infiniteRepeatable(
+        animationSpec = sharkInfiniteRepeatable(
             animation = tween(600, delayMillis = 400, easing = LinearEasing),
             repeatMode = RepeatMode.Reverse
         ),
@@ -81,7 +84,7 @@ fun DynamicThinkingCard(
     val borderAlpha by infiniteTransition.animateFloat(
         initialValue = 0.1f,
         targetValue = 0.45f,
-        animationSpec = infiniteRepeatable(
+        animationSpec = sharkInfiniteRepeatable(
             animation = tween(1500, easing = LinearEasing),
             repeatMode = RepeatMode.Reverse
         ),
@@ -89,16 +92,16 @@ fun DynamicThinkingCard(
     )
 
     Surface(
-        shape = RoundedCornerShape(16.dp),
+        shape = RoundedCornerShape(SharkScale.RadiusLG),
         color = Color(0xFF1E293B), // Slate 800
-        border = BorderStroke(1.dp, Color(0xFF38BDF8).copy(alpha = borderAlpha)), // Sky 400 with pulsing alpha
+        border = BorderStroke(1.dp, SharkSemantic.info.copy(alpha = borderAlpha)), // Sky 400 with pulsing alpha
         modifier = modifier.padding(8.dp)
     ) {
         Row(
             verticalAlignment = Alignment.CenterVertically,
             modifier = Modifier.padding(horizontal = 16.dp, vertical = 12.dp)
         ) {
-            PulsingDotsIndicator(tint = Color(0xFF38BDF8))
+            PulsingDotsIndicator(tint = SharkSemantic.info)
             Spacer(modifier = Modifier.width(12.dp))
             AnimatedContent(
                 targetState = stages[currentStageIndex],

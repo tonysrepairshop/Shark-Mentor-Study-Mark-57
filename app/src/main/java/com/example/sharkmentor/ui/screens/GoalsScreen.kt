@@ -1,5 +1,8 @@
 package com.example.sharkmentor.ui.screens
 
+import com.example.sharkmentor.R
+import androidx.compose.ui.res.stringResource
+import com.example.sharkmentor.ui.theme.SharkScale
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -166,7 +169,7 @@ fun GoalsScreen(
                         .padding(horizontal = 16.dp)
                         .wrapContentHeight()
                         .clickable { isTargetDialogOpen = true },
-                    shape = RoundedCornerShape(16.dp),
+                    shape = RoundedCornerShape(SharkScale.RadiusLG),
                     colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.5f)),
                     border = androidx.compose.foundation.BorderStroke(1.dp, MaterialTheme.colorScheme.primary.copy(alpha = 0.5f))
                 ) {
@@ -182,7 +185,7 @@ fun GoalsScreen(
                             modifier = Modifier.size(24.dp)
                         )
                         Text(
-                            text = "Somut Hedefini Belirle - Üniversite, bölüm veya derece hedefini ekleyerek yol haritanı oluştur.",
+                            text = stringResource(R.string.hig_somut_hedefini_belirle_univers_29a8),
                             style = MaterialTheme.typography.bodyMedium,
                             color = MaterialTheme.colorScheme.onSurfaceVariant
                         )
@@ -196,7 +199,7 @@ fun GoalsScreen(
                         .wrapContentHeight()
                         .animateContentSize()
                         .clickable { isTargetExpanded = !isTargetExpanded },
-                    shape = RoundedCornerShape(16.dp),
+                    shape = RoundedCornerShape(SharkScale.RadiusLG),
                     colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.primaryContainer),
                     elevation = CardDefaults.cardElevation(defaultElevation = 2.dp)
                 ) {
@@ -215,7 +218,7 @@ fun GoalsScreen(
                                     Text(
                                         text = target!!.examType,
                                         color = MaterialTheme.colorScheme.onPrimary,
-                                        fontSize = 10.sp,
+                                        fontSize = 12.sp,
                                         fontWeight = FontWeight.Bold
                                     )
                                 }
@@ -256,7 +259,7 @@ fun GoalsScreen(
                         } else {
                             Spacer(modifier = Modifier.height(8.dp))
                             Text(
-                                text = "Hedef detaylarını görmek için dokun",
+                                text = stringResource(R.string.hig_hedef_detaylarini_gormek_icin_b844),
                                 style = MaterialTheme.typography.labelSmall,
                                 color = MaterialTheme.colorScheme.onPrimaryContainer.copy(alpha = 0.6f)
                             )
@@ -307,7 +310,7 @@ fun GoalsScreen(
                             .fillMaxWidth()
                             .padding(horizontal = 16.dp)
                             .animateContentSize(),
-                        shape = RoundedCornerShape(16.dp),
+                        shape = RoundedCornerShape(SharkScale.RadiusLG),
                         colors = CardDefaults.cardColors(
                             containerColor = MaterialTheme.colorScheme.surfaceContainer
                         ),
@@ -396,7 +399,7 @@ fun GoalsScreen(
                         modifier = Modifier
                             .fillMaxWidth()
                             .padding(horizontal = 16.dp),
-                        shape = RoundedCornerShape(12.dp),
+                        shape = RoundedCornerShape(SharkScale.RadiusMD),
                         color = MaterialTheme.colorScheme.surfaceContainerLow,
                         border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f))
                     ) {
@@ -412,7 +415,7 @@ fun GoalsScreen(
                                 modifier = Modifier.size(16.dp)
                             )
                             Text(
-                                text = "Kitaba dokunarak Konu/Video, İlerleme #1, Tekrar #1 veya Pasif rolünü belirleyebilirsin.",
+                                text = stringResource(R.string.hig_kitaba_dokunarak_konu_video_eb44),
                                 style = MaterialTheme.typography.labelSmall,
                                 color = MaterialTheme.colorScheme.onSurfaceVariant
                             )
@@ -437,7 +440,7 @@ fun GoalsScreen(
                             OutlinedTextField(
                                 value = libraryFilterState.query,
                                 onValueChange = { q -> libraryFilterState = libraryFilterState.copy(query = q) },
-                                placeholder = { Text("Kitap, ders veya tür ara...", fontSize = 13.sp) },
+                                placeholder = { Text(stringResource(R.string.hig_kitap_ders_veya_tur_3654), fontSize = 13.sp) },
                                 leadingIcon = {
                                     Icon(Icons.Default.Search, contentDescription = null, modifier = Modifier.size(18.dp))
                                 },
@@ -449,13 +452,13 @@ fun GoalsScreen(
                                     }
                                 },
                                 singleLine = true,
-                                shape = RoundedCornerShape(14.dp),
+                                shape = RoundedCornerShape(SharkScale.RadiusMD),
                                 modifier = Modifier.weight(1f)
                             )
 
                             Surface(
                                 onClick = { isLibraryFilterPanelOpen = !isLibraryFilterPanelOpen },
-                                shape = RoundedCornerShape(14.dp),
+                                shape = RoundedCornerShape(SharkScale.RadiusMD),
                                 color = if (isLibraryFilterPanelOpen || activeCount > 0) {
                                     MaterialTheme.colorScheme.primary
                                 } else {
@@ -512,12 +515,12 @@ fun GoalsScreen(
                                     fontWeight = FontWeight.SemiBold
                                 )
                                 Text(
-                                    text = "Filtreleri Sıfırla",
+                                    text = stringResource(R.string.hig_filtreleri_sifirla_6cf0),
                                     style = MaterialTheme.typography.labelSmall,
                                     color = MaterialTheme.colorScheme.error,
                                     fontWeight = FontWeight.Bold,
                                     modifier = Modifier
-                                        .clip(RoundedCornerShape(8.dp))
+                                        .clip(RoundedCornerShape(SharkScale.RadiusSM))
                                         .clickable {
                                             libraryFilterState = LibraryFilterState(query = libraryFilterState.query)
                                         }
@@ -533,7 +536,7 @@ fun GoalsScreen(
                             exit = shrinkVertically() + fadeOut()
                         ) {
                             Surface(
-                                shape = RoundedCornerShape(16.dp),
+                                shape = RoundedCornerShape(SharkScale.RadiusLG),
                                 color = MaterialTheme.colorScheme.surfaceContainerLow,
                                 border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.55f)),
                                 modifier = Modifier.fillMaxWidth()
@@ -558,12 +561,12 @@ fun GoalsScreen(
                                         )
                                         if (libraryFilterState.hasAnyFilterOrSort) {
                                             Text(
-                                                text = "Sıfırla",
+                                                text = stringResource(R.string.hig_sifirla_6012),
                                                 fontSize = 11.5.sp,
                                                 fontWeight = FontWeight.Bold,
                                                 color = MaterialTheme.colorScheme.primary,
                                                 modifier = Modifier
-                                                    .clip(RoundedCornerShape(8.dp))
+                                                    .clip(RoundedCornerShape(SharkScale.RadiusSM))
                                                     .clickable { libraryFilterState = LibraryFilterState() }
                                                     .padding(horizontal = 6.dp, vertical = 2.dp)
                                             )
@@ -573,7 +576,7 @@ fun GoalsScreen(
                                     // 1. Durum (Tümü / Devam Eden / Tamamlanan)
                                     Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
                                         Text(
-                                            text = "Durum",
+                                            text = stringResource(R.string.hig_durum_074f),
                                             style = MaterialTheme.typography.labelSmall,
                                             fontWeight = FontWeight.SemiBold,
                                             color = MaterialTheme.colorScheme.onSurfaceVariant
@@ -599,7 +602,7 @@ fun GoalsScreen(
                                     if (availableLibrarySubjects.isNotEmpty()) {
                                         Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
                                             Text(
-                                                text = "Dersler (Kütüphanendekiler)",
+                                                text = stringResource(R.string.hig_dersler_kutuphanendekiler_e978),
                                                 style = MaterialTheme.typography.labelSmall,
                                                 fontWeight = FontWeight.SemiBold,
                                                 color = MaterialTheme.colorScheme.onSurfaceVariant
@@ -631,7 +634,7 @@ fun GoalsScreen(
                                     if (availableLibraryRoles.isNotEmpty()) {
                                         Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
                                             Text(
-                                                text = "Kitap Türü",
+                                                text = stringResource(R.string.hig_kitap_turu_bbe3),
                                                 style = MaterialTheme.typography.labelSmall,
                                                 fontWeight = FontWeight.SemiBold,
                                                 color = MaterialTheme.colorScheme.onSurfaceVariant
@@ -669,7 +672,7 @@ fun GoalsScreen(
                                     // 4. Sıralama
                                     Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
                                         Text(
-                                            text = "Sıralama",
+                                            text = stringResource(R.string.hig_siralama_9e12),
                                             style = MaterialTheme.typography.labelSmall,
                                             fontWeight = FontWeight.SemiBold,
                                             color = MaterialTheme.colorScheme.onSurfaceVariant
@@ -699,7 +702,7 @@ fun GoalsScreen(
                 if (filteredResources.isEmpty()) {
                     item(key = "library_empty_filtered_state") {
                         Surface(
-                            shape = RoundedCornerShape(14.dp),
+                            shape = RoundedCornerShape(SharkScale.RadiusMD),
                             color = MaterialTheme.colorScheme.surfaceContainerLow,
                             border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.45f)),
                             modifier = Modifier
@@ -712,12 +715,12 @@ fun GoalsScreen(
                                 verticalArrangement = Arrangement.spacedBy(8.dp)
                             ) {
                                 Text(
-                                    text = "Seçili filtrelere uyan kitap bulunamadı.",
+                                    text = stringResource(R.string.hig_secili_filtrelere_uyan_kitap_478a),
                                     style = MaterialTheme.typography.bodySmall,
                                     color = MaterialTheme.colorScheme.onSurfaceVariant
                                 )
                                 TextButton(onClick = { libraryFilterState = LibraryFilterState() }) {
-                                    Text("Filtreleri Temizle", fontWeight = FontWeight.Bold)
+                                    Text(stringResource(R.string.hig_filtreleri_temizle_4a51), fontWeight = FontWeight.Bold)
                                 }
                             }
                         }
@@ -744,7 +747,7 @@ fun GoalsScreen(
     topicToDelete?.let { topic ->
         AlertDialog(
             onDismissRequest = { topicToDelete = null },
-            title = { Text("Konuyu Sil") },
+            title = { Text(stringResource(R.string.hig_konuyu_sil_ea7b)) },
             text = { Text("\"${topic.topic}\" konusunu silmek istediğinizden emin misiniz?") },
             confirmButton = {
                 TextButton(
@@ -754,12 +757,12 @@ fun GoalsScreen(
                     },
                     colors = ButtonDefaults.textButtonColors(contentColor = MaterialTheme.colorScheme.error)
                 ) {
-                    Text("Sil")
+                    Text(stringResource(R.string.hig_sil_491d))
                 }
             },
             dismissButton = {
                 TextButton(onClick = { topicToDelete = null }) {
-                    Text("İptal")
+                    Text(stringResource(R.string.hig_i_ptal_2517))
                 }
             }
         )
@@ -769,7 +772,7 @@ fun GoalsScreen(
     subjectToDelete?.let { subject ->
         AlertDialog(
             onDismissRequest = { subjectToDelete = null },
-            title = { Text("Ders Klasörünü Sil") },
+            title = { Text(stringResource(R.string.hig_ders_klasorunu_sil_3021)) },
             text = { Text("\"$subject\" dersine ait tüm konular silinecektir. Devam edilsin mi?") },
             confirmButton = {
                 TextButton(
@@ -779,12 +782,12 @@ fun GoalsScreen(
                     },
                     colors = ButtonDefaults.textButtonColors(contentColor = MaterialTheme.colorScheme.error)
                 ) {
-                    Text("Tümünü Sil")
+                    Text(stringResource(R.string.hig_tumunu_sil_b030))
                 }
             },
             dismissButton = {
                 TextButton(onClick = { subjectToDelete = null }) {
-                    Text("İptal")
+                    Text(stringResource(R.string.hig_i_ptal_2517))
                 }
             }
         )
@@ -823,11 +826,11 @@ fun GoalsScreen(
     if (isAnalyzingTarget) {
         AlertDialog(
             onDismissRequest = {},
-            title = { Text("Hedef Analiz Ediliyor") },
+            title = { Text(stringResource(R.string.hig_hedef_analiz_ediliyor_d6d8)) },
             text = {
                 Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(16.dp)) {
                     CircularProgressIndicator()
-                    Text("AI hedefinizi inceliyor, lütfen bekleyin...")
+                    Text(stringResource(R.string.hig_ai_hedefinizi_inceliyor_lutfen_8b78))
                 }
             },
             confirmButton = {}
@@ -847,7 +850,7 @@ fun TopicItemRow(
         modifier = Modifier
             .fillMaxWidth()
             .padding(horizontal = 16.dp, vertical = 6.dp),
-        shape = RoundedCornerShape(16.dp),
+        shape = RoundedCornerShape(SharkScale.RadiusLG),
         colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.5f)),
         border = androidx.compose.foundation.BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.3f))
     ) {
@@ -1041,7 +1044,7 @@ fun ResourceCard(
             onDismissRequest = { showEditDialog = false },
             title = {
                 Text(
-                    text = "İlerleme Gir",
+                    text = stringResource(R.string.hig_i_lerleme_gir_32cb),
                     style = MaterialTheme.typography.titleMedium,
                     fontWeight = FontWeight.Bold
                 )
@@ -1062,7 +1065,7 @@ fun ResourceCard(
                         },
                         singleLine = true,
                         keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
-                        shape = RoundedCornerShape(12.dp),
+                        shape = RoundedCornerShape(SharkScale.RadiusMD),
                         modifier = Modifier.fillMaxWidth()
                     )
                 }
@@ -1075,12 +1078,12 @@ fun ResourceCard(
                         showEditDialog = false
                     }
                 ) {
-                    Text("Kaydet")
+                    Text(stringResource(R.string.hig_kaydet_a927))
                 }
             },
             dismissButton = {
                 TextButton(onClick = { showEditDialog = false }) {
-                    Text("İptal")
+                    Text(stringResource(R.string.hig_i_ptal_2517))
                 }
             }
         )
@@ -1089,7 +1092,7 @@ fun ResourceCard(
     if (showDeleteConfirm) {
         AlertDialog(
             onDismissRequest = { showDeleteConfirm = false },
-            title = { Text("Kaynağı Sil") },
+            title = { Text(stringResource(R.string.hig_kaynagi_sil_3ece)) },
             text = { Text("Bu kaynağı silmek istediğinize emin misiniz?") },
             confirmButton = {
                 TextButton(
@@ -1099,12 +1102,12 @@ fun ResourceCard(
                         onDelete()
                     }
                 ) {
-                    Text("Sil", color = MaterialTheme.colorScheme.error)
+                    Text(stringResource(R.string.hig_sil_491d), color = MaterialTheme.colorScheme.error)
                 }
             },
             dismissButton = {
                 TextButton(onClick = { showDeleteConfirm = false }) {
-                    Text("Vazgeç")
+                    Text(stringResource(R.string.hig_vazgec_bf81))
                 }
             }
         )
@@ -1114,7 +1117,7 @@ fun ResourceCard(
         modifier = modifier
             .fillMaxWidth()
             .padding(horizontal = 16.dp),
-        shape = RoundedCornerShape(16.dp),
+        shape = RoundedCornerShape(SharkScale.RadiusLG),
         colors = CardDefaults.cardColors(
             containerColor = if (isPassive) {
                 MaterialTheme.colorScheme.surfaceContainerLow
@@ -1140,7 +1143,7 @@ fun ResourceCard(
                 Column(
                     modifier = Modifier
                         .weight(1f)
-                        .clip(RoundedCornerShape(10.dp))
+                        .clip(RoundedCornerShape(SharkScale.RadiusMD))
                         .clickable { showRoleDialog = true }
                         .padding(end = 6.dp, bottom = 2.dp)
                 ) {
@@ -1176,7 +1179,7 @@ fun ResourceCard(
                         }
                         Surface(
                             onClick = { showRoleDialog = true },
-                            shape = RoundedCornerShape(8.dp),
+                            shape = RoundedCornerShape(SharkScale.RadiusSM),
                             color = badgeContainer,
                             contentColor = badgeContent
                         ) {
@@ -1201,7 +1204,7 @@ fun ResourceCard(
                         if (roleAssignment.videoDisabled && !isPassive) {
                             Surface(
                                 onClick = { showRoleDialog = true },
-                                shape = RoundedCornerShape(8.dp),
+                                shape = RoundedCornerShape(SharkScale.RadiusSM),
                                 color = MaterialTheme.colorScheme.surfaceVariant,
                                 contentColor = MaterialTheme.colorScheme.onSurfaceVariant
                             ) {
@@ -1216,7 +1219,7 @@ fun ResourceCard(
                                         modifier = Modifier.size(11.dp)
                                     )
                                     Text(
-                                        text = "Sadece Kitap",
+                                        text = stringResource(R.string.hig_sadece_kitap_9390),
                                         style = MaterialTheme.typography.labelSmall
                                     )
                                 }
@@ -1241,7 +1244,7 @@ fun ResourceCard(
                                 .padding(horizontal = 6.dp, vertical = 2.dp)
                         ) {
                             Text(
-                                text = "Koç Görevi",
+                                text = stringResource(R.string.hig_koc_gorevi_9394),
                                 style = MaterialTheme.typography.labelSmall,
                                 color = androidx.compose.ui.graphics.Color.White
                             )
@@ -1288,7 +1291,7 @@ fun ResourceCard(
                 Row(
                     verticalAlignment = Alignment.CenterVertically,
                     modifier = Modifier
-                        .clip(RoundedCornerShape(8.dp))
+                        .clip(RoundedCornerShape(SharkScale.RadiusSM))
                         .clickable {
                             inputText = resource.completedUnits.toString()
                             showEditDialog = true
@@ -1376,7 +1379,7 @@ fun ResourceCard(
                     campBinding.campTitle
                 }
                 Surface(
-                    shape = RoundedCornerShape(12.dp),
+                    shape = RoundedCornerShape(SharkScale.RadiusMD),
                     color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.45f),
                     border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.4f)),
                     modifier = Modifier.fillMaxWidth()
@@ -1412,7 +1415,7 @@ fun ResourceCard(
                         ) {
                             Surface(
                                 onClick = { showCampConfigDialog = true },
-                                shape = RoundedCornerShape(8.dp),
+                                shape = RoundedCornerShape(SharkScale.RadiusSM),
                                 color = MaterialTheme.colorScheme.surface,
                                 border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant)
                             ) {
@@ -1428,7 +1431,7 @@ fun ResourceCard(
                                         modifier = Modifier.size(13.dp)
                                     )
                                     Text(
-                                        text = "Liste",
+                                        text = stringResource(R.string.hig_liste_4282),
                                         style = MaterialTheme.typography.labelSmall,
                                         fontWeight = FontWeight.SemiBold,
                                         color = MaterialTheme.colorScheme.onSurface
@@ -1438,7 +1441,7 @@ fun ResourceCard(
 
                             Surface(
                                 onClick = { showCampStudioDialog = true },
-                                shape = RoundedCornerShape(8.dp),
+                                shape = RoundedCornerShape(SharkScale.RadiusSM),
                                 color = MaterialTheme.colorScheme.primary,
                                 contentColor = MaterialTheme.colorScheme.onPrimary
                             ) {
@@ -1453,7 +1456,7 @@ fun ResourceCard(
                                         modifier = Modifier.size(14.dp)
                                     )
                                     Text(
-                                        text = "İzle",
+                                        text = stringResource(R.string.hig_i_zle_b729),
                                         style = MaterialTheme.typography.labelSmall,
                                         fontWeight = FontWeight.Bold
                                     )
@@ -1532,7 +1535,7 @@ fun BookRoleAssignmentDialog(
         title = {
             Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
                 Text(
-                    text = "Kitap Koçluk Rolü",
+                    text = stringResource(R.string.hig_kitap_kocluk_rolu_d24f),
                     style = MaterialTheme.typography.titleMedium,
                     fontWeight = FontWeight.Bold
                 )
@@ -1553,7 +1556,7 @@ fun BookRoleAssignmentDialog(
                 verticalArrangement = Arrangement.spacedBy(8.dp)
             ) {
                 Text(
-                    text = "Yapay zeka koçunun bu kitabı haftalık planda nasıl kullanacağını seç:",
+                    text = stringResource(R.string.hig_yapay_zeka_kocunun_bu_00e9),
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
@@ -1567,7 +1570,7 @@ fun BookRoleAssignmentDialog(
                                 videoDisabled = true
                             }
                         },
-                        shape = RoundedCornerShape(12.dp),
+                        shape = RoundedCornerShape(SharkScale.RadiusMD),
                         color = if (isSelected) {
                             MaterialTheme.colorScheme.primaryContainer
                         } else {
@@ -1626,7 +1629,7 @@ fun BookRoleAssignmentDialog(
                             val picked = selectedPriority == order
                             Surface(
                                 onClick = { selectedPriority = order },
-                                shape = RoundedCornerShape(10.dp),
+                                shape = RoundedCornerShape(SharkScale.RadiusMD),
                                 color = if (picked) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.surfaceContainerHighest,
                                 contentColor = if (picked) MaterialTheme.colorScheme.onPrimary else MaterialTheme.colorScheme.onSurface,
                                 modifier = Modifier.weight(1f)
@@ -1654,13 +1657,13 @@ fun BookRoleAssignmentDialog(
                     ) {
                         Column(modifier = Modifier.weight(1f).padding(end = 8.dp)) {
                             Text(
-                                text = "Video Desteği Olmasın",
+                                text = stringResource(R.string.hig_video_destegi_olmasin_6ae0),
                                 style = MaterialTheme.typography.labelLarge,
                                 fontWeight = FontWeight.SemiBold,
                                 color = MaterialTheme.colorScheme.onSurface
                             )
                             Text(
-                                text = "Sadece kitap olarak ilerle, YouTube videosu önerme.",
+                                text = stringResource(R.string.hig_sadece_kitap_olarak_ilerle_bd80),
                                 style = MaterialTheme.typography.labelSmall,
                                 color = MaterialTheme.colorScheme.onSurfaceVariant
                             )
@@ -1675,7 +1678,7 @@ fun BookRoleAssignmentDialog(
                         OutlinedButton(
                             onClick = { onOpenVideoConfig(selectedRole, selectedPriority) },
                             modifier = Modifier.fillMaxWidth(),
-                            shape = RoundedCornerShape(10.dp)
+                            shape = RoundedCornerShape(SharkScale.RadiusMD)
                         ) {
                             Icon(
                                 imageVector = Icons.Default.PlayCircleOutline,
@@ -1703,12 +1706,12 @@ fun BookRoleAssignmentDialog(
                     )
                 }
             ) {
-                Text("Kaydet")
+                Text(stringResource(R.string.hig_kaydet_a927))
             }
         },
         dismissButton = {
             TextButton(onClick = onDismiss) {
-                Text("İptal")
+                Text(stringResource(R.string.hig_i_ptal_2517))
             }
         }
     )
@@ -1725,20 +1728,20 @@ fun AddTopicGoalDialog(
 
     AlertDialog(
         onDismissRequest = onDismiss,
-        title = { Text("Konu Ekle") },
+        title = { Text(stringResource(R.string.hig_konu_ekle_52c6)) },
         text = {
             Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                OutlinedTextField(value = subject, onValueChange = { subject = it }, label = { Text("Ders") })
-                OutlinedTextField(value = topic, onValueChange = { topic = it }, label = { Text("Konu") })
+                OutlinedTextField(value = subject, onValueChange = { subject = it }, label = { Text(stringResource(R.string.hig_ders_db3c)) })
+                OutlinedTextField(value = topic, onValueChange = { topic = it }, label = { Text(stringResource(R.string.hig_konu_128e)) })
             }
         },
         confirmButton = {
             Button(onClick = { onSave(subject, topic, 5) }, enabled = subject.isNotBlank() && topic.isNotBlank()) {
-                Text("Ekle")
+                Text(stringResource(R.string.hig_ekle_b9fc))
             }
         },
         dismissButton = {
-            TextButton(onClick = onDismiss) { Text("İptal") }
+            TextButton(onClick = onDismiss) { Text(stringResource(R.string.hig_i_ptal_2517)) }
         }
     )
 }
@@ -1756,18 +1759,18 @@ fun AddEditResourceDialog(
 
     AlertDialog(
         onDismissRequest = onDismiss,
-        title = { Text("Kaynak Ekle") },
+        title = { Text(stringResource(R.string.hig_kaynak_ekle_7f81)) },
         text = {
             Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                OutlinedTextField(value = title, onValueChange = { title = it }, label = { Text("Kaynak Adı") })
-                OutlinedTextField(value = subject, onValueChange = { subject = it }, label = { Text("Ders") })
+                OutlinedTextField(value = title, onValueChange = { title = it }, label = { Text(stringResource(R.string.hig_kaynak_adi_18f1)) })
+                OutlinedTextField(value = subject, onValueChange = { subject = it }, label = { Text(stringResource(R.string.hig_ders_db3c)) })
                 OutlinedTextField(
                     value = totalUnits,
                     onValueChange = { totalUnits = it },
-                    label = { Text("Toplam Miktar (Opsiyonel)") },
+                    label = { Text(stringResource(R.string.hig_toplam_miktar_opsiyonel_b874)) },
                     keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number)
                 )
-                OutlinedTextField(value = unitType, onValueChange = { unitType = it }, label = { Text("Birim (Test, Sayfa, vb.)") })
+                OutlinedTextField(value = unitType, onValueChange = { unitType = it }, label = { Text(stringResource(R.string.hig_birim_test_sayfa_vb_ff4c)) })
             }
         },
         confirmButton = {
@@ -1775,11 +1778,11 @@ fun AddEditResourceDialog(
                 onClick = { onSave(title, subject, (totalUnits.toIntOrNull() ?: 0).coerceAtLeast(0), unitType) },
                 enabled = title.isNotBlank() && subject.isNotBlank() && (totalUnits.isBlank() || totalUnits.toIntOrNull() != null)
             ) {
-                Text("Ekle")
+                Text(stringResource(R.string.hig_ekle_b9fc))
             }
         },
         dismissButton = {
-            TextButton(onClick = onDismiss) { Text("İptal") }
+            TextButton(onClick = onDismiss) { Text(stringResource(R.string.hig_i_ptal_2517)) }
         }
     )
 }
@@ -1792,7 +1795,7 @@ private fun LibraryFilterPillChip(
 ) {
     Surface(
         onClick = onClick,
-        shape = RoundedCornerShape(10.dp),
+        shape = RoundedCornerShape(SharkScale.RadiusMD),
         color = if (selected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.surface,
         border = BorderStroke(
             1.dp,

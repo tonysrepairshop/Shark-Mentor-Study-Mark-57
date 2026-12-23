@@ -1,5 +1,8 @@
 package com.example.sharkmentor.ui.screens
 
+import com.example.sharkmentor.R
+import androidx.compose.ui.res.stringResource
+import com.example.sharkmentor.ui.theme.SharkScale
 import android.content.Intent
 import android.content.res.Configuration
 import android.widget.Toast
@@ -121,6 +124,7 @@ fun SharkLeagueScreen(
 ) {
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
     val context = LocalContext.current
+    val hapticView = androidx.compose.ui.platform.LocalView.current
      var managingGroup by remember { mutableStateOf<StudyGroupSummary?>(null) }
     val clipboardManager = LocalClipboardManager.current
 
@@ -294,7 +298,7 @@ fun SharkLeagueScreen(
                     title = {
                         Column {
                             Text(
-                                text = "Shark Ligi",
+                                text = stringResource(R.string.hig_shark_ligi_111b),
                                 style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold),
                                 color = MaterialTheme.colorScheme.onSurface
                             )
@@ -357,7 +361,7 @@ fun SharkLeagueScreen(
                                             Text(
                                                 text = uiState.pendingDmRequestCount.coerceAtMost(9).toString(),
                                                 style = MaterialTheme.typography.labelSmall.copy(
-                                                    fontSize = 9.sp,
+                                                    fontSize = 12.sp,
                                                     fontWeight = FontWeight.Bold,
                                                     fontFeatureSettings = "tnum"
                                                 ),
@@ -381,7 +385,7 @@ fun SharkLeagueScreen(
 
                 // Apple HIG Segmented Control: Genel / Arkadaşlar
                 Surface(
-                    shape = RoundedCornerShape(12.dp),
+                    shape = RoundedCornerShape(SharkScale.RadiusMD),
                     color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.55f),
                     border = BorderStroke(
                         SharkDesignTokens.HairlineWidth,
@@ -401,7 +405,7 @@ fun SharkLeagueScreen(
                             val selected = uiState.activeTab == tab
                             Surface(
                                 onClick = { viewModel.selectTab(tab) },
-                                shape = RoundedCornerShape(9.dp),
+                                shape = RoundedCornerShape(SharkScale.RadiusSM),
                                 color = if (selected) {
                                     MaterialTheme.colorScheme.surfaceContainerLowest
                                 } else {
@@ -490,12 +494,12 @@ fun SharkLeagueScreen(
                         )
                         Column(modifier = Modifier.weight(1f)) {
                             Text(
-                                text = "Haftalık Shark Kartın Hazır!",
+                                text = stringResource(R.string.hig_haftalik_shark_kartin_hazir_5c7b),
                                 style = MaterialTheme.typography.labelLarge.copy(fontWeight = FontWeight.SemiBold),
                                 color = MaterialTheme.colorScheme.onSurface
                             )
                             Text(
-                                text = "Haftalık özetini tek dokunuşla paylaş.",
+                                text = stringResource(R.string.hig_haftalik_ozetini_tek_dokunusla_1576),
                                 style = MaterialTheme.typography.labelSmall,
                                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                                 maxLines = 1,
@@ -506,7 +510,7 @@ fun SharkLeagueScreen(
                             onClick = { showWeeklyCardSheet = true },
                             contentPadding = PaddingValues(horizontal = 8.dp, vertical = 4.dp)
                         ) {
-                            Text("Aç", fontWeight = FontWeight.SemiBold)
+                            Text(stringResource(R.string.hig_ac_87ed), fontWeight = FontWeight.SemiBold)
                         }
                         IconButton(
                             onClick = { dismissSundayBanner = true },
@@ -540,7 +544,10 @@ fun SharkLeagueScreen(
                     )
                     else -> LeagueContent(
                         uiState = uiState,
-                        onCopyCode = ::copyToClipboard,
+                        onCopyCode = { label, code ->
+                            com.example.sharkmentor.ui.theme.SharkHaptics.success(hapticView)
+                            copyToClipboard(label, code)
+                        },
                         onShareText = ::shareInviteText,
                         onOpenCreateGroup = { showCreateGroupDialog = true },
                         onOpenJoinByCode = { showJoinByCodeDialog = true },
@@ -556,7 +563,10 @@ fun SharkLeagueScreen(
                         onSelectTierFilter = { viewModel.selectTierFilter(it) },
                         onSelectGroupFilter = { viewModel.selectGroupFilter(it) },
                         onToggleInstitutionFilter = { viewModel.toggleInstitutionLeague(it) },
-                        onNudgeMember = { viewModel.nudgeLeagueMember(it) },
+                        onNudgeMember = {
+                            com.example.sharkmentor.ui.theme.SharkHaptics.selectionTick(hapticView)
+                            viewModel.nudgeLeagueMember(it)
+                        },
                         onMemberClick = { selectedMemberForProfile = it },
                         modifier = Modifier.fillMaxSize()
                     )
@@ -693,7 +703,7 @@ private fun IncomingStudyInviteBanner(
         modifier = Modifier
             .fillMaxWidth()
             .padding(horizontal = 16.dp, vertical = 8.dp),
-        shape = RoundedCornerShape(16.dp),
+        shape = RoundedCornerShape(SharkScale.RadiusLG),
         colors = CardDefaults.cardColors(
             containerColor = MaterialTheme.colorScheme.primaryContainer
         ),
@@ -722,10 +732,10 @@ private fun IncomingStudyInviteBanner(
             }
             Button(
                 onClick = onAcceptAndStartFocus,
-                shape = RoundedCornerShape(10.dp),
+                shape = RoundedCornerShape(SharkScale.RadiusMD),
                 contentPadding = PaddingValues(horizontal = 12.dp, vertical = 6.dp)
             ) {
-                Text("Odak Başlat", style = MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight.Bold))
+                Text(stringResource(R.string.hig_odak_baslat_4ac9), style = MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight.Bold))
             }
             IconButton(
                 onClick = onDismiss,
@@ -753,7 +763,7 @@ private fun InlineNameSetupCard(
         modifier = Modifier
             .fillMaxWidth()
             .padding(horizontal = 16.dp, vertical = 6.dp),
-        shape = RoundedCornerShape(16.dp),
+        shape = RoundedCornerShape(SharkScale.RadiusLG),
         colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.secondaryContainer),
         border = BorderStroke(1.dp, MaterialTheme.colorScheme.secondary)
     ) {
@@ -762,7 +772,7 @@ private fun InlineNameSetupCard(
             verticalArrangement = Arrangement.spacedBy(8.dp)
         ) {
             Text(
-                text = "Adını Belirle",
+                text = stringResource(R.string.hig_adini_belirle_4108),
                 style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.Bold),
                 color = MaterialTheme.colorScheme.onSecondaryContainer
             )
@@ -779,18 +789,18 @@ private fun InlineNameSetupCard(
                 OutlinedTextField(
                     value = nameInput,
                     onValueChange = { nameInput = it.take(36) },
-                    label = { Text("Adın veya Takma Adın") },
+                    label = { Text(stringResource(R.string.hig_adin_veya_takma_adin_9b47)) },
                     singleLine = true,
-                    shape = RoundedCornerShape(12.dp),
+                    shape = RoundedCornerShape(SharkScale.RadiusMD),
                     modifier = Modifier.weight(1f)
                 )
                 Button(
                     onClick = { onSaveName(nameInput) },
                     enabled = nameInput.trim().length >= 2 && !isSaving,
-                    shape = RoundedCornerShape(12.dp),
+                    shape = RoundedCornerShape(SharkScale.RadiusMD),
                     modifier = Modifier.height(52.dp)
                 ) {
-                    Text("Kaydet", fontWeight = FontWeight.Bold)
+                    Text(stringResource(R.string.hig_kaydet_a927), fontWeight = FontWeight.Bold)
                 }
             }
         }
@@ -829,18 +839,18 @@ private fun EditStudentNameDialog(
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 Text(
-                    text = "Adını Güncelle",
+                    text = stringResource(R.string.hig_adini_guncelle_7468),
                     style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold),
                     color = MaterialTheme.colorScheme.onSurface
                 )
                 TextButton(onClick = onDismiss) {
-                    Text("İptal", fontWeight = FontWeight.Medium)
+                    Text(stringResource(R.string.hig_i_ptal_2517), fontWeight = FontWeight.Medium)
                 }
             }
             OutlinedTextField(
                 value = nameInput,
                 onValueChange = { nameInput = it.take(36) },
-                label = { Text("Görünecek Adın") },
+                label = { Text(stringResource(R.string.hig_gorunecek_adin_3635)) },
                 singleLine = true,
                 shape = SharkDesignTokens.SubCardShape,
                 modifier = Modifier.fillMaxWidth()
@@ -853,7 +863,7 @@ private fun EditStudentNameDialog(
                     .fillMaxWidth()
                     .height(48.dp)
             ) {
-                Text("Kaydet", fontWeight = FontWeight.SemiBold)
+                Text(stringResource(R.string.hig_kaydet_a927), fontWeight = FontWeight.SemiBold)
             }
         }
     }
@@ -1254,7 +1264,7 @@ private fun LeagueFilterSection(
                 FilterChip(
                     selected = !uiState.useInstitutionFilter,
                     onClick = { onToggleInstitutionFilter(false) },
-                    label = { Text("Genel Lig", fontWeight = FontWeight.SemiBold) },
+                    label = { Text(stringResource(R.string.hig_genel_lig_49bc), fontWeight = FontWeight.SemiBold) },
                     colors = FilterChipDefaults.filterChipColors(
                         selectedContainerColor = MaterialTheme.colorScheme.primaryContainer,
                         selectedLabelColor = MaterialTheme.colorScheme.onPrimaryContainer
@@ -1282,7 +1292,7 @@ private fun LeagueFilterSection(
                         FilterChip(
                             selected = uiState.selectedGroupCode == null,
                             onClick = { onSelectGroupFilter(null) },
-                            label = { Text("Tümü") },
+                            label = { Text(stringResource(R.string.hig_tumu_ff12)) },
                             colors = FilterChipDefaults.filterChipColors(
                                 selectedContainerColor = MaterialTheme.colorScheme.primaryContainer,
                                 selectedLabelColor = MaterialTheme.colorScheme.onPrimaryContainer
@@ -1309,7 +1319,7 @@ private fun LeagueFilterSection(
                 if (selectedGroup != null) {
                     Surface(
                         color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.65f),
-                        shape = RoundedCornerShape(12.dp),
+                        shape = RoundedCornerShape(SharkScale.RadiusMD),
                         border = BorderStroke(1.dp, MaterialTheme.colorScheme.primary.copy(alpha = 0.25f)),
                         modifier = Modifier.fillMaxWidth()
                     ) {
@@ -1446,7 +1456,7 @@ private fun SocialCodeActionCard(
                 Button(
                     onClick = onOpenCoStudyRoom,
                     modifier = Modifier.weight(1.2f),
-                    shape = RoundedCornerShape(12.dp),
+                    shape = RoundedCornerShape(SharkScale.RadiusMD),
                     colors = ButtonDefaults.buttonColors(
                         containerColor = MaterialTheme.colorScheme.tertiary,
                         contentColor = MaterialTheme.colorScheme.onTertiary
@@ -1459,7 +1469,7 @@ private fun SocialCodeActionCard(
                     )
                     Spacer(Modifier.width(6.dp))
                     Text(
-                        text = "Birlikte Çalış Odası",
+                        text = stringResource(R.string.hig_birlikte_calis_odasi_69a5),
                         fontSize = 12.sp,
                         fontWeight = FontWeight.Bold,
                         maxLines = 1,
@@ -1470,7 +1480,7 @@ private fun SocialCodeActionCard(
                 OutlinedButton(
                     onClick = onOpenWeeklyCard,
                     modifier = Modifier.weight(0.95f),
-                    shape = RoundedCornerShape(12.dp)
+                    shape = RoundedCornerShape(SharkScale.RadiusMD)
                 ) {
                     Icon(
                         imageVector = Icons.Default.Share,
@@ -1479,7 +1489,7 @@ private fun SocialCodeActionCard(
                     )
                     Spacer(Modifier.width(5.dp))
                     Text(
-                        text = "Haftalık Kart",
+                        text = stringResource(R.string.hig_haftalik_kart_e211),
                         fontSize = 12.sp,
                         fontWeight = FontWeight.Bold,
                         maxLines = 1,
@@ -1495,7 +1505,7 @@ private fun SocialCodeActionCard(
                 OutlinedButton(
                     onClick = onOpenJoinByCode,
                     modifier = Modifier.weight(1f),
-                    shape = RoundedCornerShape(12.dp)
+                    shape = RoundedCornerShape(SharkScale.RadiusMD)
                 ) {
                     Icon(
                         imageVector = Icons.Default.GroupAdd,
@@ -1503,13 +1513,13 @@ private fun SocialCodeActionCard(
                         modifier = Modifier.size(18.dp)
                     )
                     Spacer(Modifier.width(6.dp))
-                    Text("Kod Gir", fontWeight = FontWeight.Bold)
+                    Text(stringResource(R.string.hig_kod_gir_766e), fontWeight = FontWeight.Bold)
                 }
 
                 Button(
                     onClick = onOpenCreateGroup,
                     modifier = Modifier.weight(1f),
-                    shape = RoundedCornerShape(12.dp),
+                    shape = RoundedCornerShape(SharkScale.RadiusMD),
                     colors = ButtonDefaults.buttonColors(
                         containerColor = MaterialTheme.colorScheme.primary,
                         contentColor = MaterialTheme.colorScheme.onPrimary
@@ -1521,7 +1531,7 @@ private fun SocialCodeActionCard(
                         modifier = Modifier.size(18.dp)
                     )
                     Spacer(Modifier.width(6.dp))
-                    Text("Grup Oluştur", fontWeight = FontWeight.Bold)
+                    Text(stringResource(R.string.hig_grup_olustur_783f), fontWeight = FontWeight.Bold)
                 }
             }
 
@@ -1533,7 +1543,7 @@ private fun SocialCodeActionCard(
                     Button(
                         onClick = onOpenGroupChat,
                         modifier = Modifier.weight(1.25f),
-                        shape = RoundedCornerShape(12.dp),
+                        shape = RoundedCornerShape(SharkScale.RadiusMD),
                         colors = ButtonDefaults.buttonColors(
                             containerColor = MaterialTheme.colorScheme.primaryContainer,
                             contentColor = MaterialTheme.colorScheme.onPrimaryContainer
@@ -1557,7 +1567,7 @@ private fun SocialCodeActionCard(
                     OutlinedButton(
                         onClick = onOpenDmInbox,
                         modifier = Modifier.weight(1f),
-                        shape = RoundedCornerShape(12.dp)
+                        shape = RoundedCornerShape(SharkScale.RadiusMD)
                     ) {
                         Icon(
                             imageVector = Icons.Default.Email,
@@ -1645,7 +1655,7 @@ private fun MyTierCard(
                         contentScale = ContentScale.Crop,
                         modifier = Modifier
                             .size(48.dp)
-                            .clip(RoundedCornerShape(12.dp))
+                            .clip(RoundedCornerShape(SharkScale.RadiusMD))
                             .clickable { onOpenLeagueTiers() }
                     )
                     Column {
@@ -1672,7 +1682,7 @@ private fun MyTierCard(
                         Row(
                             verticalAlignment = Alignment.CenterVertically,
                             modifier = Modifier
-                                .clip(RoundedCornerShape(8.dp))
+                                .clip(RoundedCornerShape(SharkScale.RadiusSM))
                                 .clickable { onOpenLeagueTiers() }
                                 .padding(horizontal = 2.dp, vertical = 1.dp)
                         ) {
@@ -1732,7 +1742,7 @@ private fun MyTierCard(
                 Spacer(Modifier.height(6.dp))
                 Surface(
                     color = PODIUM_GOLD_COLOR.copy(alpha = 0.14f),
-                    shape = RoundedCornerShape(10.dp),
+                    shape = RoundedCornerShape(SharkScale.RadiusMD),
                     border = BorderStroke(1.dp, PODIUM_GOLD_COLOR.copy(alpha = 0.4f)),
                     modifier = Modifier.fillMaxWidth()
                 ) {
@@ -1748,7 +1758,7 @@ private fun MyTierCard(
                 Spacer(Modifier.height(6.dp))
                 Surface(
                     color = MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.55f),
-                    shape = RoundedCornerShape(10.dp),
+                    shape = RoundedCornerShape(SharkScale.RadiusMD),
                     modifier = Modifier.fillMaxWidth()
                 ) {
                     Text(
@@ -1762,7 +1772,7 @@ private fun MyTierCard(
                 Spacer(Modifier.height(6.dp))
                 Surface(
                     color = MaterialTheme.colorScheme.errorContainer.copy(alpha = 0.55f),
-                    shape = RoundedCornerShape(10.dp),
+                    shape = RoundedCornerShape(SharkScale.RadiusMD),
                     modifier = Modifier.fillMaxWidth()
                 ) {
                     Text(
@@ -1776,11 +1786,11 @@ private fun MyTierCard(
                 Spacer(Modifier.height(6.dp))
                 Surface(
                     color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.65f),
-                    shape = RoundedCornerShape(10.dp),
+                    shape = RoundedCornerShape(SharkScale.RadiusMD),
                     modifier = Modifier.fillMaxWidth()
                 ) {
                     Text(
-                        text = "Geçen hafta son 3 içinde kaldın; alt lig olmadığı için Camgöz ligini tekrar ediyorsun.",
+                        text = stringResource(R.string.hig_gecen_hafta_son_3_3eab),
                         style = MaterialTheme.typography.labelSmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                         modifier = Modifier.padding(horizontal = 10.dp, vertical = 6.dp)
@@ -1862,7 +1872,7 @@ private fun MyTierCard(
             }
 
             Surface(
-                shape = RoundedCornerShape(12.dp),
+                shape = RoundedCornerShape(SharkScale.RadiusMD),
                 color = zoneColor.copy(alpha = 0.10f),
                 border = BorderStroke(1.dp, zoneColor.copy(alpha = 0.32f)),
                 modifier = Modifier.fillMaxWidth()
@@ -1877,7 +1887,7 @@ private fun MyTierCard(
                         verticalAlignment = Alignment.CenterVertically
                     ) {
                         Text(
-                            text = "Çan Eğrisi Durumu",
+                            text = stringResource(R.string.hig_can_egrisi_durumu_87ac),
                             style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.Bold),
                             color = MaterialTheme.colorScheme.onSurfaceVariant
                         )
@@ -1905,7 +1915,7 @@ private fun MyTierCard(
                     .take(SharkBadgeCatalog.MAX_SHOWCASE_BADGES)
             }
             Surface(
-                shape = RoundedCornerShape(12.dp),
+                shape = RoundedCornerShape(SharkScale.RadiusMD),
                 color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.45f),
                 border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.35f)),
                 modifier = Modifier.fillMaxWidth()
@@ -1957,13 +1967,13 @@ private fun MyTierCard(
                             verticalAlignment = Alignment.CenterVertically
                         ) {
                             Text(
-                                text = "Kendi Vitrinim",
+                                text = stringResource(R.string.hig_kendi_vitrinim_1392),
                                 style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.Bold),
                                 color = MaterialTheme.colorScheme.primary
                             )
                             Text(
-                                text = "Detay için dokun",
-                                style = MaterialTheme.typography.labelSmall.copy(fontSize = 10.sp),
+                                text = stringResource(R.string.hig_detay_icin_dokun_7c49),
+                                style = MaterialTheme.typography.labelSmall.copy(fontSize = 12.sp),
                                 color = MaterialTheme.colorScheme.onSurfaceVariant
                             )
                         }
@@ -1982,14 +1992,14 @@ private fun MyTierCard(
                                     tier = progressInfo.unlockedTier ?: BadgeTier.BRONZE,
                                     compact = true,
                                     modifier = Modifier
-                                        .clip(RoundedCornerShape(10.dp))
+                                        .clip(RoundedCornerShape(SharkScale.RadiusMD))
                                         .clickable { onShowcaseBadgeClick(badge) }
                                 )
                             }
                         }
                     } else {
                         Text(
-                            text = "Soru paylaşarak veya onaylı çözüm üreterek rozet kazanıp 5 rozet vitrininizi sergileyin.",
+                            text = stringResource(R.string.hig_soru_paylasarak_veya_onayli_5f8d),
                             style = MaterialTheme.typography.labelSmall,
                             color = MaterialTheme.colorScheme.onSurfaceVariant
                         )
@@ -2006,7 +2016,7 @@ private fun MyTierCard(
                     horizontalArrangement = Arrangement.SpaceBetween
                 ) {
                     Text(
-                        text = "Rütbe İlerlemesi",
+                        text = stringResource(R.string.hig_rutbe_i_lerlemesi_c6a4),
                         style = MaterialTheme.typography.labelSmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
@@ -2066,7 +2076,7 @@ private fun MetricStatBox(
                     fontFeatureSettings = "tnum"
                 ),
                 color = if (highlight) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurface,
-                maxLines = 1,
+                maxLines = 2,
                 overflow = TextOverflow.Ellipsis
             )
             Spacer(Modifier.height(2.dp))
@@ -2098,7 +2108,7 @@ private fun RelegationZoneDivider(
         Text(
             text = SharkLeagueRules.relegationBannerText(tier, safeCutoffSeconds),
             style = MaterialTheme.typography.labelSmall.copy(
-                fontSize = 10.sp,
+                fontSize = 12.sp,
                 fontWeight = FontWeight.SemiBold,
                 letterSpacing = 0.3.sp
             ),
@@ -2180,7 +2190,7 @@ private fun LeaderboardRow(
 
     Surface(
         color = containerColor,
-        shape = RoundedCornerShape(14.dp),
+        shape = RoundedCornerShape(SharkScale.RadiusMD),
         border = BorderStroke(width = borderWidth, color = borderColor),
         modifier = Modifier
             .fillMaxWidth()
@@ -2224,9 +2234,9 @@ private fun LeaderboardRow(
                             Text(
                                 text = "#$rank",
                                 style = MaterialTheme.typography.labelSmall.copy(
-                                    fontSize = 9.sp,
+                                    fontSize = 12.sp,
                                     fontWeight = FontWeight.Bold,
-                                    lineHeight = 10.sp
+                                    lineHeight = 14.sp
                                 ),
                                 color = podiumAccentColor
                             )
@@ -2268,19 +2278,19 @@ private fun LeaderboardRow(
                             } else {
                                 MaterialTheme.colorScheme.onSurface
                             },
-                            maxLines = 1,
+                            maxLines = 2,
                             overflow = TextOverflow.Ellipsis,
                             modifier = Modifier.weight(1f, fill = false)
                         )
                         if (podiumBadgeLabel != null && podiumAccentColor != null) {
                             Surface(
                                 color = podiumAccentColor.copy(alpha = 0.16f),
-                                shape = RoundedCornerShape(6.dp)
+                                shape = RoundedCornerShape(SharkScale.RadiusXS)
                             ) {
                                 Text(
                                     text = podiumBadgeLabel,
                                     style = MaterialTheme.typography.labelSmall.copy(
-                                        fontSize = 9.sp,
+                                        fontSize = 12.sp,
                                         fontWeight = FontWeight.Bold
                                     ),
                                     color = podiumAccentColor,
@@ -2290,12 +2300,12 @@ private fun LeaderboardRow(
                         } else if (rankZone.isRelegationZone) {
                             Surface(
                                 color = MaterialTheme.colorScheme.error.copy(alpha = 0.14f),
-                                shape = RoundedCornerShape(6.dp)
+                                shape = RoundedCornerShape(SharkScale.RadiusXS)
                             ) {
                                 Text(
                                     text = if (rankZone == LeagueRankZone.RELEGATION_REPEAT) "Son 3 • Tekrar" else "Son 3 • Düşme",
                                     style = MaterialTheme.typography.labelSmall.copy(
-                                        fontSize = 9.sp,
+                                        fontSize = 12.sp,
                                         fontWeight = FontWeight.Bold
                                     ),
                                     color = MaterialTheme.colorScheme.error,
@@ -2305,12 +2315,12 @@ private fun LeaderboardRow(
                         } else if (showAdvanceBadge && rankZone == LeagueRankZone.SAFE) {
                             Surface(
                                 color = MaterialTheme.colorScheme.primary.copy(alpha = 0.12f),
-                                shape = RoundedCornerShape(6.dp)
+                                shape = RoundedCornerShape(SharkScale.RadiusXS)
                             ) {
                                 Text(
                                     text = if (entry.tier == SharkTier.MEGALODON) "Zirvede" else "Lig Atlar ↑",
                                     style = MaterialTheme.typography.labelSmall.copy(
-                                        fontSize = 9.sp,
+                                        fontSize = 12.sp,
                                         fontWeight = FontWeight.Bold
                                     ),
                                     color = MaterialTheme.colorScheme.primary,
@@ -2329,7 +2339,7 @@ private fun LeaderboardRow(
                             }
                             Surface(
                                 color = MaterialTheme.colorScheme.primary.copy(alpha = 0.16f),
-                                shape = RoundedCornerShape(8.dp),
+                                shape = RoundedCornerShape(SharkScale.RadiusSM),
                                 border = BorderStroke(0.8.dp, MaterialTheme.colorScheme.primary.copy(alpha = 0.35f))
                             ) {
                                 Row(
@@ -2396,7 +2406,7 @@ private fun LeaderboardRow(
                     if (bonusMins > 0L) {
                         Text(
                             text = "Odak ${hours}s ${mins}dk + ${bonusMins}dk",
-                            style = MaterialTheme.typography.labelSmall.copy(fontSize = 10.sp),
+                            style = MaterialTheme.typography.labelSmall.copy(fontSize = 12.sp),
                             color = MaterialTheme.colorScheme.onSurfaceVariant
                         )
                     }
@@ -2409,7 +2419,7 @@ private fun LeaderboardRow(
                             } else {
                                 MaterialTheme.colorScheme.surfaceVariant
                             },
-                            shape = RoundedCornerShape(10.dp),
+                            shape = RoundedCornerShape(SharkScale.RadiusMD),
                             border = BorderStroke(
                                 1.dp,
                                 if (canNudge) MaterialTheme.colorScheme.primary.copy(alpha = 0.4f)
@@ -2497,7 +2507,7 @@ private fun SharkLeagueTiersSheet(
                         color = MaterialTheme.colorScheme.onSurface
                     )
                     Text(
-                        text = "Herkes çok çalıştıkça güvenli çan eşiği yükselir",
+                        text = stringResource(R.string.hig_herkes_cok_calistikca_guvenli_a406),
                         style = MaterialTheme.typography.labelSmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
@@ -2518,7 +2528,7 @@ private fun SharkLeagueTiersSheet(
             ) {
                 Surface(
                     modifier = Modifier.weight(1.1f),
-                    shape = RoundedCornerShape(10.dp),
+                    shape = RoundedCornerShape(SharkScale.RadiusMD),
                     color = PODIUM_GOLD_COLOR.copy(alpha = 0.12f),
                     border = BorderStroke(1.dp, PODIUM_GOLD_COLOR.copy(alpha = 0.35f))
                 ) {
@@ -2534,8 +2544,8 @@ private fun SharkLeagueTiersSheet(
                             modifier = Modifier.size(14.dp)
                         )
                         Text(
-                            text = "İlk 3: +150/100/60P",
-                            style = MaterialTheme.typography.labelSmall.copy(fontSize = 10.sp, fontWeight = FontWeight.Bold),
+                            text = stringResource(R.string.hig_i_lk_3_150_4f01),
+                            style = MaterialTheme.typography.labelSmall.copy(fontSize = 12.sp, fontWeight = FontWeight.Bold),
                             color = PODIUM_GOLD_COLOR,
                             maxLines = 1,
                             overflow = TextOverflow.Ellipsis
@@ -2544,7 +2554,7 @@ private fun SharkLeagueTiersSheet(
                 }
                 Surface(
                     modifier = Modifier.weight(1f),
-                    shape = RoundedCornerShape(10.dp),
+                    shape = RoundedCornerShape(SharkScale.RadiusMD),
                     color = MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.5f),
                     border = BorderStroke(1.dp, MaterialTheme.colorScheme.primary.copy(alpha = 0.35f))
                 ) {
@@ -2560,8 +2570,8 @@ private fun SharkLeagueTiersSheet(
                             modifier = Modifier.size(14.dp)
                         )
                         Text(
-                            text = "Orta: Lig Atlar",
-                            style = MaterialTheme.typography.labelSmall.copy(fontSize = 10.sp, fontWeight = FontWeight.Bold),
+                            text = stringResource(R.string.hig_orta_lig_atlar_0dc5),
+                            style = MaterialTheme.typography.labelSmall.copy(fontSize = 12.sp, fontWeight = FontWeight.Bold),
                             color = MaterialTheme.colorScheme.onPrimaryContainer,
                             maxLines = 1,
                             overflow = TextOverflow.Ellipsis
@@ -2570,7 +2580,7 @@ private fun SharkLeagueTiersSheet(
                 }
                 Surface(
                     modifier = Modifier.weight(0.95f),
-                    shape = RoundedCornerShape(10.dp),
+                    shape = RoundedCornerShape(SharkScale.RadiusMD),
                     color = MaterialTheme.colorScheme.errorContainer.copy(alpha = 0.55f),
                     border = BorderStroke(1.dp, MaterialTheme.colorScheme.error.copy(alpha = 0.4f))
                 ) {
@@ -2586,8 +2596,8 @@ private fun SharkLeagueTiersSheet(
                             modifier = Modifier.size(14.dp)
                         )
                         Text(
-                            text = "Son 3: Düşer",
-                            style = MaterialTheme.typography.labelSmall.copy(fontSize = 10.sp, fontWeight = FontWeight.Bold),
+                            text = stringResource(R.string.hig_son_3_duser_4840),
+                            style = MaterialTheme.typography.labelSmall.copy(fontSize = 12.sp, fontWeight = FontWeight.Bold),
                             color = MaterialTheme.colorScheme.onErrorContainer,
                             maxLines = 1,
                             overflow = TextOverflow.Ellipsis
@@ -2607,7 +2617,7 @@ private fun SharkLeagueTiersSheet(
                     val count = tierCounts[tier] ?: 0
                     val tierAccent = tier.themeAwareAccentColor()
                     Surface(
-                        shape = RoundedCornerShape(14.dp),
+                        shape = RoundedCornerShape(SharkScale.RadiusMD),
                         color = if (isSelected) {
                             MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.85f)
                         } else {
@@ -2623,7 +2633,7 @@ private fun SharkLeagueTiersSheet(
                         ),
                         modifier = Modifier
                             .width(122.dp)
-                            .clip(RoundedCornerShape(14.dp))
+                            .clip(RoundedCornerShape(SharkScale.RadiusMD))
                             .clickable { onSelectTier(tier) }
                     ) {
                         Column(
@@ -2643,17 +2653,17 @@ private fun SharkLeagueTiersSheet(
                                     contentScale = ContentScale.Crop,
                                     modifier = Modifier
                                         .size(32.dp)
-                                        .clip(RoundedCornerShape(8.dp))
+                                        .clip(RoundedCornerShape(SharkScale.RadiusSM))
                                 )
                                 if (isMyTier) {
                                     Surface(
                                         color = MaterialTheme.colorScheme.primary,
-                                        shape = RoundedCornerShape(6.dp)
+                                        shape = RoundedCornerShape(SharkScale.RadiusXS)
                                     ) {
                                         Text(
-                                            text = "Sen",
+                                            text = stringResource(R.string.hig_sen_2f0e),
                                             style = MaterialTheme.typography.labelSmall.copy(
-                                                fontSize = 9.sp,
+                                                fontSize = 12.sp,
                                                 fontWeight = FontWeight.Bold
                                             ),
                                             color = MaterialTheme.colorScheme.onPrimary,
@@ -2671,7 +2681,7 @@ private fun SharkLeagueTiersSheet(
                             )
                             Text(
                                 text = "$count kişi • Son 3 düşer",
-                                style = MaterialTheme.typography.labelSmall.copy(fontSize = 10.sp),
+                                style = MaterialTheme.typography.labelSmall.copy(fontSize = 12.sp),
                                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                                 maxLines = 1,
                                 overflow = TextOverflow.Ellipsis
@@ -2683,7 +2693,7 @@ private fun SharkLeagueTiersSheet(
 
             // Seçili Lig Özet Kartı
             Surface(
-                shape = RoundedCornerShape(14.dp),
+                shape = RoundedCornerShape(SharkScale.RadiusMD),
                 color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.45f),
                 border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.4f)),
                 modifier = Modifier.fillMaxWidth()
@@ -2729,7 +2739,7 @@ private fun SharkLeagueTiersSheet(
                 if (selectedEntries.isEmpty()) {
                     item {
                         Surface(
-                            shape = RoundedCornerShape(14.dp),
+                            shape = RoundedCornerShape(SharkScale.RadiusMD),
                             color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.35f),
                             modifier = Modifier.fillMaxWidth()
                         ) {
@@ -2747,7 +2757,7 @@ private fun SharkLeagueTiersSheet(
                                     textAlign = TextAlign.Center
                                 )
                                 Text(
-                                    text = "Bu lige yükselmek için alt ligde son 3'e düşmeden haftayı tamamla.",
+                                    text = stringResource(R.string.hig_bu_lige_yukselmek_icin_b4c4),
                                     style = MaterialTheme.typography.labelSmall,
                                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                                     textAlign = TextAlign.Center
@@ -2801,7 +2811,7 @@ private fun EmptyLeagueStateCard(
     Card(
         modifier = Modifier.fillMaxWidth(),
         colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
-        shape = RoundedCornerShape(16.dp),
+        shape = RoundedCornerShape(SharkScale.RadiusLG),
         border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.4f))
     ) {
         Column(
@@ -2829,16 +2839,16 @@ private fun EmptyLeagueStateCard(
                     textAlign = TextAlign.Center
                 )
                 OutlinedButton(onClick = onClearTierFilter) {
-                    Text("Tüm Ligleri Göster")
+                    Text(stringResource(R.string.hig_tum_ligleri_goster_f234))
                 }
             } else if (isGroupsTab) {
                 Spacer(Modifier.height(4.dp))
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     OutlinedButton(onClick = onOpenJoinByCode) {
-                        Text("Kod Gir")
+                        Text(stringResource(R.string.hig_kod_gir_766e))
                     }
                     Button(onClick = onOpenCreateGroup) {
-                        Text("Grup Oluştur")
+                        Text(stringResource(R.string.hig_grup_olustur_783f))
                     }
                 }
             }
@@ -2875,18 +2885,18 @@ private fun CreateStudyGroupDialog(
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 Text(
-                    text = "Grup Oluştur",
+                    text = stringResource(R.string.hig_grup_olustur_783f),
                     style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold),
                     color = MaterialTheme.colorScheme.onSurface
                 )
                 TextButton(onClick = onDismiss) {
-                    Text("İptal", fontWeight = FontWeight.Medium)
+                    Text(stringResource(R.string.hig_i_ptal_2517), fontWeight = FontWeight.Medium)
                 }
             }
             OutlinedTextField(
                 value = groupName,
                 onValueChange = { groupName = it.take(40) },
-                label = { Text("Grup Adı") },
+                label = { Text(stringResource(R.string.hig_grup_adi_0821)) },
                 singleLine = true,
                 shape = SharkDesignTokens.SubCardShape,
                 modifier = Modifier.fillMaxWidth()
@@ -2899,7 +2909,7 @@ private fun CreateStudyGroupDialog(
                     .fillMaxWidth()
                     .height(48.dp)
             ) {
-                Text("Oluştur", fontWeight = FontWeight.SemiBold)
+                Text(stringResource(R.string.hig_olustur_da8c), fontWeight = FontWeight.SemiBold)
             }
         }
     }
@@ -2935,12 +2945,12 @@ private fun JoinByCodeDialog(
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 Text(
-                    text = "Kod ile Katıl",
+                    text = stringResource(R.string.hig_kod_ile_katil_ba14),
                     style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold),
                     color = MaterialTheme.colorScheme.onSurface
                 )
                 TextButton(onClick = onDismiss) {
-                    Text("İptal", fontWeight = FontWeight.Medium)
+                    Text(stringResource(R.string.hig_i_ptal_2517), fontWeight = FontWeight.Medium)
                 }
             }
             if (myFriendCode.isNotBlank()) {
@@ -2963,7 +2973,7 @@ private fun JoinByCodeDialog(
             OutlinedTextField(
                 value = inputCode,
                 onValueChange = { inputCode = it.uppercase().take(12) },
-                label = { Text("Arkadaş / Grup Kodu") },
+                label = { Text(stringResource(R.string.hig_arkadas_grup_kodu_33f7)) },
                 singleLine = true,
                 shape = SharkDesignTokens.SubCardShape,
                 modifier = Modifier.fillMaxWidth()
@@ -2976,7 +2986,7 @@ private fun JoinByCodeDialog(
                     .fillMaxWidth()
                     .height(48.dp)
             ) {
-                Text("Katıl", fontWeight = FontWeight.SemiBold)
+                Text(stringResource(R.string.hig_katil_020d), fontWeight = FontWeight.SemiBold)
             }
         }
     }
@@ -3003,7 +3013,7 @@ private fun ErrorCard(
     ) {
         Card(
             colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.errorContainer),
-            shape = RoundedCornerShape(16.dp)
+            shape = RoundedCornerShape(SharkScale.RadiusLG)
         ) {
             Column(
                 modifier = Modifier.padding(24.dp),
@@ -3017,7 +3027,7 @@ private fun ErrorCard(
                 )
                 Spacer(Modifier.height(12.dp))
                 Button(onClick = onRetry) {
-                    Text("Tekrar Dene")
+                    Text(stringResource(R.string.hig_tekrar_dene_c69e))
                 }
             }
         }

@@ -1,5 +1,8 @@
 package com.example.sharkmentor.ui.screens.plan
 
+import com.example.sharkmentor.R
+import androidx.compose.ui.res.stringResource
+import com.example.sharkmentor.ui.theme.SharkScale
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -82,7 +85,7 @@ fun PlanScreen(
     if (folderToDelete != null) {
         AlertDialog(
             onDismissRequest = { folderToDelete = null },
-            title = { Text("Plan Klasörünü Sil", fontWeight = FontWeight.Bold) },
+            title = { Text(stringResource(R.string.hig_plan_klasorunu_sil_ce8b), fontWeight = FontWeight.Bold) },
             text = { Text("'${folderToDelete!!.title}' klasörü ve içindeki tüm görevler kalıcı olarak silinecek.") },
             confirmButton = {
                 Button(
@@ -91,10 +94,10 @@ fun PlanScreen(
                         folderToDelete = null
                     },
                     colors = ButtonDefaults.buttonColors(containerColor = MaterialTheme.colorScheme.error)
-                ) { Text("Sil") }
+                ) { Text(stringResource(R.string.hig_sil_491d)) }
             },
             dismissButton = {
-                TextButton(onClick = { folderToDelete = null }) { Text("Vazgeç") }
+                TextButton(onClick = { folderToDelete = null }) { Text(stringResource(R.string.hig_vazgec_bf81)) }
             }
         )
     }
@@ -102,7 +105,7 @@ fun PlanScreen(
     if (taskToDelete != null) {
         AlertDialog(
             onDismissRequest = { taskToDelete = null },
-            title = { Text("Görevi Sil", fontWeight = FontWeight.Bold) },
+            title = { Text(stringResource(R.string.hig_gorevi_sil_6172), fontWeight = FontWeight.Bold) },
             text = { Text("'${taskToDelete!!.subject} - ${taskToDelete!!.title}' görevi silinsin mi?") },
             confirmButton = {
                 Button(
@@ -111,10 +114,10 @@ fun PlanScreen(
                         taskToDelete = null
                     },
                     colors = ButtonDefaults.buttonColors(containerColor = MaterialTheme.colorScheme.error)
-                ) { Text("Sil") }
+                ) { Text(stringResource(R.string.hig_sil_491d)) }
             },
             dismissButton = {
-                TextButton(onClick = { taskToDelete = null }) { Text("Vazgeç") }
+                TextButton(onClick = { taskToDelete = null }) { Text(stringResource(R.string.hig_vazgec_bf81)) }
             }
         )
     }
@@ -145,7 +148,7 @@ fun PlanScreen(
             if (state.selectedFolder != null) {
                 FloatingActionButton(
                     onClick = { viewModel.openAddTaskDialog() },
-                    shape = RoundedCornerShape(14.dp),
+                    shape = RoundedCornerShape(SharkScale.RadiusMD),
                     containerColor = MaterialTheme.colorScheme.primary,
                     contentColor = MaterialTheme.colorScheme.onPrimary,
                     modifier = Modifier.height(42.dp)
@@ -157,7 +160,7 @@ fun PlanScreen(
                     ) {
                         Icon(Icons.Default.Add, contentDescription = null, modifier = Modifier.size(16.dp))
                         Text(
-                            "Görev Ekle",
+                            stringResource(R.string.hig_gorev_ekle_800d),
                             style = MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight.Bold)
                         )
                     }
@@ -195,7 +198,7 @@ fun PlanScreen(
                             item {
                                 Surface(
                                     onClick = { viewModel.openCreateFolderDialog() },
-                                    shape = RoundedCornerShape(10.dp),
+                                    shape = RoundedCornerShape(SharkScale.RadiusMD),
                                     color = MaterialTheme.colorScheme.primary.copy(alpha = 0.12f),
                                     border = BorderStroke(1.dp, MaterialTheme.colorScheme.primary.copy(alpha = 0.35f)),
                                     modifier = Modifier.height(30.dp)
@@ -212,7 +215,7 @@ fun PlanScreen(
                                             modifier = Modifier.size(14.dp)
                                         )
                                         Text(
-                                            text = "Yeni Klasör",
+                                            text = stringResource(R.string.hig_yeni_klasor_de31),
                                             style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.Bold),
                                             color = MaterialTheme.colorScheme.primary
                                         )
@@ -223,7 +226,7 @@ fun PlanScreen(
                             items(state.folders, key = { it.id }) { folder ->
                                 val isSelected = state.selectedFolder?.id == folder.id
                                 Surface(
-                                    shape = RoundedCornerShape(10.dp),
+                                    shape = RoundedCornerShape(SharkScale.RadiusMD),
                                     color = if (isSelected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.45f),
                                     border = BorderStroke(
                                         1.dp,
@@ -258,7 +261,7 @@ fun PlanScreen(
                                         if (isSelected) {
                                             Box(
                                                 modifier = Modifier
-                                                    .size(20.dp)
+                                                    .size(SharkScale.MinTouchTarget)
                                                     .clip(CircleShape)
                                                     .clickable { folderToDelete = folder },
                                                 contentAlignment = Alignment.Center
@@ -280,7 +283,7 @@ fun PlanScreen(
                         Spacer(modifier = Modifier.width(6.dp))
                         Surface(
                             onClick = { if (!isRebuildingPlan) showReadinessCheckIn = true },
-                            shape = RoundedCornerShape(10.dp),
+                            shape = RoundedCornerShape(SharkScale.RadiusMD),
                             color = MaterialTheme.colorScheme.primary.copy(alpha = 0.12f),
                             border = BorderStroke(1.dp, MaterialTheme.colorScheme.primary.copy(alpha = 0.35f)),
                             modifier = Modifier.height(30.dp)
@@ -305,7 +308,7 @@ fun PlanScreen(
                                     )
                                 }
                                 Text(
-                                    text = "Kurgula",
+                                    text = stringResource(R.string.hig_kurgula_2c5b),
                                     style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.Bold),
                                     color = MaterialTheme.colorScheme.primary
                                 )
@@ -336,7 +339,7 @@ fun PlanScreen(
                             contentAlignment = Alignment.Center
                         ) {
                             Surface(
-                                shape = RoundedCornerShape(18.dp),
+                                shape = RoundedCornerShape(SharkScale.RadiusLG),
                                 color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.4f),
                                 border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline.copy(alpha = 0.12f)),
                                 modifier = Modifier.fillMaxWidth()
@@ -364,13 +367,13 @@ fun PlanScreen(
                                     }
 
                                     Text(
-                                        text = "Haftalık Çalışma Planı",
+                                        text = stringResource(R.string.hig_haftalik_calisma_plani_1b58),
                                         style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold),
                                         color = MaterialTheme.colorScheme.onSurface
                                     )
 
                                     Text(
-                                        text = "Hedeflerine odaklanmak ve haftanı verimli geçirmek için hemen bir plan oluştur.",
+                                        text = stringResource(R.string.hig_hedeflerine_odaklanmak_ve_haft_f1be),
                                         style = MaterialTheme.typography.bodySmall,
                                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                                         textAlign = androidx.compose.ui.text.style.TextAlign.Center
@@ -381,21 +384,21 @@ fun PlanScreen(
                                     Button(
                                         onClick = { viewModel.createNewFolder("Bu Haftanın Planı") },
                                         modifier = Modifier.fillMaxWidth().height(44.dp),
-                                        shape = RoundedCornerShape(12.dp),
+                                        shape = RoundedCornerShape(SharkScale.RadiusMD),
                                         contentPadding = PaddingValues(vertical = 10.dp)
                                     ) {
                                         Icon(Icons.Default.Bolt, contentDescription = null, modifier = Modifier.size(16.dp))
                                         Spacer(modifier = Modifier.width(6.dp))
-                                        Text("Bu Haftanın Planını Başlat", style = MaterialTheme.typography.labelLarge.copy(fontWeight = FontWeight.Bold))
+                                        Text(stringResource(R.string.hig_bu_haftanin_planini_baslat_b03a), style = MaterialTheme.typography.labelLarge.copy(fontWeight = FontWeight.Bold))
                                     }
 
                                     TextButton(
                                         onClick = { viewModel.openCreateFolderDialog() },
-                                        shape = RoundedCornerShape(8.dp)
+                                        shape = RoundedCornerShape(SharkScale.RadiusSM)
                                     ) {
                                         Icon(Icons.Default.CreateNewFolder, contentDescription = null, modifier = Modifier.size(14.dp))
                                         Spacer(modifier = Modifier.width(4.dp))
-                                        Text("Farklı İsimle Klasör Aç", style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                                        Text(stringResource(R.string.hig_farkli_i_simle_klasor_9b26), style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
                                     }
                                 }
                             }
@@ -414,7 +417,7 @@ fun PlanScreen(
                         )
                     } else {
                         Box(modifier = Modifier.weight(1f).fillMaxWidth(), contentAlignment = Alignment.Center) {
-                            Text("Lütfen bir klasör seçin.", color = MaterialTheme.colorScheme.onSurfaceVariant)
+                            Text(stringResource(R.string.hig_lutfen_bir_klasor_secin_f323), color = MaterialTheme.colorScheme.onSurfaceVariant)
                         }
                     }
                 }
@@ -431,12 +434,12 @@ fun CreateFolderDialog(
     var title by remember { mutableStateOf("") }
     AlertDialog(
         onDismissRequest = onDismiss,
-        shape = RoundedCornerShape(20.dp),
+        shape = RoundedCornerShape(SharkScale.RadiusXL),
         containerColor = MaterialTheme.colorScheme.surface,
         tonalElevation = 0.dp,
         title = {
             Text(
-                "Yeni Plan Klasörü",
+                stringResource(R.string.hig_yeni_plan_klasoru_7f1e),
                 style = MaterialTheme.typography.titleLarge,
                 color = MaterialTheme.colorScheme.onSurface
             )
@@ -455,14 +458,14 @@ fun CreateFolderDialog(
             Button(
                 onClick = { onConfirm(title.ifBlank { "Yeni Haftalık Plan" }) },
                 enabled = title.isNotBlank(),
-                shape = RoundedCornerShape(10.dp)
+                shape = RoundedCornerShape(SharkScale.RadiusMD)
             ) {
-                Text("Oluştur")
+                Text(stringResource(R.string.hig_olustur_da8c))
             }
         },
         dismissButton = {
             TextButton(onClick = onDismiss) {
-                Text("İptal", color = MaterialTheme.colorScheme.onSurfaceVariant)
+                Text(stringResource(R.string.hig_i_ptal_2517), color = MaterialTheme.colorScheme.onSurfaceVariant)
             }
         }
     )
@@ -494,7 +497,7 @@ fun FolderDetailView(
                 modifier = Modifier
                     .fillMaxWidth()
                     .padding(horizontal = 16.dp, vertical = 6.dp),
-                shape = RoundedCornerShape(14.dp),
+                shape = RoundedCornerShape(SharkScale.RadiusMD),
                 color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.45f),
                 border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline.copy(alpha = 0.12f))
             ) {
@@ -552,7 +555,7 @@ fun FolderDetailView(
                             horizontalArrangement = Arrangement.spacedBy(6.dp)
                         ) {
                             Text(
-                                text = "Haftalık:",
+                                text = stringResource(R.string.hig_haftalik_ff39),
                                 style = MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight.SemiBold),
                                 color = MaterialTheme.colorScheme.onSurfaceVariant
                             )
@@ -595,7 +598,7 @@ fun FolderDetailView(
                         Surface(
                             onClick = { onSelectDay(dayNum) },
                             modifier = Modifier.weight(1f),
-                            shape = RoundedCornerShape(10.dp),
+                            shape = RoundedCornerShape(SharkScale.RadiusMD),
                             color = if (isSelected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.35f),
                             border = BorderStroke(
                                 1.dp,
@@ -701,7 +704,7 @@ fun SpaciousPlanTaskCard(
 
     Surface(
         onClick = onToggleCompletion,
-        shape = RoundedCornerShape(14.dp),
+        shape = RoundedCornerShape(SharkScale.RadiusMD),
         color = if (task.isCompleted)
             MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.25f)
         else
@@ -757,7 +760,7 @@ fun SpaciousPlanTaskCard(
                     horizontalArrangement = Arrangement.spacedBy(6.dp)
                 ) {
                     Surface(
-                        shape = RoundedCornerShape(6.dp),
+                        shape = RoundedCornerShape(SharkScale.RadiusXS),
                         color = MaterialTheme.colorScheme.primary.copy(alpha = 0.12f)
                     ) {
                         Text(
@@ -798,7 +801,7 @@ fun SpaciousPlanTaskCard(
                 // Only shown when verified real video support exists for this book/subject
                 Surface(
                     onClick = { showCampStudio = true },
-                    shape = RoundedCornerShape(8.dp),
+                    shape = RoundedCornerShape(SharkScale.RadiusSM),
                     color = MaterialTheme.colorScheme.primary.copy(alpha = 0.14f),
                     border = BorderStroke(1.dp, MaterialTheme.colorScheme.primary.copy(alpha = 0.35f))
                 ) {
@@ -814,7 +817,7 @@ fun SpaciousPlanTaskCard(
                             modifier = Modifier.size(14.dp)
                         )
                         Text(
-                            text = "İzle",
+                            text = stringResource(R.string.hig_i_zle_b729),
                             style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.Bold),
                             color = MaterialTheme.colorScheme.primary
                         )
@@ -824,7 +827,7 @@ fun SpaciousPlanTaskCard(
 
             Spacer(modifier = Modifier.width(4.dp))
 
-            IconButton(onClick = onDelete, modifier = Modifier.size(28.dp)) {
+            IconButton(onClick = onDelete, modifier = Modifier.size(SharkScale.MinTouchTarget)) {
                 Icon(
                     imageVector = Icons.Default.DeleteOutline,
                     contentDescription = "Sil",
@@ -852,12 +855,12 @@ fun AddTaskDialog(
 
     AlertDialog(
         onDismissRequest = onDismiss,
-        shape = RoundedCornerShape(16.dp),
+        shape = RoundedCornerShape(SharkScale.RadiusLG),
         containerColor = MaterialTheme.colorScheme.surface,
         tonalElevation = 0.dp,
         title = {
             Text(
-                "Yeni Görev Ekle",
+                stringResource(R.string.hig_yeni_gorev_ekle_c79a),
                 style = MaterialTheme.typography.titleMedium,
                 fontWeight = FontWeight.Bold,
                 color = MaterialTheme.colorScheme.onSurface
@@ -872,10 +875,10 @@ fun AddTaskDialog(
                 OutlinedTextField(
                     value = subject,
                     onValueChange = { subject = it },
-                    label = { Text("Ders *") },
-                    placeholder = { Text("Matematik") },
+                    label = { Text(stringResource(R.string.hig_ders_fcb3)) },
+                    placeholder = { Text(stringResource(R.string.hig_matematik_f190)) },
                     singleLine = true,
-                    shape = RoundedCornerShape(10.dp),
+                    shape = RoundedCornerShape(SharkScale.RadiusMD),
                     modifier = Modifier.fillMaxWidth()
                 )
 
@@ -883,16 +886,16 @@ fun AddTaskDialog(
                 OutlinedTextField(
                     value = topic,
                     onValueChange = { topic = it },
-                    label = { Text("Konu") },
-                    placeholder = { Text("Türev / Paragraf") },
+                    label = { Text(stringResource(R.string.hig_konu_128e)) },
+                    placeholder = { Text(stringResource(R.string.hig_turev_paragraf_b4fe)) },
                     singleLine = true,
-                    shape = RoundedCornerShape(10.dp),
+                    shape = RoundedCornerShape(SharkScale.RadiusMD),
                     modifier = Modifier.fillMaxWidth()
                 )
 
                 // Day-of-week selector (all 7 days neatly spaced)
                 Text(
-                    "Gün",
+                    stringResource(R.string.hig_gun_18b2),
                     style = MaterialTheme.typography.labelSmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
@@ -906,7 +909,7 @@ fun AddTaskDialog(
                         Surface(
                             onClick = { day = d },
                             modifier = Modifier.weight(1f),
-                            shape = RoundedCornerShape(8.dp),
+                            shape = RoundedCornerShape(SharkScale.RadiusSM),
                             color = if (isSelected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.4f),
                             border = BorderStroke(
                                 1.dp,
@@ -935,10 +938,10 @@ fun AddTaskDialog(
                 OutlinedTextField(
                     value = time,
                     onValueChange = { time = it },
-                    label = { Text("Süre / Zaman") },
-                    placeholder = { Text("Esnek • 90 dk") },
+                    label = { Text(stringResource(R.string.hig_sure_zaman_e111)) },
+                    placeholder = { Text(stringResource(R.string.hig_esnek_90_dk_5088)) },
                     singleLine = true,
-                    shape = RoundedCornerShape(10.dp),
+                    shape = RoundedCornerShape(SharkScale.RadiusMD),
                     modifier = Modifier.fillMaxWidth()
                 )
 
@@ -946,9 +949,9 @@ fun AddTaskDialog(
                 OutlinedTextField(
                     value = questionsText,
                     onValueChange = { questionsText = it.filter { c -> c.isDigit() } },
-                    label = { Text("Hedef Soru Sayısı (Min. 30)") },
+                    label = { Text(stringResource(R.string.hig_hedef_soru_sayisi_min_a43f)) },
                     singleLine = true,
-                    shape = RoundedCornerShape(10.dp),
+                    shape = RoundedCornerShape(SharkScale.RadiusMD),
                     modifier = Modifier.fillMaxWidth()
                 )
             }
@@ -960,14 +963,14 @@ fun AddTaskDialog(
                     onConfirm(subject, topic, day, time, questions)
                 },
                 enabled = subject.isNotBlank(),
-                shape = RoundedCornerShape(10.dp)
+                shape = RoundedCornerShape(SharkScale.RadiusMD)
             ) {
-                Text("Görevi Ekle")
+                Text(stringResource(R.string.hig_gorevi_ekle_2b0d))
             }
         },
         dismissButton = {
             TextButton(onClick = onDismiss) {
-                Text("İptal", color = MaterialTheme.colorScheme.onSurfaceVariant)
+                Text(stringResource(R.string.hig_i_ptal_2517), color = MaterialTheme.colorScheme.onSurfaceVariant)
             }
         }
     )

@@ -1,5 +1,9 @@
 package com.example.sharkmentor.ui.screens.notes
 
+import com.example.sharkmentor.R
+import androidx.compose.ui.res.stringResource
+import com.example.sharkmentor.ui.theme.SharkSemantic
+import com.example.sharkmentor.ui.theme.SharkScale
 import android.content.Intent
 import android.widget.Toast
 import androidx.activity.compose.rememberLauncherForActivityResult
@@ -483,7 +487,7 @@ fun NotesScreen(
                 if (showTopBar) {
                     CenterAlignedTopAppBar(
                         expandedHeight = 50.dp,
-                        title = { Text("SharkStudio", fontWeight = FontWeight.Bold, color = textColor) },
+                        title = { Text(stringResource(R.string.hig_sharkstudio_a2be), fontWeight = FontWeight.Bold, color = textColor) },
                         navigationIcon = {
                             if (onBackClick != null) {
                                 IconButton(onClick = onBackClick) {
@@ -624,7 +628,7 @@ fun NotesScreen(
                                     item(span = StaggeredGridItemSpan.FullLine) {
                                         Spacer(modifier = Modifier.height(8.dp))
                                         Text(
-                                            "Notlar",
+                                            stringResource(R.string.hig_notlar_6702),
                                             fontWeight = FontWeight.Bold,
                                             color = textColor,
                                             modifier = Modifier.padding(bottom = 8.dp, start = 8.dp)
@@ -662,7 +666,7 @@ fun NotesScreen(
                                         onClick = {
                                             com.example.sharkmentor.core.simulation.SimulationLabEngine.openSimulationPreview(sim)
                                         },
-                                        shape = RoundedCornerShape(16.dp),
+                                        shape = RoundedCornerShape(SharkScale.RadiusLG),
                                         color = cardColor,
                                         border = BorderStroke(1.dp, primaryColor.copy(alpha = 0.35f)),
                                         modifier = Modifier.fillMaxWidth()
@@ -677,12 +681,12 @@ fun NotesScreen(
                                                 verticalAlignment = Alignment.CenterVertically
                                             ) {
                                                 Surface(
-                                                    shape = RoundedCornerShape(6.dp),
+                                                    shape = RoundedCornerShape(SharkScale.RadiusXS),
                                                     color = primaryColor.copy(alpha = 0.14f)
                                                 ) {
                                                     Text(
-                                                        text = "SİMÜLASYON",
-                                                        fontSize = 10.sp,
+                                                        text = stringResource(R.string.hig_si_mulasyon_e0ef),
+                                                        fontSize = 12.sp,
                                                         fontWeight = FontWeight.SemiBold,
                                                         color = primaryColor,
                                                         modifier = Modifier.padding(horizontal = 7.dp, vertical = 2.dp)
@@ -820,7 +824,7 @@ fun NotesScreen(
                                 if (searchQuery.isBlank()) {
                                     Spacer(modifier = Modifier.height(6.dp))
                                     Text(
-                                        text = "Sağ alttaki butondan PDF içe aktar. Orijinal dosyan korunur, tüm çizimlerin güvenle saklanır.",
+                                        text = stringResource(R.string.hig_sag_alttaki_butondan_pdf_893d),
                                         style = MaterialTheme.typography.bodySmall,
                                         color = textMutedColor,
                                         textAlign = TextAlign.Center
@@ -888,7 +892,7 @@ fun NotesScreen(
                                     item(span = StaggeredGridItemSpan.FullLine) {
                                         Spacer(modifier = Modifier.height(8.dp))
                                         Text(
-                                            "PDF'lerim",
+                                            stringResource(R.string.hig_pdf_lerim_5ffc),
                                             fontWeight = FontWeight.Bold,
                                             color = textColor,
                                             modifier = Modifier.padding(bottom = 8.dp, start = 8.dp)
@@ -1000,7 +1004,7 @@ fun NotesScreen(
                     if (activeTab == NotesLibraryTab.NOTES) {
                         FloatingActionButton(
                             onClick = { openEditorSession() },
-                            shape = RoundedCornerShape(18.dp),
+                            shape = RoundedCornerShape(SharkScale.RadiusLG),
                             containerColor = primaryColor,
                             contentColor = colorScheme.onPrimary
                         ) {
@@ -1013,7 +1017,7 @@ fun NotesScreen(
                                     pdfPickerLauncher.launch(arrayOf("application/pdf"))
                                 }
                             },
-                            shape = RoundedCornerShape(18.dp),
+                            shape = RoundedCornerShape(SharkScale.RadiusLG),
                             containerColor = primaryColor,
                             contentColor = colorScheme.onPrimary
                         ) {
@@ -1079,12 +1083,12 @@ fun NotesScreen(
             onDismissRequest = { noteToDelete = null },
             title = {
                 Text(
-                    text = "Notu Sil",
+                    text = stringResource(R.string.hig_notu_sil_5c95),
                     fontWeight = FontWeight.Bold
                 )
             },
             text = {
-                Text("Bu not kalıcı olarak silinecek.")
+                Text(stringResource(R.string.hig_bu_not_kalici_olarak_f9af))
             },
             confirmButton = {
                 TextButton(
@@ -1099,7 +1103,7 @@ fun NotesScreen(
                     }
                 ) {
                     Text(
-                        "Sil",
+                        stringResource(R.string.hig_sil_491d),
                         color = colorScheme.error,
                         fontWeight = FontWeight.Bold
                     )
@@ -1107,7 +1111,7 @@ fun NotesScreen(
             },
             dismissButton = {
                 TextButton(onClick = { noteToDelete = null }) {
-                    Text("İptal")
+                    Text(stringResource(R.string.hig_i_ptal_2517))
                 }
             }
         )
@@ -1118,7 +1122,7 @@ fun NotesScreen(
             onDismissRequest = { pdfToDelete = null },
             title = {
                 Text(
-                    text = "PDF'i Kütüphaneden Kaldır",
+                    text = stringResource(R.string.hig_pdf_i_kutuphaneden_kaldir_e023),
                     fontWeight = FontWeight.Bold
                 )
             },
@@ -1136,7 +1140,7 @@ fun NotesScreen(
                     }
                 ) {
                     Text(
-                        "Sil",
+                        stringResource(R.string.hig_sil_491d),
                         color = colorScheme.error,
                         fontWeight = FontWeight.Bold
                     )
@@ -1144,7 +1148,7 @@ fun NotesScreen(
             },
             dismissButton = {
                 TextButton(onClick = { pdfToDelete = null }) {
-                    Text("İptal")
+                    Text(stringResource(R.string.hig_i_ptal_2517))
                 }
             }
         )
@@ -1153,13 +1157,13 @@ fun NotesScreen(
     simToRename?.let { targetSim ->
         AlertDialog(
             onDismissRequest = { simToRename = null },
-            title = { Text("Simülasyonu Yeniden Adlandır", fontWeight = FontWeight.Bold) },
+            title = { Text(stringResource(R.string.hig_simulasyonu_yeniden_adlandir_77a9), fontWeight = FontWeight.Bold) },
             text = {
                 OutlinedTextField(
                     value = simRenameText,
                     onValueChange = { simRenameText = it },
                     singleLine = true,
-                    label = { Text("Simülasyon Adı") },
+                    label = { Text(stringResource(R.string.hig_simulasyon_adi_cf2b)) },
                     modifier = Modifier.fillMaxWidth()
                 )
             },
@@ -1170,10 +1174,10 @@ fun NotesScreen(
                             .renameSavedSimulation(context, targetSim.id, simRenameText)
                         simToRename = null
                     }
-                ) { Text("Kaydet", fontWeight = FontWeight.Bold) }
+                ) { Text(stringResource(R.string.hig_kaydet_a927), fontWeight = FontWeight.Bold) }
             },
             dismissButton = {
-                TextButton(onClick = { simToRename = null }) { Text("İptal") }
+                TextButton(onClick = { simToRename = null }) { Text(stringResource(R.string.hig_i_ptal_2517)) }
             }
         )
     }
@@ -1181,7 +1185,7 @@ fun NotesScreen(
     simToDelete?.let { targetSim ->
         AlertDialog(
             onDismissRequest = { simToDelete = null },
-            title = { Text("Simülasyonu Sil", fontWeight = FontWeight.Bold) },
+            title = { Text(stringResource(R.string.hig_simulasyonu_sil_3ff4), fontWeight = FontWeight.Bold) },
             text = { Text("\"${targetSim.title}\" notlardan kaldırılsın mı?") },
             confirmButton = {
                 TextButton(
@@ -1190,10 +1194,10 @@ fun NotesScreen(
                             .deleteSavedSimulation(context, targetSim.id)
                         simToDelete = null
                     }
-                ) { Text("Sil", color = MaterialTheme.colorScheme.error, fontWeight = FontWeight.Bold) }
+                ) { Text(stringResource(R.string.hig_sil_491d), color = MaterialTheme.colorScheme.error, fontWeight = FontWeight.Bold) }
             },
             dismissButton = {
-                TextButton(onClick = { simToDelete = null }) { Text("Vazgeç") }
+                TextButton(onClick = { simToDelete = null }) { Text(stringResource(R.string.hig_vazgec_bf81)) }
             }
         )
     }
@@ -1203,7 +1207,7 @@ fun NotesScreen(
             onDismissRequest = { pdfToRename = null },
             title = {
                 Text(
-                    text = "PDF Adını Düzenle",
+                    text = stringResource(R.string.hig_pdf_adini_duzenle_14ee),
                     fontWeight = FontWeight.Bold
                 )
             },
@@ -1212,7 +1216,7 @@ fun NotesScreen(
                     value = renameText,
                     onValueChange = { renameText = it },
                     singleLine = true,
-                    label = { Text("Başlık") },
+                    label = { Text(stringResource(R.string.hig_baslik_0266)) },
                     modifier = Modifier.fillMaxWidth()
                 )
             },
@@ -1229,12 +1233,12 @@ fun NotesScreen(
                         }
                     }
                 ) {
-                    Text("Kaydet", fontWeight = FontWeight.Bold)
+                    Text(stringResource(R.string.hig_kaydet_a927), fontWeight = FontWeight.Bold)
                 }
             },
             dismissButton = {
                 TextButton(onClick = { pdfToRename = null }) {
-                    Text("İptal")
+                    Text(stringResource(R.string.hig_i_ptal_2517))
                 }
             }
         )
@@ -1306,9 +1310,9 @@ private fun PdfCardItem(
         modifier = Modifier
             .fillMaxWidth()
             .clickable(onClick = onClick),
-        shape = RoundedCornerShape(16.dp),
+        shape = RoundedCornerShape(SharkScale.RadiusLG),
         colors = CardDefaults.cardColors(containerColor = cardColor),
-        border = if (doc.isPinned) BorderStroke(1.dp, Color(0xFFF59E0B).copy(alpha = 0.65f)) else null
+        border = if (doc.isPinned) BorderStroke(1.dp, SharkSemantic.warning.copy(alpha = 0.65f)) else null
     ) {
         Column(
             modifier = Modifier.padding(14.dp)
@@ -1336,15 +1340,15 @@ private fun PdfCardItem(
                     if (doc.isPinned) {
                         Surface(
                             shape = CircleShape,
-                            color = Color(0xFFF59E0B).copy(alpha = 0.22f),
-                            border = BorderStroke(1.dp, Color(0xFFF59E0B)),
+                            color = SharkSemantic.warning.copy(alpha = 0.22f),
+                            border = BorderStroke(1.dp, SharkSemantic.warning),
                             modifier = Modifier.size(26.dp)
                         ) {
                             Box(contentAlignment = Alignment.Center) {
                                 Icon(
                                     imageVector = Icons.Default.PushPin,
                                     contentDescription = "Sabitlendi",
-                                    tint = Color(0xFFF59E0B),
+                                    tint = SharkSemantic.warning,
                                     modifier = Modifier.size(15.dp)
                                 )
                             }
@@ -1363,7 +1367,7 @@ private fun PdfCardItem(
             if (!doc.thumbnailPath.isNullOrBlank()) {
                 Spacer(modifier = Modifier.height(8.dp))
                 Surface(
-                    shape = RoundedCornerShape(10.dp),
+                    shape = RoundedCornerShape(SharkScale.RadiusMD),
                     color = Color.White,
                     border = BorderStroke(0.6.dp, colorScheme.outlineVariant.copy(alpha = 0.5f)),
                     modifier = Modifier
@@ -1377,7 +1381,7 @@ private fun PdfCardItem(
                         modifier = Modifier
                             .fillMaxWidth()
                             .aspectRatio(0.75f)
-                            .clip(RoundedCornerShape(10.dp))
+                            .clip(RoundedCornerShape(SharkScale.RadiusMD))
                     )
                 }
             }
@@ -1412,7 +1416,7 @@ private fun PdfCardItem(
                     )
                     Text(
                         text = "${doc.annotatedPageCount} çizimli sayfa",
-                        fontSize = 11.sp,
+                        fontSize = 12.sp,
                         fontWeight = FontWeight.SemiBold,
                         color = primaryColor,
                         maxLines = 1
@@ -1427,7 +1431,7 @@ private fun PdfCardItem(
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 Surface(
-                    shape = RoundedCornerShape(6.dp),
+                    shape = RoundedCornerShape(SharkScale.RadiusXS),
                     color = primaryContainer.copy(alpha = 0.7f)
                 ) {
                     Row(
@@ -1442,8 +1446,8 @@ private fun PdfCardItem(
                             modifier = Modifier.size(12.dp)
                         )
                         Text(
-                            text = "PDF",
-                            fontSize = 10.sp,
+                            text = stringResource(R.string.hig_pdf_bcd1),
+                            fontSize = 12.sp,
                             fontWeight = FontWeight.Bold,
                             color = onPrimaryContainer
                         )
@@ -1568,9 +1572,9 @@ fun NoteCardItem(
         modifier = Modifier
             .fillMaxWidth()
             .clickable(onClick = onClick),
-        shape = RoundedCornerShape(16.dp),
+        shape = RoundedCornerShape(SharkScale.RadiusLG),
         colors = CardDefaults.cardColors(containerColor = cardColor),
-        border = if (note.isPinned) androidx.compose.foundation.BorderStroke(1.dp, Color(0xFFF59E0B).copy(alpha = 0.65f)) else null
+        border = if (note.isPinned) androidx.compose.foundation.BorderStroke(1.dp, SharkSemantic.warning.copy(alpha = 0.65f)) else null
     ) {
         Column(
             modifier = Modifier.padding(16.dp)
@@ -1598,15 +1602,15 @@ fun NoteCardItem(
                     if (note.isPinned) {
                         androidx.compose.material3.Surface(
                             shape = CircleShape,
-                            color = Color(0xFFF59E0B).copy(alpha = 0.22f),
-                            border = androidx.compose.foundation.BorderStroke(1.dp, Color(0xFFF59E0B)),
+                            color = SharkSemantic.warning.copy(alpha = 0.22f),
+                            border = androidx.compose.foundation.BorderStroke(1.dp, SharkSemantic.warning),
                             modifier = Modifier.size(26.dp)
                         ) {
                             Box(contentAlignment = Alignment.Center) {
                                 Icon(
                                     imageVector = Icons.Default.PushPin,
                                     contentDescription = "Sabitlendi",
-                                    tint = Color(0xFFF59E0B),
+                                    tint = SharkSemantic.warning,
                                     modifier = Modifier.size(15.dp)
                                 )
                             }
@@ -1660,7 +1664,7 @@ fun NoteCardItem(
             ) {
                 if (isPdfLinked) {
                     androidx.compose.material3.Surface(
-                        shape = RoundedCornerShape(6.dp),
+                        shape = RoundedCornerShape(SharkScale.RadiusXS),
                         color = primaryContainer.copy(alpha = 0.7f)
                     ) {
                         Row(
@@ -1675,8 +1679,8 @@ fun NoteCardItem(
                                 modifier = Modifier.size(12.dp)
                             )
                             Text(
-                                text = "PDF",
-                                fontSize = 10.sp,
+                                text = stringResource(R.string.hig_pdf_bcd1),
+                                fontSize = 12.sp,
                                 fontWeight = FontWeight.Bold,
                                 color = onPrimaryContainer
                             )
@@ -1685,7 +1689,7 @@ fun NoteCardItem(
                 }
                 if (attachedImageCount > 0) {
                     androidx.compose.material3.Surface(
-                        shape = RoundedCornerShape(6.dp),
+                        shape = RoundedCornerShape(SharkScale.RadiusXS),
                         color = MaterialTheme.colorScheme.primary.copy(alpha = 0.12f)
                     ) {
                         Row(
@@ -1701,7 +1705,7 @@ fun NoteCardItem(
                             )
                             Text(
                                 text = "$attachedImageCount",
-                                fontSize = 10.sp,
+                                fontSize = 12.sp,
                                 fontWeight = FontWeight.SemiBold,
                                 color = MaterialTheme.colorScheme.primary
                             )

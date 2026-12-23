@@ -1,5 +1,8 @@
 package com.example.sharkmentor.ui.components
 
+import com.example.sharkmentor.R
+import androidx.compose.ui.res.stringResource
+import com.example.sharkmentor.ui.theme.SharkScale
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
@@ -152,7 +155,7 @@ fun BreakInterestSuggestionSheet(
                     }
                     Column {
                         Text(
-                            text = "Mola Önerisi",
+                            text = stringResource(R.string.hig_mola_onerisi_d630),
                             style = MaterialTheme.typography.titleMedium,
                             fontWeight = FontWeight.SemiBold,
                             color = MaterialTheme.colorScheme.onSurface,
@@ -216,8 +219,8 @@ fun BreakInterestSuggestionSheet(
                                     color = MaterialTheme.colorScheme.primary.copy(alpha = 0.12f),
                                 ) {
                                     Text(
-                                        text = "Shark AI",
-                                        fontSize = 10.sp,
+                                        text = stringResource(R.string.hig_shark_ai_18e2),
+                                        fontSize = 12.sp,
                                         fontWeight = FontWeight.SemiBold,
                                         color = MaterialTheme.colorScheme.primary,
                                         modifier = Modifier.padding(horizontal = 8.dp, vertical = 2.dp),
@@ -243,7 +246,7 @@ fun BreakInterestSuggestionSheet(
                     },
                     modifier = Modifier.align(Alignment.Start),
                 ) {
-                    Text("Shark AI ile kişiselleştir", fontWeight = FontWeight.SemiBold, fontSize = 13.sp)
+                    Text(stringResource(R.string.hig_shark_ai_ile_kisisellestir_4f9a), fontWeight = FontWeight.SemiBold, fontSize = 13.sp)
                 }
             }
 
@@ -258,7 +261,7 @@ fun BreakInterestSuggestionSheet(
                 ) {
                     Icon(Icons.Rounded.Refresh, contentDescription = null, modifier = Modifier.size(16.dp))
                     Spacer(Modifier.width(6.dp))
-                    Text("Başka Öneri", fontSize = 13.sp)
+                    Text(stringResource(R.string.hig_baska_oneri_2cd7), fontSize = 13.sp)
                 }
                 Button(
                     onClick = onDismiss,
@@ -266,7 +269,7 @@ fun BreakInterestSuggestionSheet(
                     colors = ButtonDefaults.buttonColors(containerColor = MaterialTheme.colorScheme.primary),
                     modifier = Modifier.weight(1f),
                 ) {
-                    Text("Harika, Moladayım", fontSize = 13.sp, fontWeight = FontWeight.SemiBold)
+                    Text(stringResource(R.string.hig_harika_moladayim_5150), fontSize = 13.sp, fontWeight = FontWeight.SemiBold)
                 }
             }
         }
@@ -335,7 +338,7 @@ fun DailyBulletinDialog(
                             color = MaterialTheme.colorScheme.onSurface,
                         )
                     }
-                    IconButton(onClick = onDismiss, modifier = Modifier.size(32.dp)) {
+                    IconButton(onClick = onDismiss, modifier = Modifier.size(SharkScale.MinTouchTarget)) {
                         Icon(
                             imageVector = Icons.Rounded.Close,
                             contentDescription = "Kapat",
@@ -360,7 +363,7 @@ fun DailyBulletinDialog(
                 }
                 if (tempText != null) {
                     Surface(
-                        shape = RoundedCornerShape(14.dp),
+                        shape = RoundedCornerShape(SharkScale.RadiusMD),
                         color = MaterialTheme.colorScheme.surfaceContainerLow,
                         modifier = Modifier.fillMaxWidth(),
                     ) {
@@ -385,7 +388,7 @@ fun DailyBulletinDialog(
                                 ).joinToString(" · "),
                                 style = MaterialTheme.typography.bodyMedium,
                                 color = MaterialTheme.colorScheme.onSurface,
-                                maxLines = 1,
+                                maxLines = 2,
                                 overflow = TextOverflow.Ellipsis,
                             )
                         }
@@ -402,7 +405,7 @@ fun DailyBulletinDialog(
                     )
                     if (todayTasks.isEmpty()) {
                         Text(
-                            text = "Bugün için bekleyen görev görünmüyor; kendi ritminde başlayabilirsin.",
+                            text = stringResource(R.string.hig_bugun_icin_bekleyen_gorev_b35c),
                             style = MaterialTheme.typography.bodySmall,
                             color = MaterialTheme.colorScheme.onSurfaceVariant,
                         )
@@ -423,7 +426,7 @@ fun DailyBulletinDialog(
                                     text = if (item.timeLabel.isNotBlank()) "${item.timeLabel} · ${item.title}" else item.title,
                                     style = MaterialTheme.typography.bodyMedium,
                                     color = MaterialTheme.colorScheme.onSurface,
-                                    maxLines = 1,
+                                    maxLines = 2,
                                     overflow = TextOverflow.Ellipsis,
                                 )
                             }
@@ -462,7 +465,7 @@ fun DailyBulletinDialog(
                         .fillMaxWidth()
                         .height(46.dp),
                 ) {
-                    Text("Masaya Geç", fontWeight = FontWeight.SemiBold)
+                    Text(stringResource(R.string.hig_masaya_gec_b034), fontWeight = FontWeight.SemiBold)
                 }
             }
         }

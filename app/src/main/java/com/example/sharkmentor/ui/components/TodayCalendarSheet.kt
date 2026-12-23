@@ -1,5 +1,8 @@
 package com.example.sharkmentor.ui.components
 
+import com.example.sharkmentor.R
+import androidx.compose.ui.res.stringResource
+import com.example.sharkmentor.ui.theme.SharkScale
 import android.Manifest
 import android.widget.Toast
 import androidx.activity.compose.rememberLauncherForActivityResult
@@ -165,7 +168,7 @@ fun TodayCalendarSheet(
                     )
                 }
                 Surface(
-                    shape = RoundedCornerShape(12.dp),
+                    shape = RoundedCornerShape(SharkScale.RadiusMD),
                     color = colorScheme.primaryContainer.copy(alpha = 0.6f)
                 ) {
                     Icon(
@@ -187,7 +190,7 @@ fun TodayCalendarSheet(
 
             if (!hasCalendarReadPermission) {
                 Surface(
-                    shape = RoundedCornerShape(18.dp),
+                    shape = RoundedCornerShape(SharkScale.RadiusLG),
                     color = colorScheme.surfaceContainerLow,
                     border = BorderStroke(0.5.dp, colorScheme.outlineVariant.copy(alpha = 0.4f)),
                     modifier = Modifier.fillMaxWidth()
@@ -197,13 +200,13 @@ fun TodayCalendarSheet(
                         verticalArrangement = Arrangement.spacedBy(8.dp)
                     ) {
                         Text(
-                            text = "Telefon takvimini bağla",
+                            text = stringResource(R.string.hig_telefon_takvimini_bagla_26db),
                             style = MaterialTheme.typography.titleSmall,
                             fontWeight = FontWeight.Bold,
                             color = colorScheme.onSurface
                         )
                         Text(
-                            text = "Bugünkü etkinliklerini panelde gör, Shark AI plan hazırlarken dolu saatlerinle çakışmasın ve haftalık planını tek tuşla takvime aktar.",
+                            text = stringResource(R.string.hig_bugunku_etkinliklerini_panelde_0b6f),
                             style = MaterialTheme.typography.bodySmall,
                             color = colorScheme.onSurfaceVariant
                         )
@@ -216,23 +219,23 @@ fun TodayCalendarSheet(
                                     )
                                 )
                             },
-                            shape = RoundedCornerShape(12.dp),
+                            shape = RoundedCornerShape(SharkScale.RadiusMD),
                             modifier = Modifier.fillMaxWidth()
                         ) {
                             Icon(Icons.Rounded.EventAvailable, contentDescription = null, modifier = Modifier.size(16.dp))
                             Spacer(Modifier.width(6.dp))
-                            Text("Takvim İzni Ver ve Bağla", fontWeight = FontWeight.Bold)
+                            Text(stringResource(R.string.hig_takvim_i_zni_ver_746e), fontWeight = FontWeight.Bold)
                         }
                     }
                 }
             } else if (todayEvents.isEmpty()) {
                 Surface(
-                    shape = RoundedCornerShape(16.dp),
+                    shape = RoundedCornerShape(SharkScale.RadiusLG),
                     color = colorScheme.surfaceContainerLow,
                     modifier = Modifier.fillMaxWidth()
                 ) {
                     Text(
-                        text = "Bugün için cihaz takviminde kayıtlı etkinlik yok — günün çalışma akışına açık.",
+                        text = stringResource(R.string.hig_bugun_icin_cihaz_takviminde_b396),
                         style = MaterialTheme.typography.bodySmall,
                         color = colorScheme.onSurfaceVariant,
                         modifier = Modifier.padding(14.dp)
@@ -243,7 +246,7 @@ fun TodayCalendarSheet(
                     todayEvents.forEach { ev ->
                         val timeText = remember(ev) { SharkCalendarManager.formatEventTimeRange(ev) }
                         Surface(
-                            shape = RoundedCornerShape(16.dp),
+                            shape = RoundedCornerShape(SharkScale.RadiusLG),
                             color = colorScheme.surfaceContainerLow,
                             border = BorderStroke(0.5.dp, colorScheme.primary.copy(alpha = 0.2f)),
                             modifier = Modifier.fillMaxWidth()
@@ -256,7 +259,7 @@ fun TodayCalendarSheet(
                                 horizontalArrangement = Arrangement.spacedBy(10.dp)
                             ) {
                                 Surface(
-                                    shape = RoundedCornerShape(10.dp),
+                                    shape = RoundedCornerShape(SharkScale.RadiusMD),
                                     color = colorScheme.primary.copy(alpha = 0.12f)
                                 ) {
                                     Box(modifier = Modifier.padding(8.dp)) {
@@ -344,11 +347,11 @@ fun TodayCalendarSheet(
                         onDismiss()
                         onOpenPlansTab()
                     },
-                    shape = RoundedCornerShape(999.dp),
+                    shape = RoundedCornerShape(SharkScale.RadiusPill),
                     color = colorScheme.primary.copy(alpha = 0.12f)
                 ) {
                     Text(
-                        text = "Planları Aç",
+                        text = stringResource(R.string.hig_planlari_ac_4907),
                         style = MaterialTheme.typography.labelSmall,
                         fontWeight = FontWeight.Bold,
                         color = colorScheme.primary,
@@ -359,12 +362,12 @@ fun TodayCalendarSheet(
 
             if (todayStudyTasks.isEmpty()) {
                 Surface(
-                    shape = RoundedCornerShape(14.dp),
+                    shape = RoundedCornerShape(SharkScale.RadiusMD),
                     color = colorScheme.surfaceContainerLow,
                     modifier = Modifier.fillMaxWidth()
                 ) {
                     Text(
-                        text = "Bugün için tanımlı etüt bloğu yok. Planlar sekmesinden veya Shark AI `/plan` ile oluşturabilirsin.",
+                        text = stringResource(R.string.hig_bugun_icin_tanimli_etut_788a),
                         style = MaterialTheme.typography.bodySmall,
                         color = colorScheme.onSurfaceVariant,
                         modifier = Modifier.padding(12.dp)
@@ -374,7 +377,7 @@ fun TodayCalendarSheet(
                 Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
                     todayStudyTasks.forEach { task ->
                         Surface(
-                            shape = RoundedCornerShape(14.dp),
+                            shape = RoundedCornerShape(SharkScale.RadiusMD),
                             color = if (task.isCompleted) {
                                 colorScheme.tertiaryContainer.copy(alpha = 0.35f)
                             } else {
@@ -398,7 +401,7 @@ fun TodayCalendarSheet(
                                         style = MaterialTheme.typography.bodyMedium,
                                         fontWeight = FontWeight.SemiBold,
                                         color = colorScheme.onSurface,
-                                        maxLines = 1,
+                                        maxLines = 2,
                                         overflow = TextOverflow.Ellipsis
                                     )
                                     Text(
@@ -439,7 +442,7 @@ fun TodayCalendarSheet(
                         }
                     },
                     enabled = !isExporting,
-                    shape = RoundedCornerShape(14.dp),
+                    shape = RoundedCornerShape(SharkScale.RadiusMD),
                     modifier = Modifier.fillMaxWidth()
                 ) {
                     Icon(Icons.Rounded.EventAvailable, contentDescription = null, modifier = Modifier.size(17.dp))

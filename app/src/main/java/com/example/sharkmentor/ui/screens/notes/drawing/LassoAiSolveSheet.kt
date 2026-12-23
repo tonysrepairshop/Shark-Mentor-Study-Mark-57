@@ -1,5 +1,8 @@
 package com.example.sharkmentor.ui.screens.notes.drawing
 
+import com.example.sharkmentor.R
+import androidx.compose.ui.res.stringResource
+import com.example.sharkmentor.ui.theme.SharkScale
 import android.content.ClipData
 import android.content.ClipboardManager
 import android.content.Context
@@ -435,12 +438,12 @@ fun LassoAiSolveSheet(
                     Box(
                         modifier = Modifier
                             .size(48.dp)
-                            .clip(RoundedCornerShape(10.dp))
+                            .clip(RoundedCornerShape(SharkScale.RadiusMD))
                             .background(colorScheme.surfaceVariant)
                             .border(
                                 1.dp,
                                 colorScheme.outlineVariant,
-                                RoundedCornerShape(10.dp)
+                                RoundedCornerShape(SharkScale.RadiusMD)
                             )
                             .clickable { isPreviewExpanded = !isPreviewExpanded },
                         contentAlignment = Alignment.Center
@@ -466,11 +469,11 @@ fun LassoAiSolveSheet(
                             modifier = Modifier.size(16.dp)
                         )
                         Text(
-                            text = "SharkAI Flash",
+                            text = stringResource(R.string.hig_sharkai_flash_6c3c),
                             style = MaterialTheme.typography.titleSmall,
                             fontWeight = FontWeight.Bold,
                             color = colorScheme.onSurface,
-                            maxLines = 1,
+                            maxLines = 2,
                             overflow = TextOverflow.Ellipsis
                         )
                     }
@@ -494,7 +497,7 @@ fun LassoAiSolveSheet(
 
                 detectedMeta?.answer?.let { ans ->
                     Surface(
-                        shape = RoundedCornerShape(8.dp),
+                        shape = RoundedCornerShape(SharkScale.RadiusSM),
                         color = colorScheme.primaryContainer
                     ) {
                         Text(
@@ -528,9 +531,9 @@ fun LassoAiSolveSheet(
                     modifier = Modifier
                         .fillMaxWidth()
                         .heightIn(min = 90.dp, max = 200.dp)
-                        .clip(RoundedCornerShape(10.dp))
+                        .clip(RoundedCornerShape(SharkScale.RadiusMD))
                         .background(colorScheme.surfaceVariant.copy(alpha = 0.5f))
-                        .border(1.dp, colorScheme.outlineVariant, RoundedCornerShape(10.dp))
+                        .border(1.dp, colorScheme.outlineVariant, RoundedCornerShape(SharkScale.RadiusMD))
                         .clickable { isPreviewExpanded = false }
                         .padding(6.dp),
                     contentAlignment = Alignment.Center
@@ -548,7 +551,7 @@ fun LassoAiSolveSheet(
             when {
                 isSavingErrorBank -> {
                     Surface(
-                        shape = RoundedCornerShape(10.dp),
+                        shape = RoundedCornerShape(SharkScale.RadiusMD),
                         color = colorScheme.primaryContainer.copy(alpha = 0.45f),
                         modifier = Modifier.fillMaxWidth()
                     ) {
@@ -563,7 +566,7 @@ fun LassoAiSolveSheet(
                                 color = colorScheme.primary
                             )
                             Text(
-                                text = "Test sorusu Hata Bankasına sıkıştırılarak işleniyor...",
+                                text = stringResource(R.string.hig_test_sorusu_hata_bankasina_33ed),
                                 style = MaterialTheme.typography.labelSmall,
                                 color = colorScheme.onSurface
                             )
@@ -575,7 +578,7 @@ fun LassoAiSolveSheet(
                     val rec = savedErrorRecord!!
                     val sizeLabel = NoteDocumentAiHelper.formatCompactSizeKb(rec.sizeBytes)
                     Surface(
-                        shape = RoundedCornerShape(10.dp),
+                        shape = RoundedCornerShape(SharkScale.RadiusMD),
                         color = colorScheme.primary.copy(alpha = 0.10f),
                         border = BorderStroke(1.dp, colorScheme.primary.copy(alpha = 0.25f)),
                         modifier = Modifier.fillMaxWidth()
@@ -613,7 +616,7 @@ fun LassoAiSolveSheet(
                                     modifier = Modifier.size(14.dp)
                                 )
                                 Spacer(modifier = Modifier.width(3.dp))
-                                Text("Geri Al", fontSize = 11.sp, fontWeight = FontWeight.Bold)
+                                Text(stringResource(R.string.hig_geri_al_5ec3), fontSize = 12.sp, fontWeight = FontWeight.Bold)
                             }
                         }
                     }
@@ -621,7 +624,7 @@ fun LassoAiSolveSheet(
 
                 !isStreaming && mainSolutionText.isNotBlank() -> {
                     Surface(
-                        shape = RoundedCornerShape(10.dp),
+                        shape = RoundedCornerShape(SharkScale.RadiusMD),
                         color = colorScheme.surfaceVariant.copy(alpha = 0.55f),
                         modifier = Modifier.fillMaxWidth()
                     ) {
@@ -660,7 +663,7 @@ fun LassoAiSolveSheet(
                                 Spacer(modifier = Modifier.width(3.dp))
                                 Text(
                                     text = if (wasAutoSaveUndone) "Tekrar Ekle" else "Hata Bankasına Ekle",
-                                    fontSize = 11.sp,
+                                    fontSize = 12.sp,
                                     fontWeight = FontWeight.SemiBold
                                 )
                             }
@@ -672,7 +675,7 @@ fun LassoAiSolveSheet(
             // Error state with 1-tap retry
             if (errorMessage != null) {
                 Surface(
-                    shape = RoundedCornerShape(10.dp),
+                    shape = RoundedCornerShape(SharkScale.RadiusMD),
                     color = colorScheme.errorContainer.copy(alpha = 0.5f),
                     modifier = Modifier.fillMaxWidth()
                 ) {
@@ -699,7 +702,7 @@ fun LassoAiSolveSheet(
                                 modifier = Modifier.size(15.dp)
                             )
                             Spacer(modifier = Modifier.width(4.dp))
-                            Text("Tekrar Dene", fontSize = 12.sp, fontWeight = FontWeight.SemiBold)
+                            Text(stringResource(R.string.hig_tekrar_dene_c69e), fontSize = 12.sp, fontWeight = FontWeight.SemiBold)
                         }
                     }
                 }
@@ -708,7 +711,7 @@ fun LassoAiSolveSheet(
             // Main Solution + Follow-up Thread Area
             Surface(
                 color = colorScheme.surfaceVariant.copy(alpha = 0.45f),
-                shape = RoundedCornerShape(12.dp),
+                shape = RoundedCornerShape(SharkScale.RadiusMD),
                 border = BorderStroke(1.dp, colorScheme.onSurface.copy(alpha = 0.08f)),
                 modifier = Modifier
                     .fillMaxWidth()
@@ -789,7 +792,7 @@ fun LassoAiSolveSheet(
                                     color = colorScheme.primary
                                 )
                                 Text(
-                                    text = "Yanıtlanıyor...",
+                                    text = stringResource(R.string.hig_yanitlaniyor_fc9f),
                                     style = MaterialTheme.typography.bodySmall,
                                     color = colorScheme.onSurfaceVariant
                                 )
@@ -819,7 +822,7 @@ fun LassoAiSolveSheet(
                     onValueChange = { followUpInput = it },
                     placeholder = {
                         Text(
-                            text = "Adımı aç veya ek soru sor...",
+                            text = stringResource(R.string.hig_adimi_ac_veya_ek_31df),
                             fontSize = 13.sp,
                             color = colorScheme.onSurfaceVariant
                         )
@@ -827,7 +830,7 @@ fun LassoAiSolveSheet(
                     singleLine = true,
                     enabled = !isStreaming && mainSolutionText.isNotBlank(),
                     modifier = Modifier.weight(1f),
-                    shape = RoundedCornerShape(12.dp),
+                    shape = RoundedCornerShape(SharkScale.RadiusMD),
                     colors = OutlinedTextFieldDefaults.colors(
                         focusedBorderColor = colorScheme.primary,
                         unfocusedBorderColor = colorScheme.onSurface.copy(alpha = 0.25f)
@@ -882,7 +885,7 @@ fun LassoAiSolveSheet(
                                 Toast.makeText(context, "Çözüm kopyalandı", Toast.LENGTH_SHORT).show()
                             }
                         },
-                        shape = RoundedCornerShape(10.dp),
+                        shape = RoundedCornerShape(SharkScale.RadiusMD),
                         contentPadding = PaddingValues(horizontal = 12.dp, vertical = 6.dp)
                     ) {
                         Icon(
@@ -891,7 +894,7 @@ fun LassoAiSolveSheet(
                             modifier = Modifier.size(15.dp)
                         )
                         Spacer(modifier = Modifier.width(5.dp))
-                        Text("Kopyala", fontSize = 12.sp)
+                        Text(stringResource(R.string.hig_kopyala_806c), fontSize = 12.sp)
                     }
 
                     Spacer(modifier = Modifier.weight(1f))
@@ -907,7 +910,7 @@ fun LassoAiSolveSheet(
                                 }
                             },
                             enabled = !hasSavedSolutionToNote,
-                            shape = RoundedCornerShape(10.dp),
+                            shape = RoundedCornerShape(SharkScale.RadiusMD),
                             contentPadding = PaddingValues(horizontal = 14.dp, vertical = 6.dp),
                             colors = ButtonDefaults.buttonColors(
                                 containerColor = colorScheme.primary,
@@ -930,7 +933,7 @@ fun LassoAiSolveSheet(
                                 }
                             },
                             enabled = !hasSavedSolutionToNote,
-                            shape = RoundedCornerShape(10.dp),
+                            shape = RoundedCornerShape(SharkScale.RadiusMD),
                             contentPadding = PaddingValues(horizontal = 14.dp, vertical = 6.dp),
                             colors = ButtonDefaults.buttonColors(
                                 containerColor = colorScheme.primary,

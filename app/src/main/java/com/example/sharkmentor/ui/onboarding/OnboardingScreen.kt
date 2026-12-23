@@ -1,5 +1,8 @@
 package com.example.sharkmentor.ui.onboarding
 
+import com.example.sharkmentor.R
+import androidx.compose.ui.res.stringResource
+import com.example.sharkmentor.ui.theme.SharkScale
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.expandVertically
 import androidx.compose.animation.shrinkVertically
@@ -77,7 +80,7 @@ fun OnboardingScreen(
         topBar = {
             TopAppBar(
                 expandedHeight = 50.dp,
-                title = { Text("SharkMentor'a Hoş Geldiniz") },
+                title = { Text(stringResource(R.string.hig_sharkmentor_a_hos_geldiniz_d816)) },
                 colors = SharkDesignTokens.topBarColors(onboardingPalette)
             )
         }
@@ -94,7 +97,7 @@ fun OnboardingScreen(
             Spacer(modifier = Modifier.height(8.dp))
 
             Text(
-                text = "Öğrenci Profilinizi Oluşturun",
+                text = stringResource(R.string.hig_ogrenci_profilinizi_olusturun_9570),
                 style = MaterialTheme.typography.headlineMedium,
                 fontWeight = FontWeight.Bold,
                 color = MaterialTheme.colorScheme.onBackground,
@@ -102,7 +105,7 @@ fun OnboardingScreen(
             )
             
             Text(
-                text = "Eğitim yolculuğunuza başlamak için bilgilerinizi eksiksiz doldurun.",
+                text = stringResource(R.string.hig_egitim_yolculugunuza_baslamak__e467),
                 style = MaterialTheme.typography.bodyMedium,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                 modifier = Modifier.fillMaxWidth()
@@ -112,19 +115,19 @@ fun OnboardingScreen(
             OutlinedTextField(
                 value = fullName,
                 onValueChange = { fullName = it; showError = false },
-                label = { Text("Ad Soyad *") },
-                placeholder = { Text("Örn: Ahmet Yılmaz") },
+                label = { Text(stringResource(R.string.hig_ad_soyad_d46e)) },
+                placeholder = { Text(stringResource(R.string.hig_orn_ahmet_yilmaz_0929)) },
                 modifier = Modifier.fillMaxWidth(),
                 singleLine = true,
                 keyboardOptions = KeyboardOptions(
                     capitalization = KeyboardCapitalization.Words,
                     imeAction = ImeAction.Next
                 ),
-                shape = RoundedCornerShape(12.dp)
+                shape = RoundedCornerShape(SharkScale.RadiusMD)
             )
 
             // Grade Selection
-            Text("Sınıf Seviyesi", style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Bold, modifier = Modifier.fillMaxWidth())
+            Text(stringResource(R.string.hig_sinif_seviyesi_da10), style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Bold, modifier = Modifier.fillMaxWidth())
             SingleChoiceSegmentedButtonRow(modifier = Modifier.fillMaxWidth()) {
                 gradeOptions.take(3).forEachIndexed { idx, gr ->
                     SegmentedButton(
@@ -132,7 +135,7 @@ fun OnboardingScreen(
                         onClick = { selectedGrade = gr },
                         shape = SegmentedButtonDefaults.itemShape(index = idx, count = 3)
                     ) {
-                        Text(gr, fontSize = 11.sp)
+                        Text(gr, fontSize = 12.sp)
                     }
                 }
             }
@@ -143,13 +146,13 @@ fun OnboardingScreen(
                         onClick = { selectedGrade = gr },
                         shape = SegmentedButtonDefaults.itemShape(index = idx, count = 2)
                     ) {
-                        Text(gr, fontSize = 11.sp)
+                        Text(gr, fontSize = 12.sp)
                     }
                 }
             }
 
             // Target Exam Selection
-            Text("Hedef Sınav", style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Bold, modifier = Modifier.fillMaxWidth())
+            Text(stringResource(R.string.hig_hedef_sinav_1181), style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Bold, modifier = Modifier.fillMaxWidth())
             SingleChoiceSegmentedButtonRow(modifier = Modifier.fillMaxWidth()) {
                 examOptions.take(3).forEachIndexed { idx, ex ->
                     SegmentedButton(
@@ -157,13 +160,13 @@ fun OnboardingScreen(
                         onClick = { targetExam = ex },
                         shape = SegmentedButtonDefaults.itemShape(index = idx, count = 3)
                     ) {
-                        Text(ex, fontSize = 11.sp)
+                        Text(ex, fontSize = 12.sp)
                     }
                 }
             }
 
             Text(
-                text = "Çalışma Modu",
+                text = stringResource(R.string.hig_calisma_modu_0f4a),
                 style = MaterialTheme.typography.titleSmall,
                 fontWeight = FontWeight.Bold,
                 modifier = Modifier.fillMaxWidth()
@@ -200,15 +203,15 @@ fun OnboardingScreen(
                 OutlinedTextField(
                     value = institutionCode,
                     onValueChange = { institutionCode = it.uppercase(); showError = false },
-                    label = { Text("Kurum / Koç Kodu (Opsiyonel)") },
-                    placeholder = { Text("SHK-XXXXX") },
+                    label = { Text(stringResource(R.string.hig_kurum_koc_kodu_opsiyonel_2bed)) },
+                    placeholder = { Text(stringResource(R.string.hig_shk_xxxxx_1c82)) },
                     modifier = Modifier.fillMaxWidth(),
                     singleLine = true,
                     keyboardOptions = KeyboardOptions(
                         capitalization = KeyboardCapitalization.Characters,
                         imeAction = ImeAction.Done
                     ),
-                    shape = RoundedCornerShape(12.dp)
+                    shape = RoundedCornerShape(SharkScale.RadiusMD)
                 )
             }
             
@@ -243,7 +246,7 @@ fun OnboardingScreen(
                         strokeWidth = 2.dp
                     )
                 } else {
-                    Text("Devam Et")
+                    Text(stringResource(R.string.hig_devam_et_a5fc))
                 }
             }
         }
@@ -481,7 +484,7 @@ private fun ModeCard(
     Card(
         onClick = onClick,
         modifier = modifier.aspectRatio(1.2f),
-        shape = RoundedCornerShape(16.dp),
+        shape = RoundedCornerShape(SharkScale.RadiusLG),
         border = BorderStroke(if (isSelected) 2.dp else 1.dp, borderColor),
         colors = CardDefaults.cardColors(
             containerColor = backgroundColor,
@@ -514,7 +517,7 @@ private fun ModeCard(
                 style = MaterialTheme.typography.bodySmall,
                 color = if (isSelected) contentColor else MaterialTheme.colorScheme.onSurfaceVariant,
                 textAlign = TextAlign.Center,
-                fontSize = 11.sp
+                fontSize = 12.sp
             )
         }
     }

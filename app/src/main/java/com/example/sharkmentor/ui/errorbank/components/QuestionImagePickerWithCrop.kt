@@ -1,5 +1,8 @@
 package com.example.sharkmentor.ui.errorbank.components
 
+import com.example.sharkmentor.R
+import androidx.compose.ui.res.stringResource
+import com.example.sharkmentor.ui.theme.SharkScale
 import android.content.Context
 import android.net.Uri
 import androidx.activity.compose.rememberLauncherForActivityResult
@@ -71,7 +74,7 @@ fun QuestionImagePickerWithCrop(
             modifier = modifier
                 .fillMaxWidth()
                 .height(200.dp)
-                .clip(RoundedCornerShape(14.dp))
+                .clip(RoundedCornerShape(SharkScale.RadiusMD))
                 .background(MaterialTheme.colorScheme.surfaceContainerHigh)
         ) {
             AsyncImage(
@@ -93,7 +96,7 @@ fun QuestionImagePickerWithCrop(
                         .size(32.dp)
                         .background(
                             color = MaterialTheme.colorScheme.surface.copy(alpha = 0.85f),
-                            shape = RoundedCornerShape(16.dp)
+                            shape = RoundedCornerShape(SharkScale.RadiusLG)
                         )
                 ) {
                     Icon(
@@ -112,7 +115,7 @@ fun QuestionImagePickerWithCrop(
                         .size(32.dp)
                         .background(
                             color = MaterialTheme.colorScheme.surface.copy(alpha = 0.85f),
-                            shape = RoundedCornerShape(16.dp)
+                            shape = RoundedCornerShape(SharkScale.RadiusLG)
                         )
                 ) {
                     Icon(
@@ -129,11 +132,11 @@ fun QuestionImagePickerWithCrop(
             modifier = modifier
                 .fillMaxWidth()
                 .height(96.dp)
-                .clip(RoundedCornerShape(14.dp))
+                .clip(RoundedCornerShape(SharkScale.RadiusMD))
                 .border(
                     width = 1.dp,
                     color = MaterialTheme.colorScheme.outlineVariant,
-                    shape = RoundedCornerShape(14.dp)
+                    shape = RoundedCornerShape(SharkScale.RadiusMD)
                 )
                 .clickable { launchCropper() },
             color = MaterialTheme.colorScheme.surfaceContainerLow
@@ -151,7 +154,7 @@ fun QuestionImagePickerWithCrop(
                 )
                 Spacer(modifier = Modifier.width(10.dp))
                 Text(
-                    text = "Soru Fotoğrafı Çek / Seç ve Kırp",
+                    text = stringResource(R.string.hig_soru_fotografi_cek_sec_1b6c),
                     style = MaterialTheme.typography.bodyMedium,
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )

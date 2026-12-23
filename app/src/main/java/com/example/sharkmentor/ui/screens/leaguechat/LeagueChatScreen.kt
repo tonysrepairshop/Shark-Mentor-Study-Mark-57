@@ -1,5 +1,8 @@
 package com.example.sharkmentor.ui.screens.leaguechat
 
+import com.example.sharkmentor.R
+import androidx.compose.ui.res.stringResource
+import com.example.sharkmentor.ui.theme.SharkScale
 import android.graphics.Bitmap
 import android.net.Uri
 import android.util.Base64
@@ -344,7 +347,7 @@ val lifecycleOwner = LocalLifecycleOwner.current
                                         text = uiState.activeGroupName.ifBlank { "Grup & Soru Sohbeti" },
                                         style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold),
                                         color = MaterialTheme.colorScheme.onSurface,
-                                        maxLines = 1,
+                                        maxLines = 2,
                                         overflow = TextOverflow.Ellipsis
                                     )
                                     Text(
@@ -395,7 +398,7 @@ val lifecycleOwner = LocalLifecycleOwner.current
                                         Text(
                                             text = thread?.peerName ?: "Direkt Mesaj",
                                             style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold),
-                                            maxLines = 1,
+                                            maxLines = 2,
                                             overflow = TextOverflow.Ellipsis
                                         )
                                         Text(
@@ -457,7 +460,7 @@ val lifecycleOwner = LocalLifecycleOwner.current
                                             Box(contentAlignment = Alignment.Center) {
                                                 Text(
                                                     text = pendingDmCount.coerceAtMost(9).toString(),
-                                                    style = MaterialTheme.typography.labelSmall.copy(fontSize = 8.sp, fontWeight = FontWeight.Bold),
+                                                    style = MaterialTheme.typography.labelSmall.copy(fontSize = 12.sp, fontWeight = FontWeight.Bold),
                                                     color = MaterialTheme.colorScheme.onError
                                                 )
                                             }
@@ -588,7 +591,7 @@ val lifecycleOwner = LocalLifecycleOwner.current
                                 contentAlignment = Alignment.Center
                             ) {
                                 Surface(
-                                    shape = RoundedCornerShape(16.dp),
+                                    shape = RoundedCornerShape(SharkScale.RadiusLG),
                                     color = MaterialTheme.colorScheme.errorContainer
                                 ) {
                                     Text(
@@ -850,7 +853,7 @@ val lifecycleOwner = LocalLifecycleOwner.current
                 verticalArrangement = Arrangement.spacedBy(12.dp),
             ) {
                 Text(
-                    text = "Mesajı Sil",
+                    text = stringResource(R.string.hig_mesaji_sil_5e7a),
                     style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold),
                     color = MaterialTheme.colorScheme.onSurface,
                 )
@@ -880,7 +883,7 @@ val lifecycleOwner = LocalLifecycleOwner.current
                         .fillMaxWidth()
                         .height(48.dp),
                 ) {
-                    Text("Sil", fontWeight = FontWeight.SemiBold)
+                    Text(stringResource(R.string.hig_sil_491d), fontWeight = FontWeight.SemiBold)
                 }
                 OutlinedButton(
                     onClick = { pendingDeleteMessage = null },
@@ -889,7 +892,7 @@ val lifecycleOwner = LocalLifecycleOwner.current
                         .fillMaxWidth()
                         .height(46.dp),
                 ) {
-                    Text("Vazgeç", fontWeight = FontWeight.Medium)
+                    Text(stringResource(R.string.hig_vazgec_bf81), fontWeight = FontWeight.Medium)
                 }
             }
         }
@@ -969,7 +972,7 @@ private fun PinnedOpenQuestionsStrip(
                     val rem = formatCountdownMmSs(q.remainingMillis(nowMillis))
                     Surface(
                         modifier = Modifier.clickable { onQuestionTap(q) },
-                        shape = RoundedCornerShape(12.dp),
+                        shape = RoundedCornerShape(SharkScale.RadiusMD),
                         color = MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.72f),
                         border = BorderStroke(com.example.sharkmentor.ui.theme.SharkDesignTokens.HairlineWidth, MaterialTheme.colorScheme.primary.copy(alpha = 0.35f))
                     ) {
@@ -1033,7 +1036,7 @@ private fun QuestionMessageCard(
                 onClick = {},
                 onLongClick = onOpenActionMenu
             ),
-        shape = RoundedCornerShape(18.dp),
+        shape = RoundedCornerShape(SharkScale.RadiusLG),
         colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface.copy(alpha = 0.96f)),
         border = BorderStroke(
             width = 1.dp,
@@ -1131,7 +1134,7 @@ private fun QuestionMessageCard(
                 ) {
                     Surface(
                         color = MaterialTheme.colorScheme.primaryContainer,
-                        shape = RoundedCornerShape(8.dp)
+                        shape = RoundedCornerShape(SharkScale.RadiusSM)
                     ) {
                         Text(
                             text = question.subject,
@@ -1142,7 +1145,7 @@ private fun QuestionMessageCard(
                     }
                     Surface(
                         color = MaterialTheme.colorScheme.surfaceVariant,
-                        shape = RoundedCornerShape(8.dp)
+                        shape = RoundedCornerShape(SharkScale.RadiusSM)
                     ) {
                         Text(
                             text = question.topic,
@@ -1167,7 +1170,7 @@ private fun QuestionMessageCard(
                 }
                 Surface(
                     color = statusColor.copy(alpha = 0.14f),
-                    shape = RoundedCornerShape(8.dp)
+                    shape = RoundedCornerShape(SharkScale.RadiusSM)
                 ) {
                     Text(
                         text = statusLabel,
@@ -1191,7 +1194,7 @@ private fun QuestionMessageCard(
                 Box(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .clip(RoundedCornerShape(12.dp))
+                        .clip(RoundedCornerShape(SharkScale.RadiusMD))
                         .background(MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.35f))
                         .clickable { onImageClick(decodedBitmap, null) }
                 ) {
@@ -1214,7 +1217,7 @@ private fun QuestionMessageCard(
                 Box(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .clip(RoundedCornerShape(12.dp))
+                        .clip(RoundedCornerShape(SharkScale.RadiusMD))
                         .background(MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.35f))
                         .clickable { onImageClick(null, question.localImageUri) }
                 ) {
@@ -1237,7 +1240,7 @@ private fun QuestionMessageCard(
                     modifier = Modifier
                         .fillMaxWidth()
                         .height(110.dp),
-                    shape = RoundedCornerShape(12.dp),
+                    shape = RoundedCornerShape(SharkScale.RadiusMD),
                     color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.55f),
                     border = BorderStroke(com.example.sharkmentor.ui.theme.SharkDesignTokens.HairlineWidth, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.4f))
                 ) {
@@ -1249,13 +1252,13 @@ private fun QuestionMessageCard(
                         verticalArrangement = Arrangement.Center
                     ) {
                         Text(
-                            text = "Soru görseli yüklenemedi",
+                            text = stringResource(R.string.hig_soru_gorseli_yuklenemedi_3731),
                             style = MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight.Bold),
                             color = MaterialTheme.colorScheme.onSurfaceVariant
                         )
                         Spacer(modifier = Modifier.height(4.dp))
                         Text(
-                            text = "Gönderen kişi soruyu güncel yedeğiyle tekrar paylaşabilir.",
+                            text = stringResource(R.string.hig_gonderen_kisi_soruyu_guncel_3a52),
                             style = MaterialTheme.typography.labelSmall,
                             color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.78f),
                             textAlign = TextAlign.Center
@@ -1273,7 +1276,7 @@ private fun QuestionMessageCard(
                 }
                 Surface(
                     modifier = Modifier.fillMaxWidth(),
-                    shape = RoundedCornerShape(12.dp),
+                    shape = RoundedCornerShape(SharkScale.RadiusMD),
                     color = tierColor.copy(alpha = 0.12f),
                     border = BorderStroke(com.example.sharkmentor.ui.theme.SharkDesignTokens.HairlineWidth, tierColor.copy(alpha = 0.36f))
                 ) {
@@ -1314,7 +1317,7 @@ private fun QuestionMessageCard(
                     modifier = Modifier
                         .fillMaxWidth()
                         .height(42.dp),
-                    shape = RoundedCornerShape(12.dp),
+                    shape = RoundedCornerShape(SharkScale.RadiusMD),
                     colors = ButtonDefaults.buttonColors(
                         containerColor = MaterialTheme.colorScheme.primary,
                         contentColor = MaterialTheme.colorScheme.onPrimary
@@ -1326,12 +1329,12 @@ private fun QuestionMessageCard(
                         modifier = Modifier.size(16.dp)
                     )
                     Spacer(Modifier.width(6.dp))
-                    Text("Soruyu Çöz", fontWeight = FontWeight.Bold)
+                    Text(stringResource(R.string.hig_soruyu_coz_0389), fontWeight = FontWeight.Bold)
                 }
             } else {
                 Surface(
                     modifier = Modifier.fillMaxWidth(),
-                    shape = RoundedCornerShape(10.dp),
+                    shape = RoundedCornerShape(SharkScale.RadiusMD),
                     color = com.example.sharkmentor.ui.theme.SharkDesignTokens.SuccessGreen.copy(alpha = 0.14f)
                 ) {
                     Text(
@@ -1348,7 +1351,7 @@ private fun QuestionMessageCard(
                 modifier = Modifier
                     .fillMaxWidth()
                     .height(40.dp),
-                shape = RoundedCornerShape(12.dp),
+                shape = RoundedCornerShape(SharkScale.RadiusMD),
                 border = BorderStroke(
                     1.dp,
                     if (isSavedToErrorBank) {
@@ -1414,7 +1417,7 @@ private fun SolutionReplyCard(
                 onClick = {},
                 onLongClick = onOpenActionMenu
             ),
-        shape = RoundedCornerShape(16.dp),
+        shape = RoundedCornerShape(SharkScale.RadiusLG),
         colors = CardDefaults.cardColors(
             containerColor = MaterialTheme.colorScheme.surfaceContainerHighest.copy(alpha = 0.94f)
         ),
@@ -1496,7 +1499,7 @@ private fun SolutionReplyCard(
                 Box(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .clip(RoundedCornerShape(10.dp))
+                        .clip(RoundedCornerShape(SharkScale.RadiusMD))
                         .clickable { onImageClick(decodedBitmap) }
                 ) {
                     Image(
@@ -1517,7 +1520,7 @@ private fun SolutionReplyCard(
 
             // Escrow Status Pill
             Surface(
-                shape = RoundedCornerShape(10.dp),
+                shape = RoundedCornerShape(SharkScale.RadiusMD),
                 color = statusColor.copy(alpha = 0.14f)
             ) {
                 Text(
@@ -1537,7 +1540,7 @@ private fun SolutionReplyCard(
                     OutlinedButton(
                         onClick = onReject,
                         modifier = Modifier.weight(1f),
-                        shape = RoundedCornerShape(10.dp),
+                        shape = RoundedCornerShape(SharkScale.RadiusMD),
                         border = BorderStroke(com.example.sharkmentor.ui.theme.SharkDesignTokens.HairlineWidth, MaterialTheme.colorScheme.error.copy(alpha = 0.6f))
                     ) {
                         Icon(
@@ -1548,7 +1551,7 @@ private fun SolutionReplyCard(
                         )
                         Spacer(Modifier.width(4.dp))
                         Text(
-                            text = "Reddet",
+                            text = stringResource(R.string.hig_reddet_08b2),
                             color = MaterialTheme.colorScheme.error,
                             fontWeight = FontWeight.Bold
                         )
@@ -1556,7 +1559,7 @@ private fun SolutionReplyCard(
                     Button(
                         onClick = onApprove,
                         modifier = Modifier.weight(1f),
-                        shape = RoundedCornerShape(10.dp),
+                        shape = RoundedCornerShape(SharkScale.RadiusMD),
                         colors = ButtonDefaults.buttonColors(
                             containerColor = com.example.sharkmentor.ui.theme.SharkDesignTokens.SuccessGreen,
                             contentColor = Color.White
@@ -1568,7 +1571,7 @@ private fun SolutionReplyCard(
                             modifier = Modifier.size(16.dp)
                         )
                         Spacer(Modifier.width(4.dp))
-                        Text("Onayla", fontWeight = FontWeight.Bold)
+                        Text(stringResource(R.string.hig_onayla_42c0), fontWeight = FontWeight.Bold)
                     }
                 }
             }
@@ -1691,14 +1694,14 @@ private fun ChatTextBubble(
                     ) {
                         if (message.isEdited) {
                             Text(
-                                text = "düzenlendi",
-                                style = MaterialTheme.typography.labelSmall.copy(fontSize = 10.sp),
+                                text = stringResource(R.string.hig_duzenlendi_03c7),
+                                style = MaterialTheme.typography.labelSmall.copy(fontSize = 12.sp),
                                 color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.85f)
                             )
                         }
                         Text(
                             text = timeLabel,
-                            style = MaterialTheme.typography.labelSmall.copy(fontSize = 10.sp),
+                            style = MaterialTheme.typography.labelSmall.copy(fontSize = 12.sp),
                             color = MaterialTheme.colorScheme.onSurfaceVariant
                         )
                     if (message.isMine) {
@@ -1712,7 +1715,7 @@ private fun ChatTextBubble(
                             )
                             Text(
                                 text = if (isGroupChat) "Görüldü ($otherSeenCount)" else "Görüldü",
-                                style = MaterialTheme.typography.labelSmall.copy(fontSize = 10.sp),
+                                style = MaterialTheme.typography.labelSmall.copy(fontSize = 12.sp),
                                 color = MaterialTheme.colorScheme.primary
                             )
                         } else {
@@ -1778,7 +1781,7 @@ private fun ChatComposerBar(
         ) {
             if (editingMessage != null || replyTarget != null) {
                 Surface(
-                    shape = RoundedCornerShape(12.dp),
+                    shape = RoundedCornerShape(SharkScale.RadiusMD),
                     color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.6f),
                     border = BorderStroke(com.example.sharkmentor.ui.theme.SharkDesignTokens.HairlineWidth, MaterialTheme.colorScheme.primary.copy(alpha = 0.3f)),
                     modifier = Modifier.fillMaxWidth()
@@ -1820,7 +1823,7 @@ private fun ChatComposerBar(
                                 text = previewLine,
                                 style = MaterialTheme.typography.bodySmall,
                                 color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                maxLines = 1,
+                                maxLines = 2,
                                 overflow = TextOverflow.Ellipsis
                             )
                         }
@@ -1846,7 +1849,7 @@ private fun ChatComposerBar(
             ) {
                 OutlinedButton(
                     onClick = onShareQuestionClick,
-                    shape = RoundedCornerShape(12.dp),
+                    shape = RoundedCornerShape(SharkScale.RadiusMD),
                     contentPadding = PaddingValues(horizontal = 10.dp, vertical = 6.dp),
                     border = BorderStroke(com.example.sharkmentor.ui.theme.SharkDesignTokens.HairlineWidth, MaterialTheme.colorScheme.primary.copy(alpha = 0.45f))
                 ) {
@@ -1858,7 +1861,7 @@ private fun ChatComposerBar(
                     )
                     Spacer(Modifier.width(4.dp))
                     Text(
-                        text = "Soru Paylaş",
+                        text = stringResource(R.string.hig_soru_paylas_de95),
                         style = MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight.Bold),
                         color = MaterialTheme.colorScheme.primary
                     )
@@ -1871,7 +1874,7 @@ private fun ChatComposerBar(
                         Text(if (editingMessage != null) "Mesajı düzenle..." else "Mesaj yaz...")
                     },
                     maxLines = 3,
-                    shape = RoundedCornerShape(16.dp),
+                    shape = RoundedCornerShape(SharkScale.RadiusLG),
                     modifier = Modifier.weight(1f)
                 )
 
@@ -1941,13 +1944,13 @@ private fun DmApprovalBottomCard(
             when {
                 thread.status == "NONE" -> {
                     Text(
-                        text = "İstek Onaylı Direkt Mesaj",
+                        text = stringResource(R.string.hig_i_stek_onayli_direkt_927d),
                         style = MaterialTheme.typography.labelLarge.copy(fontWeight = FontWeight.Bold)
                     )
                     OutlinedTextField(
                         value = noteInput,
                         onValueChange = { noteInput = it.take(140) },
-                        label = { Text("Mesaj isteği notu") },
+                        label = { Text(stringResource(R.string.hig_mesaj_istegi_notu_e679)) },
                         singleLine = true,
                         modifier = Modifier.fillMaxWidth()
                     )
@@ -1955,9 +1958,9 @@ private fun DmApprovalBottomCard(
                         onClick = { onSendRequest(noteInput) },
                         enabled = !isSending,
                         modifier = Modifier.fillMaxWidth(),
-                        shape = RoundedCornerShape(12.dp)
+                        shape = RoundedCornerShape(SharkScale.RadiusMD)
                     ) {
-                        Text("Mesaj İsteği Gönder", fontWeight = FontWeight.Bold)
+                        Text(stringResource(R.string.hig_mesaj_i_stegi_gonder_e64c), fontWeight = FontWeight.Bold)
                     }
                 }
                 thread.isIncomingRequest -> {
@@ -1979,16 +1982,16 @@ private fun DmApprovalBottomCard(
                         OutlinedButton(
                             onClick = onReject,
                             modifier = Modifier.weight(1f),
-                            shape = RoundedCornerShape(12.dp)
+                            shape = RoundedCornerShape(SharkScale.RadiusMD)
                         ) {
-                            Text("Reddet", color = MaterialTheme.colorScheme.error)
+                            Text(stringResource(R.string.hig_reddet_08b2), color = MaterialTheme.colorScheme.error)
                         }
                         Button(
                             onClick = onAccept,
                             modifier = Modifier.weight(1f),
-                            shape = RoundedCornerShape(12.dp)
+                            shape = RoundedCornerShape(SharkScale.RadiusMD)
                         ) {
-                            Text("Kabul Et", fontWeight = FontWeight.Bold)
+                            Text(stringResource(R.string.hig_kabul_et_23b0), fontWeight = FontWeight.Bold)
                         }
                     }
                 }
@@ -1999,7 +2002,7 @@ private fun DmApprovalBottomCard(
                     ) {
                         Icon(Icons.Default.Lock, contentDescription = null, tint = MaterialTheme.colorScheme.error)
                         Text(
-                            text = "Bu mesaj isteği reddedildi.",
+                            text = stringResource(R.string.hig_bu_mesaj_istegi_reddedildi_8b74),
                             style = MaterialTheme.typography.bodyMedium,
                             color = MaterialTheme.colorScheme.error
                         )
@@ -2012,7 +2015,7 @@ private fun DmApprovalBottomCard(
                     ) {
                         Icon(Icons.Default.Lock, contentDescription = null, tint = MaterialTheme.colorScheme.primary)
                         Text(
-                            text = "Karşı taraf mesaj isteğini onayladığında mesajlaşma ve soru paylaşımı açılacak.",
+                            text = stringResource(R.string.hig_karsi_taraf_mesaj_istegini_b7ac),
                             style = MaterialTheme.typography.bodySmall,
                             color = MaterialTheme.colorScheme.onSurfaceVariant
                         )
@@ -2041,7 +2044,7 @@ private fun DmInboxList(
             contentAlignment = Alignment.Center
         ) {
             Surface(
-                shape = RoundedCornerShape(18.dp),
+                shape = RoundedCornerShape(SharkScale.RadiusLG),
                 color = MaterialTheme.colorScheme.surface.copy(alpha = 0.92f),
                 border = BorderStroke(com.example.sharkmentor.ui.theme.SharkDesignTokens.HairlineWidth, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.35f))
             ) {
@@ -2057,12 +2060,12 @@ private fun DmInboxList(
                         modifier = Modifier.size(34.dp)
                     )
                     Text(
-                        text = "Henüz mesaj isteği veya DM yok",
+                        text = stringResource(R.string.hig_henuz_mesaj_istegi_veya_a238),
                         style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.Bold),
                         textAlign = TextAlign.Center
                     )
                     Text(
-                        text = "Shark Ligi'nden bir öğrencinin profiline dokunarak istek onaylı soru/mesaj isteği başlatabilirsin.",
+                        text = stringResource(R.string.hig_shark_ligi_nden_bir_55fc),
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                         textAlign = TextAlign.Center
@@ -2088,7 +2091,7 @@ private fun DmInboxList(
             }
             items(incoming, key = { "in_${it.threadId}" }) { thread ->
                 Surface(
-                    shape = RoundedCornerShape(16.dp),
+                    shape = RoundedCornerShape(SharkScale.RadiusLG),
                     color = MaterialTheme.colorScheme.surface.copy(alpha = 0.96f),
                     border = BorderStroke(com.example.sharkmentor.ui.theme.SharkDesignTokens.HairlineWidth, MaterialTheme.colorScheme.primary.copy(alpha = 0.4f)),
                     modifier = Modifier.fillMaxWidth()
@@ -2128,16 +2131,16 @@ private fun DmInboxList(
                             OutlinedButton(
                                 onClick = { onRejectRequest(thread) },
                                 modifier = Modifier.weight(1f),
-                                shape = RoundedCornerShape(10.dp)
+                                shape = RoundedCornerShape(SharkScale.RadiusMD)
                             ) {
-                                Text("Reddet", color = MaterialTheme.colorScheme.error)
+                                Text(stringResource(R.string.hig_reddet_08b2), color = MaterialTheme.colorScheme.error)
                             }
                             Button(
                                 onClick = { onAcceptRequest(thread) },
                                 modifier = Modifier.weight(1f),
-                                shape = RoundedCornerShape(10.dp)
+                                shape = RoundedCornerShape(SharkScale.RadiusMD)
                             ) {
-                                Text("Kabul Et", fontWeight = FontWeight.Bold)
+                                Text(stringResource(R.string.hig_kabul_et_23b0), fontWeight = FontWeight.Bold)
                             }
                         }
                     }
@@ -2156,7 +2159,7 @@ private fun DmInboxList(
             }
             items(accepted, key = { "ok_${it.threadId}" }) { thread ->
                 Surface(
-                    shape = RoundedCornerShape(16.dp),
+                    shape = RoundedCornerShape(SharkScale.RadiusLG),
                     color = MaterialTheme.colorScheme.surface.copy(alpha = 0.95f),
                     border = BorderStroke(com.example.sharkmentor.ui.theme.SharkDesignTokens.HairlineWidth, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.35f)),
                     modifier = Modifier
@@ -2183,7 +2186,7 @@ private fun DmInboxList(
                                 text = thread.lastMessageText.ifBlank { "Sohbeti açmak için dokun" },
                                 style = MaterialTheme.typography.bodySmall,
                                 color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                maxLines = 1,
+                                maxLines = 2,
                                 overflow = TextOverflow.Ellipsis
                             )
                         }
@@ -2208,7 +2211,7 @@ private fun DmInboxList(
             }
             items(outgoing, key = { "out_${it.threadId}" }) { thread ->
                 Surface(
-                    shape = RoundedCornerShape(14.dp),
+                    shape = RoundedCornerShape(SharkScale.RadiusMD),
                     color = MaterialTheme.colorScheme.surface.copy(alpha = 0.88f),
                     border = BorderStroke(com.example.sharkmentor.ui.theme.SharkDesignTokens.HairlineWidth, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.3f)),
                     modifier = Modifier
@@ -2232,7 +2235,7 @@ private fun DmInboxList(
                                 style = MaterialTheme.typography.bodyMedium.copy(fontWeight = FontWeight.Bold)
                             )
                             Text(
-                                text = "Karşı tarafın onayı bekleniyor",
+                                text = stringResource(R.string.hig_karsi_tarafin_onayi_bekleniyor_1aca),
                                 style = MaterialTheme.typography.labelSmall,
                                 color = MaterialTheme.colorScheme.onSurfaceVariant
                             )
@@ -2256,7 +2259,7 @@ private fun EmptyChatPlaceholder(
         contentAlignment = Alignment.Center
     ) {
         Surface(
-            shape = RoundedCornerShape(20.dp),
+            shape = RoundedCornerShape(SharkScale.RadiusXL),
             color = MaterialTheme.colorScheme.surface.copy(alpha = 0.9f),
             border = BorderStroke(com.example.sharkmentor.ui.theme.SharkDesignTokens.HairlineWidth, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.35f))
         ) {
@@ -2281,18 +2284,18 @@ private fun EmptyChatPlaceholder(
                     textAlign = TextAlign.Center
                 )
                 Text(
-                    text = "Hata Kumbarası'ndan soru paylaşarak grup arkadaşlarınla 105 dakikalık hızlı çözüm yarışını başlatabilirsin.",
+                    text = stringResource(R.string.hig_hata_kumbarasi_ndan_soru_9c6c),
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                     textAlign = TextAlign.Center
                 )
                 OutlinedButton(
                     onClick = onShareQuestionClick,
-                    shape = RoundedCornerShape(12.dp)
+                    shape = RoundedCornerShape(SharkScale.RadiusMD)
                 ) {
                     Icon(Icons.Default.Add, contentDescription = null, modifier = Modifier.size(16.dp))
                     Spacer(Modifier.width(6.dp))
-                    Text("Hata Kumbarası'ndan Soru Paylaş")
+                    Text(stringResource(R.string.hig_hata_kumbarasi_ndan_soru_d9ba))
                 }
             }
         }
@@ -2334,12 +2337,12 @@ private fun MessageActionDropdown(
                 verticalAlignment = Alignment.CenterVertically,
             ) {
                 Text(
-                    text = "Mesaj İşlemleri",
+                    text = stringResource(R.string.hig_mesaj_i_slemleri_4aff),
                     style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold),
                     color = MaterialTheme.colorScheme.onSurface,
                 )
                 TextButton(onClick = onDismiss) {
-                    Text("Kapat", fontWeight = FontWeight.SemiBold)
+                    Text(stringResource(R.string.hig_kapat_4336), fontWeight = FontWeight.SemiBold)
                 }
             }
             AppleGroupedCard {
@@ -2417,7 +2420,7 @@ private fun QuotedReplyBlock(
     }
 
     Surface(
-        shape = RoundedCornerShape(10.dp),
+        shape = RoundedCornerShape(SharkScale.RadiusMD),
         color = containerColor,
         modifier = Modifier
             .fillMaxWidth()
@@ -2467,7 +2470,7 @@ private fun ZoomBadgeOverlay(
 ) {
     Surface(
         modifier = modifier,
-        shape = RoundedCornerShape(999.dp),
+        shape = RoundedCornerShape(SharkScale.RadiusPill),
         color = Color.Black.copy(alpha = 0.68f)
     ) {
         Row(
@@ -2482,9 +2485,9 @@ private fun ZoomBadgeOverlay(
                 modifier = Modifier.size(14.dp)
             )
             Text(
-                text = "Büyüt",
+                text = stringResource(R.string.hig_buyut_89db),
                 style = MaterialTheme.typography.labelSmall.copy(
-                    fontSize = 10.sp,
+                    fontSize = 12.sp,
                     fontWeight = FontWeight.SemiBold
                 ),
                 color = Color.White
@@ -2521,7 +2524,7 @@ private fun ZoomableQuestionImageDialog(
                     horizontalArrangement = Arrangement.SpaceBetween
                 ) {
                     Text(
-                        text = "Soru Görseli",
+                        text = stringResource(R.string.hig_soru_gorseli_96f3),
                         style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.Bold),
                         color = Color.White
                     )
@@ -2565,7 +2568,7 @@ private fun ZoomableQuestionImageDialog(
                                     offset = Offset.Zero
                                 }
                             ) {
-                                Text("Sıfırla", color = com.example.sharkmentor.ui.theme.SharkDesignTokens.InfoBlue, fontWeight = FontWeight.SemiBold)
+                                Text(stringResource(R.string.hig_sifirla_6012), color = com.example.sharkmentor.ui.theme.SharkDesignTokens.InfoBlue, fontWeight = FontWeight.SemiBold)
                             }
                         }
                         IconButton(onClick = onDismiss) {

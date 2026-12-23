@@ -1,5 +1,6 @@
 package com.example.sharkmentor.ui.theme
 
+import com.example.sharkmentor.ui.theme.SharkScale
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -234,7 +235,7 @@ fun AppleSettingsSwitchRow(
         Box(
             modifier = Modifier
                 .size(30.dp)
-                .clip(RoundedCornerShape(8.dp))
+                .clip(RoundedCornerShape(SharkScale.RadiusSM))
                 .background(iconTint.copy(alpha = 0.14f)),
             contentAlignment = Alignment.Center,
         ) {
@@ -254,7 +255,7 @@ fun AppleSettingsSwitchRow(
                 style = MaterialTheme.typography.bodyMedium,
                 fontWeight = FontWeight.Medium,
                 color = MaterialTheme.colorScheme.onSurface,
-                maxLines = 1,
+                maxLines = 2,
                 overflow = TextOverflow.Ellipsis,
             )
             if (!subtitle.isNullOrBlank()) {
@@ -304,7 +305,7 @@ fun AppleSettingsNavRow(
         Box(
             modifier = Modifier
                 .size(30.dp)
-                .clip(RoundedCornerShape(8.dp))
+                .clip(RoundedCornerShape(SharkScale.RadiusSM))
                 .background(iconTint.copy(alpha = 0.14f)),
             contentAlignment = Alignment.Center,
         ) {
@@ -324,7 +325,7 @@ fun AppleSettingsNavRow(
                 style = MaterialTheme.typography.bodyMedium,
                 fontWeight = FontWeight.Medium,
                 color = titleColor,
-                maxLines = 1,
+                maxLines = 2,
                 overflow = TextOverflow.Ellipsis,
             )
             if (!subtitle.isNullOrBlank()) {
@@ -368,6 +369,50 @@ object SharkScale {
     val SpaceLG = 24.dp
     val SpaceXL = 32.dp
     val MinTouchTarget = 44.dp
+
+    // Mark 92.1: unified corner-radius scale (replaces ~12 ad-hoc radii)
+    val RadiusXS = 6.dp
+    val RadiusSM = 8.dp
+    val RadiusMD = 12.dp
+    val RadiusLG = 16.dp
+    val RadiusXL = 20.dp
+    val RadiusXXL = 24.dp
+    val RadiusPill = 999.dp
+}
+
+/**
+ * Mark 92.1: semantic status colors (single source of truth instead of per-screen hex literals).
+ * Values were chosen to stay legible on both light and dark surfaces.
+ */
+object SharkSemantic {
+    val success = Color(0xFF10B981)
+    val successSoft = Color(0xFF34D399)
+    val warning = Color(0xFFF59E0B)
+    val danger = Color(0xFFEF4444)
+    val dangerStrong = Color(0xFFDC2626)
+    val dangerSoft = Color(0xFFF87171)
+    val info = Color(0xFF38BDF8)
+}
+
+/**
+ * Mark 92.1: infinite repeatable spec that freezes (practically never advances) when the system
+ * "Remove animations" / Reduce Motion setting is on.
+ */
+@Composable
+fun <T> sharkInfiniteRepeatable(
+    animation: androidx.compose.animation.core.DurationBasedAnimationSpec<T>,
+    repeatMode: androidx.compose.animation.core.RepeatMode = androidx.compose.animation.core.RepeatMode.Restart,
+    initialStartOffset: androidx.compose.animation.core.StartOffset = androidx.compose.animation.core.StartOffset(0)
+): androidx.compose.animation.core.InfiniteRepeatableSpec<T> {
+    val reduceMotion = SharkAccessibility.rememberReduceMotion()
+    return if (reduceMotion) {
+        androidx.compose.animation.core.infiniteRepeatable(
+            animation = androidx.compose.animation.core.tween(durationMillis = 86_400_000),
+            repeatMode = androidx.compose.animation.core.RepeatMode.Restart
+        )
+    } else {
+        androidx.compose.animation.core.infiniteRepeatable(animation, repeatMode, initialStartOffset)
+    }
 }
 
 object SharkAppleTypography {
@@ -507,6 +552,21 @@ object SharkHaptics {
                 android.view.HapticFeedbackConstants.SEGMENT_TICK
             } else {
                 android.view.HapticFeedbackConstants.CLOCK_TICK
+            }
+            view.performHapticFeedback(constant)
+        }
+    }
+
+    /** Mark 92.1: success / warning cues for completed or rejected actions. */
+    fun success(view: android.view.View) = focusAction(view)
+
+    fun warning(view: android.view.View) {
+        if (!isEnabled(view.context)) return
+        runCatching {
+            val constant = if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.R) {
+                android.view.HapticFeedbackConstants.REJECT
+            } else {
+                android.view.HapticFeedbackConstants.LONG_PRESS
             }
             view.performHapticFeedback(constant)
         }

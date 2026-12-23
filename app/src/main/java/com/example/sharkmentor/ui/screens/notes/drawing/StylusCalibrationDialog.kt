@@ -1,5 +1,8 @@
 package com.example.sharkmentor.ui.screens.notes.drawing
 
+import com.example.sharkmentor.R
+import androidx.compose.ui.res.stringResource
+import com.example.sharkmentor.ui.theme.SharkScale
 import android.view.KeyEvent
 import android.view.MotionEvent
 import android.view.Window
@@ -217,7 +220,7 @@ fun StylusCalibrationDialog(
         }
 
         Surface(
-            shape = RoundedCornerShape(22.dp),
+            shape = RoundedCornerShape(SharkScale.RadiusXXL),
             color = colorScheme.surface,
             border = BorderStroke(1.dp, colorScheme.outlineVariant.copy(alpha = 0.6f)),
             tonalElevation = 6.dp,
@@ -254,7 +257,7 @@ fun StylusCalibrationDialog(
                                 style = MaterialTheme.typography.titleSmall,
                                 fontWeight = FontWeight.Bold,
                                 color = colorScheme.onSurface,
-                                maxLines = 1,
+                                maxLines = 2,
                                 overflow = TextOverflow.Ellipsis
                             )
                             Text(
@@ -265,7 +268,7 @@ fun StylusCalibrationDialog(
                             )
                         }
                     }
-                    IconButton(onClick = onDismiss, modifier = Modifier.size(30.dp)) {
+                    IconButton(onClick = onDismiss, modifier = Modifier.size(SharkScale.MinTouchTarget)) {
                         Icon(
                             imageVector = Icons.Default.Close,
                             contentDescription = "Kapat",
@@ -286,7 +289,7 @@ fun StylusCalibrationDialog(
                             (idx != stepIndex && stepStrokesMap[idx].isNotEmpty())
                         Surface(
                             onClick = { switchToStep(idx) },
-                            shape = RoundedCornerShape(10.dp),
+                            shape = RoundedCornerShape(SharkScale.RadiusMD),
                             color = when {
                                 isCurrent -> colorScheme.primary
                                 isDone -> colorScheme.primaryContainer
@@ -296,7 +299,7 @@ fun StylusCalibrationDialog(
                         ) {
                             Text(
                                 text = if (isDone && !isCurrent) "✓ Adım ${prompt.stepNumber}" else "Adım ${prompt.stepNumber}",
-                                fontSize = 11.sp,
+                                fontSize = 12.sp,
                                 fontWeight = FontWeight.Bold,
                                 color = when {
                                     isCurrent -> colorScheme.onPrimary
@@ -322,7 +325,7 @@ fun StylusCalibrationDialog(
                     modifier = Modifier
                         .fillMaxWidth()
                         .height(172.dp)
-                        .clip(RoundedCornerShape(16.dp))
+                        .clip(RoundedCornerShape(SharkScale.RadiusLG))
                         .background(colorScheme.surfaceVariant.copy(alpha = 0.35f))
                         .pointerInput(stepIndex) {
                             awaitPointerEventScope {
@@ -366,7 +369,7 @@ fun StylusCalibrationDialog(
                         // Subtle top reference guide so the student sees the exact phrase while writing
                         Text(
                             text = currentPrompt.guideText,
-                            fontSize = 11.sp,
+                            fontSize = 12.sp,
                             color = colorScheme.onSurfaceVariant.copy(alpha = 0.48f),
                             modifier = Modifier
                                 .align(Alignment.TopStart)
@@ -460,24 +463,24 @@ fun StylusCalibrationDialog(
                     OutlinedButton(
                         onClick = onDismiss,
                         modifier = Modifier.weight(0.85f),
-                        shape = RoundedCornerShape(12.dp)
+                        shape = RoundedCornerShape(SharkScale.RadiusMD)
                     ) {
-                        Text("Vazgeç", fontSize = 12.sp)
+                        Text(stringResource(R.string.hig_vazgec_bf81), fontSize = 12.sp)
                     }
                     if (stepIndex < prompts.lastIndex) {
                         OutlinedButton(
                             onClick = { switchToStep(stepIndex + 1) },
                             modifier = Modifier.weight(1f),
-                            shape = RoundedCornerShape(12.dp)
+                            shape = RoundedCornerShape(SharkScale.RadiusMD)
                         ) {
-                            Text("Sonraki →", fontSize = 12.sp, fontWeight = FontWeight.Bold)
+                            Text(stringResource(R.string.hig_sonraki_62a9), fontSize = 12.sp, fontWeight = FontWeight.Bold)
                         }
                     }
                     Button(
                         onClick = { finalizeCalibration() },
                         enabled = hasAnyStrokesAcrossSteps || sideButtonStatus != "Bekleniyor",
                         modifier = Modifier.weight(1.25f),
-                        shape = RoundedCornerShape(12.dp)
+                        shape = RoundedCornerShape(SharkScale.RadiusMD)
                     ) {
                         Icon(
                             imageVector = Icons.Default.CheckCircle,
@@ -485,7 +488,7 @@ fun StylusCalibrationDialog(
                             modifier = Modifier.size(15.dp)
                         )
                         Spacer(modifier = Modifier.size(5.dp))
-                        Text("Senkronize Et", fontSize = 12.sp, maxLines = 1)
+                        Text(stringResource(R.string.hig_senkronize_et_92c0), fontSize = 12.sp, maxLines = 1)
                     }
                 }
             }
@@ -502,7 +505,7 @@ private fun TelemetryChip(
 ) {
     val colorScheme = MaterialTheme.colorScheme
     Surface(
-        shape = RoundedCornerShape(10.dp),
+        shape = RoundedCornerShape(SharkScale.RadiusMD),
         color = if (highlighted) colorScheme.primary.copy(alpha = 0.13f) else colorScheme.surfaceVariant.copy(alpha = 0.45f),
         border = BorderStroke(
             1.dp,
@@ -516,12 +519,12 @@ private fun TelemetryChip(
         ) {
             Text(
                 text = label,
-                fontSize = 10.sp,
+                fontSize = 12.sp,
                 color = colorScheme.onSurfaceVariant
             )
             Text(
                 text = value,
-                fontSize = 11.sp,
+                fontSize = 12.sp,
                 fontWeight = FontWeight.SemiBold,
                 color = if (highlighted) colorScheme.primary else colorScheme.onSurface,
                 maxLines = 1,

@@ -1,5 +1,8 @@
 package com.example.sharkmentor.ui.components
 
+import com.example.sharkmentor.R
+import androidx.compose.ui.res.stringResource
+import com.example.sharkmentor.ui.theme.SharkScale
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.*
@@ -22,7 +25,7 @@ fun AddConcreteTargetDialog(
 
     AlertDialog(
         onDismissRequest = onDismiss,
-        title = { Text("Somut Hedef Belirle", fontWeight = FontWeight.Bold) },
+        title = { Text(stringResource(R.string.hig_somut_hedef_belirle_1da0), fontWeight = FontWeight.Bold) },
         text = {
             Column(verticalArrangement = Arrangement.spacedBy(16.dp)) {
                 ExposedDropdownMenuBox(
@@ -33,7 +36,7 @@ fun AddConcreteTargetDialog(
                         value = examType,
                         onValueChange = {},
                         readOnly = true,
-                        label = { Text("Sınav Türü") },
+                        label = { Text(stringResource(R.string.hig_sinav_turu_bb9c)) },
                         trailingIcon = { ExposedDropdownMenuDefaults.TrailingIcon(expanded = expanded) },
                         colors = ExposedDropdownMenuDefaults.outlinedTextFieldColors(),
                         modifier = Modifier.menuAnchor()
@@ -57,9 +60,9 @@ fun AddConcreteTargetDialog(
                 OutlinedTextField(
                     value = targetTitle,
                     onValueChange = { targetTitle = it },
-                    label = { Text("Hedef Üniversite / Bölüm / Derece") },
+                    label = { Text(stringResource(R.string.hig_hedef_universite_bolum_derece_198d)) },
                     modifier = Modifier.fillMaxWidth(),
-                    shape = RoundedCornerShape(12.dp)
+                    shape = RoundedCornerShape(SharkScale.RadiusMD)
                 )
             }
         },
@@ -68,12 +71,12 @@ fun AddConcreteTargetDialog(
                 onClick = { onSave(examType, targetTitle) },
                 enabled = targetTitle.isNotBlank()
             ) {
-                Text("Yol Haritasını AI ile Çıkar")
+                Text(stringResource(R.string.hig_yol_haritasini_ai_ile_95f3))
             }
         },
         dismissButton = {
             TextButton(onClick = onDismiss) {
-                Text("İptal")
+                Text(stringResource(R.string.hig_i_ptal_2517))
             }
         }
     )

@@ -1,5 +1,8 @@
 package com.example.sharkmentor.ui.components
 
+import com.example.sharkmentor.R
+import androidx.compose.ui.res.stringResource
+import com.example.sharkmentor.ui.theme.SharkScale
 import android.content.Context
 import android.widget.Toast
 import androidx.activity.compose.rememberLauncherForActivityResult
@@ -108,7 +111,7 @@ fun TrialExamEntryDialog(
     AlertDialog(
         onDismissRequest = onDismiss,
         title = {
-            Text("Deneme Sınavı Net Gir", fontWeight = FontWeight.Bold)
+            Text(stringResource(R.string.hig_deneme_sinavi_net_gir_7853), fontWeight = FontWeight.Bold)
         },
         text = {
             Column(
@@ -133,28 +136,28 @@ fun TrialExamEntryDialog(
                 OutlinedButton(
                     onClick = { filePickerLauncher.launch("*/*") },
                     modifier = Modifier.fillMaxWidth(),
-                    shape = RoundedCornerShape(10.dp)
+                    shape = RoundedCornerShape(SharkScale.RadiusMD)
                 ) {
                     if (isScanning) {
                         CircularProgressIndicator(modifier = Modifier.size(16.dp), strokeWidth = 2.dp)
                         Spacer(Modifier.width(8.dp))
-                        Text("Taranıyor...")
+                        Text(stringResource(R.string.hig_taraniyor_c232))
                     } else {
-                        Text("Excel/PDF ile Oku")
+                        Text(stringResource(R.string.hig_excel_pdf_ile_oku_5447))
                     }
                 }
 
                 OutlinedTextField(
                     value = publisherName,
                     onValueChange = { publisherName = it },
-                    label = { Text("Yayın / Deneme Adı") },
-                    placeholder = { Text("Örn: 3D Türkiye Geneli Deneme-1") },
+                    label = { Text(stringResource(R.string.hig_yayin_deneme_adi_5482)) },
+                    placeholder = { Text(stringResource(R.string.hig_orn_3d_turkiye_geneli_c812)) },
                     modifier = Modifier.fillMaxWidth(),
                     singleLine = true,
-                    shape = RoundedCornerShape(10.dp)
+                    shape = RoundedCornerShape(SharkScale.RadiusMD)
                 )
 
-                Text("Ders Başarı Girdileri", style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.primary)
+                Text(stringResource(R.string.hig_ders_basari_girdileri_1b4c), style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.primary)
 
                 subjects.forEach { subject ->
                     val cVal = subject.correct.toIntOrNull() ?: 0
@@ -165,7 +168,7 @@ fun TrialExamEntryDialog(
                     Card(
                         modifier = Modifier.fillMaxWidth(),
                         colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.4f)),
-                        shape = RoundedCornerShape(10.dp)
+                        shape = RoundedCornerShape(SharkScale.RadiusMD)
                     ) {
                         Column(modifier = Modifier.padding(10.dp)) {
                             Row(
@@ -184,7 +187,7 @@ fun TrialExamEntryDialog(
                                 OutlinedTextField(
                                     value = subject.correct,
                                     onValueChange = { subject.correct = it },
-                                    label = { Text("Doğru", fontSize = 11.sp) },
+                                    label = { Text(stringResource(R.string.hig_dogru_d1a4), fontSize = 12.sp) },
                                     modifier = Modifier.weight(1f),
                                     singleLine = true,
                                     keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number)
@@ -192,7 +195,7 @@ fun TrialExamEntryDialog(
                                 OutlinedTextField(
                                     value = subject.incorrect,
                                     onValueChange = { subject.incorrect = it },
-                                    label = { Text("Yanlış", fontSize = 11.sp) },
+                                    label = { Text(stringResource(R.string.hig_yanlis_94be), fontSize = 12.sp) },
                                     modifier = Modifier.weight(1f),
                                     singleLine = true,
                                     keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number)
@@ -214,12 +217,12 @@ fun TrialExamEntryDialog(
                     }
                 }
             ) {
-                Text("Kaydet")
+                Text(stringResource(R.string.hig_kaydet_a927))
             }
         },
         dismissButton = {
             TextButton(onClick = onDismiss) {
-                Text("İptal")
+                Text(stringResource(R.string.hig_i_ptal_2517))
             }
         }
     )

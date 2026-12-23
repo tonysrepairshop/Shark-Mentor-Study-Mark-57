@@ -1,5 +1,6 @@
 package com.example.sharkmentor.ui.components
 
+import com.example.sharkmentor.ui.theme.SharkSemantic
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.drawWithContent
@@ -10,7 +11,7 @@ import androidx.compose.ui.unit.dp
 
 fun Modifier.diagonalStrikeThrough(
     isStriked: Boolean,
-    strikeColor: Color = Color(0xFFEF4444).copy(alpha = 0.7f),
+    strikeColor: Color = SharkSemantic.danger.copy(alpha = 0.7f),
     strokeWidth: Dp = 2.dp,
     disabledAlpha: Float = 0.32f
 ): Modifier = this.then(

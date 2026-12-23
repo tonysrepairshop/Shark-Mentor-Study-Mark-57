@@ -143,7 +143,7 @@ class FocusTimerGlanceWidget : GlanceAppWidget() {
                                     text = statusLabel,
                                     style = TextStyle(
                                         color = statusColor,
-                                        fontSize = 10.sp,
+                                        fontSize = 12.sp,
                                         fontWeight = FontWeight.Bold
                                     ),
                                     maxLines = 1
@@ -155,7 +155,7 @@ class FocusTimerGlanceWidget : GlanceAppWidget() {
                                     text = todayFocusText,
                                     style = TextStyle(
                                         color = WidgetThemeTokens.MutedBlue,
-                                        fontSize = 10.sp
+                                        fontSize = 12.sp
                                     ),
                                     maxLines = 1
                                 )
@@ -179,7 +179,7 @@ class FocusTimerGlanceWidget : GlanceAppWidget() {
                                 text = todayFocusText,
                                 style = TextStyle(
                                     color = WidgetThemeTokens.MutedBlue,
-                                    fontSize = 10.sp
+                                    fontSize = 12.sp
                                 ),
                                 maxLines = 1
                             )
@@ -191,7 +191,7 @@ class FocusTimerGlanceWidget : GlanceAppWidget() {
                     // Refresh Button
                     Box(
                         modifier = GlanceModifier
-                            .size(34.dp)
+                            .size(44.dp)
                             .background(WidgetThemeTokens.ElevatedCardBg)
                             .cornerRadius(12.dp)
                             .clickable(actionRunCallback<RefreshWidgetAction>()),

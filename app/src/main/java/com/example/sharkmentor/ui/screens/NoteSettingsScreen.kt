@@ -1,5 +1,8 @@
 package com.example.sharkmentor.ui.screens
 
+import com.example.sharkmentor.R
+import androidx.compose.ui.res.stringResource
+import com.example.sharkmentor.ui.theme.SharkScale
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Canvas
@@ -187,7 +190,7 @@ fun NoteSettingsScreen(
                                 verticalAlignment = Alignment.CenterVertically
                             ) {
                                 Text(
-                                    text = "Hassasiyet",
+                                    text = stringResource(R.string.hig_hassasiyet_f51e),
                                     style = MaterialTheme.typography.labelMedium,
                                     color = colorScheme.onSurfaceVariant
                                 )
@@ -213,12 +216,12 @@ fun NoteSettingsScreen(
                                 modifier = Modifier
                                     .fillMaxWidth()
                                     .height(38.dp)
-                                    .clip(RoundedCornerShape(10.dp))
+                                    .clip(RoundedCornerShape(SharkScale.RadiusMD))
                                     .background(colorScheme.surface.copy(alpha = 0.72f))
                                     .border(
                                         SharkDesignTokens.HairlineWidth,
                                         colorScheme.outlineVariant.copy(alpha = 0.4f),
-                                        RoundedCornerShape(10.dp)
+                                        RoundedCornerShape(SharkScale.RadiusMD)
                                     )
                                     .padding(horizontal = 12.dp, vertical = 6.dp),
                                 contentAlignment = Alignment.Center
@@ -375,7 +378,7 @@ private fun <T> StylusActionSegmentRow(
                 Surface(
                     onClick = { onSelect(value) },
                     modifier = Modifier.weight(1f),
-                    shape = RoundedCornerShape(10.dp),
+                    shape = RoundedCornerShape(SharkScale.RadiusMD),
                     color = if (isSelected) colorScheme.primary else colorScheme.surface.copy(alpha = 0.72f),
                     border = if (isSelected) null else BorderStroke(
                         SharkDesignTokens.HairlineWidth,
@@ -388,7 +391,7 @@ private fun <T> StylusActionSegmentRow(
                     ) {
                         Text(
                             text = title,
-                            fontSize = 11.sp,
+                            fontSize = 12.sp,
                             fontWeight = if (isSelected) FontWeight.SemiBold else FontWeight.Normal,
                             color = if (isSelected) colorScheme.onPrimary else colorScheme.onSurface,
                             maxLines = 1,

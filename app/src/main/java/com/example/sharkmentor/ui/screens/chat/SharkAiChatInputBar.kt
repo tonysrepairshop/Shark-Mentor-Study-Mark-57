@@ -1,5 +1,6 @@
 package com.example.sharkmentor.ui.screens.chat
 
+import com.example.sharkmentor.ui.theme.SharkScale
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.CircleShape
@@ -90,7 +91,7 @@ fun SharkAiChatInputBar(
                     },
                     modifier = Modifier.weight(1f),
                     maxLines = 3,
-                    shape = RoundedCornerShape(12.dp),
+                    shape = RoundedCornerShape(SharkScale.RadiusMD),
                     colors = OutlinedTextFieldDefaults.colors(
                         focusedTextColor = MaterialTheme.colorScheme.onSurface,
                         unfocusedTextColor = MaterialTheme.colorScheme.onSurface,

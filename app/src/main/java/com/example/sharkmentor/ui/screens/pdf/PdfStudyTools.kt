@@ -1,5 +1,8 @@
 package com.example.sharkmentor.ui.screens.pdf
 
+import com.example.sharkmentor.R
+import androidx.compose.ui.res.stringResource
+import com.example.sharkmentor.ui.theme.SharkScale
 import android.content.Context
 import android.graphics.Bitmap
 import android.net.Uri
@@ -139,7 +142,7 @@ fun PdfStudySection(
                                 .border(
                                     SharkDesignTokens.HairlineWidth,
                                     MaterialTheme.colorScheme.outlineVariant,
-                                    RoundedCornerShape(10.dp)
+                                    RoundedCornerShape(SharkScale.RadiusMD)
                                 )
                                 .padding(horizontal = 12.dp, vertical = 6.dp)
                         ) {
@@ -219,8 +222,8 @@ fun PdfRegionCropOverlay(
             horizontalArrangement = Arrangement.SpaceBetween,
             verticalAlignment = Alignment.CenterVertically
         ) {
-            TextButton(onClick = onCancel) { Text("Vazgeç", color = Color.White) }
-            Text("Soruyu çerçeveleyin", color = Color.White.copy(alpha = 0.8f), style = MaterialTheme.typography.labelLarge)
+            TextButton(onClick = onCancel) { Text(stringResource(R.string.hig_vazgec_bf81), color = Color.White) }
+            Text(stringResource(R.string.hig_soruyu_cerceveleyin_f36a), color = Color.White.copy(alpha = 0.8f), style = MaterialTheme.typography.labelLarge)
             TextButton(
                 enabled = start != null && end != null,
                 onClick = {
@@ -229,7 +232,7 @@ fun PdfRegionCropOverlay(
                     val cropped = cropFromFitted(pageBitmap, boxSize, s, e)
                     if (cropped != null) onConfirm(cropped)
                 }
-            ) { Text("Seç", color = Color.White, fontWeight = FontWeight.SemiBold) }
+            ) { Text(stringResource(R.string.hig_sec_66e5), color = Color.White, fontWeight = FontWeight.SemiBold) }
         }
     }
 }
@@ -275,7 +278,7 @@ fun PdfErrorBankSaveSheet(
             modifier = Modifier.fillMaxWidth().navigationBarsPadding().padding(horizontal = 16.dp).padding(bottom = 24.dp),
             verticalArrangement = Arrangement.spacedBy(14.dp),
         ) {
-            Text("Hata Bankası'na Kaydet", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
+            Text(stringResource(R.string.hig_hata_bankasi_na_kaydet_768e), style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
             Image(
                 bitmap = cropped.asImageBitmap(),
                 contentDescription = null,
@@ -292,12 +295,12 @@ fun PdfErrorBankSaveSheet(
                             .clickable { selected = subject }
                             .background(
                                 if (isSel) MaterialTheme.colorScheme.primary.copy(alpha = 0.14f) else Color.Transparent,
-                                RoundedCornerShape(10.dp)
+                                RoundedCornerShape(SharkScale.RadiusMD)
                             )
                             .border(
                                 SharkDesignTokens.HairlineWidth,
                                 MaterialTheme.colorScheme.outlineVariant,
-                                RoundedCornerShape(10.dp)
+                                RoundedCornerShape(SharkScale.RadiusMD)
                             )
                             .padding(horizontal = 12.dp, vertical = 8.dp)
                     ) {
@@ -310,7 +313,7 @@ fun PdfErrorBankSaveSheet(
                 }
             }
             TextButton(onClick = { onSave(selected) }, modifier = Modifier.fillMaxWidth()) {
-                Text("Kaydet", fontWeight = FontWeight.SemiBold)
+                Text(stringResource(R.string.hig_kaydet_a927), fontWeight = FontWeight.SemiBold)
             }
         }
     }

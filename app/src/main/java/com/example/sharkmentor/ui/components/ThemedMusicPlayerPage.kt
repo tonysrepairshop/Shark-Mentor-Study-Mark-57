@@ -1,5 +1,9 @@
 package com.example.sharkmentor.ui.components
 
+import com.example.sharkmentor.R
+import androidx.compose.ui.res.stringResource
+import com.example.sharkmentor.ui.theme.SharkSemantic
+import com.example.sharkmentor.ui.theme.SharkScale
 import android.graphics.Bitmap
 import android.os.SystemClock
 import androidx.compose.animation.AnimatedVisibility
@@ -495,7 +499,7 @@ fun ThemedMusicPlayerPage(
                                     maxLines = 1,
                                     overflow = TextOverflow.Ellipsis,
                                     modifier = Modifier
-                                        .clip(RoundedCornerShape(6.dp))
+                                        .clip(RoundedCornerShape(SharkScale.RadiusXS))
                                         .clickable { showSoundQueueSheet = true }
                                         .padding(vertical = 2.dp)
                                 )
@@ -573,12 +577,12 @@ fun ThemedMusicPlayerPage(
                             ) {
                                 Text(
                                     text = if (playbackState.durationMs > 0L) formatMusicDurationLabel(displayedPositionMs) else if (playbackState.hasActiveSession) "CANLI" else "00:00",
-                                    fontSize = 10.sp,
+                                    fontSize = 12.sp,
                                     color = onCardColor.copy(alpha = if (isScrubbingPlatter) 0.95f else 0.65f)
                                 )
                                 Text(
                                     text = if (playbackState.durationMs > 0L) formatMusicDurationLabel(playbackState.durationMs) else playbackState.sourceLabel.ifBlank { "SharkMusic" },
-                                    fontSize = 10.sp,
+                                    fontSize = 12.sp,
                                     color = onCardColor.copy(alpha = 0.65f)
                                 )
                             }
@@ -696,7 +700,7 @@ fun ThemedMusicPlayerPage(
                     border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.4f))
                 ) {
                     Text(
-                        text = "Çalışma Masasına Kaydır →",
+                        text = stringResource(R.string.hig_calisma_masasina_kaydir_91a3),
                         style = MaterialTheme.typography.labelSmall,
                         fontWeight = FontWeight.SemiBold,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
@@ -718,7 +722,7 @@ private fun DefaultAlbumStage(
 ) {
     Box(
         modifier = modifier
-            .clip(RoundedCornerShape(18.dp))
+            .clip(RoundedCornerShape(SharkScale.RadiusLG))
             .then(
                 if (syncPalette != null) {
                     Modifier.background(syncPalette.shellColor)
@@ -1093,7 +1097,7 @@ private fun WallCdPlayerStage(
                 val w = size.width
                 val h = size.height
                 val dotColor = syncPalette?.accent?.copy(alpha = 0.5f) ?: Color(0xFF56536E)
-                val accentColor = syncPalette?.accent ?: Color(0xFF38BDF8)
+                val accentColor = syncPalette?.accent ?: SharkSemantic.info
                 val dotRadius = 1.8.dp.toPx()
 
                 // Left & Right Dot-Matrix Speaker Grilles
@@ -1224,7 +1228,7 @@ private fun WallCdPlayerStage(
                     Canvas(modifier = Modifier.fillMaxSize()) {
                         val r = size.minDimension / 2f
                         val rimColor = if (isScrubbing) {
-                            (syncPalette?.accent ?: Color(0xFF38BDF8)).copy(alpha = 0.85f)
+                            (syncPalette?.accent ?: SharkSemantic.info).copy(alpha = 0.85f)
                         } else {
                             Color.White.copy(alpha = 0.22f)
                         }
@@ -1508,7 +1512,7 @@ private fun AlbumOrAtmosphericArt(
                     // Vertical spectrum prism beam in center
                     val spectrumColors = listOf(
                         Color.Transparent,
-                        Color(0xFFDC2626).copy(alpha = 0.85f),
+                        SharkSemantic.dangerStrong.copy(alpha = 0.85f),
                         Color(0xFFFACC15).copy(alpha = 0.92f),
                         Color(0xFF22C55E).copy(alpha = 0.80f),
                         Color(0xFF3B82F6).copy(alpha = 0.85f),
@@ -1542,7 +1546,7 @@ private fun AlbumOrAtmosphericArt(
                     drawRect(
                         brush = Brush.radialGradient(
                             colors = listOf(
-                                Color(0xFFEF4444).copy(alpha = 0.85f),
+                                SharkSemantic.danger.copy(alpha = 0.85f),
                                 Color(0xFF0E4D64),
                                 Color(0xFF091E2C)
                             ),
@@ -1699,7 +1703,7 @@ private fun MusicQuickSourceSheet(
                         verticalAlignment = Alignment.CenterVertically
                     ) {
                         Text(
-                            text = "Sıradaki Şarkılar",
+                            text = stringResource(R.string.hig_siradaki_sarkilar_0132),
                             style = MaterialTheme.typography.labelMedium,
                             fontWeight = FontWeight.Bold,
                             color = colorScheme.primary
@@ -1711,7 +1715,7 @@ private fun MusicQuickSourceSheet(
                             ) {
                                 Text(
                                     text = "${queueItems.size} şarkı",
-                                    fontSize = 11.sp,
+                                    fontSize = 12.sp,
                                     fontWeight = FontWeight.SemiBold,
                                     color = colorScheme.primary,
                                     modifier = Modifier.padding(horizontal = 9.dp, vertical = 3.dp)
@@ -1736,7 +1740,7 @@ private fun MusicQuickSourceSheet(
                                         MusicPlayerHub.skipToQueueItem(item.queueId)
                                         onDismiss()
                                     },
-                                    shape = RoundedCornerShape(10.dp),
+                                    shape = RoundedCornerShape(SharkScale.RadiusMD),
                                     color = colorScheme.surfaceVariant.copy(alpha = 0.42f)
                                 ) {
                                     Row(
@@ -1748,7 +1752,7 @@ private fun MusicQuickSourceSheet(
                                     ) {
                                         Text(
                                             text = "${index + 1}",
-                                            fontSize = 11.sp,
+                                            fontSize = 12.sp,
                                             fontWeight = FontWeight.SemiBold,
                                             color = colorScheme.onSurfaceVariant.copy(alpha = 0.72f),
                                             modifier = Modifier.widthIn(min = 22.dp)
@@ -1759,7 +1763,7 @@ private fun MusicQuickSourceSheet(
                                                 style = MaterialTheme.typography.bodySmall,
                                                 fontWeight = FontWeight.Medium,
                                                 color = colorScheme.onSurface,
-                                                maxLines = 1,
+                                                maxLines = 2,
                                                 overflow = TextOverflow.Ellipsis
                                             )
                                             if (item.subtitle.isNotBlank()) {
@@ -1784,7 +1788,7 @@ private fun MusicQuickSourceSheet(
                         }
                     } else {
                         Surface(
-                            shape = RoundedCornerShape(12.dp),
+                            shape = RoundedCornerShape(SharkScale.RadiusMD),
                             color = colorScheme.surfaceVariant.copy(alpha = 0.35f),
                             modifier = Modifier.fillMaxWidth()
                         ) {
@@ -1813,11 +1817,11 @@ private fun MusicQuickSourceSheet(
                                 if (!mediaAccessGranted) {
                                     Surface(
                                         onClick = { MusicPlayerHub.openMediaAccessSettings(context) },
-                                        shape = RoundedCornerShape(8.dp),
+                                        shape = RoundedCornerShape(SharkScale.RadiusSM),
                                         color = colorScheme.primary
                                     ) {
                                         Text(
-                                            text = "Medya Kontrol İzni Ver",
+                                            text = stringResource(R.string.hig_medya_kontrol_i_zni_a18f),
                                             fontSize = 11.5.sp,
                                             fontWeight = FontWeight.SemiBold,
                                             color = colorScheme.onPrimary,
@@ -1842,7 +1846,7 @@ private fun MusicQuickSourceSheet(
                                 MusicPlayerHub.openMusicProvider(context, MusicPlayerHub.PKG_SPOTIFY)
                             },
                             modifier = Modifier.weight(1f),
-                            shape = RoundedCornerShape(10.dp),
+                            shape = RoundedCornerShape(SharkScale.RadiusMD),
                             color = colorScheme.surfaceVariant.copy(alpha = 0.55f),
                             border = BorderStroke(1.dp, colorScheme.outlineVariant)
                         ) {
@@ -1851,7 +1855,7 @@ private fun MusicQuickSourceSheet(
                                 contentAlignment = Alignment.Center
                             ) {
                                 Text(
-                                    text = "Spotify'ı Aç",
+                                    text = stringResource(R.string.hig_spotify_i_ac_2c1f),
                                     style = MaterialTheme.typography.labelMedium,
                                     fontWeight = FontWeight.SemiBold,
                                     color = colorScheme.onSurface
@@ -1864,7 +1868,7 @@ private fun MusicQuickSourceSheet(
                                 MusicPlayerHub.openMusicProvider(context, MusicPlayerHub.PKG_YOUTUBE_MUSIC)
                             },
                             modifier = Modifier.weight(1f),
-                            shape = RoundedCornerShape(10.dp),
+                            shape = RoundedCornerShape(SharkScale.RadiusMD),
                             color = colorScheme.surfaceVariant.copy(alpha = 0.55f),
                             border = BorderStroke(1.dp, colorScheme.outlineVariant)
                         ) {
@@ -1873,7 +1877,7 @@ private fun MusicQuickSourceSheet(
                                 contentAlignment = Alignment.Center
                             ) {
                                 Text(
-                                    text = "YouTube Music'i Aç",
+                                    text = stringResource(R.string.hig_youtube_music_i_ac_d4b9),
                                     style = MaterialTheme.typography.labelMedium,
                                     fontWeight = FontWeight.SemiBold,
                                     color = colorScheme.onSurface
@@ -1892,7 +1896,7 @@ private fun MusicQuickSourceSheet(
                             Surface(
                                 onClick = { onSelectSkin(skin) },
                                 modifier = Modifier.weight(1f),
-                                shape = RoundedCornerShape(10.dp),
+                                shape = RoundedCornerShape(SharkScale.RadiusMD),
                                 color = if (chosen) colorScheme.primary else colorScheme.surfaceVariant.copy(alpha = 0.5f)
                             ) {
                                 Box(
@@ -1905,7 +1909,7 @@ private fun MusicQuickSourceSheet(
                                             MusicPlayerSkin.CLASSIC_VINYL -> "Classic"
                                             else -> skin.displayTitle
                                         },
-                                        fontSize = 11.sp,
+                                        fontSize = 12.sp,
                                         fontWeight = if (chosen) FontWeight.Bold else FontWeight.Medium,
                                         color = if (chosen) colorScheme.onPrimary else colorScheme.onSurface,
                                         maxLines = 1
@@ -1934,7 +1938,7 @@ private fun MusicQuickSourceSheet(
                         verticalAlignment = Alignment.CenterVertically
                     ) {
                         Text(
-                            text = "Hazır Ortam Reçeteleri",
+                            text = stringResource(R.string.hig_hazir_ortam_receteleri_4f86),
                             style = MaterialTheme.typography.labelMedium,
                             fontWeight = FontWeight.Bold,
                             color = colorScheme.primary
@@ -1942,12 +1946,12 @@ private fun MusicQuickSourceSheet(
                         if (activeLayers.isNotEmpty()) {
                             Surface(
                                 onClick = { ZenAudioManager.stopSound(context) },
-                                shape = RoundedCornerShape(8.dp),
+                                shape = RoundedCornerShape(SharkScale.RadiusSM),
                                 color = colorScheme.errorContainer.copy(alpha = 0.7f)
                             ) {
                                 Text(
-                                    text = "Durdur",
-                                    fontSize = 11.sp,
+                                    text = stringResource(R.string.hig_durdur_1814),
+                                    fontSize = 12.sp,
                                     fontWeight = FontWeight.SemiBold,
                                     color = colorScheme.onErrorContainer,
                                     modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp)
@@ -1964,7 +1968,7 @@ private fun MusicQuickSourceSheet(
                             val isPresetActive = activePresetId == preset.id
                             Surface(
                                 onClick = { ZenAudioManager.applyPreset(context, preset) },
-                                shape = RoundedCornerShape(12.dp),
+                                shape = RoundedCornerShape(SharkScale.RadiusMD),
                                 color = if (isPresetActive) colorScheme.primary else colorScheme.surfaceVariant.copy(alpha = 0.45f),
                                 border = BorderStroke(
                                     1.dp,
@@ -1983,7 +1987,7 @@ private fun MusicQuickSourceSheet(
                                     )
                                     Text(
                                         text = preset.subtitle,
-                                        fontSize = 10.sp,
+                                        fontSize = 12.sp,
                                         color = if (isPresetActive) colorScheme.onPrimary.copy(alpha = 0.82f) else colorScheme.onSurfaceVariant
                                     )
                                 }
@@ -2004,7 +2008,7 @@ private fun MusicQuickSourceSheet(
                         )
                         if (maxLayerNotice) {
                             Text(
-                                text = "En fazla 3 ses karıştırılabilir",
+                                text = stringResource(R.string.hig_en_fazla_3_ses_7951),
                                 fontSize = 10.5.sp,
                                 fontWeight = FontWeight.SemiBold,
                                 color = colorScheme.error
@@ -2027,7 +2031,7 @@ private fun MusicQuickSourceSheet(
                                     val ok = ZenAudioManager.toggleMixLayer(context, sound)
                                     if (!ok) maxLayerNotice = true
                                 },
-                                shape = RoundedCornerShape(10.dp),
+                                shape = RoundedCornerShape(SharkScale.RadiusMD),
                                 color = if (isSelected) colorScheme.primary.copy(alpha = 0.14f) else colorScheme.surfaceVariant.copy(alpha = 0.35f)
                             ) {
                                 Column(
@@ -2053,7 +2057,7 @@ private fun MusicQuickSourceSheet(
                                             ) {
                                                 Text(
                                                     text = "%${((layerVolume ?: 0.65f) * 100).roundToInt()}",
-                                                    fontSize = 11.sp,
+                                                    fontSize = 12.sp,
                                                     fontWeight = FontWeight.SemiBold,
                                                     color = colorScheme.primary
                                                 )
@@ -2126,7 +2130,7 @@ fun DraggableMiniMusicPlayerWindow(
         }
 
         Surface(
-            shape = RoundedCornerShape(22.dp),
+            shape = RoundedCornerShape(SharkScale.RadiusXXL),
             color = Color(0xFF191B22),
             border = BorderStroke(1.dp, Color.White.copy(alpha = 0.16f)),
             shadowElevation = 12.dp,
@@ -2166,7 +2170,7 @@ fun DraggableMiniMusicPlayerWindow(
                         )
                         Text(
                             text = "SharkMusic • ${selectedSkin.displayTitle}",
-                            fontSize = 10.sp,
+                            fontSize = 12.sp,
                             fontWeight = FontWeight.SemiBold,
                             color = Color.White.copy(alpha = 0.72f)
                         )

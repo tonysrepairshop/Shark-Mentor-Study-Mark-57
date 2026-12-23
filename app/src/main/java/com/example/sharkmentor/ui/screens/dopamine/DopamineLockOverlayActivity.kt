@@ -1,5 +1,9 @@
 package com.example.sharkmentor.ui.screens.dopamine
 
+import com.example.sharkmentor.R
+import androidx.compose.ui.res.stringResource
+import com.example.sharkmentor.ui.theme.SharkSemantic
+import com.example.sharkmentor.ui.theme.SharkScale
 import android.content.Intent
 import android.os.Bundle
 import androidx.activity.ComponentActivity
@@ -48,19 +52,19 @@ class DopamineLockOverlayActivity : ComponentActivity() {
                     Icon(
                         Icons.Default.Warning,
                         contentDescription = null,
-                        tint = Color(0xFFEF4444),
+                        tint = SharkSemantic.danger,
                         modifier = Modifier.size(72.dp)
                     )
                     Spacer(modifier = Modifier.height(20.dp))
                     Text(
-                        "Dopamin Orucu Devrede",
+                        stringResource(R.string.hig_dopamin_orucu_devrede_ad65),
                         fontWeight = FontWeight.Bold,
                         fontSize = 22.sp,
                         color = Color.White
                     )
                     Spacer(modifier = Modifier.height(12.dp))
                     Text(
-                        "Bu uygulama aktif odak ve dopamin koruma protokolü kapsamında kısıtlanmıştır. Çalışma oturumunuza dönebilirsiniz.",
+                        stringResource(R.string.hig_bu_uygulama_aktif_odak_5935),
                         color = Color(0xFF94A3B8),
                         fontSize = 14.sp,
                         textAlign = TextAlign.Center
@@ -76,8 +80,8 @@ class DopamineLockOverlayActivity : ComponentActivity() {
                             finish()
                         },
                         enabled = cooldown == 0,
-                        colors = ButtonDefaults.buttonColors(containerColor = Color(0xFFEF4444)),
-                        shape = RoundedCornerShape(12.dp),
+                        colors = ButtonDefaults.buttonColors(containerColor = SharkSemantic.danger),
+                        shape = RoundedCornerShape(SharkScale.RadiusMD),
                         modifier = Modifier.fillMaxWidth(0.8f)
                     ) {
                         Text(

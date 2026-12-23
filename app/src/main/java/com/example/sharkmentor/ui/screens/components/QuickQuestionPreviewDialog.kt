@@ -1,5 +1,8 @@
 package com.example.sharkmentor.ui.screens.components
 
+import com.example.sharkmentor.R
+import androidx.compose.ui.res.stringResource
+import com.example.sharkmentor.ui.theme.SharkScale
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.horizontalScroll
@@ -119,7 +122,7 @@ fun QuickQuestionPreviewDialog(
 
     Dialog(onDismissRequest = onDismiss) {
         Surface(
-            shape = RoundedCornerShape(20.dp),
+            shape = RoundedCornerShape(SharkScale.RadiusXL),
             color = MaterialTheme.colorScheme.surfaceContainerHigh,
             modifier = Modifier
                 .fillMaxWidth()
@@ -155,7 +158,7 @@ fun QuickQuestionPreviewDialog(
                             )
                             Spacer(modifier = Modifier.width(4.dp))
                             Text(
-                                text = "Dersi / Konuyu Düzenle",
+                                text = stringResource(R.string.hig_dersi_konuyu_duzenle_703c),
                                 style = MaterialTheme.typography.labelMedium,
                                 fontWeight = FontWeight.SemiBold
                             )
@@ -198,13 +201,13 @@ fun QuickQuestionPreviewDialog(
                             modifier = Modifier
                                 .fillMaxWidth()
                                 .heightIn(max = 260.dp)
-                                .clip(RoundedCornerShape(12.dp))
+                                .clip(RoundedCornerShape(SharkScale.RadiusMD))
                                 .background(MaterialTheme.colorScheme.surface)
                         )
                         Spacer(modifier = Modifier.height(12.dp))
                     } else {
                         Surface(
-                            shape = RoundedCornerShape(12.dp),
+                            shape = RoundedCornerShape(SharkScale.RadiusMD),
                             color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.5f),
                             modifier = Modifier
                                 .fillMaxWidth()
@@ -212,7 +215,7 @@ fun QuickQuestionPreviewDialog(
                         ) {
                             Box(contentAlignment = Alignment.Center, modifier = Modifier.padding(16.dp)) {
                                 Text(
-                                    text = "Soru görseli cihazda bulunamadı. Bulut yedeğinden geri yükleyebilirsiniz.",
+                                    text = stringResource(R.string.hig_soru_gorseli_cihazda_bulunamad_4ab7),
                                     style = MaterialTheme.typography.bodySmall,
                                     color = MaterialTheme.colorScheme.onSurfaceVariant
                                 )
@@ -223,7 +226,7 @@ fun QuickQuestionPreviewDialog(
 
                     // Subject & Topic Row with Edit Chip
                     Surface(
-                        shape = RoundedCornerShape(10.dp),
+                        shape = RoundedCornerShape(SharkScale.RadiusMD),
                         color = MaterialTheme.colorScheme.surfaceContainer,
                         modifier = Modifier
                             .fillMaxWidth()
@@ -271,7 +274,7 @@ fun QuickQuestionPreviewDialog(
                     // Solution Section (Toggleable)
                     if (showSolution) {
                         Surface(
-                            shape = RoundedCornerShape(12.dp),
+                            shape = RoundedCornerShape(SharkScale.RadiusMD),
                             color = MaterialTheme.colorScheme.surfaceContainerHighest,
                             modifier = Modifier
                                 .fillMaxWidth()
@@ -279,7 +282,7 @@ fun QuickQuestionPreviewDialog(
                         ) {
                             Column(modifier = Modifier.padding(14.dp)) {
                                 Text(
-                                    text = "KAYITLI ÇÖZÜM",
+                                    text = stringResource(R.string.hig_kayitli_cozum_1088),
                                     style = MaterialTheme.typography.labelMedium,
                                     color = MaterialTheme.colorScheme.secondary,
                                     fontWeight = FontWeight.Bold
@@ -304,7 +307,7 @@ fun QuickQuestionPreviewDialog(
                                         modifier = Modifier
                                             .fillMaxWidth()
                                             .heightIn(max = 260.dp)
-                                            .clip(RoundedCornerShape(12.dp))
+                                            .clip(RoundedCornerShape(SharkScale.RadiusMD))
                                     )
                                 } else {
                                     Text(
@@ -337,9 +340,9 @@ fun QuickQuestionPreviewDialog(
                             onSolveWithSharkAi(question)
                         },
                         modifier = Modifier.weight(1f),
-                        shape = RoundedCornerShape(12.dp)
+                        shape = RoundedCornerShape(SharkScale.RadiusMD)
                     ) {
-                        Text("Soru Çözümü", fontWeight = FontWeight.Bold)
+                        Text(stringResource(R.string.hig_soru_cozumu_1f5c), fontWeight = FontWeight.Bold)
                     }
                     OutlinedButton(
                         onClick = {
@@ -347,9 +350,9 @@ fun QuickQuestionPreviewDialog(
                             onTwinWithSharkAi(question)
                         },
                         modifier = Modifier.weight(1f),
-                        shape = RoundedCornerShape(12.dp)
+                        shape = RoundedCornerShape(SharkScale.RadiusMD)
                     ) {
-                        Text("Benzer Soru", fontWeight = FontWeight.Bold)
+                        Text(stringResource(R.string.hig_benzer_soru_63b0), fontWeight = FontWeight.Bold)
                     }
                 }
 
@@ -359,7 +362,7 @@ fun QuickQuestionPreviewDialog(
                 Button(
                     onClick = { showSolution = !showSolution },
                     modifier = Modifier.fillMaxWidth(),
-                    shape = RoundedCornerShape(12.dp),
+                    shape = RoundedCornerShape(SharkScale.RadiusMD),
                     colors = ButtonDefaults.buttonColors(
                         containerColor = if (showSolution) MaterialTheme.colorScheme.secondary else MaterialTheme.colorScheme.primary
                     )
@@ -421,7 +424,7 @@ fun EditQuestionClassificationDialog(
                     tint = MaterialTheme.colorScheme.primary
                 )
                 Text(
-                    text = "Dersi / Konuyu Düzenle",
+                    text = stringResource(R.string.hig_dersi_konuyu_duzenle_703c),
                     style = MaterialTheme.typography.titleMedium,
                     fontWeight = FontWeight.Bold
                 )
@@ -434,7 +437,7 @@ fun EditQuestionClassificationDialog(
                     .verticalScroll(rememberScrollState())
             ) {
                 Text(
-                    text = "Sorunun ait olduğu dersi ve alt konuyu seçin. Kaydettiğinizde soru otomatik olarak seçilen ders/konu klasörüne taşınır.",
+                    text = stringResource(R.string.hig_sorunun_ait_oldugu_dersi_6579),
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
@@ -443,7 +446,7 @@ fun EditQuestionClassificationDialog(
 
                 // 1. Hazır Ders Çipleri
                 Text(
-                    text = "Ders Klasörü",
+                    text = stringResource(R.string.hig_ders_klasoru_69d2),
                     style = MaterialTheme.typography.labelMedium,
                     fontWeight = FontWeight.Bold,
                     color = MaterialTheme.colorScheme.onSurface
@@ -469,7 +472,7 @@ fun EditQuestionClassificationDialog(
 
                 // 2. Özel Konu Girişi
                 Text(
-                    text = "Alt Konu Adı",
+                    text = stringResource(R.string.hig_alt_konu_adi_5edd),
                     style = MaterialTheme.typography.labelMedium,
                     fontWeight = FontWeight.Bold,
                     color = MaterialTheme.colorScheme.onSurface
@@ -479,9 +482,9 @@ fun EditQuestionClassificationDialog(
                 OutlinedTextField(
                     value = customTopic,
                     onValueChange = { customTopic = it },
-                    placeholder = { Text("Örn: Hücresel Solunum, Sıvı Çözeltiler...") },
+                    placeholder = { Text(stringResource(R.string.hig_orn_hucresel_solunum_sivi_8fa7)) },
                     singleLine = true,
-                    shape = RoundedCornerShape(12.dp),
+                    shape = RoundedCornerShape(SharkScale.RadiusMD),
                     modifier = Modifier.fillMaxWidth()
                 )
 
@@ -529,7 +532,7 @@ fun EditQuestionClassificationDialog(
                             )
                         },
                         enabled = !isAiLoading,
-                        shape = RoundedCornerShape(10.dp),
+                        shape = RoundedCornerShape(SharkScale.RadiusMD),
                         modifier = Modifier.fillMaxWidth()
                     ) {
                         if (isAiLoading) {
@@ -538,7 +541,7 @@ fun EditQuestionClassificationDialog(
                                 strokeWidth = 2.dp
                             )
                             Spacer(modifier = Modifier.width(8.dp))
-                            Text("AI Sınıflandırıyor (gemini-3.6-flash)...")
+                            Text(stringResource(R.string.hig_ai_siniflandiriyor_gemini_3_13ff))
                         } else {
                             Icon(
                                 imageVector = Icons.Default.AutoAwesome,
@@ -546,7 +549,7 @@ fun EditQuestionClassificationDialog(
                                 modifier = Modifier.size(16.dp)
                             )
                             Spacer(modifier = Modifier.width(6.dp))
-                            Text("AI ile Yeniden Sınıflandır")
+                            Text(stringResource(R.string.hig_ai_ile_yeniden_siniflandir_96e7))
                         }
                     }
 
@@ -570,7 +573,7 @@ fun EditQuestionClassificationDialog(
                     onSave(finalSubject, finalTopic)
                 }
             ) {
-                Text("Kaydet")
+                Text(stringResource(R.string.hig_kaydet_a927))
             }
         },
         dismissButton = {
@@ -578,7 +581,7 @@ fun EditQuestionClassificationDialog(
                 onClick = onDismiss,
                 enabled = !isAiLoading
             ) {
-                Text("İptal")
+                Text(stringResource(R.string.hig_i_ptal_2517))
             }
         }
     )

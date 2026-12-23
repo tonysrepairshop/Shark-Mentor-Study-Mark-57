@@ -1,5 +1,6 @@
 package com.example.sharkmentor.ui.theme
 
+import com.example.sharkmentor.ui.theme.SharkScale
 import android.content.Context
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Canvas
@@ -139,13 +140,13 @@ fun ProThemeBadge(
     val fg = if (isUnlockedViaCode) SharkProThemeAccess.OceanGlow else SharkProThemeAccess.ChampagneGold
     Surface(
         modifier = modifier,
-        shape = RoundedCornerShape(6.dp),
+        shape = RoundedCornerShape(SharkScale.RadiusXS),
         color = bg,
     ) {
         Text(
             text = "PRO",
             color = fg,
-            fontSize = 9.sp,
+            fontSize = 12.sp,
             fontWeight = FontWeight.ExtraBold,
             modifier = Modifier.padding(horizontal = 5.dp, vertical = 1.dp),
         )

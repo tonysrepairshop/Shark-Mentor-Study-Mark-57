@@ -16,7 +16,7 @@ fun AiDisclaimerText(
     Text(
         text = text,
         style = MaterialTheme.typography.labelSmall.copy(
-            fontSize = 10.sp,
+            fontSize = 12.sp,
             lineHeight = 13.sp
         ),
         color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.45f),

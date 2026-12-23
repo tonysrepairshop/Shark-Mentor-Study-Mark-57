@@ -1,5 +1,8 @@
 package com.example.sharkmentor.ui.screens.notes
 
+import com.example.sharkmentor.R
+import androidx.compose.ui.res.stringResource
+import com.example.sharkmentor.ui.theme.SharkScale
 import android.app.Activity
 import android.content.Intent
 import android.speech.RecognizerIntent
@@ -289,7 +292,7 @@ fun FeynmanStudioView(
                         Box(
                             modifier = Modifier
                                 .size(34.dp)
-                                .clip(RoundedCornerShape(10.dp))
+                                .clip(RoundedCornerShape(SharkScale.RadiusMD))
                                 .background(colorScheme.primary.copy(alpha = 0.14f)),
                             contentAlignment = Alignment.Center
                         ) {
@@ -302,15 +305,15 @@ fun FeynmanStudioView(
                         }
                         Column(modifier = Modifier.weight(1f)) {
                             Text(
-                                text = "Feynman Stüdyo",
+                                text = stringResource(R.string.hig_feynman_studyo_dc60),
                                 style = MaterialTheme.typography.titleMedium,
                                 fontWeight = FontWeight.Bold,
                                 color = colorScheme.onSurface,
-                                maxLines = 1,
+                                maxLines = 2,
                                 overflow = TextOverflow.Ellipsis
                             )
                             Text(
-                                text = "Anlat · Boşlukları gör · Karta dönüştür",
+                                text = stringResource(R.string.hig_anlat_bosluklari_gor_karta_3df3),
                                 style = MaterialTheme.typography.labelSmall,
                                 color = colorScheme.onSurfaceVariant,
                                 maxLines = 1,
@@ -379,7 +382,7 @@ fun FeynmanStudioView(
                                         (step == FeynmanStep.PROBE && turns.isNotEmpty()) ||
                                         (step == FeynmanStep.REPORT && report != null)
                                 ) { currentStep = step },
-                            shape = RoundedCornerShape(10.dp),
+                            shape = RoundedCornerShape(SharkScale.RadiusMD),
                             color = pillBg,
                             border = BorderStroke(
                                 0.6.dp,
@@ -407,7 +410,7 @@ fun FeynmanStudioView(
         if (savedSessions.isNotEmpty() && currentStep == FeynmanStep.SETUP) {
             Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
                 Text(
-                    text = "Geçmiş Feynman Oturumların",
+                    text = stringResource(R.string.hig_gecmis_feynman_oturumlarin_d276),
                     style = MaterialTheme.typography.labelLarge,
                     fontWeight = FontWeight.SemiBold,
                     color = colorScheme.onSurfaceVariant
@@ -422,7 +425,7 @@ fun FeynmanStudioView(
                         val selected = rec.id == activeSessionId
                         Surface(
                             onClick = { loadExistingSession(rec) },
-                            shape = RoundedCornerShape(12.dp),
+                            shape = RoundedCornerShape(SharkScale.RadiusMD),
                             color = if (selected) colorScheme.primaryContainer else colorScheme.surfaceContainerLow,
                             border = BorderStroke(
                                 0.6.dp,
@@ -475,7 +478,7 @@ fun FeynmanStudioView(
         // ── Busy Overlay Banner ─────────────────────────────────────────
         if (isBusy) {
             Surface(
-                shape = RoundedCornerShape(16.dp),
+                shape = RoundedCornerShape(SharkScale.RadiusLG),
                 color = colorScheme.primaryContainer.copy(alpha = 0.72f)
             ) {
                 Row(
@@ -504,7 +507,7 @@ fun FeynmanStudioView(
             FeynmanStep.SETUP -> {
                 // ── STEP 1: TOPIC, SUBJECT, AUDIENCE & OPTIONAL SOURCE ───
                 Surface(
-                    shape = RoundedCornerShape(16.dp),
+                    shape = RoundedCornerShape(SharkScale.RadiusLG),
                     color = SharkDesignTokens.groupedSurfaceColor(),
                     border = BorderStroke(0.5.dp, colorScheme.outlineVariant.copy(alpha = 0.28f))
                 ) {
@@ -532,7 +535,7 @@ fun FeynmanStudioView(
                                 val picked = subjectInput.equals(subj, ignoreCase = true)
                                 Surface(
                                     onClick = { subjectInput = subj },
-                                    shape = RoundedCornerShape(10.dp),
+                                    shape = RoundedCornerShape(SharkScale.RadiusMD),
                                     color = if (picked) colorScheme.primaryContainer else colorScheme.surface,
                                     border = BorderStroke(
                                         0.6.dp,
@@ -553,9 +556,9 @@ fun FeynmanStudioView(
                         OutlinedTextField(
                             value = topicInput,
                             onValueChange = { topicInput = it },
-                            label = { Text("Konu Başlığı (ör. Türevin Geometrik Yorumu, Glikoliz)") },
+                            label = { Text(stringResource(R.string.hig_konu_basligi_or_turevin_a43e)) },
                             singleLine = true,
-                            shape = RoundedCornerShape(14.dp),
+                            shape = RoundedCornerShape(SharkScale.RadiusMD),
                             colors = OutlinedTextFieldDefaults.colors(
                                 focusedBorderColor = colorScheme.primary,
                                 unfocusedBorderColor = colorScheme.outlineVariant
@@ -575,7 +578,7 @@ fun FeynmanStudioView(
                                 val selected = audienceLevel == level
                                 Surface(
                                     onClick = { audienceLevel = level },
-                                    shape = RoundedCornerShape(14.dp),
+                                    shape = RoundedCornerShape(SharkScale.RadiusMD),
                                     color = if (selected) colorScheme.primaryContainer.copy(alpha = 0.75f) else colorScheme.surface,
                                     border = BorderStroke(
                                         if (selected) 1.2.dp else 0.5.dp,
@@ -618,7 +621,7 @@ fun FeynmanStudioView(
                         // Optional Note / PDF Source Grounding
                         if (availableNotes.isNotEmpty() || availablePdfs.isNotEmpty()) {
                             Text(
-                                text = "3. Opsiyonel Referans Kaynak (Bilimsel Doğruluk Kontrolü)",
+                                text = stringResource(R.string.hig_3_opsiyonel_referans_kaynak_255a),
                                 style = MaterialTheme.typography.labelLarge,
                                 fontWeight = FontWeight.SemiBold,
                                 color = colorScheme.onSurface
@@ -636,14 +639,14 @@ fun FeynmanStudioView(
                                         sourceLabel = ""
                                         sourceExcerpt = ""
                                     },
-                                    shape = RoundedCornerShape(10.dp),
+                                    shape = RoundedCornerShape(SharkScale.RadiusMD),
                                     color = if (selectedNoteId == null && selectedPdfId == null && sourceLabel.isBlank()) {
                                         colorScheme.primaryContainer
                                     } else colorScheme.surface,
                                     border = BorderStroke(0.6.dp, colorScheme.outlineVariant.copy(alpha = 0.35f))
                                 ) {
                                     Text(
-                                        text = "Kaynaksız Saf Hafıza",
+                                        text = stringResource(R.string.hig_kaynaksiz_saf_hafiza_4290),
                                         style = MaterialTheme.typography.labelMedium,
                                         modifier = Modifier.padding(horizontal = 10.dp, vertical = 7.dp)
                                     )
@@ -664,7 +667,7 @@ fun FeynmanStudioView(
                                                 sourceExcerpt = text
                                             }
                                         },
-                                        shape = RoundedCornerShape(10.dp),
+                                        shape = RoundedCornerShape(SharkScale.RadiusMD),
                                         color = if (picked) colorScheme.primaryContainer else colorScheme.surface,
                                         border = BorderStroke(0.6.dp, colorScheme.outlineVariant.copy(alpha = 0.35f))
                                     ) {
@@ -704,7 +707,7 @@ fun FeynmanStudioView(
                                                 sourceExcerpt = text
                                             }
                                         },
-                                        shape = RoundedCornerShape(10.dp),
+                                        shape = RoundedCornerShape(SharkScale.RadiusMD),
                                         color = if (picked) colorScheme.primaryContainer else colorScheme.surface,
                                         border = BorderStroke(0.6.dp, colorScheme.outlineVariant.copy(alpha = 0.35f))
                                     ) {
@@ -747,10 +750,10 @@ fun FeynmanStudioView(
                                 }
                             },
                             enabled = topicInput.isNotBlank() && !isBusy,
-                            shape = RoundedCornerShape(14.dp),
+                            shape = RoundedCornerShape(SharkScale.RadiusMD),
                             modifier = Modifier.fillMaxWidth()
                         ) {
-                            Text("Anlatım Sahnesine Geç", fontWeight = FontWeight.Bold)
+                            Text(stringResource(R.string.hig_anlatim_sahnesine_gec_c117), fontWeight = FontWeight.Bold)
                         }
                     }
                 }
@@ -759,7 +762,7 @@ fun FeynmanStudioView(
             FeynmanStep.EXPLAIN -> {
                 // ── STEP 2: EXPLAIN FREELY (WRITTEN + VOICE) ─────────────
                 Surface(
-                    shape = RoundedCornerShape(16.dp),
+                    shape = RoundedCornerShape(SharkScale.RadiusLG),
                     color = SharkDesignTokens.groupedSurfaceColor(),
                     border = BorderStroke(0.5.dp, colorScheme.outlineVariant.copy(alpha = 0.28f))
                 ) {
@@ -788,7 +791,7 @@ fun FeynmanStudioView(
                                 )
                             }
                             Surface(
-                                shape = RoundedCornerShape(10.dp),
+                                shape = RoundedCornerShape(SharkScale.RadiusMD),
                                 color = colorScheme.surfaceContainerHighest
                             ) {
                                 Text(
@@ -802,7 +805,7 @@ fun FeynmanStudioView(
                         }
 
                         Surface(
-                            shape = RoundedCornerShape(12.dp),
+                            shape = RoundedCornerShape(SharkScale.RadiusMD),
                             color = colorScheme.surface
                         ) {
                             Text(
@@ -817,11 +820,11 @@ fun FeynmanStudioView(
                             value = explanationInput,
                             onValueChange = { explanationInput = it },
                             placeholder = {
-                                Text("Ör. Bu kavram aslında bir nehrin daraldıkça hızlanmasına benziyor çünkü...")
+                                Text(stringResource(R.string.hig_or_bu_kavram_aslinda_1886))
                             },
                             minLines = 6,
                             maxLines = 12,
-                            shape = RoundedCornerShape(14.dp),
+                            shape = RoundedCornerShape(SharkScale.RadiusMD),
                             trailingIcon = {
                                 IconButton(onClick = { launchSpeechInput(forProbe = false) }) {
                                     Icon(
@@ -857,7 +860,7 @@ fun FeynmanStudioView(
                                     modifier = Modifier.size(16.dp)
                                 )
                                 Spacer(Modifier.width(4.dp))
-                                Text("Sesli Dikte Ekle")
+                                Text(stringResource(R.string.hig_sesli_dikte_ekle_82da))
                             }
                         }
 
@@ -868,7 +871,7 @@ fun FeynmanStudioView(
                             OutlinedButton(
                                 onClick = { currentStep = FeynmanStep.SETUP },
                                 enabled = !isBusy,
-                                shape = RoundedCornerShape(14.dp)
+                                shape = RoundedCornerShape(SharkScale.RadiusMD)
                             ) {
                                 Icon(
                                     imageVector = Icons.AutoMirrored.Rounded.ArrowBack,
@@ -876,7 +879,7 @@ fun FeynmanStudioView(
                                     modifier = Modifier.size(16.dp)
                                 )
                                 Spacer(Modifier.width(4.dp))
-                                Text("Konu")
+                                Text(stringResource(R.string.hig_konu_128e))
                             }
 
                             Button(
@@ -906,7 +909,7 @@ fun FeynmanStudioView(
                                     }
                                 },
                                 enabled = !isBusy && explanationInput.isNotBlank(),
-                                shape = RoundedCornerShape(14.dp),
+                                shape = RoundedCornerShape(SharkScale.RadiusMD),
                                 modifier = Modifier.weight(1f)
                             ) {
                                 Icon(
@@ -915,7 +918,7 @@ fun FeynmanStudioView(
                                     modifier = Modifier.size(16.dp)
                                 )
                                 Spacer(Modifier.width(6.dp))
-                                Text("Boşlukları Test Et", fontWeight = FontWeight.Bold)
+                                Text(stringResource(R.string.hig_bosluklari_test_et_6173), fontWeight = FontWeight.Bold)
                             }
                         }
                     }
@@ -925,7 +928,7 @@ fun FeynmanStudioView(
             FeynmanStep.PROBE -> {
                 // ── STEP 3: SOCRATIC GAP-HUNTING ROUNDS ─────────────────
                 Surface(
-                    shape = RoundedCornerShape(16.dp),
+                    shape = RoundedCornerShape(SharkScale.RadiusLG),
                     color = SharkDesignTokens.groupedSurfaceColor(),
                     border = BorderStroke(0.5.dp, colorScheme.outlineVariant.copy(alpha = 0.28f))
                 ) {
@@ -945,17 +948,17 @@ fun FeynmanStudioView(
                                 style = MaterialTheme.typography.titleSmall,
                                 fontWeight = FontWeight.Bold,
                                 color = colorScheme.onSurface,
-                                maxLines = 1,
+                                maxLines = 2,
                                 overflow = TextOverflow.Ellipsis,
                                 modifier = Modifier.weight(1f)
                             )
                             if (lastProbeOffline) {
                                 Surface(
-                                    shape = RoundedCornerShape(8.dp),
+                                    shape = RoundedCornerShape(SharkScale.RadiusSM),
                                     color = colorScheme.surfaceContainerHighest
                                 ) {
                                     Text(
-                                        text = "Çevrimdışı Analiz",
+                                        text = stringResource(R.string.hig_cevrimdisi_analiz_b351),
                                         style = MaterialTheme.typography.labelSmall,
                                         color = colorScheme.onSurfaceVariant,
                                         modifier = Modifier.padding(horizontal = 7.dp, vertical = 2.dp)
@@ -966,7 +969,7 @@ fun FeynmanStudioView(
 
                         if (lastObservation.isNotBlank()) {
                             Surface(
-                                shape = RoundedCornerShape(12.dp),
+                                shape = RoundedCornerShape(SharkScale.RadiusMD),
                                 color = colorScheme.surface
                             ) {
                                 Text(
@@ -981,7 +984,7 @@ fun FeynmanStudioView(
                         turns.forEach { turn ->
                             val isAi = turn.role == "AI_PROBE"
                             Surface(
-                                shape = RoundedCornerShape(14.dp),
+                                shape = RoundedCornerShape(SharkScale.RadiusMD),
                                 color = if (isAi) colorScheme.surface else colorScheme.primaryContainer.copy(alpha = 0.65f),
                                 border = BorderStroke(
                                     0.6.dp,
@@ -1005,7 +1008,7 @@ fun FeynmanStudioView(
                                         )
                                         if (isAi && turn.targetGap.isNotBlank()) {
                                             Surface(
-                                                shape = RoundedCornerShape(6.dp),
+                                                shape = RoundedCornerShape(SharkScale.RadiusXS),
                                                 color = colorScheme.tertiaryContainer
                                             ) {
                                                 Text(
@@ -1029,10 +1032,10 @@ fun FeynmanStudioView(
                         OutlinedTextField(
                             value = probeAnswerInput,
                             onValueChange = { probeAnswerInput = it },
-                            placeholder = { Text("Koçun sorduğu boşluğu kendi cümlelerinle netleştir...") },
+                            placeholder = { Text(stringResource(R.string.hig_kocun_sordugu_boslugu_kendi_0dba)) },
                             minLines = 3,
                             maxLines = 7,
-                            shape = RoundedCornerShape(14.dp),
+                            shape = RoundedCornerShape(SharkScale.RadiusMD),
                             trailingIcon = {
                                 IconButton(onClick = { launchSpeechInput(forProbe = true) }) {
                                     Icon(
@@ -1085,7 +1088,7 @@ fun FeynmanStudioView(
                                     }
                                 },
                                 enabled = !isBusy && probeAnswerInput.isNotBlank(),
-                                shape = RoundedCornerShape(14.dp),
+                                shape = RoundedCornerShape(SharkScale.RadiusMD),
                                 modifier = Modifier.weight(1f)
                             ) {
                                 Icon(
@@ -1094,7 +1097,7 @@ fun FeynmanStudioView(
                                     modifier = Modifier.size(16.dp)
                                 )
                                 Spacer(Modifier.width(5.dp))
-                                Text("Yanıtla")
+                                Text(stringResource(R.string.hig_yanitla_de6d))
                             }
 
                             Button(
@@ -1116,10 +1119,10 @@ fun FeynmanStudioView(
                                     }
                                 },
                                 enabled = !isBusy,
-                                shape = RoundedCornerShape(14.dp),
+                                shape = RoundedCornerShape(SharkScale.RadiusMD),
                                 modifier = Modifier.weight(1f)
                             ) {
-                                Text("Karnemi Oluştur", fontWeight = FontWeight.Bold)
+                                Text(stringResource(R.string.hig_karnemi_olustur_a8fc), fontWeight = FontWeight.Bold)
                             }
                         }
                     }
@@ -1131,7 +1134,7 @@ fun FeynmanStudioView(
                 val currentReport = report
                 if (currentReport == null) {
                     Surface(
-                        shape = RoundedCornerShape(16.dp),
+                        shape = RoundedCornerShape(SharkScale.RadiusLG),
                         color = colorScheme.surfaceContainerLow
                     ) {
                         Column(
@@ -1140,15 +1143,15 @@ fun FeynmanStudioView(
                                 .padding(16.dp),
                             verticalArrangement = Arrangement.spacedBy(8.dp)
                         ) {
-                            Text("Karne henüz oluşturulmadı.", style = MaterialTheme.typography.bodyMedium)
+                            Text(stringResource(R.string.hig_karne_henuz_olusturulmadi_c873), style = MaterialTheme.typography.bodyMedium)
                             Button(onClick = { currentStep = FeynmanStep.EXPLAIN }) {
-                                Text("Anlatıma Dön")
+                                Text(stringResource(R.string.hig_anlatima_don_5f6c))
                             }
                         }
                     }
                 } else {
                     Surface(
-                        shape = RoundedCornerShape(18.dp),
+                        shape = RoundedCornerShape(SharkScale.RadiusLG),
                         color = SharkDesignTokens.groupedSurfaceColor(),
                         border = BorderStroke(0.6.dp, colorScheme.outlineVariant.copy(alpha = 0.28f))
                     ) {
@@ -1176,11 +1179,11 @@ fun FeynmanStudioView(
                                         )
                                         if (currentReport.isOfflineFallback) {
                                             Surface(
-                                                shape = RoundedCornerShape(8.dp),
+                                                shape = RoundedCornerShape(SharkScale.RadiusSM),
                                                 color = colorScheme.surfaceContainerHighest
                                             ) {
                                                 Text(
-                                                    text = "Çevrimdışı",
+                                                    text = stringResource(R.string.hig_cevrimdisi_8300),
                                                     style = MaterialTheme.typography.labelSmall,
                                                     color = colorScheme.onSurfaceVariant,
                                                     modifier = Modifier.padding(horizontal = 6.dp, vertical = 2.dp)
@@ -1196,7 +1199,7 @@ fun FeynmanStudioView(
                                 }
 
                                 Surface(
-                                    shape = RoundedCornerShape(14.dp),
+                                    shape = RoundedCornerShape(SharkScale.RadiusMD),
                                     color = colorScheme.primaryContainer
                                 ) {
                                     Column(
@@ -1227,7 +1230,7 @@ fun FeynmanStudioView(
 
                             if (currentReport.simplifiedAnalogy.isNotBlank()) {
                                 Surface(
-                                    shape = RoundedCornerShape(12.dp),
+                                    shape = RoundedCornerShape(SharkScale.RadiusMD),
                                     color = colorScheme.primaryContainer.copy(alpha = 0.4f)
                                 ) {
                                     Column(
@@ -1235,7 +1238,7 @@ fun FeynmanStudioView(
                                         verticalArrangement = Arrangement.spacedBy(4.dp)
                                     ) {
                                         Text(
-                                            text = "Kristal Benzetme / Tek Cümlelik Öz",
+                                            text = stringResource(R.string.hig_kristal_benzetme_tek_cumlelik_a64d),
                                             style = MaterialTheme.typography.labelMedium,
                                             fontWeight = FontWeight.Bold,
                                             color = colorScheme.primary
@@ -1267,7 +1270,7 @@ fun FeynmanStudioView(
 
                             if (currentReport.actionAdvice.isNotBlank()) {
                                 Surface(
-                                    shape = RoundedCornerShape(12.dp),
+                                    shape = RoundedCornerShape(SharkScale.RadiusMD),
                                     color = colorScheme.surface
                                 ) {
                                     Column(
@@ -1275,7 +1278,7 @@ fun FeynmanStudioView(
                                         verticalArrangement = Arrangement.spacedBy(3.dp)
                                     ) {
                                         Text(
-                                            text = "Sonraki Tekrar Adımı",
+                                            text = stringResource(R.string.hig_sonraki_tekrar_adimi_e0cf),
                                             style = MaterialTheme.typography.labelMedium,
                                             fontWeight = FontWeight.Bold,
                                             color = colorScheme.onSurface
@@ -1318,7 +1321,7 @@ fun FeynmanStudioView(
                                             }
                                         }
                                     },
-                                    shape = RoundedCornerShape(14.dp),
+                                    shape = RoundedCornerShape(SharkScale.RadiusMD),
                                     contentPadding = PaddingValues(horizontal = 10.dp, vertical = 10.dp),
                                     modifier = Modifier.weight(1f)
                                 ) {
@@ -1403,14 +1406,14 @@ fun FeynmanStudioView(
                                         modifier = Modifier.size(16.dp)
                                     )
                                     Spacer(Modifier.width(5.dp))
-                                    Text("Anlatımı Geliştir")
+                                    Text(stringResource(R.string.hig_anlatimi_gelistir_0224))
                                 }
 
                                 TextButton(
                                     onClick = { startFreshSession() },
                                     shape = SharkDesignTokens.ButtonShape
                                 ) {
-                                    Text("Yeni Konu")
+                                    Text(stringResource(R.string.hig_yeni_konu_77db))
                                 }
                             }
                         }

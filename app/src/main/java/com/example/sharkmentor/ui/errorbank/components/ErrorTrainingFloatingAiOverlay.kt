@@ -1,5 +1,9 @@
 package com.example.sharkmentor.ui.errorbank.components
 
+import com.example.sharkmentor.R
+import androidx.compose.ui.res.stringResource
+import com.example.sharkmentor.ui.theme.SharkSemantic
+import com.example.sharkmentor.ui.theme.SharkScale
 import android.content.Context
 import android.graphics.Bitmap
 import android.graphics.BitmapFactory
@@ -301,7 +305,7 @@ fun ErrorTrainingFloatingAiOverlay(
                             )
                             Column {
                                 Text(
-                                    text = "SharkAI • Antrenman",
+                                    text = stringResource(R.string.hig_sharkai_antrenman_a39b),
                                     style = MaterialTheme.typography.titleSmall,
                                     fontWeight = FontWeight.Bold,
                                     color = colorScheme.onSurface
@@ -313,7 +317,7 @@ fun ErrorTrainingFloatingAiOverlay(
                                 )
                             }
                         }
-                        IconButton(onClick = { isChatOpen = false }, modifier = Modifier.size(30.dp)) {
+                        IconButton(onClick = { isChatOpen = false }, modifier = Modifier.size(SharkScale.MinTouchTarget)) {
                             Icon(
                                 imageVector = Icons.Default.Close,
                                 contentDescription = "Kapat",
@@ -331,8 +335,8 @@ fun ErrorTrainingFloatingAiOverlay(
                             modifier = Modifier.fillMaxWidth()
                         ) {
                             Text(
-                                text = "Çözüm istendiği için tekrar olarak işaretlendi.",
-                                fontSize = 11.sp,
+                                text = stringResource(R.string.hig_cozum_istendigi_icin_tekrar_f85d),
+                                fontSize = 12.sp,
                                 fontWeight = FontWeight.Medium,
                                 color = colorScheme.error,
                                 modifier = Modifier.padding(horizontal = 10.dp, vertical = 6.dp)
@@ -404,7 +408,7 @@ fun ErrorTrainingFloatingAiOverlay(
                     ) {
                         if (chatTurns.isEmpty()) {
                             Text(
-                                text = "Yukarıdan Sokratik İpucu, Adım Adım Çözüm (soruyu yanlış sayar) veya Görselli Benzer Soru seçebilir, ya da aşağıdan doğrudan sorunu yazabilirsin.",
+                                text = stringResource(R.string.hig_yukaridan_sokratik_i_pucu_1329),
                                 style = MaterialTheme.typography.bodySmall,
                                 color = colorScheme.onSurfaceVariant,
                                 lineHeight = 18.sp
@@ -417,7 +421,7 @@ fun ErrorTrainingFloatingAiOverlay(
                                         horizontalArrangement = Arrangement.End
                                     ) {
                                         Surface(
-                                            shape = RoundedCornerShape(12.dp),
+                                            shape = RoundedCornerShape(SharkScale.RadiusMD),
                                             color = colorScheme.primary.copy(alpha = 0.14f)
                                         ) {
                                             Text(
@@ -430,7 +434,7 @@ fun ErrorTrainingFloatingAiOverlay(
                                     }
                                 } else {
                                     Surface(
-                                        shape = RoundedCornerShape(14.dp),
+                                        shape = RoundedCornerShape(SharkScale.RadiusMD),
                                         color = colorScheme.surfaceVariant.copy(alpha = 0.42f),
                                         modifier = Modifier.fillMaxWidth()
                                     ) {
@@ -441,7 +445,7 @@ fun ErrorTrainingFloatingAiOverlay(
                                                     horizontalArrangement = Arrangement.spacedBy(8.dp)
                                                 ) {
                                                     CircularProgressIndicator(modifier = Modifier.size(16.dp), strokeWidth = 2.dp)
-                                                    Text("SharkAI düşünüyor...", fontSize = 12.sp, color = colorScheme.onSurfaceVariant)
+                                                    Text(stringResource(R.string.hig_sharkai_dusunuyor_118a), fontSize = 12.sp, color = colorScheme.onSurfaceVariant)
                                                 }
                                             } else {
                                                 val (svgMarkup, cleanText) = remember(turn.text) {
@@ -478,9 +482,9 @@ fun ErrorTrainingFloatingAiOverlay(
                         OutlinedTextField(
                             value = inputText,
                             onValueChange = { inputText = it },
-                            placeholder = { Text("Bu soruyla ilgili sor...", fontSize = 12.5.sp) },
+                            placeholder = { Text(stringResource(R.string.hig_bu_soruyla_ilgili_sor_4ccd), fontSize = 12.5.sp) },
                             singleLine = true,
-                            shape = RoundedCornerShape(14.dp),
+                            shape = RoundedCornerShape(SharkScale.RadiusMD),
                             modifier = Modifier.weight(1f)
                         )
                         Surface(
@@ -526,10 +530,10 @@ private fun QuickAiActionChip(
     modifier: Modifier = Modifier
 ) {
     val colorScheme = MaterialTheme.colorScheme
-    val tint = if (isDangerTint) Color(0xFFDC2626) else colorScheme.primary
+    val tint = if (isDangerTint) SharkSemantic.dangerStrong else colorScheme.primary
     Surface(
         onClick = { if (enabled) onClick() },
-        shape = RoundedCornerShape(10.dp),
+        shape = RoundedCornerShape(SharkScale.RadiusMD),
         color = tint.copy(alpha = 0.11f),
         border = BorderStroke(1.dp, tint.copy(alpha = 0.35f)),
         modifier = modifier
@@ -543,7 +547,7 @@ private fun QuickAiActionChip(
             Spacer(modifier = Modifier.width(4.dp))
             Text(
                 text = label,
-                fontSize = 10.sp,
+                fontSize = 12.sp,
                 fontWeight = FontWeight.Bold,
                 color = tint,
                 maxLines = 1

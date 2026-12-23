@@ -1,5 +1,8 @@
 package com.example.sharkmentor.ui.components
 
+import com.example.sharkmentor.R
+import androidx.compose.ui.res.stringResource
+import com.example.sharkmentor.ui.theme.SharkScale
 import android.content.Intent
 import android.graphics.Bitmap
 import android.graphics.Canvas
@@ -236,7 +239,7 @@ fun DetailedVisualDiagramCard(
     }
 
     Surface(
-        shape = RoundedCornerShape(14.dp),
+        shape = RoundedCornerShape(SharkScale.RadiusMD),
         color = colorScheme.surface,
         border = BorderStroke(0.5.dp, colorScheme.primary.copy(alpha = 0.28f)),
         modifier = modifier.fillMaxWidth()
@@ -250,8 +253,8 @@ fun DetailedVisualDiagramCard(
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 Text(
-                    text = "Görsel Çözüm Diyagramı",
-                    fontSize = 11.sp,
+                    text = stringResource(R.string.hig_gorsel_cozum_diyagrami_4d54),
+                    fontSize = 12.sp,
                     fontWeight = FontWeight.SemiBold,
                     color = colorScheme.primary
                 )
@@ -291,7 +294,7 @@ fun DetailedVisualDiagramCard(
                             }
                         }
                     },
-                    shape = RoundedCornerShape(8.dp),
+                    shape = RoundedCornerShape(SharkScale.RadiusSM),
                     color = colorScheme.primary.copy(alpha = 0.12f)
                 ) {
                     Row(
@@ -306,7 +309,7 @@ fun DetailedVisualDiagramCard(
                         )
                         Spacer(modifier = Modifier.width(4.dp))
                         Text(
-                            text = "Paylaş",
+                            text = stringResource(R.string.hig_paylas_b4be),
                             fontSize = 10.5.sp,
                             fontWeight = FontWeight.SemiBold,
                             color = colorScheme.primary

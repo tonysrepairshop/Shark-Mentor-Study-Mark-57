@@ -1,5 +1,8 @@
 package com.example.sharkmentor.ui.reflection
 
+import com.example.sharkmentor.R
+import androidx.compose.ui.res.stringResource
+import com.example.sharkmentor.ui.theme.SharkScale
 import androidx.compose.animation.animateContentSize
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -45,7 +48,7 @@ fun DailyReflectionDialog(
             horizontalAlignment = Alignment.CenterHorizontally
         ) {
             Text(
-                text = "Günün Bilişsel Değerlendirmesi",
+                text = stringResource(R.string.hig_gunun_bilissel_degerlendirmesi_06e6),
                 style = MaterialTheme.typography.titleLarge.copy(fontWeight = FontWeight.Bold),
                 modifier = Modifier.padding(bottom = 16.dp)
             )
@@ -93,7 +96,7 @@ fun DailyReflectionDialog(
                     .fillMaxWidth()
                     .height(150.dp),
                 label = { Text("Bugün nasıldı?") },
-                placeholder = { Text("Zorlandığın konular, hislerin veya başarıların...") },
+                placeholder = { Text(stringResource(R.string.hig_zorlandigin_konular_hislerin_v_a449)) },
                 supportingText = {
                     Text(
                         text = "${note.length} / $maxChars",
@@ -101,7 +104,7 @@ fun DailyReflectionDialog(
                         textAlign = androidx.compose.ui.text.style.TextAlign.End
                     )
                 },
-                shape = RoundedCornerShape(12.dp)
+                shape = RoundedCornerShape(SharkScale.RadiusMD)
             )
 
             Spacer(modifier = Modifier.height(16.dp))
@@ -112,12 +115,12 @@ fun DailyReflectionDialog(
                         .fillMaxWidth()
                         .animateContentSize()
                         .clickable { isMonthlyNetExpanded = !isMonthlyNetExpanded },
-                    shape = RoundedCornerShape(12.dp),
+                    shape = RoundedCornerShape(SharkScale.RadiusMD),
                     colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.secondaryContainer)
                 ) {
                     Column(modifier = Modifier.padding(16.dp)) {
                         Text(
-                            text = "Ay Sonu Deneme Netleri (İsteğe Bağlı)",
+                            text = stringResource(R.string.hig_ay_sonu_deneme_netleri_414c),
                             style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold),
                             color = MaterialTheme.colorScheme.onSecondaryContainer
                         )
@@ -127,11 +130,11 @@ fun DailyReflectionDialog(
                                 value = monthlyNet,
                                 onValueChange = { monthlyNet = it },
                                 modifier = Modifier.fillMaxWidth(),
-                                label = { Text("Net Özeti (Örn: TYT: 95 Net)") },
-                                shape = RoundedCornerShape(8.dp)
+                                label = { Text(stringResource(R.string.hig_net_ozeti_orn_tyt_c4ce)) },
+                                shape = RoundedCornerShape(SharkScale.RadiusSM)
                             )
                         } else {
-                            Text("Aylık deneme netlerinizi girmek için dokunun", style = MaterialTheme.typography.bodySmall)
+                            Text(stringResource(R.string.hig_aylik_deneme_netlerinizi_girme_f806), style = MaterialTheme.typography.bodySmall)
                         }
                     }
                 }
@@ -140,11 +143,11 @@ fun DailyReflectionDialog(
 
             Surface(
                 color = MaterialTheme.colorScheme.errorContainer,
-                shape = RoundedCornerShape(8.dp),
+                shape = RoundedCornerShape(SharkScale.RadiusSM),
                 modifier = Modifier.fillMaxWidth()
             ) {
                 Text(
-                    text = "Not: Bu puan sisteme 1 kez kaydedilir ve sonradan değiştirilemez.",
+                    text = stringResource(R.string.hig_not_bu_puan_sisteme_dd6d),
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onErrorContainer,
                     modifier = Modifier.padding(12.dp)
@@ -161,7 +164,7 @@ fun DailyReflectionDialog(
                 enabled = score > 0 && note.isNotBlank(),
                 colors = ButtonDefaults.buttonColors(containerColor = MaterialTheme.colorScheme.primary)
             ) {
-                Text("Değerlendirmeyi Tamamla", fontWeight = FontWeight.Bold)
+                Text(stringResource(R.string.hig_degerlendirmeyi_tamamla_52ec), fontWeight = FontWeight.Bold)
             }
         }
     }
