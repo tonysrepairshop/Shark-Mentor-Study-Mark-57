@@ -166,9 +166,18 @@ object SharkLeagueRules {
     fun evaluateWeeklySettlement(
         currentTier: SharkTier,
         rank: Int,
-        totalInTier: Int
+        totalInTier: Int,
+        focusSecondsThatWeek: Long? = null
     ): WeeklyLeagueSettlementOutcome {
-        val zone = resolveZoneForRank(rank, totalInTier, currentTier)
+        // Mark 92 fix: a student with ZERO focus time that week is never "protected" by rank.
+        // Without this, small tiers (<= 3 students: relegationStartRank == null) or stale/podium
+        // snapshots let inactive students be promoted/kept instead of dropping.
+        val inactive = focusSecondsThatWeek != null && focusSecondsThatWeek <= 0L
+        val zone = if (inactive) {
+            if (lowerTier(currentTier) != null) LeagueRankZone.RELEGATION_DROP else LeagueRankZone.RELEGATION_REPEAT
+        } else {
+            resolveZoneForRank(rank, totalInTier, currentTier)
+        }
         val bonus = podiumBonusPointsForZone(zone)
         return when {
             zone.isTopThree -> WeeklyLeagueSettlementOutcome(

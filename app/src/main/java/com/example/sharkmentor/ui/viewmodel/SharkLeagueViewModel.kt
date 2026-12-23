@@ -1166,7 +1166,8 @@ class SharkLeagueViewModel(application: Application) : AndroidViewModel(applicat
                     currentWeekKey = currentWeekKey,
                     myTier = myEntry.tier,
                     myTierRank = tierState.myTierRank,
-                    myTierTotal = tierState.myTierTotal
+                    myTierTotal = tierState.myTierTotal,
+                    myWeeklyFocusSeconds = myEntry.weeklyFocusSeconds
                 )
                 _uiState.value = _uiState.value.copy(
                     isLoading = false,
